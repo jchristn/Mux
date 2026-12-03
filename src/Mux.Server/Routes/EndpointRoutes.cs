@@ -5,6 +5,7 @@ namespace Mux.Server.Routes
     using System.Linq;
     using System.Text.Json;
     using System.Threading.Tasks;
+    using Mux.Core.Endpoints;
     using Mux.Core.Enums;
     using Mux.Core.Models;
     using Mux.Core.Settings;
@@ -13,8 +14,9 @@ namespace Mux.Server.Routes
 
     /// <summary>
     /// Routes over the configured endpoints: a lightweight summary list for the chat picker, a full detail
-    /// list for the editor (secrets masked), and create/update/delete backed by
-    /// <see cref="SettingsLoader.SaveEndpoints"/>. Secret values (the API key and header values) are never
+    /// list for the editor (secrets masked), and create/update/delete through <see cref="EndpointStore"/> and
+    /// <see cref="EndpointMutations"/>, each a load-modify-save of the file as it is now under the endpoints lock.
+    /// Secret values (the API key and header values) are never
     /// sent to the client, and a blank secret on write preserves the stored value. A whole-list save is an upsert
     /// by id (or name): endpoints the client did not send are kept.
     /// </summary>
@@ -107,9 +109,14 @@ namespace Mux.Server.Routes
 
                 try
                 {
-                    List<EndpointConfig> merged = MergeList(SettingsLoader.LoadEndpoints(), payload.Items);
-                    SettingsLoader.SaveEndpoints(merged);
-                    List<EndpointDto> saved = SettingsLoader.LoadEndpoints().Select(ToDto).ToList();
+                    // The merge runs under the lock against the file as it is now, so a change made meanwhile survives.
+                    List<EndpointConfig> stored = Store().Update(current =>
+                    {
+                        List<EndpointConfig> merged = MergeList(current, payload.Items);
+                        current.Clear();
+                        current.AddRange(merged);
+                    });
+                    List<EndpointDto> saved = stored.Select(ToDto).ToList();
                     req.Http.Response.StatusCode = 200;
                     return await Task.FromResult<object>(new ListResponse<EndpointDto>(saved)).ConfigureAwait(false);
                 }
@@ -133,11 +140,12 @@ namespace Mux.Server.Routes
 
                 try
                 {
-                    List<EndpointConfig> remaining = _EndpointsProvider()
-                        .Where(e => !string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase))
-                        .ToList();
-                    SettingsLoader.SaveEndpoints(remaining);
-                    List<EndpointDto> saved = SettingsLoader.LoadEndpoints().Select(ToDto).ToList();
+                    EndpointStore store = Store();
+                    EndpointConfig? target = store.Load().FirstOrDefault(e => string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase));
+                    List<EndpointConfig> stored = target?.Id == null
+                        ? store.Load()
+                        : DeleteIfPresent(new EndpointMutations(store, EndpointChangeOriginEnum.Rest), target.Id);
+                    List<EndpointDto> saved = stored.Select(ToDto).ToList();
                     req.Http.Response.StatusCode = 200;
                     return await Task.FromResult<object>(new ListResponse<EndpointDto>(saved)).ConfigureAwait(false);
                 }
@@ -212,7 +220,8 @@ namespace Mux.Server.Routes
                 {
                     // Cloning happens here, not in the browser, so the copies keep the source endpoint's stored
                     // API key and headers (the detail listing masks them).
-                    List<EndpointConfig> all = SettingsLoader.LoadEndpoints();
+                    EndpointStore store = Store();
+                    List<EndpointConfig> all = store.Load();
                     EndpointConfig? source = all.FirstOrDefault(e => string.Equals(e.Name, body.Source, StringComparison.OrdinalIgnoreCase));
                     if (source == null)
                     {
@@ -221,11 +230,18 @@ namespace Mux.Server.Routes
                     }
 
                     List<EndpointConfig> created = Mux.Core.Utility.EndpointModelImport.CreateEndpoints(source, body.Models, all);
-                    all.AddRange(created);
-                    SettingsLoader.SaveEndpoints(all);
-                    List<EndpointDto> saved = SettingsLoader.LoadEndpoints().Select(ToDto).ToList();
+                    List<EndpointConfig> stored = created.Count == 0
+                        ? all
+                        : new EndpointMutations(store, EndpointChangeOriginEnum.Rest).Import(created).Endpoints;
+                    List<EndpointDto> saved = stored.Select(ToDto).ToList();
                     req.Http.Response.StatusCode = 200;
                     return await Task.FromResult<object>(new ListResponse<EndpointDto>(saved)).ConfigureAwait(false);
+                }
+                catch (EndpointConflictException ex)
+                {
+                    // Another client added an endpoint with one of the new names meanwhile.
+                    req.Http.Response.StatusCode = 409;
+                    return (object)new ApiError("Conflict", ex.Message);
                 }
                 catch (Exception ex)
                 {
@@ -233,6 +249,24 @@ namespace Mux.Server.Routes
                     return (object)new ApiError("SaveFailed", "Failed to import models: " + ex.Message);
                 }
             }, Documentation.ApiDoc.EndpointsImport);
+        }
+
+        private static EndpointStore Store()
+        {
+            return new EndpointStore(SettingsLoader.GetConfigDirectory());
+        }
+
+        private static List<EndpointConfig> DeleteIfPresent(EndpointMutations mutations, string id)
+        {
+            try
+            {
+                return mutations.Delete(id).Endpoints;
+            }
+            catch (EndpointNotFoundException)
+            {
+                // Deleted meanwhile; the result is the same.
+                return mutations.Store.Load();
+            }
         }
 
         private object Unauthorized()

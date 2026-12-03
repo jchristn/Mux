@@ -85,6 +85,8 @@ namespace Test.Shared
                     EndpointConfigSuite.Create(),
                     EndpointAuthPlacementSuite.Create(),
                     EndpointDataLossRegressionSuite.Create(),
+                    EndpointStoreSuite.Create(),
+                    EndpointMutationsSuite.Create(),
                     UsageChartsModalSuite.Create(),
                     UsageChartQueriesSuite.Create(),
                     UsageCsvSuite.Create(),
