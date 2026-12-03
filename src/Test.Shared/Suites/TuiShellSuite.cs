@@ -44,15 +44,15 @@ namespace Test.Shared.Suites
                         using MuxTuiApp app = NewApp(backend, manager, "demo");
                         app.Start();
                         app.RenderOnce();
-                        MuxAssert.Contains("38;2;32;32;32", backend.TakeOutput(), "idle gray art");
+                        MuxAssert.IsTrue(HasIdleArt(backend.TakeOutput()), "idle gray art");
                         backend.FeedInput("x"); app.PumpInputOnce(); app.RenderOnce(); backend.TakeOutput();
                         backend.FeedInput("\u007f"); app.PumpInputOnce(); app.RenderOnce();
-                        MuxAssert.Contains("38;2;32;32;32", backend.TakeOutput(), "art returns after erasing");
+                        MuxAssert.IsTrue(HasIdleArt(backend.TakeOutput()), "art returns after erasing");
                         backend.FeedInput("hello\r"); app.PumpInputOnce();
                         await app.DrainProjectorsAsync();
                         app.RenderOnce(); backend.TakeOutput();
                         backend.FeedInput("\u000c"); app.PumpInputOnce(); app.RenderOnce();
-                        MuxAssert.IsFalse(backend.TakeOutput().Contains("38;2;32;32;32", StringComparison.Ordinal), "clear transcript does not restore art after a prompt");
+                        MuxAssert.IsFalse(HasIdleArt(backend.TakeOutput()), "clear transcript does not restore art after a prompt");
                     }),
                     new TestCaseDescriptor(SuiteId, "ApprovalCancellation", "Cancelling a pending tool approval denies and removes the modal", async (CancellationToken ct) =>
                     {
@@ -767,6 +767,14 @@ namespace Test.Shared.Suites
         private static JobManager NewManager(Func<Job, string, CancellationToken, IAsyncEnumerable<AgentEvent>> runner)
         {
             return new JobManager(runner, maxConcurrency: 1);
+        }
+
+        // The idle wordmark is drawn in IdleMuxArtwork.Faint (RGB 32,32,32): as background-shaded cells where block
+        // glyphs would show seams, or as half-block glyphs in that foreground elsewhere. Either form counts.
+        private static bool HasIdleArt(string output)
+        {
+            return output.Contains("48;2;32;32;32", StringComparison.Ordinal)
+                || output.Contains("38;2;32;32;32", StringComparison.Ordinal);
         }
 
         private static MuxTuiApp NewApp(HeadlessBackend backend, JobManager manager, string title)
