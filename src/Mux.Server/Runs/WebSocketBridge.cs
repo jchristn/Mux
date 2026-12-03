@@ -225,7 +225,7 @@ namespace Mux.Server.Runs
                             target = approvalTarget;
                         }
 
-                        target?.ResolveQuestion(frame.QuestionId ?? string.Empty, Mux.Server.Routes.ChatRoutes.ToResponse(frame.Answers, frame.Other, frame.Skip));
+                        target?.ResolveQuestion(frame.QuestionId ?? string.Empty, Mux.Server.Routes.ChatEventMapper.ToResponse(frame.Answers, frame.Other, frame.Skip));
                     }
                     else if (action == "publish" && !string.IsNullOrEmpty(frame.RunId))
                     {
