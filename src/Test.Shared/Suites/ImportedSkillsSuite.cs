@@ -673,7 +673,7 @@ namespace Test.Shared.Suites
             });
             AddSync("DashboardPacksPanel", "The dashboard has a Packs button and panel, translated in every language, and its JavaScript parses", (string dir) =>
             {
-                string html = DashboardPage.Render(null, "9.9.9-test");
+                string html = DashboardPage.Render("9.9.9-test");
                 MuxAssert.Contains("id=\"skills_packs\"", html, "button");
                 MuxAssert.Contains("on(\"skills_packs\",openPacks);", html, "wired");
                 MuxAssert.Contains("function openPack(id)", html, "pack view");

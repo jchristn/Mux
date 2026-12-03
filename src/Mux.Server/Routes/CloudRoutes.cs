@@ -26,7 +26,7 @@ namespace Mux.Server.Routes
         #region Constructors-and-Factories
 
         /// <summary>Instantiate.</summary>
-        /// <param name="apiKey">Configured API key, or null for no-auth.</param>
+        /// <param name="apiKey">Configured API key.</param>
         /// <param name="server">The hub whose tunnel status is reported.</param>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="server"/> is null.</exception>
         public CloudRoutes(string? apiKey, MuxServer server)
@@ -56,6 +56,19 @@ namespace Mux.Server.Routes
             app.Post("/v3.0/api/cloud/login", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return (object)new ApiError("Unauthorized", "Authentication required.");
+
+                // The one remote-specific restriction: this route takes the user's Mux Cloud password, so it accepts only
+                // a direct caller on this machine, never one relayed through Mux Cloud or arriving from the network.
+                if (!Security.LocalServerSecurity.IsDirectLoopback(req.Http))
+                {
+                    req.Http.Response.StatusCode = 403;
+                    return (object)new ApiError("Forbidden", "Signing in to Mux Cloud is accepted only from this machine (a direct loopback call), never through the relay or the network.");
+                }
+
+                string source = Security.LocalServerSecurity.SourceOf(req.Http);
+                int retry = _Server.Security.FailedAuth.RetryAfterSeconds(source);
+                if (retry > 0) return (object)TooMany(req.Http, retry);
+
                 CloudLoginRequestDto? body;
                 try
                 {
@@ -84,6 +97,7 @@ namespace Mux.Server.Routes
                 }
                 catch (CloudEnrollmentException e)
                 {
+                    if (e.StatusCode == 401) _Server.Security.FailedAuth.RecordFailure(source);
                     req.Http.Response.StatusCode = e.StatusCode == 401 ? 401 : e.StatusCode == 0 ? 502 : e.StatusCode >= 500 ? 502 : 400;
                     return (object)new ApiError(string.IsNullOrEmpty(e.ErrorCode) ? "CloudError" : e.ErrorCode, e.Message);
                 }
@@ -106,6 +120,13 @@ namespace Mux.Server.Routes
         #endregion
 
         #region Private-Methods
+
+        private static ApiError TooMany(WatsonWebserver.Core.HttpContextBase ctx, int retry)
+        {
+            ctx.Response.Headers.Add("Retry-After", retry.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            ctx.Response.StatusCode = 429;
+            return new ApiError("TooManyRequests", "Too many failed sign-in attempts from this address. Retry after " + retry + " seconds.");
+        }
 
         private CloudStatus CurrentStatus()
         {

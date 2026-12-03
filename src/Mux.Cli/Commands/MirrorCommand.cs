@@ -80,7 +80,7 @@ namespace Mux.Cli.Commands
                 : (rest.Ssl ? "https" : "http") + "://" + rest.Hostname + ":" + rest.Port;
             string? apiKey = !string.IsNullOrWhiteSpace(apiKeyOverride) ? apiKeyOverride : rest.ApiKey;
 
-            Uri wsUri = BuildWebSocketUri(baseUrl, apiKey);
+            Uri wsUri = BuildWebSocketUri(baseUrl);
 
             using CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             ConsoleCancelEventHandler onCancel = (sender, e) =>
@@ -102,6 +102,7 @@ namespace Mux.Cli.Commands
                 for (int attempt = 0; attempt < 20 && socket == null && !cts.Token.IsCancellationRequested; attempt++)
                 {
                     ClientWebSocket candidate = new ClientWebSocket();
+                    if (!string.IsNullOrEmpty(apiKey)) candidate.Options.SetRequestHeader("Authorization", "Bearer " + apiKey);
                     try
                     {
                         await candidate.ConnectAsync(wsUri, cts.Token).ConfigureAwait(false);
@@ -247,7 +248,7 @@ namespace Mux.Cli.Commands
                 : 0;
         }
 
-        private static Uri BuildWebSocketUri(string baseUrl, string? apiKey)
+        private static Uri BuildWebSocketUri(string baseUrl)
         {
             string trimmed = baseUrl.TrimEnd('/');
             string wsBase = trimmed.StartsWith("https", StringComparison.OrdinalIgnoreCase)
@@ -255,8 +256,7 @@ namespace Mux.Cli.Commands
                 : trimmed.StartsWith("http", StringComparison.OrdinalIgnoreCase)
                     ? "ws" + trimmed.Substring("http".Length)
                     : trimmed;
-            string query = string.IsNullOrEmpty(apiKey) ? string.Empty : "?apiKey=" + Uri.EscapeDataString(apiKey);
-            return new Uri(wsBase + "/v3.0/ws" + query);
+            return new Uri(wsBase + "/v3.0/ws");
         }
 
         private static void PrintUsage()

@@ -15,14 +15,22 @@ deviations noted under [Conformance](#conformance).
 ## Starting the server
 
 ```bash
-mux serve                       # loopback, auto-generated API key (printed on start)
-mux serve --port 9000           # custom port
-mux serve --api-key mykey       # explicit key
-mux serve --no-auth             # no authentication (loopback dev only)
+mux serve                              # loopback, API key from settings.json (generated on first start)
+mux serve --open                       # also open the dashboard, signed in, in the default browser
+mux serve --port 9000                  # custom port
+mux serve --api-key-file ~/.mux/key    # key read from a file
+MUX_REST_APIKEY=... mux serve          # key from the environment
 ```
 
-`mux serve` binds to `127.0.0.1` by default, prints the base URL and the effective API key, and blocks until
-`Ctrl+C`.
+`mux serve` binds to `127.0.0.1` by default, prints the base URL and the API key (in full only when it was just
+generated; otherwise masked, since the full key is `rest.apiKey` in settings.json), and blocks until `Ctrl+C`.
+
+The key never needs the command line, where process lists and shell history would show it. It comes from, in
+order: `--api-key-file`, the deprecated `--api-key <key>` (still accepted in 3.0 with a warning; removed in 4.0),
+`MUX_REST_APIKEY`, `rest.apiKey` in settings.json, or a newly generated key saved to settings.json. Keys are
+generated from the operating system's cryptographic random source (`mux_` plus 40 letters and digits).
+`--no-auth` was removed in 3.0: the server always requires its key, and a server started without one generates
+a key for the life of the process.
 
 ### Tray agent
 
@@ -44,7 +52,7 @@ The `rest` block in `settings.json`:
     "port": 8710,
     "ssl": false,
     "apiKey": null,
-    "corsAllowOrigin": "*"
+    "allowedOrigins": []
   }
 }
 ```
@@ -55,22 +63,53 @@ The `rest` block in `settings.json`:
 | `port` | `8710` | Bind port (clamped 1–65535). |
 | `ssl` | `false` | Bind with SSL. |
 | `apiKey` | `null` | Local key; auto-generated and persisted on first `serve` when blank. Literal or `${VAR}`. |
-| `corsAllowOrigin` | `*` | `Access-Control-Allow-Origin` value; tighten for non-local callers. |
+| `allowedOrigins` | `[]` | Browser origins (for example `https://tools.example.test`) allowed to call the API cross-origin. CORS is closed by default; only a listed origin gets `Access-Control-Allow-Origin` (set to that origin). `*` is never honored. |
+| `corsAllowOrigin` | empty | Deprecated single origin from earlier versions, treated as one more `allowedOrigins` entry. The old default `*` is ignored (and logged). |
 
 Environment overrides: `MUX_REST_HOST`, `MUX_REST_PORT`, `MUX_REST_APIKEY`. CLI flags (`--host`, `--port`,
-`--api-key`, `--no-auth`) win over both.
+`--api-key-file`, `--api-key`) win over both.
 
 ## Authentication
 
-Unless `--no-auth` is set, every route except `/v3.0/api/health`, `/openapi.json`, and `/swagger` requires
-the API key, sent as a **bearer token**:
+Every route except `/v3.0/api/health`, `/openapi.json`, `/swagger`, the dashboard page, and the sign-in routes
+below requires authentication with exactly one scheme:
 
-```
-Authorization: Bearer <key>
-```
+| Scheme | Who uses it | How |
+|---|---|---|
+| Bearer key | Native clients, the VS Code extension, the tray, the Mux Cloud forwarder | `Authorization: Bearer <key>` |
+| Session cookie | The web dashboard | `HttpOnly`, `SameSite=Strict` cookie `mux_session_<port>` from `POST /v3.0/api/session` |
+| WebSocket ticket | Browsers opening `/v3.0/ws` | `?ticket=<ticket>` from `POST /v3.0/api/ws-tickets` (single use, 30 seconds) |
 
-A missing or wrong key returns `401`. (Earlier builds also accepted an `X-Api-Key` header; the server now
-standardizes on the bearer token only.)
+When an `Authorization` header is present it alone decides. Keys are compared in constant time. A missing or
+wrong credential returns `401`. The key is never accepted in a URL.
+
+**Dashboard sign-in.** The dashboard page carries no secret. The tray agent, the desktop app, `mux serve --open`,
+and the VS Code extension open it as `/dashboard#code=<bootstrap code>` (a fragment, so the code never reaches the
+server or its logs). The page removes the code from the address bar and exchanges it for the session cookie.
+Opened any other way, the page asks for the API key and exchanges that instead.
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| POST | `/v3.0/api/session` | none | Body `{ "BootstrapCode" }` or `{ "ApiKey" }` (exactly one). Sets the session cookie (valid 24 hours, until sign-out, or until the server restarts) and returns `{ Authenticated, Scheme: "session", ExpiresUtc }`. `400` for neither or both, `401` when not accepted, `403` when `Origin` is another site, `429` when rate limited. |
+| GET | `/v3.0/api/session` | any | `{ Authenticated: true, Scheme }` with `Scheme` `bearer`, `session`, or `ticket`; `401` otherwise. |
+| DELETE | `/v3.0/api/session` | none | Revokes the cookie's session and clears the cookie. |
+| POST | `/v3.0/api/bootstrap-codes` | any | `201` `{ Code, ExpiresUtc, DashboardPath }`: a single-use code valid 60 seconds. Open `DashboardPath` (`/dashboard#code=...`) on this server to land signed in. |
+| POST | `/v3.0/api/ws-tickets` | any | `201` `{ Ticket, ExpiresUtc }`: a single-use ticket valid 30 seconds for one `/v3.0/ws?ticket=...` upgrade. |
+
+**Host and origin checks.** Every request's `Host` header must name this server: `127.0.0.1` or `[::1]` on the
+server's port, or the configured `hostname` (a server bound to `0.0.0.0` also accepts any IP literal). Anything
+else, which is what a DNS-rebinding page sends, gets `400` with error `InvalidHost`. CORS is closed unless
+`rest.allowedOrigins` lists the origin; a preflight from an unlisted origin gets `403`. The session cookie does not
+authenticate a request whose `Origin` is neither this server nor a listed origin.
+
+**Rate limiting.** After 10 failed authentication attempts (wrong bearer key, typed key, bootstrap code, or
+WebSocket ticket) from one source address within 60 seconds, every credential that address presents gets `429`
+with `Retry-After` until the window ends, whether or not it is right. Requests without a credential are not
+affected.
+
+**Request ids.** Every response carries `X-Request-Id`. A well-formed inbound `X-Request-Id` (1 to 128 letters,
+digits, `.`, `_`, `:`, `-`) is echoed; otherwise the server mints one (`req_...`). Error bodies carry it as
+`RequestId`, and the server's request log line ends with it.
 
 ## API documentation (OpenAPI / Swagger)
 
@@ -170,15 +209,14 @@ All paths are versioned under `/v3.0/api`.
 | GET | `/v3.0/api/runs/{runId}` | key | Inspect one run: `{ RunId, SessionId, EndpointName, Model, Status, IsTerminal, StartedUtc, CompletedUtc, IterationsCompleted, ToolCallCount, ErrorCount, InputTokens, OutputTokens, TotalTokens, FinalEstimatedTokens, CurrentToolName, LastError, TotalTaskCount, CompletedTaskCount, Tasks: [ { Id, Title, Status } ], PendingApprovalCount, PendingQuestionCount }`. `Status` is `running`, `awaiting_approval`, `completed`, `failed`, or `canceled`, and reads `awaiting_approval` while an approval or a question is pending. `404` when the run is unknown or evicted. |
 | POST | `/v3.0/api/runs/{runId}/cancel` | key | Cooperatively cancel a run (trips its cancellation token; publishes a terminal `run_completed` with status `canceled` to stream subscribers). `200` `{ Ok, RunId, Status }` on success; `404` when the run is unknown or already finished. |
 | GET | `/dashboard` | none¹ | The web dashboard (HTML). |
-| GET | `/v3.0/ws` | key² | Live per-run event stream — subscribe by run or session id and replay + tail the canonical event envelope. See [WebSocket](#websocket). |
+| GET | `/v3.0/ws` | key or ticket² | Live per-run event stream: subscribe by run or session id and replay + tail the canonical event envelope. See [WebSocket](#websocket). |
 
-¹ The dashboard page itself is served anonymously over loopback with the API key injected into the page, so
-its own API calls are authenticated. Do not expose a non-loopback `hostname` without a strong `apiKey`.
+¹ The dashboard page is served without authentication and carries no secret; it signs in as described under
+[Authentication](#authentication).
 
-² When an API key is configured, the WebSocket upgrade must carry it. Browsers cannot set headers on a
-WebSocket, so pass it as a query parameter: `ws://127.0.0.1:<port>/v3.0/ws?apiKey=<key>` (native clients may
-instead send `Authorization: Bearer <key>`). An unauthenticated upgrade receives a single `error` frame and
-is closed.
+² The WebSocket upgrade must carry `Authorization: Bearer <key>` (native clients) or a single-use
+`?ticket=<ticket>` from `POST /v3.0/api/ws-tickets` (browsers, which cannot set headers on a WebSocket). The key
+is never accepted in the URL. An unauthenticated upgrade receives a single `error` frame and is closed.
 
 ## Prompt management
 
@@ -279,15 +317,15 @@ empty results with `Enabled: false`. Every usage `Metrics` object carries: `Call
 `InputTokens`, `CachedTokens`, `OutputTokens`, `TotalTokens`, `CostUsd`, `CacheHitRate`, `AvgTtftMs`,
 `P50/P95/P99TtftMs`, `AvgTotalMs`, `P50/P95/P99TotalMs`, `AvgStreamMs`, and `AvgTokensPerSec`.
 
-Open it at `http://127.0.0.1:<port>/dashboard` after `mux serve` (or launch the tray agent and open the URL
-it hosts).
+Open it from the tray agent (**Launch Dashboard**), the desktop app, or `mux serve --open`, which sign it in with a
+one-time code; or open `http://127.0.0.1:<port>/dashboard` and enter the API key.
 
 ### Postman collection
 
 A documented Postman collection covering the full API surface lives at
 `assets/postman/mux.postman_collection.json`, with a companion environment at
 `assets/postman/mux.postman_environment.json`. Import both, set the `baseUrl` and `apiKey` variables
-(leave `apiKey` blank when the server runs with `--no-auth`), and the collection-level bearer auth applies
+(the key is `rest.apiKey` in settings.json), and the collection-level bearer auth applies
 the key to every request except Health. Requests are grouped into folders by resource, each with
 collection-, folder-, and request-level documentation and example bodies.
 
@@ -332,7 +370,7 @@ it started in. `GET /v3.0/api/sessions` and `GET /v3.0/api/sessions/detail` incl
 | Route | Purpose |
 |---|---|
 | `GET /v3.0/api/cloud/status` | The machine's Mux Cloud status: `State` and `StateName` (both the enum name: `Disabled`, `Connecting`, `Connected`, `Reconnecting`, `SignedOut`, `Revoked`), `StateKey` (what users see: `not_signed_in`, `off`, `connecting`, `connected`, `reconnecting`, `signed_out`, `removed`), `StateLabel` (English label for `StateKey`), `Reason` (English, with detail), `ReasonCode` (stable code for `Reason`, or empty: `not_signed_in`, `turned_off`, `agent_not_running`, `another_process`, `not_hosted_here`, `clock_skew`, `credential_rejected`, `removed`, `upgrade_required`, `unreachable`, `connection_dropped`, `heartbeat_timeout`, `replaced`, `server_restarting`, `rate_limited`, `handshake_rejected`), `ServerUrl`, `MachineId`, `MachineName`, `AccountEmail`, `AllowRemoteToolApproval`, `HostedHere`, `ConnectionId`, `ConnectedUtc`, `LatencyMs`, `RetryInSeconds`. |
-| `POST /v3.0/api/cloud/login` | Body `{ "Email", "Password", "ServerUrl"?, "MachineName"? }`. Exchanges the credentials for a machine credential (the password is sent to Mux Cloud once and never stored), connects, and returns the status. 400 for a missing field or a refusal, 401 for wrong credentials, 502 when Mux Cloud cannot be reached. |
+| `POST /v3.0/api/cloud/login` | Accepted only from a direct caller on this machine (a loopback source, not relayed through Mux Cloud), because it takes the account password; anyone else gets 403. Repeated wrong passwords are rate limited (429). Body `{ "Email", "Password", "ServerUrl"?, "MachineName"? }`. Exchanges the credentials for a machine credential (the password is sent to Mux Cloud once and never stored), connects, and returns the status. 400 for a missing field or a refusal, 401 for wrong credentials, 502 when Mux Cloud cannot be reached. |
 | `POST /v3.0/api/cloud/logout` | Signs the machine out of Mux Cloud first (best effort: the cloud revokes it, see the cloud's `POST /v3.0/api/machines/sign-out`), then deletes the machine credential, turns the connection off, and returns the status. The local sign-out happens even when the cloud cannot be reached. |
 
 `GET /v3.0/api/settings` includes a `Cloud` block (`Enabled`, `ServerUrl`, `MachineName`, `MachineId`,
@@ -347,15 +385,16 @@ API key and two headers:
 
 | Header | Value | Effect |
 |---|---|---|
-| `X-Mux-Relay` | `cloud` | The request came through Mux Cloud. The dashboard page renders without the local API key. When `cloud.allowRemoteToolApproval` is false, chat runs deny tools that would prompt, and `POST /v3.0/api/chat/approve` and WebSocket `approve` frames return 403 / `forbidden`. `autoApproveTools` on a relayed chat run is ignored in that case. |
+| `X-Mux-Relay` | `cloud` | The request came through Mux Cloud. The forwarder's bearer key authenticates it, so the dashboard needs no sign-in. `POST /v3.0/api/cloud/login` refuses it. When `cloud.allowRemoteToolApproval` is false, chat runs deny tools that would prompt, and `POST /v3.0/api/chat/approve` and WebSocket `approve` frames return 403 / `forbidden`. `autoApproveTools` on a relayed chat run is ignored in that case. |
 | `X-Mux-Base-Path` | `/m/{machineId}` | The dashboard builds every API and WebSocket URL under this prefix so they route back through the cloud. Only letters, digits, `_`, `-`, and `/` are accepted. |
 
-Everything else behaves exactly as for a local caller.
+Everything else behaves exactly as for a local caller. The forwarder drops any `Authorization`, `Cookie`, and relay
+headers the remote browser sent before adding its own.
 
 ## Security posture
 
-- **Loopback + token by default.** Do not bind a non-loopback `hostname` without also setting a strong
-  `apiKey` and tightening `corsAllowOrigin`.
+- **Loopback + key, always.** The server never runs without its key. The dashboard page carries no secret,
+  `Host` is validated against DNS rebinding, and CORS is closed unless `allowedOrigins` lists an origin.
 - **Secrets are never surfaced.** Endpoint responses project a whitelist of fields; API keys, headers, and
   credentials are excluded.
 - **Loopback by default.** The server listens only while the tray agent or `mux serve` runs, on `127.0.0.1`

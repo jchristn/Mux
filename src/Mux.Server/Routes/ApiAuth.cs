@@ -1,11 +1,13 @@
 namespace Mux.Server.Routes
 {
-    using System;
+    using Mux.Core.Security;
+    using Mux.Server.Security;
     using WatsonWebserver.Core;
 
     /// <summary>
-    /// Single-local-key authentication. When no key is configured the server runs open (dev/no-auth mode);
-    /// otherwise the request must present the key as a bearer token: <c>Authorization: Bearer &lt;key&gt;</c>.
+    /// Route-level authentication check. The server always has an API key (it never runs open). The request was already
+    /// authenticated by <see cref="LocalServerSecurity.PreRoute"/> (bearer key or dashboard session cookie); this reads
+    /// that outcome. A context that did not pass through the gate falls back to a constant-time bearer comparison.
     /// </summary>
     internal static class ApiAuth
     {
@@ -13,24 +15,13 @@ namespace Mux.Server.Routes
         /// Authorize a request. On failure, sets a 401 status on the response and returns false.
         /// </summary>
         /// <param name="ctx">Watson HTTP context.</param>
-        /// <param name="apiKey">The configured key, or null/empty for no-auth mode.</param>
+        /// <param name="apiKey">The configured key, used only when the request has no gate state.</param>
         /// <returns>True when authorized.</returns>
         public static bool Authorize(HttpContextBase ctx, string? apiKey)
         {
-            if (string.IsNullOrEmpty(apiKey)) return true;
-
-            string? provided = null;
-            string? auth = ctx.Request.Headers["Authorization"];
-            if (!string.IsNullOrEmpty(auth) && auth.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
-            {
-                provided = auth.Substring("Bearer ".Length).Trim();
-            }
-
-            if (!string.IsNullOrEmpty(provided) && string.Equals(provided, apiKey, StringComparison.Ordinal))
-            {
-                return true;
-            }
-
+            RequestState? state = LocalServerSecurity.StateOf(ctx);
+            bool ok = state != null ? state.Authenticated : SecretComparer.Equal(LocalServerSecurity.BearerOf(ctx), apiKey);
+            if (ok) return true;
             ctx.Response.StatusCode = 401;
             return false;
         }

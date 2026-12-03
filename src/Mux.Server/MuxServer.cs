@@ -11,6 +11,7 @@ namespace Mux.Server
     using Mux.Server.Models;
     using Mux.Server.Routes;
     using Mux.Server.Runs;
+    using Mux.Server.Security;
     using WatsonWebserver;
     using WatsonWebserver.Core;
 
@@ -47,6 +48,7 @@ namespace Mux.Server
         private readonly RunRegistry _Runs;
         private readonly bool _OwnsRuns;
         private SessionStoreWatcher? _StoreWatcher;
+        private readonly LocalServerSecurity _Security;
 
         #endregion
 
@@ -75,7 +77,14 @@ namespace Mux.Server
         public Cloud.CloudTunnelHost? CloudHost { get; set; }
 
         /// <summary>
-        /// The REST settings the server was started with (port, key, SSL).
+        /// The request gate and the dashboard sign-in stores (bootstrap codes, sessions, WebSocket tickets). Hosts call
+        /// <see cref="LocalServerSecurity.IssueBootstrapCode"/> to open the dashboard signed in.
+        /// </summary>
+        public LocalServerSecurity Security => _Security;
+
+        /// <summary>
+        /// The REST settings the server was started with (port, key, SSL). The key is always set: when the settings
+        /// carry none, the constructor generates an ephemeral one for this process.
         /// </summary>
         public RestServerSettings Settings => _Settings;
 
@@ -104,7 +113,8 @@ namespace Mux.Server
         /// <summary>
         /// Instantiate the server host.
         /// </summary>
-        /// <param name="settings">REST server settings.</param>
+        /// <param name="settings">REST server settings. A blank <see cref="RestServerSettings.ApiKey"/> is replaced with
+        /// a generated key that lives only as long as this process: the server never runs without authentication.</param>
         /// <param name="version">Product version reported by the health route.</param>
         /// <param name="sessionStore">Session store to read persisted sessions from.</param>
         /// <param name="endpointsProvider">Callback returning the configured endpoints.</param>
@@ -131,6 +141,7 @@ namespace Mux.Server
             RunRegistry? runs = null)
         {
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            if (String.IsNullOrEmpty(_Settings.ApiKey)) _Settings.ApiKey = Mux.Core.Security.ApiKeyGenerator.GenerateKey();
             _Version = version ?? string.Empty;
             _SessionStore = sessionStore ?? throw new ArgumentNullException(nameof(sessionStore));
             _EndpointsProvider = endpointsProvider ?? throw new ArgumentNullException(nameof(endpointsProvider));
@@ -141,6 +152,7 @@ namespace Mux.Server
             _CloudPolicy = new Mux.Core.Cloud.CloudRoutePolicy(allowInteractiveTools);
             _Runs = runs ?? new RunRegistry();
             _OwnsRuns = runs == null;
+            _Security = new LocalServerSecurity(_Settings, logger);
         }
 
         #endregion
@@ -158,6 +170,13 @@ namespace Mux.Server
             wsSettings.Ssl.Enable = _Settings.Ssl;
             wsSettings.WebSockets.Enable = true;
 
+            // Watson adds permissive CORS headers (Access-Control-Allow-Origin: *) to every response by default. CORS is
+            // closed here: LocalServerSecurity adds CORS headers only for origins listed in rest.allowedOrigins.
+            foreach (string header in new string[] { "Access-Control-Allow-Origin", "Access-Control-Allow-Methods", "Access-Control-Allow-Headers", "Access-Control-Expose-Headers" })
+            {
+                wsSettings.Headers.DefaultHeaders.Remove(header);
+            }
+
             // Watson's built-in telemetry (the "Watson" meter and activity source): HTTP server metrics and one
             // server span per request, adopting an inbound W3C traceparent. These are Watson's defaults; they are
             // set explicitly so the contract is visible here. A host collects them by subscribing to "Watson"
@@ -172,7 +191,7 @@ namespace Mux.Server
 
             ConfigureServer(_App);
             RegisterRoutes(_App);
-            WebSocketBridge bridge = new WebSocketBridge(_Settings.ApiKey, _Runs, _Version, _CloudPolicy);
+            WebSocketBridge bridge = new WebSocketBridge(_Runs, _Version, _CloudPolicy);
             _App.WebSocket("/v3.0/ws", bridge.HandleAsync);
 
             _App.Start(_TokenSource.Token);
@@ -261,14 +280,14 @@ namespace Mux.Server
 
         private void ConfigureServer(Webserver app)
         {
-            app.Routes.PreRouting = async (HttpContextBase ctx) =>
+            // Not async: the gate sets the request id on this request's async flow (see LocalServerSecurity.PreRoute).
+            // It stamps X-Request-Id, validates Host, applies CORS for listed origins, and authenticates, ending the
+            // request itself with 400 or 429 when it must.
+            app.Routes.PreRouting = (HttpContextBase ctx) =>
             {
-                // Watson's request span is current here and in handlers, but no longer in PostRouting. Keep a
-                // reference so the request log line below is stamped with this request's trace and span id.
-                ctx.Metadata = Activity.Current;
                 ctx.Timestamp.Start = DateTime.UtcNow;
                 ctx.Response.ContentType = "application/json";
-                await Task.CompletedTask.ConfigureAwait(false);
+                return _Security.PreRoute(ctx);
             };
 
             app.Routes.PostRouting = async (HttpContextBase ctx) =>
@@ -283,7 +302,8 @@ namespace Mux.Server
                     Activity? standIn = null;
                     try
                     {
-                        if (ctx.Metadata is Activity requestActivity)
+                        RequestState? state = LocalServerSecurity.StateOf(ctx);
+                        if (state?.Activity is Activity requestActivity)
                         {
                             standIn = new Activity("mux.request.log");
                             standIn.SetParentId(requestActivity.TraceId, requestActivity.SpanId, requestActivity.ActivityTraceFlags);
@@ -293,7 +313,7 @@ namespace Mux.Server
                         // Path only: query strings can carry ids or tokens, and this line may be exported to Loki.
                         _Logger.Invoke(
                             _Header + ctx.Request.Method + " " + ctx.Request.Url.RawWithoutQuery + " " +
-                            ctx.Response.StatusCode);
+                            ctx.Response.StatusCode + " " + (LocalServerSecurity.StateOf(ctx)?.RequestId ?? string.Empty));
                     }
                     catch (Exception)
                     {
@@ -306,16 +326,10 @@ namespace Mux.Server
                     }
                 }
 
-                ApplyCors(ctx);
                 await Task.CompletedTask.ConfigureAwait(false);
             };
 
-            app.Routes.Preflight = async (HttpContextBase ctx) =>
-            {
-                ApplyCors(ctx);
-                ctx.Response.StatusCode = 200;
-                await ctx.Response.Send().ConfigureAwait(false);
-            };
+            app.Routes.Preflight = (HttpContextBase ctx) => _Security.Preflight(ctx);
 
             // Publish the OpenAPI 3.0 document at /openapi.json and the Swagger UI at /swagger. Both are
             // registered in Watson's PreAuthentication group and carry no per-handler API-key check, so the
@@ -329,6 +343,7 @@ namespace Mux.Server
         {
             string? apiKey = _Settings.ApiKey;
             new HealthRoutes(_Version, _StartUtc).Register(app);
+            new AuthRoutes(_Security).Register(app);
             new EndpointRoutes(apiKey, _EndpointsProvider).Register(app);
             new SessionRoutes(apiKey, _SessionStore, _Runs).Register(app);
             new WorkspaceRoutes(apiKey, _SessionStore).Register(app);
@@ -355,37 +370,26 @@ namespace Mux.Server
             new RunRoutes(apiKey, _Runs).Register(app);
         }
 
-        private void ApplyCors(HttpContextBase ctx)
-        {
-            ctx.Response.Headers.Add("Access-Control-Allow-Origin", _Settings.CorsAllowOrigin);
-            ctx.Response.Headers.Add("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, HEAD");
-            ctx.Response.Headers.Add("Access-Control-Allow-Headers", "Content-Type, Authorization");
-        }
-
         private async Task DefaultRouteAsync(HttpContextBase ctx)
         {
             string path = ctx.Request.Url.RawWithoutQuery ?? string.Empty;
 
-            // Serve the self-contained single-page dashboard for /dashboard and its client-side routes. The
-            // page is served over loopback with the API key injected so it can call the API on the user's
-            // behalf. This is a low-level (raw HTML) response, not a JSON route.
+            // Serve the self-contained single-page dashboard for /dashboard and its client-side routes. The page carries
+            // no secret: it signs in with a bootstrap code from the URL fragment or a typed API key, which it exchanges
+            // for a session cookie at POST /v3.0/api/session. Behind the Mux Cloud relay the forwarder's bearer key
+            // authenticates every call instead. This is a low-level (raw HTML) response, not a JSON route.
             if (path == "/" || path == "/dashboard" || path == "/dashboard/" || path.StartsWith("/dashboard/", StringComparison.OrdinalIgnoreCase))
             {
-                ApplyCors(ctx);
                 ctx.Response.StatusCode = 200;
                 ctx.Response.ContentType = "text/html; charset=utf-8";
-                // Behind the Mux Cloud relay the page must not carry the local API key (the machine's tunnel
-                // forwarder authenticates each relayed call), and its URLs must route back through /m/{machineId}.
-                bool relayed = RelayContext.IsRelayed(ctx);
-                string pageKey = relayed ? string.Empty : (_Settings.ApiKey ?? string.Empty);
-                string basePath = relayed ? RelayContext.GetBasePath(ctx) : string.Empty;
-                await ctx.Response.Send(DashboardPage.Render(pageKey, _Version, basePath)).ConfigureAwait(false);
+                ctx.Response.Headers.Add("Cache-Control", "no-store");
+                // Behind the Mux Cloud relay the page's URLs must route back through /m/{machineId}.
+                string basePath = RelayContext.IsRelayed(ctx) ? RelayContext.GetBasePath(ctx) : string.Empty;
+                await ctx.Response.Send(DashboardPage.Render(_Version, basePath)).ConfigureAwait(false);
                 return;
             }
 
-            ctx.Response.StatusCode = 404;
-            ctx.Response.ContentType = "application/json";
-            await ctx.Response.Send("{\"error\":\"NotFound\",\"message\":\"No matching route.\"}").ConfigureAwait(false);
+            await LocalServerSecurity.SendErrorAsync(ctx, 404, "NotFound", "No matching route.").ConfigureAwait(false);
         }
 
         #endregion

@@ -23,7 +23,7 @@ namespace Mux.Core.Cloud
             set => _BaseUrl = string.IsNullOrWhiteSpace(value) ? "http://127.0.0.1:8710" : value.Trim().TrimEnd('/');
         }
 
-        /// <summary>Local API key added to every forwarded request, or null in no-auth mode.</summary>
+        /// <summary>Local API key added to every forwarded request as a bearer token; null sends none (the hub then answers 401).</summary>
         public string? ApiKey { get; set; }
 
         /// <summary>Enrolled machine identifier, used for the <c>X-Mux-Base-Path</c> header (<c>/m/{machineId}</c>).</summary>

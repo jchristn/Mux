@@ -101,7 +101,7 @@ namespace Mux.Desktop.Views
             Button open = new Button { Content = Localizer.T("localServer.openDashboard"), Background = _Theme.SurfaceAlt, Foreground = _Theme.Text, BorderBrush = _Theme.Border, BorderThickness = new Thickness(1), Padding = new Thickness(14, 6, 14, 6), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };
             open.Click += (sender, args) =>
             {
-                string? url = _Service.DashboardUrl;
+                string? url = _Service.CreateDashboardLaunchUrl(null) ?? _Service.DashboardUrl;
                 if (!string.IsNullOrEmpty(url))
                 {
                     BrowserLauncher.OpenUrl(url!);

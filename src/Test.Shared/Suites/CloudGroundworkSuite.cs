@@ -91,7 +91,7 @@ namespace Test.Shared.Suites
                     await WithServerAsync(runs, async (int port, HttpClient http, SessionStore store) =>
                     {
                         using ClientWebSocket ws = new ClientWebSocket();
-                        await ws.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws?apiKey=" + ApiKey), ct).ConfigureAwait(false);
+                        await Test.Shared.Support.TestWebSockets.Bearer(ws, ApiKey).ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
                         await ReceiveTextAsync(ws, ct).ConfigureAwait(false); // server.connected
                         await SendTextAsync(ws, "{\"action\":\"subscribe\",\"sessionId\":\"ws-sess-b\"}", ct).ConfigureAwait(false);
                         string replayed = await ReceiveTextAsync(ws, ct).ConfigureAwait(false);
@@ -112,18 +112,18 @@ namespace Test.Shared.Suites
                     MuxAssert.AreEqual(string.Empty, RelayContext.SanitizeBasePath("/" + new string('a', 200)), "too long");
                     return Task.CompletedTask;
                 }),
-                new TestCaseDescriptor(Suite, "DashboardRelayRendering", "The dashboard served through the relay carries no API key and routes every URL under the base path", async (CancellationToken ct) =>
+                new TestCaseDescriptor(Suite, "DashboardRelayRendering", "The dashboard, local or relayed, carries no API key; relayed, it routes every URL under the base path", async (CancellationToken ct) =>
                 {
                     using RunRegistry runs = new RunRegistry();
                     await WithServerAsync(runs, async (int port, HttpClient http, SessionStore store) =>
                     {
                         string local = await http.GetStringAsync("http://127.0.0.1:" + port + "/dashboard", ct).ConfigureAwait(false);
-                        MuxAssert.Contains("var API_KEY=\"" + ApiKey + "\";", local, "local page carries the key");
+                        MuxAssert.DoesNotContain(ApiKey, local, "the local page carries no key: it signs in instead");
                         MuxAssert.Contains("var BASE=\"\";", local, "local page has no base path");
                         MuxAssert.DoesNotContain("__MUX_BASE_PATH__", local, "placeholder replaced");
                         MuxAssert.Contains("fetch(BASE+path", local, "api() prefixes the base path");
                         MuxAssert.Contains("fetch(BASE+\"/v3.0/api/chat/stream\"", local, "streaming chat prefixes the base path");
-                        MuxAssert.Contains("location.host+BASE+\"/v3.0/ws\"", local, "WebSocket URLs route under the base path");
+                        MuxAssert.Contains("location.host+BASE+\"/v3.0/ws?ticket=\"", local, "WebSocket URLs route under the base path");
                         MuxAssert.DoesNotContain("location.host+\"/v3.0/ws\"", local, "no WebSocket URL bypasses the base path");
                         MuxAssert.Contains("openSessionFromLocation(location.search,location.hash);", local, "the page opens ?session= or #session= deep links");
                         MuxAssert.Contains("id=\"cloud_signup\"", local, "the sign-in form links to signup");
@@ -146,7 +146,6 @@ namespace Test.Shared.Suites
                         relayed.Headers.Add("X-Mux-Relay", "cloud");
                         relayed.Headers.Add("X-Mux-Base-Path", "/m/mch_test1");
                         string page = await (await http.SendAsync(relayed, ct).ConfigureAwait(false)).Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-                        MuxAssert.Contains("var API_KEY=\"\";", page, "relayed page carries no key");
                         MuxAssert.DoesNotContain(ApiKey, page, "the local key never leaves the machine in the page");
                         MuxAssert.Contains("var BASE=\"/m/mch_test1\";", page, "relayed page routes under the machine prefix");
 

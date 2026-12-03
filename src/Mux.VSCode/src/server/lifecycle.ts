@@ -206,7 +206,7 @@ export class MuxServerLifecycle implements vscode.Disposable {
     }
 
     // Polls mux's shared settings.json for the API key a freshly-spawned `mux serve` persists there, so the
-    // extension uses the same key every other surface does. Returns null (no-auth) if none appears.
+    // extension uses the same key every other surface does. Returns null if none appears.
     private async waitForSharedKey(token: vscode.CancellationToken): Promise<string | null> {
         const deadline = Date.now() + 8000;
         for (;;) {
@@ -284,12 +284,10 @@ export class MuxServerLifecycle implements vscode.Disposable {
         return new Promise((resolve, reject) => {
             log(`Starting mux serve on 127.0.0.1:${port}.`);
             const args = ['serve', '--allow-tools', '--host', '127.0.0.1', '--port', String(port)];
-            if (key) {
-                // Impose the shared key. With none, `mux serve` generates and persists one to settings.json.
-                args.push('--api-key', key);
-            }
-
-            const child = childProcess.spawn(muxPath, args, { stdio: 'ignore', windowsHide: true });
+            // Impose the shared key through the environment, never the command line (process lists show arguments).
+            // With none, `mux serve` generates and persists one to settings.json.
+            const env = key ? { ...process.env, MUX_REST_APIKEY: key } : process.env;
+            const child = childProcess.spawn(muxPath, args, { stdio: 'ignore', windowsHide: true, env });
 
             // Wait for the actual spawn outcome rather than resolving optimistically: a missing binary emits
             // 'error' (ENOENT) only after this callback returns, so resolving early would swallow it and leave

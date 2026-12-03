@@ -11,6 +11,9 @@ namespace Mux.Server.Documentation
         /// <summary>Home/overview aggregate.</summary>
         public const string Overview = "Overview";
 
+        /// <summary>Tag for the sign-in, bootstrap-code, and WebSocket-ticket routes.</summary>
+        public const string Authentication = "Authentication";
+
         /// <summary>Endpoint (model connection) configuration.</summary>
         public const string Endpoints = "Endpoints";
 

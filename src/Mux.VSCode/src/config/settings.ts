@@ -48,7 +48,7 @@ export interface SharedRest {
     /** The configured hub port, or undefined when unreadable. */
     port?: number;
 
-    /** The shared API key (or null for no-auth), or undefined when unreadable. */
+    /** The shared API key (or null when none is stored), or undefined when unreadable. */
     apiKey?: string | null;
 }
 

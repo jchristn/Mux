@@ -430,7 +430,7 @@ namespace Test.Shared.Suites
             }));
             Add("DashboardMarkup", "The dashboard has a category filter, column, edit field, and menu action, translated in every language", (CancellationToken ct) =>
             {
-                string html = DashboardPage.Render(null, "9.9.9-test");
+                string html = DashboardPage.Render("9.9.9-test");
                 MuxAssert.Contains("<select id=\"sk_cat\"", html, "filter control");
                 MuxAssert.Contains("{h:t(\"col.category\")", html, "category column");
                 MuxAssert.Contains("{label:t(\"act.setcategory\"),run:function(){catSk(s.Name);}}", html, "row menu action");

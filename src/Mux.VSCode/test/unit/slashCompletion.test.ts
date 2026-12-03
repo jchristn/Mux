@@ -121,7 +121,8 @@ test('endpoint argument completion supports selection while bare endpoint Enter 
 test('complete dashboard bootstrap wires command and endpoint autocomplete into the chat composer', () => {
     const source = fs.readFileSync(path.join(root, '..', 'Mux.Server', 'DashboardTemplate.cs'), 'utf8');
     const asset = fs.readFileSync(path.join(root, 'dashboard', 'chat', 'slash-completion.js'), 'utf8');
-    const script = source.split('<script>')[1].split('</script>')[0].replace('__SLASH_COMPLETION_JS__', asset);
+    const auth = fs.readFileSync(path.join(root, '..', 'Mux.Server', 'Assets', 'dashboard-auth.js'), 'utf8');
+    const script = source.split('<script>')[1].split('</script>')[0].replace('__SLASH_COMPLETION_JS__', asset).replace('__MUX_AUTH_JS__', auth);
     const elements = new Map<string, any>();
     function element(id: string): any {
         if (!elements.has(id)) elements.set(id, Object.assign(new Element(), {

@@ -63,7 +63,7 @@ namespace Test.Shared.Suites
                 }),
                 new TestCaseDescriptor(Suite, "DashboardSecretsHaveEyeButtons", "Every password input on the dashboard sits in a reveal wrapper, and form password fields get one too", (CancellationToken ct) =>
                 {
-                    string html = DashboardPage.Render(null, "9.9.9-test");
+                    string html = DashboardPage.Render("9.9.9-test");
                     MatchCollection inputs = Regex.Matches(html, "<input type=\"password\"[^>]*>");
                     MuxAssert.IsTrue(inputs.Count >= 2, "the cloud password and REST API key are password inputs");
                     foreach (Match input in inputs)
@@ -82,7 +82,7 @@ namespace Test.Shared.Suites
                 }),
                 new TestCaseDescriptor(Suite, "DashboardStringsInEveryLocale", "Show/Hide password and key labels exist in every dashboard locale", (CancellationToken ct) =>
                 {
-                    string html = DashboardPage.Render(null, "9.9.9-test");
+                    string html = DashboardPage.Render("9.9.9-test");
                     foreach (string key in RevealKeys)
                     {
                         int count = Regex.Matches(html, "\"" + Regex.Escape(key) + "\":\"[^\"]+\"").Count;

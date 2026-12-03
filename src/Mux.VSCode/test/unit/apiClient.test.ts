@@ -236,3 +236,19 @@ test('getSkillCategories reads counts and the canonical list', async () => {
     assert.equal(categories.Items[1].Known, false);
     assert.deepEqual(categories.Known, ['git', 'review']);
 });
+
+test('createBootstrapCode posts to the bootstrap-codes route with the bearer key', async () => {
+    const captured: CapturedCall = { url: '', method: '', authorization: undefined };
+    globalThis.fetch = (async (input: unknown, init?: { method?: string; headers?: Record<string, string> }) => {
+        captured.url = String(input);
+        captured.method = init?.method ?? 'GET';
+        captured.authorization = init?.headers?.Authorization;
+        return new Response('{"Code":"c1","ExpiresUtc":"2026-12-01T00:01:00Z","DashboardPath":"/dashboard#code=c1"}', { status: 201 });
+    }) as typeof fetch;
+    const client = new ApiClient({ baseUrl: 'http://127.0.0.1:8710', apiKey: 'secret' });
+    const code = await client.createBootstrapCode();
+    assert.equal(captured.url, 'http://127.0.0.1:8710/v3.0/api/bootstrap-codes');
+    assert.equal(captured.method, 'POST');
+    assert.equal(captured.authorization, 'Bearer secret');
+    assert.equal(code.DashboardPath, '/dashboard#code=c1');
+});

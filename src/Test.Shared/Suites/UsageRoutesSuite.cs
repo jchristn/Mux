@@ -65,7 +65,7 @@ namespace Test.Shared.Suites
                             };
                             UsageQueryService query = new UsageQueryService(store, () => pricing);
 
-                            RestServerSettings rest = new RestServerSettings { Hostname = "127.0.0.1", ApiKey = null };
+                            RestServerSettings rest = new RestServerSettings { Hostname = "127.0.0.1", ApiKey = "usagekey" };
 
                             MuxServer? server = null;
                             int port = 0;
@@ -84,7 +84,7 @@ namespace Test.Shared.Suites
                             try
                             {
                                 using HttpClient http = new HttpClient();
-                                http.Timeout = TimeSpan.FromSeconds(5);
+                                http.Timeout = TimeSpan.FromSeconds(5); http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "usagekey");
 
                                 // Summary over a wide window: all three calls, tokens summed, cost from gpt-4o only.
                                 string summaryBody = GetWithRetry(http, baseUrl + "/v3.0/api/usage/summary?range=all");

@@ -36,7 +36,7 @@ namespace Test.Shared.Suites
                 }),
                 new TestCaseDescriptor(id, "DashboardEmbedsSharedCompletion", "Web dashboard embeds the shared completion UI without exposing hidden diagnostics", (CancellationToken ct) =>
                 {
-                    string html = Mux.Server.DashboardPage.Render(null, "test");
+                    string html = Mux.Server.DashboardPage.Render("test");
                     MuxAssert.Contains("id=\"slash-completions\"", html, "suggestion list");
                     MuxAssert.Contains("MuxSlashCompletion.attach", html, "shared completion controller wired");
                     MuxAssert.IsTrue(!html.Contains("__SLASH_COMPLETION_JS__"), "asset placeholder replaced");

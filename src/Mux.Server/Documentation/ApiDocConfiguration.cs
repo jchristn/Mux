@@ -41,10 +41,10 @@ namespace Mux.Server.Documentation
                         "loopback by default and lets the desktop app, web dashboard, VS Code extension, and " +
                         "automation manage endpoints, sessions, prompts, subagents, MCP servers, skills, " +
                         "settings, and run chats against any configured (OpenAI-compatible or native) model.\n\n" +
-                        "**Authentication.** When an API key is configured, send it as a bearer token: " +
-                        "`Authorization: Bearer <key>`. When no key is configured the server runs open " +
-                        "(loopback dev mode) and the key is not required. This documentation and the Swagger UI " +
-                        "are always reachable without a key.\n\n" +
+                        "**Authentication.** Send the API key as a bearer token: `Authorization: Bearer <key>`, or " +
+                        "use the session cookie from `POST /v3.0/api/session`. A server started without a " +
+                        "configured key generates one for the life of the process; there is no unauthenticated " +
+                        "mode. This documentation and the Swagger UI are always reachable without a key.\n\n" +
                         "**Conventions.** JSON is PascalCase. Collections are returned as `{ \"Items\": [...], " +
                         "\"Count\": n }`. Secrets are never returned: a `*Set` boolean reports whether one is " +
                         "stored, the value field is write-only, and sending it blank preserves the stored value.",
@@ -74,16 +74,16 @@ namespace Mux.Server.Documentation
                 Type = "http",
                 Scheme = "bearer",
                 BearerFormat = "opaque",
-                Description = "The configured local API key, sent as `Authorization: Bearer <key>`. Omit when the server runs without a key."
+                Description = "The local API key, sent as `Authorization: Bearer <key>`."
             };
 
-            // Advertise the bearer requirement globally so generated clients attach the key to every call. The
-            // scheme is satisfied trivially when the server runs without a key.
+            // Advertise the bearer requirement globally so generated clients attach the key to every call.
             settings.Security.Add(new Dictionary<string, List<string>> { ["bearerAuth"] = new List<string>() });
 
             settings.Tags = new List<OpenApiTag>
             {
                 new OpenApiTag { Name = ApiDocTags.Health, Description = "Liveness, version, and API contract negotiation." },
+                new OpenApiTag { Name = ApiDocTags.Authentication, Description = "Sign the dashboard in, mint one-time bootstrap codes, and issue WebSocket tickets." },
                 new OpenApiTag { Name = ApiDocTags.Overview, Description = "A single aggregate of counts, environment facts, and recent sessions for a home screen." },
                 new OpenApiTag { Name = ApiDocTags.Endpoints, Description = "Create, read, update, and delete the model endpoints mux can run against." },
                 new OpenApiTag { Name = ApiDocTags.Chat, Description = "Run streaming or non-streaming completions, warm a model, and answer tool-approval prompts." },

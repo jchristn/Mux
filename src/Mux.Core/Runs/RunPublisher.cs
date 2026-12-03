@@ -94,6 +94,7 @@ namespace Mux.Core.Runs
             try
             {
                 ClientWebSocket socket = new ClientWebSocket();
+                if (!string.IsNullOrEmpty(_ApiKey)) socket.Options.SetRequestHeader("Authorization", "Bearer " + _ApiKey);
                 await socket.ConnectAsync(BuildWebSocketUri(), cancellationToken).ConfigureAwait(false);
                 _Socket = socket;
                 _Connected = true;
@@ -203,8 +204,7 @@ namespace Mux.Core.Runs
                 : _BaseUrl.StartsWith("http", StringComparison.OrdinalIgnoreCase)
                     ? "ws" + _BaseUrl.Substring("http".Length)
                     : _BaseUrl;
-            string query = string.IsNullOrEmpty(_ApiKey) ? string.Empty : "?apiKey=" + Uri.EscapeDataString(_ApiKey!);
-            return new Uri(wsBase + "/v3.0/ws" + query);
+            return new Uri(wsBase + "/v3.0/ws");
         }
 
         #endregion

@@ -32,7 +32,7 @@ namespace Test.Shared.Suites
                         MuxAssert.AreEqual(8710, settings.Port, "Port");
                         MuxAssert.IsFalse(settings.Ssl, "Ssl");
                         MuxAssert.IsNull(settings.ApiKey, "ApiKey");
-                        MuxAssert.AreEqual("*", settings.CorsAllowOrigin, "CorsAllowOrigin");
+                        MuxAssert.AreEqual(string.Empty, settings.CorsAllowOrigin, "CorsAllowOrigin closed by default");
                         return Task.CompletedTask;
                     }),
 

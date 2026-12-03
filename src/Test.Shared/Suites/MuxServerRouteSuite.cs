@@ -601,7 +601,7 @@ namespace Test.Shared.Suites
                             // Authorized: connect with the key -> server.connected, then subscribe to an unknown run -> not_found.
                             using (ClientWebSocket ws = new ClientWebSocket())
                             {
-                                await ws.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
+                                await Test.Shared.Support.TestWebSockets.Bearer(ws, "testkey123").ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
                                 string connected = await ReceiveTextAsync(ws, ct).ConfigureAwait(false);
                                 MuxAssert.Contains("server.connected", connected, "authorized connect announces the server");
 
@@ -617,7 +617,7 @@ namespace Test.Shared.Suites
                             // materializes the run and relays frames to a separate subscriber.
                             using (ClientWebSocket producer = new ClientWebSocket())
                             {
-                                await producer.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
+                                await Test.Shared.Support.TestWebSockets.Bearer(producer, "testkey123").ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
                                 await ReceiveTextAsync(producer, ct).ConfigureAwait(false); // server.connected
                                 await SendTextAsync(producer, "{\"action\":\"publish\",\"runId\":\"pub-1\",\"sessionId\":\"sess-pub\",\"endpointName\":\"local\",\"model\":\"m\",\"frame\":\"{\\\"eventType\\\":\\\"assistant_text\\\",\\\"text\\\":\\\"published hello\\\"}\"}", ct).ConfigureAwait(false);
 
@@ -636,7 +636,7 @@ namespace Test.Shared.Suites
 
                                 // A subscriber to that run replays the published frame.
                                 using ClientWebSocket sub2 = new ClientWebSocket();
-                                await sub2.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
+                                await Test.Shared.Support.TestWebSockets.Bearer(sub2, "testkey123").ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
                                 await ReceiveTextAsync(sub2, ct).ConfigureAwait(false); // server.connected
                                 await SendTextAsync(sub2, "{\"action\":\"subscribe\",\"runId\":\"pub-1\"}", ct).ConfigureAwait(false);
                                 string mirrored = await ReceiveTextAsync(sub2, ct).ConfigureAwait(false);
@@ -648,14 +648,14 @@ namespace Test.Shared.Suites
                             // you open an idle conversation).
                             using (ClientWebSocket sessionSub = new ClientWebSocket())
                             {
-                                await sessionSub.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
+                                await Test.Shared.Support.TestWebSockets.Bearer(sessionSub, "testkey123").ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
                                 await ReceiveTextAsync(sessionSub, ct).ConfigureAwait(false); // server.connected
                                 await SendTextAsync(sessionSub, "{\"action\":\"subscribe\",\"sessionId\":\"sess-live\"}", ct).ConfigureAwait(false);
                                 await Task.Delay(200, ct).ConfigureAwait(false); // let the session watcher register
 
                                 using (ClientWebSocket producer2 = new ClientWebSocket())
                                 {
-                                    await producer2.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
+                                    await Test.Shared.Support.TestWebSockets.Bearer(producer2, "testkey123").ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
                                     await ReceiveTextAsync(producer2, ct).ConfigureAwait(false); // server.connected
                                     await SendTextAsync(producer2, "{\"action\":\"publish\",\"runId\":\"live-1\",\"sessionId\":\"sess-live\",\"endpointName\":\"local\",\"model\":\"m\",\"frame\":\"{\\\"eventType\\\":\\\"assistant_text\\\",\\\"text\\\":\\\"live mirror text\\\"}\"}", ct).ConfigureAwait(false);
                                 }
@@ -711,7 +711,7 @@ namespace Test.Shared.Suites
 
                             using (ClientWebSocket producer = new ClientWebSocket())
                             {
-                                await producer.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
+                                await Test.Shared.Support.TestWebSockets.Bearer(producer, "testkey123").ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
                                 await ReceiveTextAsync(producer, ct).ConfigureAwait(false); // server.connected
                                 await SendTextAsync(producer, "{\"action\":\"publish\",\"runId\":\"cons-1\",\"sessionId\":\"sess-consumer\",\"endpointName\":\"local\",\"model\":\"m\",\"frame\":\"{\\\"eventType\\\":\\\"run_completed\\\",\\\"status\\\":\\\"completed\\\"}\"}", ct).ConfigureAwait(false);
                             }
@@ -757,7 +757,7 @@ namespace Test.Shared.Suites
                             }
 
                             using ClientWebSocket ws = new ClientWebSocket();
-                            await ws.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
+                            await Test.Shared.Support.TestWebSockets.Bearer(ws, "testkey123").ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
                             await ReceiveTextAsync(ws, ct).ConfigureAwait(false); // server.connected
                             await SendTextAsync(ws, "{\"action\":\"subscribe\",\"all\":true}", ct).ConfigureAwait(false);
                             await Task.Delay(200, ct).ConfigureAwait(false);
@@ -810,7 +810,7 @@ namespace Test.Shared.Suites
                             }
 
                             using ClientWebSocket ws = new ClientWebSocket();
-                            await ws.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
+                            await Test.Shared.Support.TestWebSockets.Bearer(ws, "testkey123").ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
                             await ReceiveTextAsync(ws, ct).ConfigureAwait(false); // server.connected
                             await SendTextAsync(ws, "{\"action\":\"subscribe\",\"sessionId\":\"tc-1\"}", ct).ConfigureAwait(false);
                             await Task.Delay(200, ct).ConfigureAwait(false); // let the transcript listener register
@@ -874,7 +874,7 @@ namespace Test.Shared.Suites
 
                             using (ClientWebSocket producer = new ClientWebSocket())
                             {
-                                await producer.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
+                                await Test.Shared.Support.TestWebSockets.Bearer(producer, "testkey123").ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
                                 await ReceiveTextAsync(producer, ct).ConfigureAwait(false); // server.connected
                                 await SendTextAsync(producer, "{\"action\":\"notify-transcript\",\"sessionId\":\"tc-mirror\"}", ct).ConfigureAwait(false);
                             }
@@ -925,7 +925,7 @@ namespace Test.Shared.Suites
                             }
 
                             using ClientWebSocket ws = new ClientWebSocket();
-                            await ws.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
+                            await Test.Shared.Support.TestWebSockets.Bearer(ws, "testkey123").ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
                             await ReceiveTextAsync(ws, ct).ConfigureAwait(false); // server.connected
                             await SendTextAsync(ws, "{\"action\":\"subscribe\",\"sessionId\":\"watch-1\"}", ct).ConfigureAwait(false);
                             await Task.Delay(200, ct).ConfigureAwait(false);
@@ -983,7 +983,7 @@ namespace Test.Shared.Suites
                             }
 
                             using ClientWebSocket ws = new ClientWebSocket();
-                            await ws.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
+                            await Test.Shared.Support.TestWebSockets.Bearer(ws, "testkey123").ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
                             await ReceiveTextAsync(ws, ct).ConfigureAwait(false); // server.connected
                             await SendTextAsync(ws, "{\"action\":\"subscribe\",\"all\":true}", ct).ConfigureAwait(false);
                             await Task.Delay(200, ct).ConfigureAwait(false);

@@ -3,8 +3,6 @@ namespace Mux.Core.McpServer
     using System;
     using System.IO;
     using System.Net;
-    using System.Security.Cryptography;
-    using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
     using Voltaic.Core;
@@ -145,9 +143,7 @@ namespace Mux.Core.McpServer
                 presented = header.Substring(7).Trim();
             }
 
-            byte[] a = Encoding.UTF8.GetBytes(presented);
-            byte[] b = Encoding.UTF8.GetBytes(expectedKey ?? string.Empty);
-            bool ok = a.Length > 0 && CryptographicOperations.FixedTimeEquals(a, b);
+            bool ok = Mux.Core.Security.SecretComparer.Equal(presented, expectedKey);
             AuthenticationResult result = new AuthenticationResult
             {
                 IsAuthenticated = ok,

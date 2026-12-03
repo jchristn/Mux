@@ -1673,7 +1673,7 @@ namespace Mux.Core.Settings
                 Port = settings.Port,
                 Ssl = settings.Ssl,
                 ApiKey = settings.ApiKey,
-                CorsAllowOrigin = settings.CorsAllowOrigin
+                CorsAllowOrigin = settings.CorsAllowOrigin, AllowedOrigins = new List<string>(settings.AllowedOrigins)
             };
         }
 

@@ -5,6 +5,7 @@ import { PaletteService } from './theme/PaletteService';
 import { MuxCodeActionProvider, registerInlineCommands } from './commands/inlineCommands';
 import { workspaceRootPath } from './context/providers';
 import { AboutPanel } from './manage/AboutPanel';
+import { signedInDashboardUrl } from './manage/dashboardLink';
 import { ManageActions } from './manage/actions';
 import { ManageNode, ManageTreeProvider } from './manage/ManageTree';
 import { UsagePanel } from './manage/UsagePanel';
@@ -146,7 +147,10 @@ export function activate(context: vscode.ExtensionContext): void {
         }),
         vscode.commands.registerCommand('mux.reconnect', () => lifecycle.reconnect(new vscode.CancellationTokenSource().token)),
         vscode.commands.registerCommand('mux.showHelp', () => showConnectionHelp(lifecycle)),
-        vscode.commands.registerCommand('mux.about', () => AboutPanel.show(context, lifecycle.state)),
+        vscode.commands.registerCommand('mux.about', () => AboutPanel.show(context, lifecycle.state, async () => {
+            const client = await lifecycle.getClient(new vscode.CancellationTokenSource().token);
+            return signedInDashboardUrl(lifecycle.state.baseUrl, () => client.createBootstrapCode());
+        })),
         vscode.commands.registerCommand('mux.usage', () => UsagePanel.show(lifecycle)),
         vscode.commands.registerCommand('mux.setup', () => setupWizard.runManually()),
         vscode.commands.registerCommand('mux.selectEndpoint', () => endpointPicker.pick()),

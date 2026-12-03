@@ -100,6 +100,20 @@ namespace Mux.Desktop.Services
             }
         }
 
+        /// <summary>
+        /// A dashboard URL that opens signed in (a single-use bootstrap code, valid 60 seconds, in the fragment), or null
+        /// when stopped. Create one per launch.
+        /// </summary>
+        /// <param name="view">Optional view fragment such as <c>#settings</c>; null for home.</param>
+        /// <returns>The URL or null.</returns>
+        public string? CreateDashboardLaunchUrl(string? view)
+        {
+            lock (_Sync)
+            {
+                return _Server == null ? null : DashboardLaunch.CreateUrl(_Server, view);
+            }
+        }
+
         /// <summary>The health-check URL, or null when stopped.</summary>
         public string? HealthUrl
         {
@@ -186,7 +200,7 @@ namespace Mux.Desktop.Services
                     }
                     else
                     {
-                        apiKey = "mux_" + Guid.NewGuid().ToString("N");
+                        apiKey = Mux.Core.Security.ApiKeyGenerator.GenerateKey();
                         rest.ApiKey = apiKey;
                         try { SettingsLoader.SaveSettings(settings); } catch (Exception) { }
                     }
