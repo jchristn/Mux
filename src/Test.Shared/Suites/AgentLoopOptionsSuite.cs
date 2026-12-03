@@ -21,7 +21,7 @@ namespace Test.Shared.Suites
             return new EndpointConfig
             {
                 Name = "test",
-                BaseUrl = "http://localhost:11434",
+                BaseUrl = "http://127.0.0.1:11434",
                 Model = "test-model",
                 AdapterType = adapterType
             };

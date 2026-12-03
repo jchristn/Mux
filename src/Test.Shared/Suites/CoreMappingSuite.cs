@@ -126,12 +126,12 @@ namespace Test.Shared.Suites
 
                     Case("FromCallWithNoMetricsUsesFallbacks", "FromCall with no call/usage yields zero tokens and fallback timing", (CancellationToken ct) =>
                     {
-                        EndpointConfig endpoint = new EndpointConfig { Name = "e", Model = "m", BaseUrl = "http://localhost:11434", AdapterType = AdapterTypeEnum.Ollama };
+                        EndpointConfig endpoint = new EndpointConfig { Name = "e", Model = "m", BaseUrl = "http://127.0.0.1:11434", AdapterType = AdapterTypeEnum.Ollama };
                         UsageEvent u = UsageEvent.FromCall(endpoint, null, null, UsageCallKindEnum.Chat, "serve", success: true, fallbackTtftMs: 10, fallbackTotalMs: 25);
 
                         MuxAssert.AreEqual("e", u.EndpointName, "endpoint name");
                         MuxAssert.AreEqual("m", u.Model, "model from endpoint when no metrics");
-                        MuxAssert.AreEqual("localhost", u.BaseHost, "host extracted");
+                        MuxAssert.AreEqual("127.0.0.1", u.BaseHost, "host extracted");
                         MuxAssert.AreEqual(0, u.InputTokens, "no tokens without usage");
                         MuxAssert.AreEqual(10L, u.TimeToFirstTokenMs ?? -1, "ttft from fallback");
                         MuxAssert.AreEqual(25L, u.TotalMs ?? -1, "total from fallback");

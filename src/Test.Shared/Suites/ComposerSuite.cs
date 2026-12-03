@@ -554,7 +554,7 @@
                     {
                         await Task.CompletedTask.ConfigureAwait(false);
                         MuxAssert.IsTrue(ThinkingPhrases.All.Count > 100, "many thinking phrases loaded");
-                        MuxAssert.IsTrue(ThinkingPhrases.All.Contains("Thinking..."), "a known phrase from the library is present");
+                        MuxAssert.IsTrue(new List<string>(ThinkingPhrases.All).Contains("Thinking..."), "a known phrase from the library is present");
                         MuxAssert.IsTrue(ThinkingPhrases.Spinner.Count > 0, "spinner frames present");
                     }),
 
@@ -569,7 +569,7 @@
 
                             MuxAssert.IsTrue(app.IsThinking, "indicator shown while working");
                             string message = app.CurrentThinkingMessage ?? string.Empty;
-                            MuxAssert.IsTrue(ThinkingPhrases.All.Contains(message), "indicator shows a phrase from the library");
+                            MuxAssert.IsTrue(new List<string>(ThinkingPhrases.All).Contains(message), "indicator shows a phrase from the library");
                             MuxAssert.Contains(message, Join(app.TranscriptSnapshot()), "indicator rendered into the transcript");
 
                             release.TrySetResult(true);

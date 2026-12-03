@@ -64,7 +64,7 @@ namespace Test.Shared.Suites
             Add("MaskUrlHidesCredentials", "Base URLs lose embedded user information and query values", (CancellationToken ct) =>
             {
                 MuxAssert.AreEqual("http://***@host:8080/v1?key=***&region=***", MuxMcpTools.MaskUrl("http://user:pw@host:8080/v1?key=abc&region=us"), "user info and query masked");
-                MuxAssert.AreEqual("http://localhost:11434", MuxMcpTools.MaskUrl("http://localhost:11434"), "plain URL unchanged");
+                MuxAssert.AreEqual("http://127.0.0.1:11434", MuxMcpTools.MaskUrl("http://127.0.0.1:11434"), "plain URL unchanged");
                 MuxAssert.AreEqual("https://api.openai.com/v1", MuxMcpTools.MaskUrl("https://api.openai.com/v1"), "path kept");
                 MuxAssert.AreEqual("not a url", MuxMcpTools.MaskUrl("not a url"), "non-URL returned as is");
                 MuxAssert.AreEqual(string.Empty, MuxMcpTools.MaskUrl(null), "null is empty");
@@ -272,7 +272,7 @@ namespace Test.Shared.Suites
             }));
             Add("HttpEndpointsNeverLeakSecrets", "list_endpoints omits API keys and masks credentials in base URLs", (CancellationToken ct) => WithServerAsync(new MuxMcpServerOptions { DefaultEndpoint = "remote" }, null, async (McpServerFixture f) =>
             {
-                f.Endpoints.Add(new EndpointConfig { Name = "local", AdapterType = AdapterTypeEnum.Ollama, BaseUrl = "http://localhost:11434", Model = "qwen", IsDefault = true });
+                f.Endpoints.Add(new EndpointConfig { Name = "local", AdapterType = AdapterTypeEnum.Ollama, BaseUrl = "http://127.0.0.1:11434", Model = "qwen", IsDefault = true });
                 f.Endpoints.Add(new EndpointConfig { Name = "remote", AdapterType = AdapterTypeEnum.OpenAiCompatible, BaseUrl = "https://bob:hunter2@api.example.com/v1?api_key=sk-LEAKME", Model = "big", ApiKey = "sk-SUPERSECRET" });
                 using (McpHttpClient client = (await f.Server.ConnectAsync(null, ct).ConfigureAwait(false))!)
                 {

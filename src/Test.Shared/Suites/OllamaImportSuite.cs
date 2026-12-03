@@ -28,13 +28,13 @@ namespace Test.Shared.Suites
                 {
                     Case("NormalizePrependsScheme", "A scheme-less host gets http:// and keeps its port", (CancellationToken ct) =>
                     {
-                        MuxAssert.AreEqual("http://localhost:11434", OllamaModelLister.NormalizeBaseUrl("localhost:11434"), "scheme added");
+                        MuxAssert.AreEqual("http://127.0.0.1:11434", OllamaModelLister.NormalizeBaseUrl("127.0.0.1:11434"), "scheme added");
                         return Task.CompletedTask;
                     }),
 
                     Case("NormalizeStripsV1AndSlash", "A trailing /v1 and slashes are removed", (CancellationToken ct) =>
                     {
-                        MuxAssert.AreEqual("http://localhost:11434", OllamaModelLister.NormalizeBaseUrl("http://localhost:11434/v1/"), "v1 + slash stripped");
+                        MuxAssert.AreEqual("http://127.0.0.1:11434", OllamaModelLister.NormalizeBaseUrl("http://127.0.0.1:11434/v1/"), "v1 + slash stripped");
                         MuxAssert.AreEqual("https://host:9/api", OllamaModelLister.NormalizeBaseUrl("https://host:9/api/"), "non-v1 path preserved");
                         return Task.CompletedTask;
                     }),

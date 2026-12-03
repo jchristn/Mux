@@ -1,9 +1,15 @@
 name: CI
 
-# Every matching push runs the Touchstone console runner, which executes every suite, as a parallel
-# matrix of operating system and target framework. The xUnit and NUnit adapters run the same suites through
-# their test frameworks on each matching push. The Docker integration suite (real databases and audit tools
-# in throwaway containers) runs on pushes to main in its own job.
+# Runs on every push to any branch (feature/v3.0.0 included) and on every pull request, with no path filters.
+#
+# - test: the Touchstone console runner executes every suite, as a matrix of operating system and target framework.
+# - adapters: the xUnit v3 (Test.Xunit3) and NUnit hosts run the same suites through their test frameworks.
+# - docker-integration: the DockerServices suite (real databases and audit tools in throwaway containers) on
+#   ubuntu-latest. Its cases need --docker, so the console runner above skips them; this job runs them on every
+#   push and pull request. The --suite option here only splits the work: the full set of cases runs on every commit.
+# - python-sdk, typescript-sdk: the SDK test harnesses under sdk/.
+# - guardrails: scripts/check-source.sh (size budget, em-dashes, loopback by name).
+# The VS Code extension builds and tests in vscode-extension.yml, which also runs on every push and pull request.
 #
 # Mux 3.0.0 (feature/v3.0.0) builds against an unpublished MuxCloud.Protocol, so every job that builds checks out
 # MuxCloud's feature/v3.0.0 into .muxcloud and points MuxCloudRoot at it. Once MuxCloud.Protocol 3.0.0 is on NuGet
@@ -11,9 +17,8 @@ name: CI
 
 on:
   push:
-    branches: [main, "feature/**"]
+    branches: ["**"]
   pull_request:
-    branches: [main, "feature/v3.0.0"]
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -32,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
         tfm: [net8.0, net10.0]
 
     steps:
@@ -52,6 +57,13 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
+
+      # Skill-script cases skip when Python is missing; install it so no case hides behind an environmental skip.
+      # PowerShell (pwsh) is preinstalled on every hosted runner.
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
 
       - name: Cache NuGet packages
         uses: actions/cache@v6
@@ -101,12 +113,12 @@ jobs:
         run: scripts/check-source.sh
 
   adapters:
-    name: xUnit and NUnit adapters (${{ matrix.os }})
+    name: xUnit v3 and NUnit adapters (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
 
     steps:
       - name: Checkout
@@ -126,20 +138,33 @@ jobs:
             8.0.x
             10.0.x
 
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
       - name: Build
         run: dotnet build src/Mux.sln --configuration Release
 
-      - name: xUnit adapter
-        run: dotnet test src/Test.Xunit/Test.Xunit.csproj --configuration Release --no-build --blame-hang-timeout 10m --blame-hang-dump-type none
+      - name: xUnit v3 adapter
+        run: dotnet test src/Test.Xunit3/Test.Xunit3.csproj --configuration Release --no-build --logger trx --results-directory adapter-results/xunit3 --blame-hang-timeout 10m --blame-hang-dump-type none
         timeout-minutes: 60
 
       - name: NUnit adapter
-        run: dotnet test src/Test.Nunit/Test.Nunit.csproj --configuration Release --no-build --blame-hang-timeout 10m --blame-hang-dump-type none
+        if: always()
+        run: dotnet test src/Test.Nunit/Test.Nunit.csproj --configuration Release --no-build --logger trx --results-directory adapter-results/nunit --blame-hang-timeout 10m --blame-hang-dump-type none
         timeout-minutes: 60
+
+      - name: Upload adapter results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: adapter-results-${{ matrix.os }}
+          path: adapter-results/**/*.trx
+          if-no-files-found: ignore
 
   docker-integration:
     name: Docker integration (real services)
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     steps:
@@ -175,3 +200,55 @@ jobs:
           name: touchstone-results-docker
           path: results-docker.json
           if-no-files-found: ignore
+
+  python-sdk:
+    name: Python SDK (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    defaults:
+      run:
+        working-directory: sdk/python
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+
+  typescript-sdk:
+    name: TypeScript SDK (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    defaults:
+      run:
+        working-directory: sdk/typescript
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck and build
+        run: npm run build
+
+      - name: Unit tests
+        run: npm test

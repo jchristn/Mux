@@ -104,7 +104,7 @@ namespace Test.Shared.Suites
                             {
                                 Name = "authsrv",
                                 Transport = McpTransportTypeEnum.Http,
-                                Url = "http://localhost:9000",
+                                Url = "http://127.0.0.1:9000",
                                 McpPath = "/mcp",
                                 Auth = new McpAuthConfig
                                 {
@@ -138,14 +138,14 @@ namespace Test.Shared.Suites
                                 Feed(backend, app, "\t");            // Name -> Transport
                                 Feed(backend, app, Esc + "[B");      // Down: stdio -> http (fields rebuild)
                                 Feed(backend, app, "\t");            // Transport -> URL
-                                Feed(backend, app, "http://localhost:9000");
+                                Feed(backend, app, "http://127.0.0.1:9000");
                                 Feed(backend, app, "\r");            // save
 
                                 await WaitUntilAsync(() => GetServer("solo")?.Transport == McpTransportTypeEnum.Http, ct).ConfigureAwait(false);
                                 McpServerConfig? saved = GetServer("solo");
                                 MuxAssert.IsNotNull(saved, "server saved");
                                 MuxAssert.AreEqual(McpTransportTypeEnum.Http, saved!.Transport, "transport switched to http");
-                                MuxAssert.AreEqual("http://localhost:9000", saved.Url, "url saved");
+                                MuxAssert.AreEqual("http://127.0.0.1:9000", saved.Url, "url saved");
                                 MuxAssert.AreEqual(string.Empty, saved.Command, "stale stdio command cleared");
                             }
                         })),
@@ -165,7 +165,7 @@ namespace Test.Shared.Suites
                                 Feed(backend, app, "\t");            // Name -> Transport
                                 Feed(backend, app, Esc + "[B");      // Down: stdio -> http
                                 Feed(backend, app, "\t");            // Transport -> URL
-                                Feed(backend, app, "http://localhost:9200");
+                                Feed(backend, app, "http://127.0.0.1:9200");
                                 Feed(backend, app, "\t");            // URL -> MCP path (leave /mcp)
                                 Feed(backend, app, "\t");            // MCP path -> Auth
                                 Feed(backend, app, Esc + "[B");      // Down: none -> bearer (token field appears)
@@ -177,7 +177,7 @@ namespace Test.Shared.Suites
                                 McpServerConfig? saved = GetServer("bearsrv");
                                 MuxAssert.IsNotNull(saved, "server saved");
                                 MuxAssert.AreEqual(McpTransportTypeEnum.Http, saved!.Transport, "transport is http");
-                                MuxAssert.AreEqual("http://localhost:9200", saved.Url, "url saved");
+                                MuxAssert.AreEqual("http://127.0.0.1:9200", saved.Url, "url saved");
                                 MuxAssert.AreEqual(McpAuthTypeEnum.Bearer, saved.Auth.Type, "auth type is bearer");
                                 MuxAssert.AreEqual("tok-abc", saved.Auth.BearerToken, "bearer token saved");
                                 MuxAssert.AreEqual(string.Empty, saved.Command, "no stdio command persisted");

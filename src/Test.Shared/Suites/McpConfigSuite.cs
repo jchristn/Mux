@@ -143,7 +143,7 @@ namespace Test.Shared.Suites
                     List<McpServerConfig> servers = new List<McpServerConfig>
                     {
                         new McpServerConfig { Name = "a", Command = "node", Args = new List<string> { "s.js" }, Env = new Dictionary<string, string> { ["K"] = "V" } },
-                        new McpServerConfig { Name = "b", Transport = McpTransportTypeEnum.Http, Url = "http://localhost:9", Auth = new McpAuthConfig { Type = McpAuthTypeEnum.Bearer, BearerToken = "t" } }
+                        new McpServerConfig { Name = "b", Transport = McpTransportTypeEnum.Http, Url = "http://127.0.0.1:9", Auth = new McpAuthConfig { Type = McpAuthTypeEnum.Bearer, BearerToken = "t" } }
                     };
                     SettingsLoader.SaveMcpServers(servers);
                     MuxAssert.IsTrue(File.Exists(Path.Combine(dir, "mcp-servers.json")), "file written");
@@ -202,7 +202,7 @@ namespace Test.Shared.Suites
             });
             Add("BinderAddsMcpToolsAndCount", "The external tools binder exposes MCP tools, the executor, the prompt section, and the effective count", () =>
             {
-                AgentLoopOptions template = new AgentLoopOptions(new EndpointConfig { Name = "e", BaseUrl = "http://localhost", Model = "m" });
+                AgentLoopOptions template = new AgentLoopOptions(new EndpointConfig { Name = "e", BaseUrl = "http://127.0.0.1", Model = "m" });
                 List<ToolDefinition> tools = new List<ToolDefinition> { new ToolDefinition { Name = "s.t", Description = "d" }, new ToolDefinition { Name = "s.u", Description = "e" } };
                 Func<string, JsonElement, string, CancellationToken, Task<ToolResult>> executor = (string n, JsonElement a, string w, CancellationToken c) => Task.FromResult(new ToolResult { Success = true, Content = "ok" });
                 ExternalToolsBinder.Apply(template, "BASE", "COMPACT", tools, executor, null, 10);

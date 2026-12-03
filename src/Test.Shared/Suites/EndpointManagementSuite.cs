@@ -249,7 +249,7 @@ namespace Test.Shared.Suites
 
         private static EndpointConfig Endpoint(string name, AdapterTypeEnum adapter, string model)
         {
-            return new EndpointConfig { Name = name, AdapterType = adapter, BaseUrl = "http://localhost:11434/v1", Model = model };
+            return new EndpointConfig { Name = name, AdapterType = adapter, BaseUrl = "http://127.0.0.1:11434/v1", Model = model };
         }
 
         private static void Seed(params EndpointConfig[] endpoints)

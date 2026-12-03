@@ -87,7 +87,7 @@ namespace Test.Shared.Suites
 
         private static AgentLoopOptions NewTemplate()
         {
-            return new AgentLoopOptions(new EndpointConfig { Name = "e", BaseUrl = "http://localhost", Model = "m" });
+            return new AgentLoopOptions(new EndpointConfig { Name = "e", BaseUrl = "http://127.0.0.1", Model = "m" });
         }
 
         private static Task<ToolResult> Executor(string toolName, JsonElement arguments, string workingDirectory, CancellationToken cancellationToken)

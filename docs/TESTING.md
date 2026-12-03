@@ -7,7 +7,7 @@ The test suite is written once as runner-agnostic
 | Project            | Runner            | How it runs the shared suites            |
 | ------------------ | ----------------- | ---------------------------------------- |
 | `Test.Automated`   | Touchstone console | `dotnet run` (exits non-zero on failure) |
-| `Test.Xunit`       | xUnit adapter     | `dotnet test`                            |
+| `Test.Xunit3`      | xUnit v3 adapter  | `dotnet test`                            |
 | `Test.Nunit`       | NUnit adapter     | `dotnet test`                            |
 
 Suites cover the engine (jobs, write-lease, approvals, sessions, adapters, tools) and the entire
@@ -51,7 +51,8 @@ and removes the container even when the test fails. The skills reach each server
 that forward their client calls (`psql`, `mysql`, `sqlcmd`, `sqlplus`, `mongosh`, `redis-cli`,
 `cypher-shell`, `cqlsh`) into the container, so no database client is needed on the host.
 
-It needs Docker on Linux or macOS and network access to pull images, so it runs only when asked:
+It needs Docker on Linux or macOS and network access to pull images, so it runs only when asked locally
+(CI runs it on every push and pull request):
 
 ```bash
 dotnet run --project src/Test.Automated/Test.Automated.csproj --framework net10.0 -- --suite DockerServices --docker
@@ -93,7 +94,7 @@ configured endpoint.
 ## Adapter runners
 
 ```bash
-dotnet test src/Test.Xunit/Test.Xunit.csproj
+dotnet test src/Test.Xunit3/Test.Xunit3.csproj
 dotnet test src/Test.Nunit/Test.Nunit.csproj
 ```
 
@@ -123,7 +124,7 @@ process-wide environment variables and console streams; do not enable blanket pa
 dotnet build src/Mux.sln -c Release
 dotnet run --project src/Test.Automated/Test.Automated.csproj -c Release -f net8.0 --no-build
 dotnet run --project src/Test.Automated/Test.Automated.csproj -c Release -f net10.0 --no-build
-dotnet test src/Test.Xunit/Test.Xunit.csproj -c Release --no-build
+dotnet test src/Test.Xunit3/Test.Xunit3.csproj -c Release --no-build
 dotnet test src/Test.Nunit/Test.Nunit.csproj -c Release --no-build
 ```
 
@@ -178,11 +179,18 @@ and all four original notification cases passed ten fresh-process net10.0 repeti
 the full console suite was running. The solution built for both frameworks with no warnings
 or errors. Full-run durations are validation observations, not a controlled before/after comparison.
 
-CI (`.github/workflows/ci.yml`) runs the console runner on every push and pull request as a parallel
-matrix of Linux and Windows by `net8.0` and `net10.0`, validates the default skills, and checks that
-`BUILTIN_SKILLS.md` is current. The xUnit and NUnit adapters run the same suites, so CI runs them weekly
-and on demand rather than on every push. The Docker integration suite runs in its own job on pushes to
-`main` and on demand. A newer push to the same branch cancels the run in progress.
+CI (`.github/workflows/ci.yml`) runs on every push to any branch and every pull request, with no path
+filters. The console runner runs as a parallel matrix of Linux, Windows, and macOS by `net8.0` and
+`net10.0`, validates the default skills, and checks that `BUILTIN_SKILLS.md` is current. The xUnit v3 and
+NUnit adapters run the same suites on all three operating systems and upload TRX results. The Docker
+integration suite runs in its own Linux job on every push and pull request. The Python and TypeScript SDK
+harnesses run on all three operating systems, and `scripts/check-source.sh` enforces the source
+guardrails. The VS Code extension builds and tests in `.github/workflows/vscode-extension.yml`, which
+also runs on every push and pull request. A newer push to the same branch cancels the run in progress.
+
+`SuiteRegistration` fails when a suite class in `Test.Shared` (a static class with a public
+`Create()` returning a `TestSuiteDescriptor`) is missing from `MuxSuites.All`, when a suite is listed
+twice, or when a suite or case id uses characters other than letters, digits, `_`, and `-`.
 
 ## Shell tools, timed approvals, and idle artwork
 

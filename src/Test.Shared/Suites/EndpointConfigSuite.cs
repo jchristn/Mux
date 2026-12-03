@@ -94,7 +94,7 @@ namespace Test.Shared.Suites
                         MuxAssert.AreEqual(0, EndpointAdvisories.For(openai).Count, "OpenAI's own host has no advisory");
                         openai.BaseUrl = "";
                         MuxAssert.AreEqual(0, EndpointAdvisories.For(openai).Count, "blank baseUrl (the default) has no advisory");
-                        openai.BaseUrl = "http://localhost:8000/v1";
+                        openai.BaseUrl = "http://127.0.0.1:8000/v1";
                         List<EndpointAdvisory> gateway = EndpointAdvisories.For(openai);
                         MuxAssert.AreEqual(1, gateway.Count, "gateway advisory");
                         MuxAssert.AreEqual(EndpointAdvisories.OpenAiNonOpenAiBaseUrl, gateway[0].Code, "gateway code");
@@ -102,7 +102,7 @@ namespace Test.Shared.Suites
                         openai.BaseUrl = "https://api.openai.com/v1";
                         openai.AuthPlacement = AuthPlacementEnum.Header;
                         MuxAssert.AreEqual(EndpointAdvisories.OpenAiAuthPlacementIgnored, EndpointAdvisories.For(openai)[0].Code, "placement advisory");
-                        EndpointConfig compatible = new EndpointConfig { Name = "c", AdapterType = AdapterTypeEnum.OpenAiCompatible, BaseUrl = "http://localhost:8000/v1", Model = "m", AuthPlacement = AuthPlacementEnum.Query };
+                        EndpointConfig compatible = new EndpointConfig { Name = "c", AdapterType = AdapterTypeEnum.OpenAiCompatible, BaseUrl = "http://127.0.0.1:8000/v1", Model = "m", AuthPlacement = AuthPlacementEnum.Query };
                         MuxAssert.AreEqual(0, EndpointAdvisories.For(compatible).Count, "openai-compatible honors placement and any host");
                         EndpointConfig azure = new EndpointConfig { Name = "a", AdapterType = AdapterTypeEnum.AzureOpenAi, BaseUrl = "https://r.openai.azure.com", Model = "dep", ApiVersion = "2024-10-21" };
                         MuxAssert.AreEqual(EndpointAdvisories.AzureApiVersionIgnored, EndpointAdvisories.For(azure)[0].Code, "apiVersion advisory");
@@ -153,7 +153,7 @@ namespace Test.Shared.Suites
                         {
                             Name = "src",
                             AdapterType = AdapterTypeEnum.Ollama,
-                            BaseUrl = "http://localhost:11434",
+                            BaseUrl = "http://127.0.0.1:11434",
                             Model = "gpt-oss-20b",
                             MaxAgentIterations = 40,
                             Headers = new Dictionary<string, string> { { "Authorization", "Bearer token-a" } },

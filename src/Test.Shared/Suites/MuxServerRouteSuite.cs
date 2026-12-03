@@ -46,7 +46,7 @@ namespace Test.Shared.Suites
 
                         List<EndpointConfig> endpoints = new List<EndpointConfig>
                         {
-                            new EndpointConfig { Name = "unit-ollama", AdapterType = AdapterTypeEnum.Ollama, BaseUrl = "http://localhost:11434", Model = "gemma3:4b", IsDefault = true }
+                            new EndpointConfig { Name = "unit-ollama", AdapterType = AdapterTypeEnum.Ollama, BaseUrl = "http://127.0.0.1:11434", Model = "gemma3:4b", IsDefault = true }
                         };
 
                         // Bind can lose a race between choosing a free port and the server actually claiming it
@@ -250,7 +250,7 @@ namespace Test.Shared.Suites
                         RestServerSettings rest = new RestServerSettings { Hostname = "127.0.0.1", ApiKey = "testkey123" };
                         List<EndpointConfig> endpoints = new List<EndpointConfig>
                         {
-                            new EndpointConfig { Name = "unit-ollama", AdapterType = AdapterTypeEnum.Ollama, BaseUrl = "http://localhost:11434", Model = "gemma3:4b", IsDefault = true }
+                            new EndpointConfig { Name = "unit-ollama", AdapterType = AdapterTypeEnum.Ollama, BaseUrl = "http://127.0.0.1:11434", Model = "gemma3:4b", IsDefault = true }
                         };
 
                         MuxServer? server = null;
@@ -347,7 +347,7 @@ namespace Test.Shared.Suites
                         RestServerSettings rest = new RestServerSettings { Hostname = "127.0.0.1", ApiKey = "testkey123" };
                         List<EndpointConfig> endpoints = new List<EndpointConfig>
                         {
-                            new EndpointConfig { Name = "unit-ollama", AdapterType = AdapterTypeEnum.Ollama, BaseUrl = "http://localhost:11434", Model = "gemma3:4b", IsDefault = true }
+                            new EndpointConfig { Name = "unit-ollama", AdapterType = AdapterTypeEnum.Ollama, BaseUrl = "http://127.0.0.1:11434", Model = "gemma3:4b", IsDefault = true }
                         };
 
                         MuxServer? server = null;
@@ -435,7 +435,7 @@ namespace Test.Shared.Suites
                         RestServerSettings rest = new RestServerSettings { Hostname = "127.0.0.1", ApiKey = "testkey123" };
                         List<EndpointConfig> endpoints = new List<EndpointConfig>
                         {
-                            new EndpointConfig { Name = "unit-ollama", AdapterType = AdapterTypeEnum.Ollama, BaseUrl = "http://localhost:11434", Model = "gemma3:4b", IsDefault = true }
+                            new EndpointConfig { Name = "unit-ollama", AdapterType = AdapterTypeEnum.Ollama, BaseUrl = "http://127.0.0.1:11434", Model = "gemma3:4b", IsDefault = true }
                         };
 
                         MuxServer? server = null;
@@ -562,7 +562,7 @@ namespace Test.Shared.Suites
                         RestServerSettings rest = new RestServerSettings { Hostname = "127.0.0.1", ApiKey = "testkey123" };
                         List<EndpointConfig> endpoints = new List<EndpointConfig>
                         {
-                            new EndpointConfig { Name = "unit-ollama", AdapterType = AdapterTypeEnum.Ollama, BaseUrl = "http://localhost:11434", Model = "gemma3:4b", IsDefault = true }
+                            new EndpointConfig { Name = "unit-ollama", AdapterType = AdapterTypeEnum.Ollama, BaseUrl = "http://127.0.0.1:11434", Model = "gemma3:4b", IsDefault = true }
                         };
 
                         MuxServer? server = null;

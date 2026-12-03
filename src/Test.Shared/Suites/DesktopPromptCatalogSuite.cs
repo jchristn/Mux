@@ -99,7 +99,7 @@ namespace Test.Shared.Suites
                 if (row.Key == key) return row;
             }
 
-            throw new Exception("Row not found: " + key);
+            throw new AssertionFailedException("Prompt catalog row not found: " + key);
         }
 
         private static TestCaseDescriptor Case(string caseId, string displayName, Func<string, CancellationToken, Task> body)

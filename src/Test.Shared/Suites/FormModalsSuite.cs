@@ -129,7 +129,7 @@ namespace Test.Shared.Suites
                         {
                             Name = "remote",
                             Transport = Mux.Core.Enums.McpTransportTypeEnum.Http,
-                            Url = "http://localhost:9000",
+                            Url = "http://127.0.0.1:9000",
                             Auth = new McpAuthConfig { Type = Mux.Core.Enums.McpAuthTypeEnum.Bearer }
                         });
                         Render(modal, 80, 40);

@@ -38,7 +38,7 @@ Python 3.8+ (Python SDK).
 | `src/Mux.Desktop`, `src/Mux.Desktop.Core` | Avalonia desktop app and its service layer |
 | `src/Mux.VSCode` | VS Code extension (TypeScript) |
 | `src/Mux.Agent` | Cross-platform tray agent that hosts `mux serve` |
-| `src/Test.Shared`, `src/Test.Automated`, `src/Test.Xunit`, `src/Test.Nunit` | Test suites and the three runners |
+| `src/Test.Shared`, `src/Test.Automated`, `src/Test.Xunit3`, `src/Test.Nunit` | Test suites and the three runners |
 | `sdk/python`, `sdk/typescript` | Python and TypeScript drivers for `mux print` |
 | `docs/` | Topic guides |
 | `docker/` | Observability stack (Prometheus, Tempo, Loki, Grafana) |
@@ -63,7 +63,7 @@ Run a single suite while iterating: add `-- --suite <id>` (for example `--suite 
 The xUnit and NUnit adapters run the same suites through `dotnet test`:
 
 ```bash
-dotnet test src/Test.Xunit/Test.Xunit.csproj --configuration Release
+dotnet test src/Test.Xunit3/Test.Xunit3.csproj --configuration Release
 dotnet test src/Test.Nunit/Test.Nunit.csproj --configuration Release
 ```
 
@@ -97,8 +97,10 @@ skill-selection suite, and [docs/SKILLS_AUTHORING.md](docs/SKILLS_AUTHORING.md) 
 4. Make sure `dotnet build` has **zero warnings** and the console runner passes on both frameworks.
 5. Fill in the pull request template and link the issue it closes.
 
-CI runs the full test matrix (Ubuntu + Windows, `net8.0` + `net10.0`), skill validation, and the
-`BUILTIN_SKILLS.md` freshness check on every PR; the Docker integration suite runs on `main`.
+CI runs on every push and every PR: the full test matrix (Ubuntu, Windows, and macOS by `net8.0` and
+`net10.0`), the xUnit v3 and NUnit adapters, the Docker integration suite, the Python and TypeScript SDK
+tests, the VS Code extension tests, skill validation, the
+`BUILTIN_SKILLS.md` freshness check, and the source guardrails.
 
 ## Versioning and SDK compatibility
 
