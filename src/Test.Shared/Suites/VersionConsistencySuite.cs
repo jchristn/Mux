@@ -97,6 +97,15 @@ namespace Test.Shared.Suites
                             MuxAssert.AreEqual(version, lockFile.RootElement.GetProperty("packages").GetProperty(string.Empty).GetProperty("version").GetString(), "VS Code package-lock.json root package");
                         }
 
+                        MuxAssert.AreEqual(version, JsonString("sdk/typescript/package.json", "version"), "TypeScript SDK package.json");
+                        using (JsonDocument sdkLock = JsonDocument.Parse(RepositoryRoot.ReadText("sdk/typescript/package-lock.json")))
+                        {
+                            MuxAssert.AreEqual(version, sdkLock.RootElement.GetProperty("version").GetString(), "TypeScript SDK package-lock.json version");
+                            MuxAssert.AreEqual(version, sdkLock.RootElement.GetProperty("packages").GetProperty(string.Empty).GetProperty("version").GetString(), "TypeScript SDK package-lock.json root package");
+                        }
+
+                        MuxAssert.AreEqual(version, Regex.Match(RepositoryRoot.ReadText("sdk/python/pyproject.toml"), "(?m)^version = \"([^\"]+)\"", RegexOptions.CultureInvariant).Groups[1].Value, "Python SDK pyproject.toml");
+                        MuxAssert.AreEqual(version, Regex.Match(RepositoryRoot.ReadText("sdk/python/mux_sdk/__init__.py"), "__version__ = \"([^\"]+)\"", RegexOptions.CultureInvariant).Groups[1].Value, "Python SDK __version__");
                         return Task.CompletedTask;
                     }),
 
