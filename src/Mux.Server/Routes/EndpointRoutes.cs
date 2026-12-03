@@ -15,7 +15,8 @@ namespace Mux.Server.Routes
     /// Routes over the configured endpoints: a lightweight summary list for the chat picker, a full detail
     /// list for the editor (secrets masked), and create/update/delete backed by
     /// <see cref="SettingsLoader.SaveEndpoints"/>. Secret values (the API key and header values) are never
-    /// sent to the client, and a blank secret on write preserves the stored value.
+    /// sent to the client, and a blank secret on write preserves the stored value. A whole-list save is an upsert
+    /// by id (or name): endpoints the client did not send are kept.
     /// </summary>
     public sealed class EndpointRoutes
     {
@@ -95,25 +96,18 @@ namespace Mux.Server.Routes
                     return (object)new ApiError("BadRequest", "An 'items' array of endpoints is required.");
                 }
 
+                foreach (EndpointDto dto in payload.Items)
+                {
+                    if (string.IsNullOrWhiteSpace(dto.Name))
+                    {
+                        req.Http.Response.StatusCode = 400;
+                        return (object)new ApiError("BadRequest", "Every endpoint needs a name.");
+                    }
+                }
+
                 try
                 {
-                    Dictionary<string, EndpointConfig> existing = _EndpointsProvider()
-                        .GroupBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
-                        .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
-
-                    List<EndpointConfig> merged = new List<EndpointConfig>();
-                    foreach (EndpointDto dto in payload.Items)
-                    {
-                        if (string.IsNullOrWhiteSpace(dto.Name))
-                        {
-                            req.Http.Response.StatusCode = 400;
-                            return (object)new ApiError("BadRequest", "Every endpoint needs a name.");
-                        }
-
-                        existing.TryGetValue(dto.Name, out EndpointConfig? prior);
-                        merged.Add(FromDto(dto, prior));
-                    }
-
+                    List<EndpointConfig> merged = MergeList(SettingsLoader.LoadEndpoints(), payload.Items);
                     SettingsLoader.SaveEndpoints(merged);
                     List<EndpointDto> saved = SettingsLoader.LoadEndpoints().Select(ToDto).ToList();
                     req.Http.Response.StatusCode = 200;
@@ -246,6 +240,58 @@ namespace Mux.Server.Routes
             return new ApiError("Unauthorized", "Authentication required.");
         }
 
+        // Applies a whole-list save as an upsert against the endpoints on disk now, not the list the client loaded:
+        // each item updates the endpoint with its id (or, without one, its name), and an endpoint the client did not
+        // send is kept, so one added elsewhere meanwhile survives. Deleting goes through DELETE. An item that reuses
+        // the id of an endpoint already updated by this request is a copy of it (the dashboard and mobile duplicate
+        // that way): it becomes a new endpoint that inherits the stored secrets.
+        private static List<EndpointConfig> MergeList(List<EndpointConfig> stored, List<EndpointDto> items)
+        {
+            List<EndpointConfig> result = stored.Select(e => e.Clone()).ToList();
+            bool[] claimed = new bool[stored.Count];
+            bool requestSetsDefault = items.Any(d => d.IsDefault);
+            bool[] fromRequest = new bool[stored.Count];
+
+            foreach (EndpointDto dto in items)
+            {
+                int index = -1;
+                if (!string.IsNullOrWhiteSpace(dto.Id))
+                {
+                    index = stored.FindIndex(e => string.Equals(e.Id, dto.Id, StringComparison.Ordinal));
+                }
+
+                if (index < 0)
+                {
+                    index = stored.FindIndex(e => string.Equals(e.Name, dto.Name.Trim(), StringComparison.OrdinalIgnoreCase));
+                }
+
+                EndpointConfig? prior = index >= 0 ? stored[index] : null;
+                EndpointConfig config = FromDto(dto, prior);
+                if (index >= 0 && !claimed[index])
+                {
+                    claimed[index] = true;
+                    fromRequest[index] = true;
+                    config.Id = stored[index].Id;
+                    result[index] = config;
+                }
+                else
+                {
+                    config.Id = null;
+                    result.Add(config);
+                }
+            }
+
+            if (requestSetsDefault)
+            {
+                for (int i = 0; i < stored.Count; i++)
+                {
+                    if (!fromRequest[i]) result[i].IsDefault = false;
+                }
+            }
+
+            return result;
+        }
+
         private static EndpointDto ToDto(EndpointConfig e)
         {
             // Guard every dereference so the nullable analyzer never flags the chain (a bare ToString()
@@ -254,6 +300,7 @@ namespace Mux.Server.Routes
 
             EndpointDto dto = new EndpointDto
             {
+                Id = e.Id,
                 Name = e.Name,
                 AdapterType = e.AdapterType.ToKebab(),
                 BaseUrl = e.BaseUrl ?? string.Empty,
@@ -313,9 +360,12 @@ namespace Mux.Server.Routes
                 AuthPlacement = AuthPlacementEnumConverter.Parse(dto.AuthPlacement),
                 AuthParameterName = string.IsNullOrWhiteSpace(dto.AuthParameterName) ? null : dto.AuthParameterName.Trim(),
                 Headers = new Dictionary<string, string>(),
-                // Reasoning effort is not edited from the dashboard yet; preserve whatever was configured.
+                // Reasoning effort, quirks, the sync switch, and fields from newer versions are not edited here;
+                // preserve whatever was configured.
                 ReasoningEffort = prior?.ReasoningEffort?.Clone(),
-                Quirks = prior?.Quirks
+                Quirks = prior?.Quirks,
+                SyncExclude = prior?.SyncExclude ?? false,
+                ExtensionData = prior?.ExtensionData
             };
 
             // API key: a blank incoming value preserves the stored key.

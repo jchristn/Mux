@@ -19,6 +19,7 @@ test(`${provider}: VS Code form shows its key and saves native bearer settings`,
             };
             if (name === './FormPanel') return { FormPanel: { show: async (_title: string, value: any[]) => { fields = value; return formResult; } } };
             if (name === '../util/logger') return { logError: () => {} };
+            if (name === './endpointSaveList') return require(path.join(__dirname, '../../src/manage/endpointSaveList.js'));
             return {};
         },
     };

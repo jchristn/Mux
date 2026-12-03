@@ -146,6 +146,7 @@ namespace Mux.Desktop.Views
         private async void OnDuplicate(EndpointConfig source)
         {
             EndpointConfig clone = source.Clone();
+            clone.Id = null;
             clone.Name = UniqueName(source.Name + " (copy)");
             clone.IsDefault = false;
 
@@ -178,23 +179,8 @@ namespace Mux.Desktop.Views
                 return;
             }
 
-            foreach (string model in selected)
-            {
-                _Endpoints.Add(new EndpointConfig
-                {
-                    Name = UniqueName(model),
-                    AdapterType = source.AdapterType,
-                    BaseUrl = source.BaseUrl,
-                    Model = model,
-                    ApiKey = source.ApiKey,
-                    Temperature = source.Temperature,
-                    MaxTokens = source.MaxTokens,
-                    ContextWindow = source.ContextWindow,
-                    TimeoutMs = source.TimeoutMs,
-                    IsDefault = false
-                });
-            }
-
+            // The shared copy keeps every field of the source (headers, region, project, auth placement, quirks).
+            _Endpoints.AddRange(Mux.Core.Utility.EndpointModelImport.CreateEndpoints(source, selected, _Endpoints));
             Persist(null);
         }
 

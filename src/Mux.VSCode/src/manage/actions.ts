@@ -3,6 +3,7 @@ import { ApiClient } from '../api/ApiClient';
 import { EndpointDetail, EndpointHeader, McpServer, MuxServerSettings, PromptCatalogEntry, PromptProfile, Subagent } from '../api/types';
 import { MuxServerLifecycle } from '../server/lifecycle';
 import { logError } from '../util/logger';
+import { buildEndpointSaveList } from './endpointSaveList';
 import { FormField, FormPanel } from './FormPanel';
 import { formatMcpValidation } from './mcpValidation';
 import { isValidSkillCategory, KNOWN_SKILL_CATEGORIES, normalizeSkillCategory } from './skillCategories';
@@ -190,14 +191,9 @@ export class ManageActions {
         const key = String(result.ApiKey ?? '').trim();
         edited.ApiKey = key.length > 0 ? key : '';
 
-        // When this endpoint becomes the default, clear the flag on the others.
-        let next = all.filter((e) => e.Name !== (existing?.Name ?? edited.Name));
-        if (edited.IsDefault) {
-            next = next.map((e) => ({ ...e, IsDefault: false, ApiKey: '' }));
-        }
-        next.push(edited);
-
-        await client.putEndpoints(next);
+        // Replace the endpoint the form was opened from, keeping its id so a rename keeps the stored secrets, and
+        // clear the default flag on the others when this one becomes the default.
+        await client.putEndpoints(buildEndpointSaveList(all, existing, edited));
         void vscode.window.showInformationMessage(vscode.l10n.t('Saved endpoint "{0}".', edited.Name));
         this.refresh();
     }

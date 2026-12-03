@@ -13,6 +13,9 @@ namespace Mux.Server.Models
     /// </summary>
     public sealed class EndpointDto
     {
+        /// <summary>Stable endpoint id (<c>ep_</c> prefix). Null on a new endpoint; the server mints one when it saves.</summary>
+        public string? Id { get; set; }
+
         /// <summary>Unique endpoint name.</summary>
         public string Name { get; set; } = string.Empty;
 

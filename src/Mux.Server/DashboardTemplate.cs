@@ -2143,12 +2143,11 @@ function openEp(i,prefill,onSaved){var isEdit=i>=0,e=isEdit?Object.assign({},_ep
     if(v.AdapterType==="ollama-cloud"){v.BaseUrl="https://ollama.com";v.AuthPlacement="bearer";v.AuthParameterName="";}
     if(v.AdapterType==="xai"){v.BaseUrl=v.BaseUrl||"https://api.x.ai/v1";v.AuthPlacement="bearer";v.AuthParameterName="";}
     v.Headers=epTextToHeaders(v.HeadersText);delete v.HeadersText;
-    var list=_ep.slice();if(isEdit)list[i]=v;else list.push(v);
-    // Enforce a single default: when this endpoint is marked default, demote every other one so the
-    // saved list has exactly one (the server keeps the first default it sees, so the intended one must be
-    // the only one flagged).
-    if(v.IsDefault){for(var j=0;j<list.length;j++){if(list[j]!==v)list[j].IsDefault=false;}}
+    var list=epSaveList(_ep,i,e,v);
     saveCollection("/v3.0/api/endpoints",list,function(items){_ep=items;closeModal();renderEp();loadEndpoints();if(onSaved)onSaved(v);});});}
+// The list an add, edit, or duplicate saves. The id comes from what the form opened with: an edit keeps it, and a duplicate repeats
+// the source id, which the server reads as a new copy that keeps the stored secrets. A default demotes every other endpoint.
+function epSaveList(eps,i,e,v){if(e&&e.Id)v.Id=e.Id;var list=eps.slice();if(i>=0)list[i]=v;else list.push(v);if(v.IsDefault){for(var j=0;j<list.length;j++){if(list[j]!==v)list[j].IsDefault=false;}}return list;}
 function epIndexByName(name){for(var i=0;i<_ep.length;i++){if(_ep[i]&&_ep[i].Name===name)return i;}return -1;}
 function delEp(name){confirmModal('Delete endpoint "'+name+'"?',function(){
   api("/v3.0/api/endpoints?name="+encodeURIComponent(name),"DELETE").then(function(r){_ep=(r&&r.Items)||[];renderEp();toast("Deleted");loadEndpoints();}).catch(function(e){toast(e.message,true);});});}

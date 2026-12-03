@@ -41,7 +41,8 @@ namespace Mux.Core.Utility
         }
 
         /// <summary>
-        /// Builds one new endpoint per model not already configured. The copies are never the default endpoint.
+        /// Builds one new endpoint per model not already configured. The copies are never the default endpoint and
+        /// carry no id, so the endpoint store mints a new one for each.
         /// </summary>
         /// <param name="source">The endpoint the models were discovered on.</param>
         /// <param name="models">The chosen model ids.</param>
@@ -68,6 +69,7 @@ namespace Mux.Core.Utility
                 }
 
                 EndpointConfig copy = source.Clone();
+                copy.Id = null;
                 copy.Model = model;
                 copy.IsDefault = false;
                 copy.Name = UniqueName(model, takenNames);

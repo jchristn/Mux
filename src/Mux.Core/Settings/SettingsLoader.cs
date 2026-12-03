@@ -553,8 +553,12 @@ namespace Mux.Core.Settings
                 throw new ArgumentNullException(nameof(endpoints));
             }
 
+            // Read the current file first: a file that does not parse is the user's to fix, so it is never replaced
+            // (a caller that turned the parse error into an empty list would otherwise wipe every endpoint). The
+            // current ids also let an entry that arrives without one keep the id its name already has.
+            List<EndpointConfig> current = LoadEndpoints();
             EnsureConfigDirectory();
-            List<EndpointConfig> normalizedEndpoints = NormalizeEndpointsForPersistence(endpoints);
+            List<EndpointConfig> normalizedEndpoints = NormalizeEndpointsForPersistence(endpoints, current);
 
             EndpointsFile file = new EndpointsFile
             {
@@ -1499,10 +1503,19 @@ namespace Mux.Core.Settings
             return false;
         }
 
-        private static List<EndpointConfig> NormalizeEndpointsForPersistence(List<EndpointConfig> endpoints)
+        private static List<EndpointConfig> NormalizeEndpointsForPersistence(List<EndpointConfig> endpoints, List<EndpointConfig> current)
         {
             List<EndpointConfig> normalized = new List<EndpointConfig>();
             bool defaultAssigned = false;
+            HashSet<string> usedIds = new HashSet<string>(StringComparer.Ordinal);
+            Dictionary<string, string> idsByName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (EndpointConfig existing in current)
+            {
+                if (existing != null && !string.IsNullOrEmpty(existing.Id) && !idsByName.ContainsKey(existing.Name))
+                {
+                    idsByName[existing.Name] = existing.Id!;
+                }
+            }
 
             foreach (EndpointConfig endpoint in endpoints)
             {
@@ -1511,7 +1524,18 @@ namespace Mux.Core.Settings
                     continue;
                 }
 
-                EndpointConfig copy = CloneEndpoint(endpoint);
+                EndpointConfig copy = endpoint.Clone();
+                if (string.IsNullOrEmpty(copy.Id) && idsByName.TryGetValue(copy.Name, out string? knownId) && !usedIds.Contains(knownId))
+                {
+                    copy.Id = knownId;
+                }
+
+                if (string.IsNullOrEmpty(copy.Id) || usedIds.Contains(copy.Id!))
+                {
+                    copy.Id = Mux.Core.Helpers.IdGenerator.NewEndpointId();
+                }
+
+                usedIds.Add(copy.Id!);
                 copy.Headers ??= new Dictionary<string, string>();
                 copy.Quirks ??= Defaults.QuirksForAdapter(copy.AdapterType);
 
@@ -1845,45 +1869,6 @@ namespace Mux.Core.Settings
 
             normalized.Providers = providers;
             return normalized;
-        }
-
-        private static EndpointConfig CloneEndpoint(EndpointConfig source)
-        {
-            return new EndpointConfig
-            {
-                Name = source.Name,
-                AdapterType = source.AdapterType,
-                BaseUrl = source.BaseUrl,
-                Model = source.Model,
-                IsDefault = source.IsDefault,
-                MaxTokens = source.MaxTokens,
-                Temperature = source.Temperature,
-                ContextWindow = source.ContextWindow,
-                ContextWindowSource = source.ContextWindowSource,
-                TimeoutMs = source.TimeoutMs,
-                Headers = new Dictionary<string, string>(source.Headers ?? new Dictionary<string, string>()),
-                AutoApproveTools = source.AutoApproveTools,
-                ToolAutoApproveSeconds = source.ToolAutoApproveSeconds,
-                MaxAgentIterations = source.MaxAgentIterations,
-                Quirks = source.Quirks == null
-                    ? null
-                    : new BackendQuirks
-                    {
-                        AssembleToolCallDeltas = source.Quirks.AssembleToolCallDeltas,
-                        SupportsParallelToolCalls = source.Quirks.SupportsParallelToolCalls,
-                        SupportsTools = source.Quirks.SupportsTools,
-                        EnableMalformedToolCallRecovery = source.Quirks.EnableMalformedToolCallRecovery,
-                        RequiresToolResultContentAsString = source.Quirks.RequiresToolResultContentAsString,
-                        DefaultFinishReason = source.Quirks.DefaultFinishReason,
-                        StripRequestFields = new List<string>(source.Quirks.StripRequestFields)
-                    },
-                ReasoningEffort = source.ReasoningEffort?.Clone(),
-                ShowThinking = source.ShowThinking,
-                ApiKey = source.ApiKey,
-                Region = source.Region,
-                Project = source.Project,
-                ApiVersion = source.ApiVersion
-            };
         }
 
         /// <summary>

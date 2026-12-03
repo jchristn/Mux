@@ -21,6 +21,8 @@ export interface EndpointHeader {
 
 /** A full, editable endpoint as returned by `GET /v3.0/api/endpoints/detail` (secrets masked). */
 export interface EndpointDetail {
+    /** Stable endpoint id (`ep_` prefix). Sent back on save so a rename keeps the stored secrets. */
+    Id?: string | null;
     Name: string;
     AdapterType: string;
     BaseUrl?: string | null;
