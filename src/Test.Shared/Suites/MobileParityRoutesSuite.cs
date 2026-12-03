@@ -93,9 +93,9 @@ namespace Test.Shared.Suites
                     await WithHubAsync(llm, async (MuxServer server, int port, string workDir) =>
                     {
                         using HttpClient http = Client();
-                        using HttpResponseMessage response = await PostJsonAsync(http, port, "/v1.0/api/chat/answer", "{\"RunId\":\"nope\",\"QuestionId\":\"q_x\",\"Answers\":[\"a\"]}", ct).ConfigureAwait(false);
+                        using HttpResponseMessage response = await PostJsonAsync(http, port, "/v3.0/api/chat/answer", "{\"RunId\":\"nope\",\"QuestionId\":\"q_x\",\"Answers\":[\"a\"]}", ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(404, (int)response.StatusCode, "unknown question");
-                        using HttpResponseMessage bad = await PostJsonAsync(http, port, "/v1.0/api/chat/answer", "{\"RunId\":\"\"}", ct).ConfigureAwait(false);
+                        using HttpResponseMessage bad = await PostJsonAsync(http, port, "/v3.0/api/chat/answer", "{\"RunId\":\"\"}", ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(400, (int)bad.StatusCode, "missing ids");
                     }).ConfigureAwait(false);
                 }),
@@ -113,7 +113,7 @@ namespace Test.Shared.Suites
                         MuxAssert.AreEqual(RunStatusEnum.AwaitingApproval, handle.Status, "status shows the run needs the user");
 
                         using ClientWebSocket ws = new ClientWebSocket();
-                        await ws.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v1.0/ws?apiKey=" + Key), ct).ConfigureAwait(false);
+                        await ws.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws?apiKey=" + Key), ct).ConfigureAwait(false);
                         await ReceiveTextAsync(ws, ct).ConfigureAwait(false);
                         await SendTextAsync(ws, "{\"action\":\"subscribe\",\"sessionId\":\"ws-q-sess\"}", ct).ConfigureAwait(false);
                         string replayed = await ReceiveTextAsync(ws, ct).ConfigureAwait(false);
@@ -161,7 +161,7 @@ namespace Test.Shared.Suites
                         for (int i = 0; i < 50 && title != ParityScriptedLlm.Title; i++)
                         {
                             await Task.Delay(100, ct).ConfigureAwait(false);
-                            using JsonDocument detail = JsonDocument.Parse(await http.GetStringAsync("http://127.0.0.1:" + port + "/v1.0/api/sessions/detail?id=" + sessionId, ct).ConfigureAwait(false));
+                            using JsonDocument detail = JsonDocument.Parse(await http.GetStringAsync("http://127.0.0.1:" + port + "/v3.0/api/sessions/detail?id=" + sessionId, ct).ConfigureAwait(false));
                             title = detail.RootElement.GetProperty("Title").GetString() ?? string.Empty;
                         }
 
@@ -204,7 +204,7 @@ namespace Test.Shared.Suites
 
                         await store.SaveAsync(snapshot, ct).ConfigureAwait(false);
                         using HttpClient http = Client();
-                        using HttpResponseMessage response = await PostJsonAsync(http, port, "/v1.0/api/sessions/compact-me/compact", string.Empty, ct).ConfigureAwait(false);
+                        using HttpResponseMessage response = await PostJsonAsync(http, port, "/v3.0/api/sessions/compact-me/compact", string.Empty, ct).ConfigureAwait(false);
                         string body = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(200, (int)response.StatusCode, "compact status: " + body);
                         using JsonDocument doc = JsonDocument.Parse(body);
@@ -216,7 +216,7 @@ namespace Test.Shared.Suites
                         MuxAssert.Contains(ParityScriptedLlm.Summary, saved!.ConversationHistory[0].Content ?? string.Empty, "the summary leads the saved history");
                         MuxAssert.AreEqual(1, saved.CompactionCount, "compaction counted");
 
-                        using HttpResponseMessage missing = await PostJsonAsync(http, port, "/v1.0/api/sessions/nope/compact", string.Empty, ct).ConfigureAwait(false);
+                        using HttpResponseMessage missing = await PostJsonAsync(http, port, "/v3.0/api/sessions/nope/compact", string.Empty, ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(404, (int)missing.StatusCode, "unknown session");
                     }).ConfigureAwait(false);
                 }),
@@ -229,19 +229,19 @@ namespace Test.Shared.Suites
                         BackgroundProcessInfo quick = server.Processes.Start(windows ? "echo parity-proc" : "echo parity-proc", workDir, "quick");
                         BackgroundProcessInfo slow = server.Processes.Start(windows ? "ping -n 60 127.0.0.1" : "sleep 60", workDir, "slow");
                         using HttpClient http = Client();
-                        using JsonDocument list = JsonDocument.Parse(await http.GetStringAsync("http://127.0.0.1:" + port + "/v1.0/api/processes", ct).ConfigureAwait(false));
+                        using JsonDocument list = JsonDocument.Parse(await http.GetStringAsync("http://127.0.0.1:" + port + "/v3.0/api/processes", ct).ConfigureAwait(false));
                         MuxAssert.AreEqual(2, list.RootElement.GetProperty("Count").GetInt32(), "two processes");
 
                         string text = string.Empty;
                         for (int i = 0; i < 50 && !text.Contains("parity-proc", StringComparison.Ordinal); i++)
                         {
                             await Task.Delay(100, ct).ConfigureAwait(false);
-                            using JsonDocument output = JsonDocument.Parse(await http.GetStringAsync("http://127.0.0.1:" + port + "/v1.0/api/processes/" + quick.Id + "/output", ct).ConfigureAwait(false));
+                            using JsonDocument output = JsonDocument.Parse(await http.GetStringAsync("http://127.0.0.1:" + port + "/v3.0/api/processes/" + quick.Id + "/output", ct).ConfigureAwait(false));
                             text = output.RootElement.GetProperty("Text").GetString() ?? string.Empty;
                         }
 
                         MuxAssert.Contains("parity-proc", text, "output tail");
-                        using HttpResponseMessage stop = await PostJsonAsync(http, port, "/v1.0/api/processes/" + slow.Id + "/stop", string.Empty, ct).ConfigureAwait(false);
+                        using HttpResponseMessage stop = await PostJsonAsync(http, port, "/v3.0/api/processes/" + slow.Id + "/stop", string.Empty, ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(200, (int)stop.StatusCode, "stop status");
                         MuxAssert.IsFalse(server.Processes.Get(slow.Id)!.Running, "stopped");
 
@@ -250,11 +250,11 @@ namespace Test.Shared.Suites
                             await Task.Delay(100, ct).ConfigureAwait(false);
                         }
 
-                        using HttpRequestMessage clear = new HttpRequestMessage(HttpMethod.Delete, "http://127.0.0.1:" + port + "/v1.0/api/processes");
+                        using HttpRequestMessage clear = new HttpRequestMessage(HttpMethod.Delete, "http://127.0.0.1:" + port + "/v3.0/api/processes");
                         using HttpResponseMessage cleared = await http.SendAsync(clear, ct).ConfigureAwait(false);
                         using JsonDocument clearedDoc = JsonDocument.Parse(await cleared.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
                         MuxAssert.AreEqual(2, clearedDoc.RootElement.GetProperty("Removed").GetInt32(), "both exited processes cleared");
-                        using HttpResponseMessage gone = await http.GetAsync("http://127.0.0.1:" + port + "/v1.0/api/processes/" + quick.Id + "/output", ct).ConfigureAwait(false);
+                        using HttpResponseMessage gone = await http.GetAsync("http://127.0.0.1:" + port + "/v3.0/api/processes/" + quick.Id + "/output", ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(404, (int)gone.StatusCode, "cleared process is gone");
                     }).ConfigureAwait(false);
                 }),
@@ -264,27 +264,27 @@ namespace Test.Shared.Suites
                     await WithHubAsync(llm, async (MuxServer server, int port, string workDir) =>
                     {
                         using HttpClient http = Client();
-                        string url = "http://127.0.0.1:" + port + "/v1.0/api/trust?workingDirectory=" + Uri.EscapeDataString(workDir);
+                        string url = "http://127.0.0.1:" + port + "/v3.0/api/trust?workingDirectory=" + Uri.EscapeDataString(workDir);
                         using (JsonDocument initial = JsonDocument.Parse(await http.GetStringAsync(url, ct).ConfigureAwait(false)))
                         {
                             MuxAssert.AreEqual("unknown", initial.RootElement.GetProperty("Level").GetString(), "no decision yet");
                         }
 
-                        using HttpResponseMessage set = await PutJsonAsync(http, port, "/v1.0/api/trust", JsonSerializer.Serialize(new Dictionary<string, string> { ["WorkingDirectory"] = workDir, ["Level"] = "all" }), ct).ConfigureAwait(false);
+                        using HttpResponseMessage set = await PutJsonAsync(http, port, "/v3.0/api/trust", JsonSerializer.Serialize(new Dictionary<string, string> { ["WorkingDirectory"] = workDir, ["Level"] = "all" }), ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(200, (int)set.StatusCode, "set status");
                         using (JsonDocument after = JsonDocument.Parse(await http.GetStringAsync(url, ct).ConfigureAwait(false)))
                         {
                             MuxAssert.AreEqual("all", after.RootElement.GetProperty("Level").GetString(), "recorded");
                         }
 
-                        using HttpResponseMessage reset = await PutJsonAsync(http, port, "/v1.0/api/trust", JsonSerializer.Serialize(new Dictionary<string, string> { ["WorkingDirectory"] = workDir, ["Level"] = "reset" }), ct).ConfigureAwait(false);
+                        using HttpResponseMessage reset = await PutJsonAsync(http, port, "/v3.0/api/trust", JsonSerializer.Serialize(new Dictionary<string, string> { ["WorkingDirectory"] = workDir, ["Level"] = "reset" }), ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(200, (int)reset.StatusCode, "reset status");
                         using (JsonDocument cleared = JsonDocument.Parse(await http.GetStringAsync(url, ct).ConfigureAwait(false)))
                         {
                             MuxAssert.AreEqual("unknown", cleared.RootElement.GetProperty("Level").GetString(), "reset removes the decision");
                         }
 
-                        using HttpResponseMessage bad = await PutJsonAsync(http, port, "/v1.0/api/trust", JsonSerializer.Serialize(new Dictionary<string, string> { ["WorkingDirectory"] = workDir, ["Level"] = "sometimes" }), ct).ConfigureAwait(false);
+                        using HttpResponseMessage bad = await PutJsonAsync(http, port, "/v3.0/api/trust", JsonSerializer.Serialize(new Dictionary<string, string> { ["WorkingDirectory"] = workDir, ["Level"] = "sometimes" }), ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(400, (int)bad.StatusCode, "unknown level rejected");
                     }).ConfigureAwait(false);
                 }),
@@ -295,7 +295,7 @@ namespace Test.Shared.Suites
                     {
                         using HttpClient http = Client();
                         string first = "{\"Enabled\":true,\"AllowFallback\":false,\"Providers\":[{\"Name\":\"main\",\"ProviderType\":\"tavily\",\"ApiKey\":\"secret-key-1\",\"Enabled\":true},{\"Name\":\"backup\",\"ProviderType\":\"you\",\"Enabled\":true}]}";
-                        using HttpResponseMessage put = await PutJsonAsync(http, port, "/v1.0/api/search", first, ct).ConfigureAwait(false);
+                        using HttpResponseMessage put = await PutJsonAsync(http, port, "/v3.0/api/search", first, ct).ConfigureAwait(false);
                         string putBody = await put.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(200, (int)put.StatusCode, "put status: " + putBody);
                         MuxAssert.IsFalse(putBody.Contains("secret-key-1", StringComparison.Ordinal), "key never returned");
@@ -309,18 +309,18 @@ namespace Test.Shared.Suites
                         }
 
                         string second = "{\"Enabled\":true,\"AllowFallback\":true,\"Providers\":[{\"Name\":\"main\",\"ProviderType\":\"tavily\",\"ApiKey\":\"\",\"Enabled\":true},{\"Name\":\"backup\",\"ProviderType\":\"you\",\"Enabled\":true,\"IsDefault\":true}]}";
-                        using HttpResponseMessage keep = await PutJsonAsync(http, port, "/v1.0/api/search", second, ct).ConfigureAwait(false);
+                        using HttpResponseMessage keep = await PutJsonAsync(http, port, "/v3.0/api/search", second, ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(200, (int)keep.StatusCode, "second put");
                         MuxAssert.AreEqual("secret-key-1", Mux.Core.Settings.SettingsLoader.LoadSettings().ExternalSearch.Providers[0].ApiKey, "a blank key keeps the stored key");
 
-                        using HttpRequestMessage delete = new HttpRequestMessage(HttpMethod.Delete, "http://127.0.0.1:" + port + "/v1.0/api/search/providers/backup");
+                        using HttpRequestMessage delete = new HttpRequestMessage(HttpMethod.Delete, "http://127.0.0.1:" + port + "/v3.0/api/search/providers/backup");
                         using HttpResponseMessage deleted = await http.SendAsync(delete, ct).ConfigureAwait(false);
                         using (JsonDocument after = JsonDocument.Parse(await deleted.Content.ReadAsStringAsync(ct).ConfigureAwait(false)))
                         {
                             MuxAssert.AreEqual(1, after.RootElement.GetProperty("Providers").GetArrayLength(), "one provider left");
                         }
 
-                        using HttpResponseMessage bad = await PutJsonAsync(http, port, "/v1.0/api/search", "{\"Providers\":[{\"Name\":\"x\",\"ProviderType\":\"bing\"}]}", ct).ConfigureAwait(false);
+                        using HttpResponseMessage bad = await PutJsonAsync(http, port, "/v3.0/api/search", "{\"Providers\":[{\"Name\":\"x\",\"ProviderType\":\"bing\"}]}", ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(400, (int)bad.StatusCode, "unknown provider type rejected");
                     }).ConfigureAwait(false);
                 }),
@@ -330,12 +330,12 @@ namespace Test.Shared.Suites
                     await WithHubAsync(llm, async (MuxServer server, int port, string workDir) =>
                     {
                         using HttpClient http = Client();
-                        using HttpResponseMessage first = await PutJsonAsync(http, port, "/v1.0/api/settings", "{\"maxAgentIterations\":77,\"tokenEstimationRatio\":4.5,\"contextWindowSafetyMarginPercent\":20,\"skillRefreshIntervalSeconds\":45,\"maxTokenBudget\":5000,\"telemetryEnabled\":true,\"systemPromptPath\":\"/tmp/prompt.md\"}", ct).ConfigureAwait(false);
+                        using HttpResponseMessage first = await PutJsonAsync(http, port, "/v3.0/api/settings", "{\"maxAgentIterations\":77,\"tokenEstimationRatio\":4.5,\"contextWindowSafetyMarginPercent\":20,\"skillRefreshIntervalSeconds\":45,\"maxTokenBudget\":5000,\"telemetryEnabled\":true,\"systemPromptPath\":\"/tmp/prompt.md\"}", ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(200, (int)first.StatusCode, "first put");
-                        using HttpResponseMessage partial = await PutJsonAsync(http, port, "/v1.0/api/settings", "{\"ContextWarningThresholdPercent\":65}", ct).ConfigureAwait(false);
+                        using HttpResponseMessage partial = await PutJsonAsync(http, port, "/v3.0/api/settings", "{\"ContextWarningThresholdPercent\":65}", ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(200, (int)partial.StatusCode, "partial put");
 
-                        using JsonDocument doc = JsonDocument.Parse(await http.GetStringAsync("http://127.0.0.1:" + port + "/v1.0/api/settings", ct).ConfigureAwait(false));
+                        using JsonDocument doc = JsonDocument.Parse(await http.GetStringAsync("http://127.0.0.1:" + port + "/v3.0/api/settings", ct).ConfigureAwait(false));
                         JsonElement root = doc.RootElement;
                         MuxAssert.AreEqual(65, root.GetProperty("ContextWarningThresholdPercent").GetInt32(), "partial field applied");
                         MuxAssert.AreEqual(77, root.GetProperty("MaxAgentIterations").GetInt32(), "unsent field kept");
@@ -360,12 +360,12 @@ namespace Test.Shared.Suites
                         http.DefaultRequestHeaders.Add(TunnelProtocol.RelayHeader, TunnelProtocol.RelayHeaderValue);
                         string[] gets = new string[]
                         {
-                            "/v1.0/api/context/instructions?workingDirectory=" + wd,
-                            "/v1.0/api/files/complete?workingDirectory=" + wd + "&prefix=rea",
-                            "/v1.0/api/usage/timeseries/split?dimension=model&range=day",
-                            "/v1.0/api/memory?workingDirectory=" + wd,
-                            "/v1.0/api/checkpoints?workingDirectory=" + wd,
-                            "/v1.0/api/runs"
+                            "/v3.0/api/context/instructions?workingDirectory=" + wd,
+                            "/v3.0/api/files/complete?workingDirectory=" + wd + "&prefix=rea",
+                            "/v3.0/api/usage/timeseries/split?dimension=model&range=day",
+                            "/v3.0/api/memory?workingDirectory=" + wd,
+                            "/v3.0/api/checkpoints?workingDirectory=" + wd,
+                            "/v3.0/api/runs"
                         };
                         foreach (string path in gets)
                         {
@@ -383,13 +383,13 @@ namespace Test.Shared.Suites
                             MuxAssert.Contains("readme.txt", complete.RootElement.GetProperty("Paths").GetRawText(), "completion lists the file");
                         }
 
-                        using HttpResponseMessage file = await PostJsonAsync(http, port, "/v1.0/api/context/file", "{\"Path\":\"readme.txt\",\"Content\":\"hello\"}", ct).ConfigureAwait(false);
+                        using HttpResponseMessage file = await PostJsonAsync(http, port, "/v3.0/api/context/file", "{\"Path\":\"readme.txt\",\"Content\":\"hello\"}", ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(200, (int)file.StatusCode, "relayed context/file");
-                        using HttpResponseMessage remember = await PostJsonAsync(http, port, "/v1.0/api/memory", JsonSerializer.Serialize(new Dictionary<string, string> { ["Name"] = "parity-note", ["Description"] = "d", ["Content"] = "remember this", ["WorkingDirectory"] = workDir }), ct).ConfigureAwait(false);
+                        using HttpResponseMessage remember = await PostJsonAsync(http, port, "/v3.0/api/memory", JsonSerializer.Serialize(new Dictionary<string, string> { ["Name"] = "parity-note", ["Description"] = "d", ["Content"] = "remember this", ["WorkingDirectory"] = workDir }), ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(201, (int)remember.StatusCode, "relayed memory save (created): " + await remember.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
-                        using HttpResponseMessage undo = await PostJsonAsync(http, port, "/v1.0/api/checkpoints/undo", JsonSerializer.Serialize(new Dictionary<string, string> { ["WorkingDirectory"] = workDir }), ct).ConfigureAwait(false);
+                        using HttpResponseMessage undo = await PostJsonAsync(http, port, "/v3.0/api/checkpoints/undo", JsonSerializer.Serialize(new Dictionary<string, string> { ["WorkingDirectory"] = workDir }), ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(200, (int)undo.StatusCode, "relayed undo (not a repository: nothing restored)");
-                        using HttpResponseMessage load = await PostJsonAsync(http, port, "/v1.0/api/model/load", "{\"Endpoint\":\"scripted\",\"Messages\":[]}", ct).ConfigureAwait(false);
+                        using HttpResponseMessage load = await PostJsonAsync(http, port, "/v3.0/api/model/load", "{\"Endpoint\":\"scripted\",\"Messages\":[]}", ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(200, (int)load.StatusCode, "relayed model load");
                     }).ConfigureAwait(false);
                 }),
@@ -404,7 +404,7 @@ namespace Test.Shared.Suites
                         MuxAssert.AreEqual("ctrl+s", save.GetProperty("EffectiveChord").GetString(), "effective is the default");
                         MuxAssert.IsFalse(save.GetProperty("Overridden").GetBoolean(), "not overridden");
 
-                        using HttpResponseMessage put = await PutJsonAsync(http, port, "/v1.0/api/keybindings", "{\"Items\":[{\"CommandId\":\"mux.save\",\"Chord\":\"ctrl+shift+s\"},{\"CommandId\":\"mux.quit\",\"Chord\":\"\"}]}", ct).ConfigureAwait(false);
+                        using HttpResponseMessage put = await PutJsonAsync(http, port, "/v3.0/api/keybindings", "{\"Items\":[{\"CommandId\":\"mux.save\",\"Chord\":\"ctrl+shift+s\"},{\"CommandId\":\"mux.quit\",\"Chord\":\"\"}]}", ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(200, (int)put.StatusCode, "override saved");
                         JsonElement rebound = await FindCommandAsync(http, port, "mux.save", ct).ConfigureAwait(false);
                         MuxAssert.AreEqual("ctrl+shift+s", rebound.GetProperty("EffectiveChord").GetString(), "rebound");
@@ -425,7 +425,7 @@ namespace Test.Shared.Suites
 
         private static async Task<JsonElement> FindCommandAsync(HttpClient http, int port, string id, CancellationToken ct)
         {
-            using JsonDocument doc = JsonDocument.Parse(await http.GetStringAsync("http://127.0.0.1:" + port + "/v1.0/api/keybindings/commands", ct).ConfigureAwait(false));
+            using JsonDocument doc = JsonDocument.Parse(await http.GetStringAsync("http://127.0.0.1:" + port + "/v3.0/api/keybindings/commands", ct).ConfigureAwait(false));
             foreach (JsonElement item in doc.RootElement.GetProperty("Items").EnumerateArray())
             {
                 if (item.GetProperty("CommandId").GetString() == id) return item.Clone();
@@ -466,7 +466,7 @@ namespace Test.Shared.Suites
                 ["AskUser"] = askUser,
                 ["Messages"] = messages
             });
-            using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, "http://127.0.0.1:" + port + "/v1.0/api/chat/stream")
+            using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, "http://127.0.0.1:" + port + "/v3.0/api/chat/stream")
             {
                 Content = new StringContent(payload, Encoding.UTF8, "application/json")
             };
@@ -521,7 +521,7 @@ namespace Test.Shared.Suites
                                     ["Answers"] = answer.Labels,
                                     ["Skip"] = answer.Skip
                                 });
-                                using HttpRequestMessage post = new HttpRequestMessage(HttpMethod.Post, "http://127.0.0.1:" + port + "/v1.0/api/chat/answer")
+                                using HttpRequestMessage post = new HttpRequestMessage(HttpMethod.Post, "http://127.0.0.1:" + port + "/v3.0/api/chat/answer")
                                 {
                                     Content = new StringContent(body, Encoding.UTF8, "application/json")
                                 };

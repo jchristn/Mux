@@ -46,14 +46,14 @@ namespace Mux.Server.Routes
         {
             if (app == null) throw new ArgumentNullException(nameof(app));
 
-            app.Get("/v1.0/api/cloud/status", async (req) =>
+            app.Get("/v3.0/api/cloud/status", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return (object)new ApiError("Unauthorized", "Authentication required.");
                 req.Http.Response.StatusCode = 200;
                 return await System.Threading.Tasks.Task.FromResult<object>(CurrentStatus()).ConfigureAwait(false);
             }, Documentation.ApiDoc.CloudStatusGet);
 
-            app.Post("/v1.0/api/cloud/login", async (req) =>
+            app.Post("/v3.0/api/cloud/login", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return (object)new ApiError("Unauthorized", "Authentication required.");
                 CloudLoginRequestDto? body;
@@ -93,7 +93,7 @@ namespace Mux.Server.Routes
                 return (object)CurrentStatus();
             }, Documentation.ApiDoc.CloudLogin);
 
-            app.Post("/v1.0/api/cloud/logout", async (req) =>
+            app.Post("/v3.0/api/cloud/logout", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return (object)new ApiError("Unauthorized", "Authentication required.");
                 await CloudAccountService.LogoutAsync(req.Http.Token).ConfigureAwait(false);

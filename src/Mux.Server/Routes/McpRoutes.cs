@@ -38,7 +38,7 @@ namespace Mux.Server.Routes
         {
             if (app == null) throw new ArgumentNullException(nameof(app));
 
-            app.Get("/v1.0/api/mcp-servers", async (req) =>
+            app.Get("/v3.0/api/mcp-servers", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 List<McpServerDto> items = SettingsLoader.LoadMcpServers().Select(ToDto).ToList();
@@ -46,7 +46,7 @@ namespace Mux.Server.Routes
                 return await Task.FromResult<object>(new ListResponse<McpServerDto>(items)).ConfigureAwait(false);
             }, Documentation.ApiDoc.McpGet);
 
-            app.Put("/v1.0/api/mcp-servers", async (req) =>
+            app.Put("/v3.0/api/mcp-servers", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
 
@@ -81,7 +81,7 @@ namespace Mux.Server.Routes
                 catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("SaveFailed", "Failed to save MCP servers: " + ex.Message); }
             }, Documentation.ApiDoc.McpPut);
 
-            app.Delete("/v1.0/api/mcp-servers", async (req) =>
+            app.Delete("/v3.0/api/mcp-servers", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 string? name = req.Http.Request.Query.Elements["name"];
@@ -98,7 +98,7 @@ namespace Mux.Server.Routes
                 catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("DeleteFailed", "Failed to delete MCP server: " + ex.Message); }
             }, Documentation.ApiDoc.McpDelete);
 
-            app.Post("/v1.0/api/mcp-servers/validate", async (req) =>
+            app.Post("/v3.0/api/mcp-servers/validate", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
 

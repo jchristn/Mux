@@ -351,12 +351,12 @@ namespace Test.Shared.Suites
                     }
 
                     MuxAssert.IsNotNull(server, "server bound");
-                    string baseUrl = "http://127.0.0.1:" + port + "/v1.0/api/skills";
+                    string baseUrl = "http://127.0.0.1:" + port + "/v3.0/api/skills";
                     using (HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) })
                     {
                         for (int attempt = 0; attempt < 20; attempt++)
                         {
-                            try { await http.GetAsync("http://127.0.0.1:" + port + "/v1.0/api/health", ct).ConfigureAwait(false); break; }
+                            try { await http.GetAsync("http://127.0.0.1:" + port + "/v3.0/api/health", ct).ConfigureAwait(false); break; }
                             catch (Exception) { await Task.Delay(100, ct).ConfigureAwait(false); }
                         }
 
@@ -434,8 +434,8 @@ namespace Test.Shared.Suites
                 MuxAssert.Contains("<select id=\"sk_cat\"", html, "filter control");
                 MuxAssert.Contains("{h:t(\"col.category\")", html, "category column");
                 MuxAssert.Contains("{label:t(\"act.setcategory\"),run:function(){catSk(s.Name);}}", html, "row menu action");
-                MuxAssert.Contains("/v1.0/api/skills/category", html, "calls the set route");
-                MuxAssert.Contains("/v1.0/api/skills/categories", html, "loads the canonical list");
+                MuxAssert.Contains("/v3.0/api/skills/category", html, "calls the set route");
+                MuxAssert.Contains("/v3.0/api/skills/categories", html, "loads the canonical list");
                 MuxAssert.Contains("{id:\"Category\",label:t(\"col.category\"),list:_skKnown", html, "editor field with suggestions");
                 MuxAssert.Contains("var s=_skView[i]", html, "row actions use the filtered view");
                 foreach (string key in new[] { "col.category", "act.setcategory", "sk.allcategories", "sk.categoryhelp", "toast.categorySaved" })

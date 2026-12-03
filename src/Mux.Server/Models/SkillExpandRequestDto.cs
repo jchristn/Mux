@@ -1,7 +1,7 @@
 namespace Mux.Server.Models
 {
     /// <summary>
-    /// Body of <c>POST /v1.0/api/skills/expand</c>: typed slash text to expand into a skill invocation.
+    /// Body of <c>POST /v3.0/api/skills/expand</c>: typed slash text to expand into a skill invocation.
     /// </summary>
     public sealed class SkillExpandRequestDto
     {

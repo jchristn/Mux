@@ -1,6 +1,7 @@
 namespace Mux.Core.Settings
 {
     using System.Collections.Generic;
+    using System.Reflection;
     using Mux.Core.Enums;
     using Mux.Core.Models;
 
@@ -17,9 +18,11 @@ namespace Mux.Core.Settings
         public static readonly string ProductName = "mux";
 
         /// <summary>
-        /// The product version.
+        /// The product version, read once from this assembly's informational version (the single <c>Version</c> in
+        /// <c>src/Directory.Build.props</c>) without any source-revision suffix. Never null; empty only if the attribute
+        /// is missing, which a normal build never produces.
         /// </summary>
-        public static readonly string ProductVersion = "2.1.0";
+        public static readonly string ProductVersion = ReadProductVersion();
 
         /// <summary>
         /// The default system prompt used when no custom prompt is configured.
@@ -146,6 +149,17 @@ namespace Mux.Core.Settings
                 default:
                     return GenericOpenAiDefaults();
             }
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static string ReadProductVersion()
+        {
+            string value = typeof(Defaults).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? string.Empty;
+            int plus = value.IndexOf('+', StringComparison.Ordinal);
+            return plus < 0 ? value : value.Substring(0, plus);
         }
 
         #endregion

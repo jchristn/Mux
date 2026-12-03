@@ -58,7 +58,7 @@ with tempfile.TemporaryDirectory(prefix='mux-xai-contract-') as directory:
                 if server.poll() is not None:
                     raise AssertionError((root / 'server.log').read_text())
                 try:
-                    urllib.request.urlopen(url + '/v1.0/api/health', timeout=1).close()
+                    urllib.request.urlopen(url + '/v3.0/api/health', timeout=1).close()
                     break
                 except OSError:
                     time.sleep(0.1)
@@ -66,7 +66,7 @@ with tempfile.TemporaryDirectory(prefix='mux-xai-contract-') as directory:
                 raise AssertionError('Mux server did not become ready')
 
             def turn(messages):
-                request = urllib.request.Request(url + '/v1.0/api/chat/stream', method='POST',
+                request = urllib.request.Request(url + '/v3.0/api/chat/stream', method='POST',
                     headers={'Content-Type': 'application/json'},
                     data=json.dumps({'endpoint': 'grok', 'id': 'xai-resume-test',
                                      'workingDirectory': str(work), 'messages': messages}).encode())

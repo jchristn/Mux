@@ -20,7 +20,7 @@ namespace Test.Shared.Suites
 
     /// <summary>
     /// The dashboard chat's auto-approve switch on a live hub with a scripted model that asks for a <c>run_process</c>
-    /// call: <c>GET /v1.0/api/chat/capabilities</c> reports whether the caller may use it, <c>AutoApproveTools</c> runs
+    /// call: <c>GET /v3.0/api/chat/capabilities</c> reports whether the caller may use it, <c>AutoApproveTools</c> runs
     /// the tool without an approval prompt, a run without it still prompts, and a request relayed through Mux Cloud
     /// while <c>cloud.allowRemoteToolApproval</c> is false cannot auto-approve.
     /// </summary>
@@ -73,7 +73,7 @@ namespace Test.Shared.Suites
                         string page = await http.GetStringAsync("http://127.0.0.1:" + port + "/dashboard", ct).ConfigureAwait(false);
                         MuxAssert.Contains("id=\"autoApprove\"", page, "the checkbox is in the chat toolbar");
                         MuxAssert.Contains("AutoApproveTools:autoApproveActive()", page, "chat runs send the flag");
-                        MuxAssert.Contains("\"/v1.0/api/chat/capabilities\"", page, "the page asks whether it may offer the switch");
+                        MuxAssert.Contains("\"/v3.0/api/chat/capabilities\"", page, "the page asks whether it may offer the switch");
                         foreach (string key in new string[] { "chat.autoApprove", "chat.autoApprove.tip", "chat.autoApprove.on", "chat.autoApprove.offRemote", "chat.autoApprove.offReadOnly" })
                         {
                             MuxAssert.AreEqual(11, page.Split("\"" + key + "\":").Length - 1, "every locale has " + key);
@@ -129,7 +129,7 @@ namespace Test.Shared.Suites
 
         private static async Task<JsonElement> GetJsonAsync(HttpClient http, int port, bool relayed, CancellationToken ct)
         {
-            using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:" + port + "/v1.0/api/chat/capabilities");
+            using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:" + port + "/v3.0/api/chat/capabilities");
             if (relayed) request.Headers.Add(TunnelProtocol.RelayHeader, TunnelProtocol.RelayHeaderValue);
             using HttpResponseMessage response = await http.SendAsync(request, ct).ConfigureAwait(false);
             MuxAssert.AreEqual(200, (int)response.StatusCode, "capabilities status");
@@ -149,7 +149,7 @@ namespace Test.Shared.Suites
                 ["AutoApproveTools"] = autoApprove,
                 ["Messages"] = new object[] { new Dictionary<string, object?> { ["Role"] = "user", ["Content"] = "Run the tool." } }
             });
-            using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, "http://127.0.0.1:" + port + "/v1.0/api/chat/stream")
+            using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, "http://127.0.0.1:" + port + "/v3.0/api/chat/stream")
             {
                 Content = new StringContent(payload, Encoding.UTF8, "application/json")
             };
@@ -190,7 +190,7 @@ namespace Test.Shared.Suites
                             ["ToolCallId"] = prompt.RootElement.GetProperty("ToolCallId").GetString() ?? string.Empty,
                             ["Decision"] = decision
                         });
-                        using HttpRequestMessage approve = new HttpRequestMessage(HttpMethod.Post, "http://127.0.0.1:" + port + "/v1.0/api/chat/approve")
+                        using HttpRequestMessage approve = new HttpRequestMessage(HttpMethod.Post, "http://127.0.0.1:" + port + "/v3.0/api/chat/approve")
                         {
                             Content = new StringContent(body, Encoding.UTF8, "application/json")
                         };

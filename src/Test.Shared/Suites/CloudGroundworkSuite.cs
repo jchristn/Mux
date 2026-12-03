@@ -91,7 +91,7 @@ namespace Test.Shared.Suites
                     await WithServerAsync(runs, async (int port, HttpClient http, SessionStore store) =>
                     {
                         using ClientWebSocket ws = new ClientWebSocket();
-                        await ws.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v1.0/ws?apiKey=" + ApiKey), ct).ConfigureAwait(false);
+                        await ws.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws?apiKey=" + ApiKey), ct).ConfigureAwait(false);
                         await ReceiveTextAsync(ws, ct).ConfigureAwait(false); // server.connected
                         await SendTextAsync(ws, "{\"action\":\"subscribe\",\"sessionId\":\"ws-sess-b\"}", ct).ConfigureAwait(false);
                         string replayed = await ReceiveTextAsync(ws, ct).ConfigureAwait(false);
@@ -122,9 +122,9 @@ namespace Test.Shared.Suites
                         MuxAssert.Contains("var BASE=\"\";", local, "local page has no base path");
                         MuxAssert.DoesNotContain("__MUX_BASE_PATH__", local, "placeholder replaced");
                         MuxAssert.Contains("fetch(BASE+path", local, "api() prefixes the base path");
-                        MuxAssert.Contains("fetch(BASE+\"/v1.0/api/chat/stream\"", local, "streaming chat prefixes the base path");
-                        MuxAssert.Contains("location.host+BASE+\"/v1.0/ws\"", local, "WebSocket URLs route under the base path");
-                        MuxAssert.DoesNotContain("location.host+\"/v1.0/ws\"", local, "no WebSocket URL bypasses the base path");
+                        MuxAssert.Contains("fetch(BASE+\"/v3.0/api/chat/stream\"", local, "streaming chat prefixes the base path");
+                        MuxAssert.Contains("location.host+BASE+\"/v3.0/ws\"", local, "WebSocket URLs route under the base path");
+                        MuxAssert.DoesNotContain("location.host+\"/v3.0/ws\"", local, "no WebSocket URL bypasses the base path");
                         MuxAssert.Contains("openSessionFromLocation(location.search,location.hash);", local, "the page opens ?session= or #session= deep links");
                         MuxAssert.Contains("id=\"cloud_signup\"", local, "the sign-in form links to signup");
                         MuxAssert.AreEqual(11, local.Split("\"cloud.noAccount\":").Length - 1, "every locale asks whether there is an account");
@@ -206,12 +206,12 @@ namespace Test.Shared.Suites
                         await WithServerAsync(runs, async (int port, HttpClient http, SessionStore store) =>
                         {
                             await store.SaveAsync(new SessionSnapshot { Id = "wd-1", Title = "t", WorkingDirectory = dir, CreatedUtc = DateTime.UtcNow, UpdatedUtc = DateTime.UtcNow }, ct).ConfigureAwait(false);
-                            string workspaces = await GetAuthedAsync(http, "http://127.0.0.1:" + port + "/v1.0/api/workspaces", ct).ConfigureAwait(false);
+                            string workspaces = await GetAuthedAsync(http, "http://127.0.0.1:" + port + "/v3.0/api/workspaces", ct).ConfigureAwait(false);
                             MuxAssert.Contains(JsonSerializer.Serialize(dir).Trim('"'), workspaces, "workspaces lists the session folder");
-                            string list = await GetAuthedAsync(http, "http://127.0.0.1:" + port + "/v1.0/api/sessions", ct).ConfigureAwait(false);
+                            string list = await GetAuthedAsync(http, "http://127.0.0.1:" + port + "/v3.0/api/sessions", ct).ConfigureAwait(false);
                             MuxAssert.Contains("\"WorkingDirectory\"", list, "summary carries the field");
                             MuxAssert.Contains(JsonSerializer.Serialize(dir).Trim('"'), list, "summary carries the folder");
-                            string detail = await GetAuthedAsync(http, "http://127.0.0.1:" + port + "/v1.0/api/sessions/detail?id=wd-1", ct).ConfigureAwait(false);
+                            string detail = await GetAuthedAsync(http, "http://127.0.0.1:" + port + "/v3.0/api/sessions/detail?id=wd-1", ct).ConfigureAwait(false);
                             MuxAssert.Contains(JsonSerializer.Serialize(dir).Trim('"'), detail, "detail carries the folder");
                         }, ct).ConfigureAwait(false);
                     }
@@ -250,7 +250,7 @@ namespace Test.Shared.Suites
                 using HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
                 for (int i = 0; i < 30; i++)
                 {
-                    try { await http.GetAsync("http://127.0.0.1:" + port + "/v1.0/api/health", ct).ConfigureAwait(false); break; }
+                    try { await http.GetAsync("http://127.0.0.1:" + port + "/v3.0/api/health", ct).ConfigureAwait(false); break; }
                     catch (HttpRequestException) { await Task.Delay(100, ct).ConfigureAwait(false); }
                 }
 

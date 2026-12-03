@@ -106,15 +106,15 @@ namespace Test.Shared.Suites
                     new TestCaseDescriptor(SuiteId, "ApiWiring", "Each chart calls its API path with the filters (errors, timeseries/split with top=6, breakdown, events with from/to)", (CancellationToken ct) =>
                     {
                         string html = DashboardPage.Render(null, "9.9.9-test");
-                        MuxAssert.Contains("api(\"/v1.0/api/usage/timeseries?\"+usageQuery())", html, "total series");
-                        MuxAssert.Contains("api(\"/v1.0/api/usage/errors?\"+usageQuery())", html, "failure reasons");
-                        MuxAssert.Contains("api(\"/v1.0/api/usage/timeseries/split?\"+usageQuery(dim+\"&top=6\"))", html, "split series");
-                        MuxAssert.Contains("api(\"/v1.0/api/usage/breakdown?\"+usageQuery(dim))", html, "breakdown");
+                        MuxAssert.Contains("api(\"/v3.0/api/usage/timeseries?\"+usageQuery())", html, "total series");
+                        MuxAssert.Contains("api(\"/v3.0/api/usage/errors?\"+usageQuery())", html, "failure reasons");
+                        MuxAssert.Contains("api(\"/v3.0/api/usage/timeseries/split?\"+usageQuery(dim+\"&top=6\"))", html, "split series");
+                        MuxAssert.Contains("api(\"/v3.0/api/usage/breakdown?\"+usageQuery(dim))", html, "breakdown");
                         MuxAssert.Contains("var dim=\"&dimension=\"+encodeURIComponent(usageState.dim);", html, "dimension parameter");
                         MuxAssert.Contains("var q=usageQuery(\"&page=1&pageSize=500\",usageState.drill);", html, "history grid takes the drill window");
-                        MuxAssert.Contains("api(\"/v1.0/api/usage/events?\"+q)", html, "history grid calls events");
+                        MuxAssert.Contains("api(\"/v3.0/api/usage/events?\"+q)", html, "history grid calls events");
                         MuxAssert.Contains("p+=usageFilterQuery();", html, "filters apply to every query, the drill window included");
-                        MuxAssert.Contains("api(\"/v1.0/api/usage/heatmap?\"+usageQuery(\"&tzOffsetMinutes=\"+new Date().getTimezoneOffset()))", html, "heatmap route with the browser's UTC offset");
+                        MuxAssert.Contains("api(\"/v3.0/api/usage/heatmap?\"+usageQuery(\"&tzOffsetMinutes=\"+new Date().getTimezoneOffset()))", html, "heatmap route with the browser's UTC offset");
                         return Task.CompletedTask;
                     }),
 
@@ -599,7 +599,7 @@ namespace Test.Shared.Suites
                                 MuxAssert.Contains("data-tab=\"breakdown\"", page, "served page has the new tabs");
                                 MuxAssert.Contains("id=\"us_drill\"", page, "served page has the drill chip host");
 
-                                using (JsonDocument heat = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v1.0/api/usage/heatmap?range=week&tzOffsetMinutes=300&endpoint=anthropic-endpoint")))
+                                using (JsonDocument heat = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v3.0/api/usage/heatmap?range=week&tzOffsetMinutes=300&endpoint=anthropic-endpoint")))
                                 {
                                     JsonElement layout = heat.RootElement.GetProperty("Layout");
                                     MuxAssert.AreEqual(-300, layout.GetProperty("UtcOffsetMinutes").GetInt32(), "JavaScript offset applied");
@@ -610,35 +610,35 @@ namespace Test.Shared.Suites
                                     MuxAssert.AreEqual(1L, calls, "endpoint filter applies to the heatmap");
                                 }
 
-                                using (JsonDocument errors = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v1.0/api/usage/errors?range=day")))
+                                using (JsonDocument errors = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v3.0/api/usage/errors?range=day")))
                                 {
                                     MuxAssert.AreEqual("http_429", errors.RootElement.GetProperty("Items")[0].GetProperty("ErrorCode").GetString(), "failure reason");
                                 }
 
-                                using (JsonDocument split = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v1.0/api/usage/timeseries/split?range=quarter&dimension=provider&top=6")))
+                                using (JsonDocument split = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v3.0/api/usage/timeseries/split?range=quarter&dimension=provider&top=6")))
                                 {
                                     MuxAssert.AreEqual(91, split.RootElement.GetProperty("Items")[0].GetProperty("Buckets").GetArrayLength(), "quarter split buckets");
                                 }
 
-                                using (JsonDocument bd = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v1.0/api/usage/breakdown?range=all&dimension=model")))
+                                using (JsonDocument bd = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v3.0/api/usage/breakdown?range=all&dimension=model")))
                                 {
                                     MuxAssert.AreEqual(2, bd.RootElement.GetProperty("Count").GetInt32(), "two models over all time");
                                 }
 
-                                using (JsonDocument all = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v1.0/api/usage/events?range=all&page=1&pageSize=500")))
+                                using (JsonDocument all = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v3.0/api/usage/events?range=all&page=1&pageSize=500")))
                                 {
                                     MuxAssert.AreEqual(3L, all.RootElement.GetProperty("TotalCount").GetInt64(), "all calls without a window");
                                 }
 
                                 // The drill-down window for the newest day bucket: explicit from/to win over the range.
-                                using (JsonDocument series = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v1.0/api/usage/timeseries?range=day")))
+                                using (JsonDocument series = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v3.0/api/usage/timeseries?range=day")))
                                 {
                                     JsonElement items = series.RootElement.GetProperty("Items");
                                     long width = items[1].GetProperty("BucketStartUnixMs").GetInt64() - items[0].GetProperty("BucketStartUnixMs").GetInt64();
                                     MuxAssert.AreEqual(900_000L, width, "day bucket width");
                                     long from = now - 3000 - ((now - 3000) % width);
                                     long to = from + width - 1;
-                                    using JsonDocument window = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v1.0/api/usage/events?from=" + from + "&to=" + to + "&endpoint=anthropic-endpoint&page=1&pageSize=500"));
+                                    using JsonDocument window = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v3.0/api/usage/events?from=" + from + "&to=" + to + "&endpoint=anthropic-endpoint&page=1&pageSize=500"));
                                     MuxAssert.AreEqual(1L, window.RootElement.GetProperty("TotalCount").GetInt64(), "the bucket's calls with the endpoint filter");
                                     MuxAssert.AreEqual("http_429", window.RootElement.GetProperty("Items")[0].GetProperty("ErrorCode").GetString(), "the failed call");
                                 }

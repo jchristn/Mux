@@ -3,7 +3,7 @@ namespace Mux.Core.Cloud
     /// <summary>
     /// Stable codes for why the Mux Cloud connection is in its current state. Surfaces map a known code to their own
     /// translated sentence and fall back to <see cref="CloudStatus.Reason"/> (English, with detail) for an empty or
-    /// unknown code. The values are part of <c>GET /v1.0/api/cloud/status</c> and never change.
+    /// unknown code. The values are part of <c>GET /v3.0/api/cloud/status</c> and never change.
     /// <para>Thread safety: constants only.</para>
     /// </summary>
     public static class CloudReasonCodes

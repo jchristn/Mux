@@ -35,7 +35,7 @@ namespace Mux.Server.Routes
         {
             if (app == null) throw new ArgumentNullException(nameof(app));
 
-            app.Get("/v1.0/api/skills", async (req) =>
+            app.Get("/v3.0/api/skills", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 List<SkillDto> items = LoadSkills(includeBody: false);
@@ -43,7 +43,7 @@ namespace Mux.Server.Routes
                 return await Task.FromResult<object>(new ListResponse<SkillDto>(items)).ConfigureAwait(false);
             }, Documentation.ApiDoc.SkillsList);
 
-            app.Get("/v1.0/api/skills/detail", async (req) =>
+            app.Get("/v3.0/api/skills/detail", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 string? id = req.Http.Request.Query.Elements["id"];
@@ -57,7 +57,7 @@ namespace Mux.Server.Routes
 
             // Expand "/<skill> args" into the message that runs the skill, as every surface does. Body
             // { "input": "/code-review main", "workingDirectory": "..." }; an unmatched input returns Matched=false.
-            app.Post("/v1.0/api/skills/expand", async (req) =>
+            app.Post("/v3.0/api/skills/expand", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 SkillExpandRequestDto? dto;
@@ -92,7 +92,7 @@ namespace Mux.Server.Routes
             }, Documentation.ApiDoc.SkillsExpand);
 
             // Toggle enablement: body { "id": "...", "enabled": true }.
-            app.Put("/v1.0/api/skills/enabled", async (req) =>
+            app.Put("/v3.0/api/skills/enabled", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 ToggleDto? dto;
@@ -111,7 +111,7 @@ namespace Mux.Server.Routes
 
             // Set or clear a skill's category override: body { "id": "...", "category": "review" }; a null or blank
             // category clears it. SKILL.md is never rewritten.
-            app.Put("/v1.0/api/skills/category", async (req) =>
+            app.Put("/v3.0/api/skills/category", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 SkillCategoryRequestDto? dto;
@@ -137,7 +137,7 @@ namespace Mux.Server.Routes
                 catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("SaveFailed", ex.Message); }
             }, Documentation.ApiDoc.SkillsCategory);
 
-            app.Get("/v1.0/api/skills/categories", async (req) =>
+            app.Get("/v3.0/api/skills/categories", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 string dir = SkillsDir();
@@ -148,7 +148,7 @@ namespace Mux.Server.Routes
                 return await Task.FromResult<object>(new SkillCategoriesDto { Items = counts, Count = counts.Count, Known = new List<string>(SkillCategories.Known) }).ConfigureAwait(false);
             }, Documentation.ApiDoc.SkillsCategories);
 
-            app.Delete("/v1.0/api/skills", async (req) =>
+            app.Delete("/v3.0/api/skills", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 string? id = req.Http.Request.Query.Elements["id"];
@@ -164,7 +164,7 @@ namespace Mux.Server.Routes
             }, Documentation.ApiDoc.SkillsDelete);
 
             // Create a new skill: body { "name": "...", "body": "<SKILL.md text>" }.
-            app.Post("/v1.0/api/skills", async (req) =>
+            app.Post("/v3.0/api/skills", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 SkillEditDto? dto;
@@ -190,7 +190,7 @@ namespace Mux.Server.Routes
             }, Documentation.ApiDoc.SkillsCreate);
 
             // Overwrite a skill's SKILL.md: body { "id": "...", "body": "..." }.
-            app.Put("/v1.0/api/skills/body", async (req) =>
+            app.Put("/v3.0/api/skills/body", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 SkillEditDto? dto;

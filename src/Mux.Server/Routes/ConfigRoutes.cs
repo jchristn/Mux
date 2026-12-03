@@ -53,7 +53,7 @@ namespace Mux.Server.Routes
 
         private void RegisterPrompts(Webserver app)
         {
-            app.Get("/v1.0/api/prompts", async (req) =>
+            app.Get("/v3.0/api/prompts", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 List<PromptProfileDto> items = SettingsLoader.LoadPrompts().Select(ToDto).ToList();
@@ -61,7 +61,7 @@ namespace Mux.Server.Routes
                 return await Task.FromResult<object>(new ListResponse<PromptProfileDto>(items)).ConfigureAwait(false);
             }, Documentation.ApiDoc.PromptsGet);
 
-            app.Put("/v1.0/api/prompts", async (req) =>
+            app.Put("/v3.0/api/prompts", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 ListResponse<PromptProfileDto>? payload = Parse<ListResponse<PromptProfileDto>>(req.Http.Request.DataAsString);
@@ -116,7 +116,7 @@ namespace Mux.Server.Routes
 
         private void RegisterSubagents(Webserver app)
         {
-            app.Get("/v1.0/api/subagents", async (req) =>
+            app.Get("/v3.0/api/subagents", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 List<SubagentDto> items = SettingsLoader.LoadSubagents().Select(s => new SubagentDto
@@ -133,7 +133,7 @@ namespace Mux.Server.Routes
                 return await Task.FromResult<object>(new ListResponse<SubagentDto>(items)).ConfigureAwait(false);
             }, Documentation.ApiDoc.SubagentsGet);
 
-            app.Put("/v1.0/api/subagents", async (req) =>
+            app.Put("/v3.0/api/subagents", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 ListResponse<SubagentDto>? payload = Parse<ListResponse<SubagentDto>>(req.Http.Request.DataAsString);
@@ -166,7 +166,7 @@ namespace Mux.Server.Routes
 
         private void RegisterHooks(Webserver app)
         {
-            app.Get("/v1.0/api/hooks", async (req) =>
+            app.Get("/v3.0/api/hooks", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 PluginConfig config = SettingsLoader.LoadPluginConfig();
@@ -174,7 +174,7 @@ namespace Mux.Server.Routes
                 return await Task.FromResult<object>(ToDto(config)).ConfigureAwait(false);
             }, Documentation.ApiDoc.HooksGet);
 
-            app.Put("/v1.0/api/hooks", async (req) =>
+            app.Put("/v3.0/api/hooks", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 PluginConfigDto? dto = Parse<PluginConfigDto>(req.Http.Request.DataAsString);
@@ -247,7 +247,7 @@ namespace Mux.Server.Routes
 
         private void RegisterKeybindings(Webserver app)
         {
-            app.Get("/v1.0/api/keybindings", async (req) =>
+            app.Get("/v3.0/api/keybindings", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 List<KeybindingDto> items = SettingsLoader.LoadKeybindings().Select(kv => new KeybindingDto { CommandId = kv.Key, Chord = kv.Value }).ToList();
@@ -257,7 +257,7 @@ namespace Mux.Server.Routes
 
             // Every bindable command with its default and effective chord, so a client can list commands that have no
             // override, show defaults, unbind, and reset (an override equal to the default is dropped on save).
-            app.Get("/v1.0/api/keybindings/commands", async (req) =>
+            app.Get("/v3.0/api/keybindings/commands", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 IReadOnlyDictionary<string, string?> overrides = SettingsLoader.LoadKeybindings();
@@ -280,7 +280,7 @@ namespace Mux.Server.Routes
                 return await Task.FromResult<object>(new ListResponse<KeybindingCommandDto>(items)).ConfigureAwait(false);
             }, Documentation.ApiDoc.KeybindingCommandsGet);
 
-            app.Put("/v1.0/api/keybindings", async (req) =>
+            app.Put("/v3.0/api/keybindings", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 ListResponse<KeybindingDto>? payload = Parse<ListResponse<KeybindingDto>>(req.Http.Request.DataAsString);

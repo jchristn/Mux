@@ -86,7 +86,7 @@ namespace Test.Shared.Suites
                             {
                                 try
                                 {
-                                    HttpResponseMessage r = http.GetAsync(baseUrl + "/v1.0/api/health").GetAwaiter().GetResult();
+                                    HttpResponseMessage r = http.GetAsync(baseUrl + "/v3.0/api/health").GetAwaiter().GetResult();
                                     healthStatus = (int)r.StatusCode;
                                     healthBody = r.Content.ReadAsStringAsync().GetAwaiter().GetResult();
                                     break;
@@ -103,11 +103,11 @@ namespace Test.Shared.Suites
                             MuxAssert.Contains("ContractVersion", healthBody, "HealthContractVersion");
 
                             // Endpoints without a key -> 401.
-                            HttpResponseMessage noKey = http.GetAsync(baseUrl + "/v1.0/api/endpoints").GetAwaiter().GetResult();
+                            HttpResponseMessage noKey = http.GetAsync(baseUrl + "/v3.0/api/endpoints").GetAwaiter().GetResult();
                             MuxAssert.AreEqual(401, (int)noKey.StatusCode, "EndpointsNoKeyStatus");
 
                             // Endpoints with the key -> 200 and the endpoint name.
-                            using HttpRequestMessage keyed = new HttpRequestMessage(HttpMethod.Get, baseUrl + "/v1.0/api/endpoints");
+                            using HttpRequestMessage keyed = new HttpRequestMessage(HttpMethod.Get, baseUrl + "/v3.0/api/endpoints");
                             keyed.Headers.Add("Authorization", "Bearer testkey123");
                             HttpResponseMessage withKey = http.SendAsync(keyed).GetAwaiter().GetResult();
                             string endpointsBody = withKey.Content.ReadAsStringAsync().GetAwaiter().GetResult();
@@ -125,7 +125,7 @@ namespace Test.Shared.Suites
                             MuxAssert.Contains("mux dashboard", dashBody, "DashboardBody");
 
                             // Settings (authed) returns the masked DTO.
-                            using HttpRequestMessage settingsReq = new HttpRequestMessage(HttpMethod.Get, baseUrl + "/v1.0/api/settings");
+                            using HttpRequestMessage settingsReq = new HttpRequestMessage(HttpMethod.Get, baseUrl + "/v3.0/api/settings");
                             settingsReq.Headers.Add("Authorization", "Bearer testkey123");
                             HttpResponseMessage settingsRes = http.SendAsync(settingsReq).GetAwaiter().GetResult();
                             string settingsBody = settingsRes.Content.ReadAsStringAsync().GetAwaiter().GetResult();
@@ -133,7 +133,7 @@ namespace Test.Shared.Suites
                             MuxAssert.Contains("DefaultApprovalPolicy", settingsBody, "SettingsBody");
 
                             // Chat against an unknown endpoint -> 404 (routing + parsing without a live model).
-                            using HttpRequestMessage chatReq = new HttpRequestMessage(HttpMethod.Post, baseUrl + "/v1.0/api/chat");
+                            using HttpRequestMessage chatReq = new HttpRequestMessage(HttpMethod.Post, baseUrl + "/v3.0/api/chat");
                             chatReq.Headers.Add("Authorization", "Bearer testkey123");
                             chatReq.Content = new StringContent("{\"endpoint\":\"nope\",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}", System.Text.Encoding.UTF8, "application/json");
                             HttpResponseMessage chatRes = http.SendAsync(chatReq).GetAwaiter().GetResult();
@@ -148,13 +148,13 @@ namespace Test.Shared.Suites
                                 "{\"role\":\"assistant\",\"content\":\"\",\"Model\":\"original-model\",\"Stats\":{\"TtftMs\":123,\"StreamingMs\":456,\"TotalMs\":579,\"InputTokens\":10,\"OutputTokens\":20,\"TotalTokens\":30},\"toolCalls\":[{\"id\":\"tc1\",\"name\":\"glob\",\"arguments\":\"{\\\"pattern\\\":\\\"*\\\"}\"}]}," +
                                 "{\"role\":\"tool\",\"content\":\"a.txt\",\"toolCallId\":\"tc1\"}," +
                                 "{\"role\":\"system\",\"content\":\"Switched to endpoint unit (gemma)\",\"displayOnly\":true}]}";
-                            using HttpRequestMessage putReq = new HttpRequestMessage(HttpMethod.Put, baseUrl + "/v1.0/api/sessions");
+                            using HttpRequestMessage putReq = new HttpRequestMessage(HttpMethod.Put, baseUrl + "/v3.0/api/sessions");
                             putReq.Headers.Add("Authorization", "Bearer testkey123");
                             putReq.Content = new StringContent(upsertBody, System.Text.Encoding.UTF8, "application/json");
                             HttpResponseMessage putRes = http.SendAsync(putReq).GetAwaiter().GetResult();
                             MuxAssert.AreEqual(200, (int)putRes.StatusCode, "SessionUpsertStatus");
 
-                            using HttpRequestMessage detailReq = new HttpRequestMessage(HttpMethod.Get, baseUrl + "/v1.0/api/sessions/detail?id=toolsess");
+                            using HttpRequestMessage detailReq = new HttpRequestMessage(HttpMethod.Get, baseUrl + "/v3.0/api/sessions/detail?id=toolsess");
                             detailReq.Headers.Add("Authorization", "Bearer testkey123");
                             HttpResponseMessage detailRes = http.SendAsync(detailReq).GetAwaiter().GetResult();
                             string detailBody = detailRes.Content.ReadAsStringAsync().GetAwaiter().GetResult();
@@ -173,7 +173,7 @@ namespace Test.Shared.Suites
 
                             // Metadata endpoint: add a label + tag, verify they come back, and normalize the key.
                             string metaBody = "{\"addLabels\":[\"WIP\"],\"setTags\":[{\"key\":\"Env\",\"value\":\"prod\"}]}";
-                            using HttpRequestMessage metaReq = new HttpRequestMessage(HttpMethod.Post, baseUrl + "/v1.0/api/sessions/toolsess/metadata");
+                            using HttpRequestMessage metaReq = new HttpRequestMessage(HttpMethod.Post, baseUrl + "/v3.0/api/sessions/toolsess/metadata");
                             metaReq.Headers.Add("Authorization", "Bearer testkey123");
                             metaReq.Content = new StringContent(metaBody, System.Text.Encoding.UTF8, "application/json");
                             HttpResponseMessage metaRes = http.SendAsync(metaReq).GetAwaiter().GetResult();
@@ -184,14 +184,14 @@ namespace Test.Shared.Suites
                             MuxAssert.Contains("prod", metaResBody, "tag value echoed");
 
                             // Metadata on an unknown session id is a 404.
-                            using HttpRequestMessage metaMissing = new HttpRequestMessage(HttpMethod.Post, baseUrl + "/v1.0/api/sessions/no-such-session/metadata");
+                            using HttpRequestMessage metaMissing = new HttpRequestMessage(HttpMethod.Post, baseUrl + "/v3.0/api/sessions/no-such-session/metadata");
                             metaMissing.Headers.Add("Authorization", "Bearer testkey123");
                             metaMissing.Content = new StringContent("{\"addLabels\":[\"x\"]}", System.Text.Encoding.UTF8, "application/json");
                             HttpResponseMessage metaMissingRes = http.SendAsync(metaMissing).GetAwaiter().GetResult();
                             MuxAssert.AreEqual(404, (int)metaMissingRes.StatusCode, "SessionMetadataMissingStatus");
 
                             // A tag whose key normalizes to empty is a 400.
-                            using HttpRequestMessage metaBad = new HttpRequestMessage(HttpMethod.Post, baseUrl + "/v1.0/api/sessions/toolsess/metadata");
+                            using HttpRequestMessage metaBad = new HttpRequestMessage(HttpMethod.Post, baseUrl + "/v3.0/api/sessions/toolsess/metadata");
                             metaBad.Headers.Add("Authorization", "Bearer testkey123");
                             metaBad.Content = new StringContent("{\"setTags\":[{\"key\":\"!!!\",\"value\":\"x\"}]}", System.Text.Encoding.UTF8, "application/json");
                             HttpResponseMessage metaBadRes = http.SendAsync(metaBad).GetAwaiter().GetResult();
@@ -201,7 +201,7 @@ namespace Test.Shared.Suites
                             // before switching to SSE — so an editor client learns the path is bad cleanly.
                             string missingDir = Path.Combine(Path.GetTempPath(), "mux-missing-" + Guid.NewGuid().ToString("N"));
                             string wdBody = "{\"endpoint\":\"unit-ollama\",\"workingDirectory\":" + System.Text.Json.JsonSerializer.Serialize(missingDir) + ",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}";
-                            using HttpRequestMessage wdReq = new HttpRequestMessage(HttpMethod.Post, baseUrl + "/v1.0/api/chat/stream");
+                            using HttpRequestMessage wdReq = new HttpRequestMessage(HttpMethod.Post, baseUrl + "/v3.0/api/chat/stream");
                             wdReq.Headers.Add("Authorization", "Bearer testkey123");
                             wdReq.Content = new StringContent(wdBody, System.Text.Encoding.UTF8, "application/json");
                             HttpResponseMessage wdRes = http.SendAsync(wdReq).GetAwaiter().GetResult();
@@ -213,14 +213,14 @@ namespace Test.Shared.Suites
                             Directory.CreateDirectory(plainDir);
                             try
                             {
-                                using HttpRequestMessage cpReq = new HttpRequestMessage(HttpMethod.Get, baseUrl + "/v1.0/api/checkpoints?workingDirectory=" + Uri.EscapeDataString(plainDir));
+                                using HttpRequestMessage cpReq = new HttpRequestMessage(HttpMethod.Get, baseUrl + "/v3.0/api/checkpoints?workingDirectory=" + Uri.EscapeDataString(plainDir));
                                 cpReq.Headers.Add("Authorization", "Bearer testkey123");
                                 HttpResponseMessage cpRes = http.SendAsync(cpReq).GetAwaiter().GetResult();
                                 string cpBody = cpRes.Content.ReadAsStringAsync().GetAwaiter().GetResult();
                                 MuxAssert.AreEqual(200, (int)cpRes.StatusCode, "CheckpointStatusStatus");
                                 MuxAssert.Contains("\"IsRepository\":false", cpBody, "non-repo reports not a repository");
 
-                                using HttpRequestMessage undoReq = new HttpRequestMessage(HttpMethod.Post, baseUrl + "/v1.0/api/checkpoints/undo");
+                                using HttpRequestMessage undoReq = new HttpRequestMessage(HttpMethod.Post, baseUrl + "/v3.0/api/checkpoints/undo");
                                 undoReq.Headers.Add("Authorization", "Bearer testkey123");
                                 undoReq.Content = new StringContent("{\"workingDirectory\":" + System.Text.Json.JsonSerializer.Serialize(plainDir) + "}", System.Text.Encoding.UTF8, "application/json");
                                 HttpResponseMessage undoRes = http.SendAsync(undoReq).GetAwaiter().GetResult();
@@ -298,13 +298,13 @@ namespace Test.Shared.Suites
 
                             // Paths are documented (a representative sample across registrars).
                             System.Text.Json.JsonElement paths = root.GetProperty("paths");
-                            foreach (string p in new[] { "/v1.0/api/health", "/v1.0/api/endpoints", "/v1.0/api/chat", "/v1.0/api/sessions", "/v1.0/api/usage/summary", "/v1.0/api/runs", "/v1.0/api/prompts/catalog" })
+                            foreach (string p in new[] { "/v3.0/api/health", "/v3.0/api/endpoints", "/v3.0/api/chat", "/v3.0/api/sessions", "/v3.0/api/usage/summary", "/v3.0/api/runs", "/v3.0/api/prompts/catalog" })
                             {
                                 MuxAssert.IsTrue(paths.TryGetProperty(p, out _), "path documented: " + p);
                             }
 
                             // The chat operation carries a summary, a tag, and a request body referencing the ChatRequest schema.
-                            System.Text.Json.JsonElement chatPost = paths.GetProperty("/v1.0/api/chat").GetProperty("post");
+                            System.Text.Json.JsonElement chatPost = paths.GetProperty("/v3.0/api/chat").GetProperty("post");
                             MuxAssert.IsTrue(chatPost.TryGetProperty("summary", out _), "chat has a summary");
                             MuxAssert.IsTrue(chatPost.TryGetProperty("requestBody", out _), "chat has a request body");
                             MuxAssert.Contains("ChatRequest", chatPost.GetProperty("requestBody").ToString(), "chat request body references ChatRequest");
@@ -370,51 +370,51 @@ namespace Test.Shared.Suites
                             http.Timeout = TimeSpan.FromSeconds(5);
                             for (int attempt = 0; attempt < 20; attempt++)
                             {
-                                try { http.GetAsync(baseUrl + "/v1.0/api/health").GetAwaiter().GetResult(); break; }
+                                try { http.GetAsync(baseUrl + "/v3.0/api/health").GetAwaiter().GetResult(); break; }
                                 catch (Exception) { Thread.Sleep(100); }
                             }
 
                             // Catalog GET without a key -> 401.
-                            HttpResponseMessage noKey = http.GetAsync(baseUrl + "/v1.0/api/prompts/catalog").GetAwaiter().GetResult();
+                            HttpResponseMessage noKey = http.GetAsync(baseUrl + "/v3.0/api/prompts/catalog").GetAwaiter().GetResult();
                             MuxAssert.AreEqual(401, (int)noKey.StatusCode, "CatalogNoKeyStatus");
 
                             // Catalog GET with the key -> 200 and lists representative entries.
-                            string listBody = GetAuthed(http, baseUrl + "/v1.0/api/prompts/catalog");
+                            string listBody = GetAuthed(http, baseUrl + "/v3.0/api/prompts/catalog");
                             MuxAssert.Contains("tool.read_file", listBody, "catalog lists a tool description");
                             MuxAssert.Contains("compaction.user", listBody, "catalog lists the compaction framing");
 
                             // Set a valid override -> 200, reported overridden, effective reflects it.
-                            string setResp = PutAuthed(http, baseUrl + "/v1.0/api/prompts/catalog", "{\"key\":\"compaction.user\",\"content\":\"Summarize the earlier turns below:\"}", out int setStatus);
+                            string setResp = PutAuthed(http, baseUrl + "/v3.0/api/prompts/catalog", "{\"key\":\"compaction.user\",\"content\":\"Summarize the earlier turns below:\"}", out int setStatus);
                             MuxAssert.AreEqual(200, setStatus, "SetOverrideStatus");
                             MuxAssert.Contains("\"Overridden\":true", setResp, "override in effect");
                             MuxAssert.Contains("Summarize the earlier turns below:", setResp, "effective reflects the override");
 
                             // GET reflects the override.
-                            MuxAssert.Contains("Summarize the earlier turns below:", GetAuthed(http, baseUrl + "/v1.0/api/prompts/catalog"), "list reflects the override");
+                            MuxAssert.Contains("Summarize the earlier turns below:", GetAuthed(http, baseUrl + "/v3.0/api/prompts/catalog"), "list reflects the override");
 
                             // Reset with blank content -> 200, no longer overridden.
-                            string resetResp = PutAuthed(http, baseUrl + "/v1.0/api/prompts/catalog", "{\"key\":\"compaction.user\",\"content\":\"\"}", out int resetStatus);
+                            string resetResp = PutAuthed(http, baseUrl + "/v3.0/api/prompts/catalog", "{\"key\":\"compaction.user\",\"content\":\"\"}", out int resetStatus);
                             MuxAssert.AreEqual(200, resetStatus, "ResetStatus");
                             MuxAssert.Contains("\"Overridden\":false", resetResp, "override cleared");
 
                             // Dropping a required placeholder is rejected.
-                            PutAuthed(http, baseUrl + "/v1.0/api/prompts/catalog", "{\"key\":\"tool.run_process\",\"content\":\"no tokens here\"}", out int badPlaceholder);
+                            PutAuthed(http, baseUrl + "/v3.0/api/prompts/catalog", "{\"key\":\"tool.run_process\",\"content\":\"no tokens here\"}", out int badPlaceholder);
                             MuxAssert.AreEqual(400, badPlaceholder, "MissingPlaceholderRejected");
 
                             // A profile-scoped key has no operational override.
-                            PutAuthed(http, baseUrl + "/v1.0/api/prompts/catalog", "{\"key\":\"system\",\"content\":\"x\"}", out int profileScoped);
+                            PutAuthed(http, baseUrl + "/v3.0/api/prompts/catalog", "{\"key\":\"system\",\"content\":\"x\"}", out int profileScoped);
                             MuxAssert.AreEqual(400, profileScoped, "ProfileScopeRejected");
 
                             // An unknown key is rejected.
-                            PutAuthed(http, baseUrl + "/v1.0/api/prompts/catalog", "{\"key\":\"no.such.key\",\"content\":\"x\"}", out int unknownKey);
+                            PutAuthed(http, baseUrl + "/v3.0/api/prompts/catalog", "{\"key\":\"no.such.key\",\"content\":\"x\"}", out int unknownKey);
                             MuxAssert.AreEqual(400, unknownKey, "UnknownKeyRejected");
 
                             // Profile DTO gap fix: all three prompt fields round-trip through PUT and GET.
                             string profileBody = "{\"items\":[{\"name\":\"Custom\",\"isActive\":true,\"systemPrompt\":\"S\",\"toolsDisabledPrompt\":\"TD\",\"compactionPrompt\":\"CP\"}]}";
-                            string putProfileResp = PutAuthed(http, baseUrl + "/v1.0/api/prompts", profileBody, out int putProfileStatus);
+                            string putProfileResp = PutAuthed(http, baseUrl + "/v3.0/api/prompts", profileBody, out int putProfileStatus);
                             MuxAssert.AreEqual(200, putProfileStatus, "PutProfileStatus");
                             MuxAssert.Contains("\"CompactionPrompt\":\"CP\"", putProfileResp, "compaction prompt round-trips in the PUT response");
-                            string getProfile = GetAuthed(http, baseUrl + "/v1.0/api/prompts");
+                            string getProfile = GetAuthed(http, baseUrl + "/v3.0/api/prompts");
                             MuxAssert.Contains("\"ToolsDisabledPrompt\":\"TD\"", getProfile, "tools-disabled prompt exposed on GET");
                             MuxAssert.Contains("\"CompactionPrompt\":\"CP\"", getProfile, "compaction prompt exposed on GET");
                         }
@@ -460,16 +460,16 @@ namespace Test.Shared.Suites
                             // Readiness.
                             for (int attempt = 0; attempt < 20; attempt++)
                             {
-                                try { http.GetAsync(baseUrl + "/v1.0/api/health").GetAwaiter().GetResult(); break; }
+                                try { http.GetAsync(baseUrl + "/v3.0/api/health").GetAwaiter().GetResult(); break; }
                                 catch (Exception) { Thread.Sleep(100); }
                             }
 
                             // List without a key -> 401 (negative).
-                            HttpResponseMessage listNoKey = http.GetAsync(baseUrl + "/v1.0/api/runs").GetAwaiter().GetResult();
+                            HttpResponseMessage listNoKey = http.GetAsync(baseUrl + "/v3.0/api/runs").GetAwaiter().GetResult();
                             MuxAssert.AreEqual(401, (int)listNoKey.StatusCode, "RunsListNoKeyStatus");
 
                             // List with the key -> 200 and the list envelope (no active runs yet).
-                            using HttpRequestMessage listReq = new HttpRequestMessage(HttpMethod.Get, baseUrl + "/v1.0/api/runs");
+                            using HttpRequestMessage listReq = new HttpRequestMessage(HttpMethod.Get, baseUrl + "/v3.0/api/runs");
                             listReq.Headers.Add("Authorization", "Bearer testkey123");
                             HttpResponseMessage listRes = http.SendAsync(listReq).GetAwaiter().GetResult();
                             string listBody = listRes.Content.ReadAsStringAsync().GetAwaiter().GetResult();
@@ -477,17 +477,17 @@ namespace Test.Shared.Suites
                             MuxAssert.Contains("Items", listBody, "RunsListEnvelope");
 
                             // Inspect an unknown run -> 404 (negative).
-                            using HttpRequestMessage getReq = new HttpRequestMessage(HttpMethod.Get, baseUrl + "/v1.0/api/runs/nope");
+                            using HttpRequestMessage getReq = new HttpRequestMessage(HttpMethod.Get, baseUrl + "/v3.0/api/runs/nope");
                             getReq.Headers.Add("Authorization", "Bearer testkey123");
                             HttpResponseMessage getRes = http.SendAsync(getReq).GetAwaiter().GetResult();
                             MuxAssert.AreEqual(404, (int)getRes.StatusCode, "RunGetUnknownStatus");
 
                             // Cancel without a key -> 401 (negative).
-                            HttpResponseMessage cancelNoKey = http.PostAsync(baseUrl + "/v1.0/api/runs/nope/cancel", new StringContent(string.Empty)).GetAwaiter().GetResult();
+                            HttpResponseMessage cancelNoKey = http.PostAsync(baseUrl + "/v3.0/api/runs/nope/cancel", new StringContent(string.Empty)).GetAwaiter().GetResult();
                             MuxAssert.AreEqual(401, (int)cancelNoKey.StatusCode, "RunCancelNoKeyStatus");
 
                             // Cancel an unknown run with the key -> 404 (negative).
-                            using HttpRequestMessage cancelReq = new HttpRequestMessage(HttpMethod.Post, baseUrl + "/v1.0/api/runs/nope/cancel");
+                            using HttpRequestMessage cancelReq = new HttpRequestMessage(HttpMethod.Post, baseUrl + "/v3.0/api/runs/nope/cancel");
                             cancelReq.Headers.Add("Authorization", "Bearer testkey123");
                             HttpResponseMessage cancelRes = http.SendAsync(cancelReq).GetAwaiter().GetResult();
                             MuxAssert.AreEqual(404, (int)cancelRes.StatusCode, "RunCancelUnknownStatus");
@@ -531,18 +531,18 @@ namespace Test.Shared.Suites
                             using HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
                             for (int attempt = 0; attempt < 20; attempt++)
                             {
-                                try { http.GetAsync(baseUrl + "/v1.0/api/health").GetAwaiter().GetResult(); break; }
+                                try { http.GetAsync(baseUrl + "/v3.0/api/health").GetAwaiter().GetResult(); break; }
                                 catch (Exception) { Thread.Sleep(100); }
                             }
 
-                            using HttpRequestMessage listReq = new HttpRequestMessage(HttpMethod.Get, baseUrl + "/v1.0/api/runs");
+                            using HttpRequestMessage listReq = new HttpRequestMessage(HttpMethod.Get, baseUrl + "/v3.0/api/runs");
                             listReq.Headers.Add("Authorization", "Bearer testkey123");
                             HttpResponseMessage listRes = http.SendAsync(listReq).GetAwaiter().GetResult();
                             string listBody = listRes.Content.ReadAsStringAsync().GetAwaiter().GetResult();
                             MuxAssert.AreEqual(200, (int)listRes.StatusCode, "SharedRunsListStatus");
                             MuxAssert.Contains("mirror-run", listBody, "host-recorded run is exposed by the server");
 
-                            using HttpRequestMessage getReq = new HttpRequestMessage(HttpMethod.Get, baseUrl + "/v1.0/api/runs/mirror-run");
+                            using HttpRequestMessage getReq = new HttpRequestMessage(HttpMethod.Get, baseUrl + "/v3.0/api/runs/mirror-run");
                             getReq.Headers.Add("Authorization", "Bearer testkey123");
                             HttpResponseMessage getRes = http.SendAsync(getReq).GetAwaiter().GetResult();
                             MuxAssert.AreEqual(200, (int)getRes.StatusCode, "SharedRunDetailStatus");
@@ -585,7 +585,7 @@ namespace Test.Shared.Suites
                             {
                                 for (int attempt = 0; attempt < 20; attempt++)
                                 {
-                                    try { http.GetAsync("http://127.0.0.1:" + port + "/v1.0/api/health").GetAwaiter().GetResult(); break; }
+                                    try { http.GetAsync("http://127.0.0.1:" + port + "/v3.0/api/health").GetAwaiter().GetResult(); break; }
                                     catch (Exception) { Thread.Sleep(100); }
                                 }
                             }
@@ -593,7 +593,7 @@ namespace Test.Shared.Suites
                             // Unauthorized: connect without the key -> the first frame is an unauthorized error (negative).
                             using (ClientWebSocket wsNoKey = new ClientWebSocket())
                             {
-                                await wsNoKey.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v1.0/ws"), ct).ConfigureAwait(false);
+                                await wsNoKey.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
                                 string first = await ReceiveTextAsync(wsNoKey, ct).ConfigureAwait(false);
                                 MuxAssert.Contains("unauthorized", first, "unauthenticated upgrade is rejected with an error frame");
                             }
@@ -601,7 +601,7 @@ namespace Test.Shared.Suites
                             // Authorized: connect with the key -> server.connected, then subscribe to an unknown run -> not_found.
                             using (ClientWebSocket ws = new ClientWebSocket())
                             {
-                                await ws.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v1.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
+                                await ws.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
                                 string connected = await ReceiveTextAsync(ws, ct).ConfigureAwait(false);
                                 MuxAssert.Contains("server.connected", connected, "authorized connect announces the server");
 
@@ -617,7 +617,7 @@ namespace Test.Shared.Suites
                             // materializes the run and relays frames to a separate subscriber.
                             using (ClientWebSocket producer = new ClientWebSocket())
                             {
-                                await producer.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v1.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
+                                await producer.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
                                 await ReceiveTextAsync(producer, ct).ConfigureAwait(false); // server.connected
                                 await SendTextAsync(producer, "{\"action\":\"publish\",\"runId\":\"pub-1\",\"sessionId\":\"sess-pub\",\"endpointName\":\"local\",\"model\":\"m\",\"frame\":\"{\\\"eventType\\\":\\\"assistant_text\\\",\\\"text\\\":\\\"published hello\\\"}\"}", ct).ConfigureAwait(false);
 
@@ -626,7 +626,7 @@ namespace Test.Shared.Suites
                                 using HttpClient http2 = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
                                 for (int i = 0; i < 30 && !appeared; i++)
                                 {
-                                    using HttpRequestMessage runsReq = new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:" + port + "/v1.0/api/runs");
+                                    using HttpRequestMessage runsReq = new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:" + port + "/v3.0/api/runs");
                                     runsReq.Headers.Add("Authorization", "Bearer testkey123");
                                     string runsBody = http2.SendAsync(runsReq).GetAwaiter().GetResult().Content.ReadAsStringAsync().GetAwaiter().GetResult();
                                     if (runsBody.Contains("pub-1")) { appeared = true; break; }
@@ -636,7 +636,7 @@ namespace Test.Shared.Suites
 
                                 // A subscriber to that run replays the published frame.
                                 using ClientWebSocket sub2 = new ClientWebSocket();
-                                await sub2.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v1.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
+                                await sub2.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
                                 await ReceiveTextAsync(sub2, ct).ConfigureAwait(false); // server.connected
                                 await SendTextAsync(sub2, "{\"action\":\"subscribe\",\"runId\":\"pub-1\"}", ct).ConfigureAwait(false);
                                 string mirrored = await ReceiveTextAsync(sub2, ct).ConfigureAwait(false);
@@ -648,14 +648,14 @@ namespace Test.Shared.Suites
                             // you open an idle conversation).
                             using (ClientWebSocket sessionSub = new ClientWebSocket())
                             {
-                                await sessionSub.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v1.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
+                                await sessionSub.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
                                 await ReceiveTextAsync(sessionSub, ct).ConfigureAwait(false); // server.connected
                                 await SendTextAsync(sessionSub, "{\"action\":\"subscribe\",\"sessionId\":\"sess-live\"}", ct).ConfigureAwait(false);
                                 await Task.Delay(200, ct).ConfigureAwait(false); // let the session watcher register
 
                                 using (ClientWebSocket producer2 = new ClientWebSocket())
                                 {
-                                    await producer2.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v1.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
+                                    await producer2.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
                                     await ReceiveTextAsync(producer2, ct).ConfigureAwait(false); // server.connected
                                     await SendTextAsync(producer2, "{\"action\":\"publish\",\"runId\":\"live-1\",\"sessionId\":\"sess-live\",\"endpointName\":\"local\",\"model\":\"m\",\"frame\":\"{\\\"eventType\\\":\\\"assistant_text\\\",\\\"text\\\":\\\"live mirror text\\\"}\"}", ct).ConfigureAwait(false);
                                 }
@@ -698,7 +698,7 @@ namespace Test.Shared.Suites
                             {
                                 for (int attempt = 0; attempt < 20; attempt++)
                                 {
-                                    try { http.GetAsync(baseUrl + "/v1.0/api/health").GetAwaiter().GetResult(); break; }
+                                    try { http.GetAsync(baseUrl + "/v3.0/api/health").GetAwaiter().GetResult(); break; }
                                     catch (Exception) { Thread.Sleep(100); }
                                 }
                             }
@@ -711,7 +711,7 @@ namespace Test.Shared.Suites
 
                             using (ClientWebSocket producer = new ClientWebSocket())
                             {
-                                await producer.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v1.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
+                                await producer.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
                                 await ReceiveTextAsync(producer, ct).ConfigureAwait(false); // server.connected
                                 await SendTextAsync(producer, "{\"action\":\"publish\",\"runId\":\"cons-1\",\"sessionId\":\"sess-consumer\",\"endpointName\":\"local\",\"model\":\"m\",\"frame\":\"{\\\"eventType\\\":\\\"run_completed\\\",\\\"status\\\":\\\"completed\\\"}\"}", ct).ConfigureAwait(false);
                             }
@@ -752,17 +752,17 @@ namespace Test.Shared.Suites
                             using HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
                             for (int attempt = 0; attempt < 20; attempt++)
                             {
-                                try { http.GetAsync(baseUrl + "/v1.0/api/health").GetAwaiter().GetResult(); break; }
+                                try { http.GetAsync(baseUrl + "/v3.0/api/health").GetAwaiter().GetResult(); break; }
                                 catch (Exception) { Thread.Sleep(100); }
                             }
 
                             using ClientWebSocket ws = new ClientWebSocket();
-                            await ws.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v1.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
+                            await ws.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
                             await ReceiveTextAsync(ws, ct).ConfigureAwait(false); // server.connected
                             await SendTextAsync(ws, "{\"action\":\"subscribe\",\"all\":true}", ct).ConfigureAwait(false);
                             await Task.Delay(200, ct).ConfigureAwait(false);
 
-                            using HttpRequestMessage put = new HttpRequestMessage(HttpMethod.Put, baseUrl + "/v1.0/api/sessions");
+                            using HttpRequestMessage put = new HttpRequestMessage(HttpMethod.Put, baseUrl + "/v3.0/api/sessions");
                             put.Headers.Add("Authorization", "Bearer testkey123");
                             put.Content = new StringContent("{\"id\":\"sc-1\",\"title\":\"T\",\"endpointName\":\"local\",\"model\":\"m\",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}", System.Text.Encoding.UTF8, "application/json");
                             http.SendAsync(put).GetAwaiter().GetResult();
@@ -805,17 +805,17 @@ namespace Test.Shared.Suites
                             using HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
                             for (int attempt = 0; attempt < 20; attempt++)
                             {
-                                try { http.GetAsync(baseUrl + "/v1.0/api/health").GetAwaiter().GetResult(); break; }
+                                try { http.GetAsync(baseUrl + "/v3.0/api/health").GetAwaiter().GetResult(); break; }
                                 catch (Exception) { Thread.Sleep(100); }
                             }
 
                             using ClientWebSocket ws = new ClientWebSocket();
-                            await ws.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v1.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
+                            await ws.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
                             await ReceiveTextAsync(ws, ct).ConfigureAwait(false); // server.connected
                             await SendTextAsync(ws, "{\"action\":\"subscribe\",\"sessionId\":\"tc-1\"}", ct).ConfigureAwait(false);
                             await Task.Delay(200, ct).ConfigureAwait(false); // let the transcript listener register
 
-                            using HttpRequestMessage put = new HttpRequestMessage(HttpMethod.Put, baseUrl + "/v1.0/api/sessions");
+                            using HttpRequestMessage put = new HttpRequestMessage(HttpMethod.Put, baseUrl + "/v3.0/api/sessions");
                             put.Headers.Add("Authorization", "Bearer testkey123");
                             put.Content = new StringContent("{\"id\":\"tc-1\",\"title\":\"T\",\"endpointName\":\"local\",\"model\":\"m\",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}", System.Text.Encoding.UTF8, "application/json");
                             http.SendAsync(put).GetAwaiter().GetResult();
@@ -861,7 +861,7 @@ namespace Test.Shared.Suites
                             {
                                 for (int attempt = 0; attempt < 20; attempt++)
                                 {
-                                    try { http.GetAsync(baseUrl + "/v1.0/api/health").GetAwaiter().GetResult(); break; }
+                                    try { http.GetAsync(baseUrl + "/v3.0/api/health").GetAwaiter().GetResult(); break; }
                                     catch (Exception) { Thread.Sleep(100); }
                                 }
                             }
@@ -874,7 +874,7 @@ namespace Test.Shared.Suites
 
                             using (ClientWebSocket producer = new ClientWebSocket())
                             {
-                                await producer.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v1.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
+                                await producer.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
                                 await ReceiveTextAsync(producer, ct).ConfigureAwait(false); // server.connected
                                 await SendTextAsync(producer, "{\"action\":\"notify-transcript\",\"sessionId\":\"tc-mirror\"}", ct).ConfigureAwait(false);
                             }
@@ -919,13 +919,13 @@ namespace Test.Shared.Suites
                             {
                                 for (int attempt = 0; attempt < 20; attempt++)
                                 {
-                                    try { http.GetAsync("http://127.0.0.1:" + port + "/v1.0/api/health").GetAwaiter().GetResult(); break; }
+                                    try { http.GetAsync("http://127.0.0.1:" + port + "/v3.0/api/health").GetAwaiter().GetResult(); break; }
                                     catch (Exception) { Thread.Sleep(100); }
                                 }
                             }
 
                             using ClientWebSocket ws = new ClientWebSocket();
-                            await ws.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v1.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
+                            await ws.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
                             await ReceiveTextAsync(ws, ct).ConfigureAwait(false); // server.connected
                             await SendTextAsync(ws, "{\"action\":\"subscribe\",\"sessionId\":\"watch-1\"}", ct).ConfigureAwait(false);
                             await Task.Delay(200, ct).ConfigureAwait(false);
@@ -977,13 +977,13 @@ namespace Test.Shared.Suites
                             {
                                 for (int attempt = 0; attempt < 20; attempt++)
                                 {
-                                    try { http.GetAsync("http://127.0.0.1:" + port + "/v1.0/api/health").GetAwaiter().GetResult(); break; }
+                                    try { http.GetAsync("http://127.0.0.1:" + port + "/v3.0/api/health").GetAwaiter().GetResult(); break; }
                                     catch (Exception) { Thread.Sleep(100); }
                                 }
                             }
 
                             using ClientWebSocket ws = new ClientWebSocket();
-                            await ws.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v1.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
+                            await ws.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws?apiKey=testkey123"), ct).ConfigureAwait(false);
                             await ReceiveTextAsync(ws, ct).ConfigureAwait(false); // server.connected
                             await SendTextAsync(ws, "{\"action\":\"subscribe\",\"all\":true}", ct).ConfigureAwait(false);
                             await Task.Delay(200, ct).ConfigureAwait(false);

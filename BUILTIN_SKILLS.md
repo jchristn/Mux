@@ -346,7 +346,7 @@ Most skills are listed to the model only where they apply: a skill can declare `
 
 ## Optional packs
 
-Packs are not seeded. Install one with `mux skill pack install <pack>` (or a single skill with `--skill <id>`), `/packs` in the terminal, the Packs panel in the web dashboard or desktop app, or `POST /v1.0/api/skills/packs/install`. Removing a pack never touches skills you wrote or edited. Pack skills keep their pack name as their category unless you change it.
+Packs are not seeded. Install one with `mux skill pack install <pack>` (or a single skill with `--skill <id>`), `/packs` in the terminal, the Packs panel in the web dashboard or desktop app, or `POST /v3.0/api/skills/packs/install`. Removing a pack never touches skills you wrote or edited. Pack skills keep their pack name as their category unless you change it.
 
 ### business pack (44 skills)
 

@@ -61,7 +61,7 @@ namespace Mux.Server.Routes
         {
             if (app == null) throw new ArgumentNullException(nameof(app));
 
-            app.Get("/v1.0/api/skills/packs", async (req) =>
+            app.Get("/v3.0/api/skills/packs", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 SkillPackInstaller installer = NewInstaller();
@@ -75,7 +75,7 @@ namespace Mux.Server.Routes
                 return await Task.FromResult<object>(new ListResponse<SkillPackDto>(packs)).ConfigureAwait(false);
             }, Documentation.ApiDoc.SkillPacksList);
 
-            app.Get("/v1.0/api/skills/packs/{id}", async (req) =>
+            app.Get("/v3.0/api/skills/packs/{id}", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 string id = Uri.UnescapeDataString(req.Parameters?["id"] ?? string.Empty);
@@ -91,8 +91,8 @@ namespace Mux.Server.Routes
                 return await Task.FromResult<object>(ToDto(pack, installer, includeSkills: true)).ConfigureAwait(false);
             }, Documentation.ApiDoc.SkillPackGet);
 
-            app.Post("/v1.0/api/skills/packs/install", async (req) => await ChangeAsync(req.Http, install: true).ConfigureAwait(false), Documentation.ApiDoc.SkillPackInstall);
-            app.Post("/v1.0/api/skills/packs/remove", async (req) => await ChangeAsync(req.Http, install: false).ConfigureAwait(false), Documentation.ApiDoc.SkillPackRemove);
+            app.Post("/v3.0/api/skills/packs/install", async (req) => await ChangeAsync(req.Http, install: true).ConfigureAwait(false), Documentation.ApiDoc.SkillPackInstall);
+            app.Post("/v3.0/api/skills/packs/remove", async (req) => await ChangeAsync(req.Http, install: false).ConfigureAwait(false), Documentation.ApiDoc.SkillPackRemove);
         }
 
         #endregion

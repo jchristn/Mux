@@ -4,7 +4,7 @@
 # build-installers on each OS (scripts\windows\build-installers.bat on Windows) for the full set, or
 # push a version tag to let the GitHub Actions matrix build all three (.github/workflows/release.yml).
 #
-# VERSION   defaults to the <Version> in src/Mux.Cli/Mux.Cli.csproj.
+# VERSION   defaults to the <Version> in src/Directory.Build.props.
 # --dry-run prints the plan (files + commands) without building or needing the packagers.
 # Usage: ./scripts/linux/build-installers.sh [VERSION] [--framework net8.0|net10.0] [--dry-run]
 set -euo pipefail
@@ -46,7 +46,7 @@ done
 if [ -n "$FRAMEWORK_SELECTION" ]; then resolve_framework --framework "$FRAMEWORK_SELECTION"; else resolve_framework; fi
 
 if [ -z "$VERSION" ]; then
-    VERSION="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$REPO_ROOT/src/Mux.Cli/Mux.Cli.csproj" | head -n 1)"
+    VERSION="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$REPO_ROOT/src/Directory.Build.props" | head -n 1)"
 fi
 [ -n "$VERSION" ] || die "could not determine the version. Pass it explicitly: ./scripts/linux/build-installers.sh 0.10.0"
 

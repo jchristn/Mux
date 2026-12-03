@@ -570,12 +570,12 @@ namespace Test.Shared.Suites
                     }
 
                     MuxAssert.IsNotNull(server, "server bound");
-                    string baseUrl = "http://127.0.0.1:" + port + "/v1.0/api/skills/packs";
+                    string baseUrl = "http://127.0.0.1:" + port + "/v3.0/api/skills/packs";
                     using (HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) })
                     {
                         for (int attempt = 0; attempt < 20; attempt++)
                         {
-                            try { await http.GetAsync("http://127.0.0.1:" + port + "/v1.0/api/health", ct).ConfigureAwait(false); break; }
+                            try { await http.GetAsync("http://127.0.0.1:" + port + "/v3.0/api/health", ct).ConfigureAwait(false); break; }
                             catch (Exception) { await Task.Delay(100, ct).ConfigureAwait(false); }
                         }
 
@@ -677,7 +677,7 @@ namespace Test.Shared.Suites
                 MuxAssert.Contains("id=\"skills_packs\"", html, "button");
                 MuxAssert.Contains("on(\"skills_packs\",openPacks);", html, "wired");
                 MuxAssert.Contains("function openPack(id)", html, "pack view");
-                MuxAssert.Contains("api(\"/v1.0/api/skills/packs/\"+verb,\"POST\",{Pack:id,Skill:skill})", html, "install and remove call the API");
+                MuxAssert.Contains("api(\"/v3.0/api/skills/packs/\"+verb,\"POST\",{Pack:id,Skill:skill})", html, "install and remove call the API");
                 int languages = Regex.Matches(html, "\"add\\.skill\":").Count;
                 foreach (string key in new[] { "act.packs", "pack.none", "pack.install", "pack.remove", "pack.installAll", "pack.removeAll", "pack.installed", "pack.removed", "pack.skipped" })
                 {

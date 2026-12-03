@@ -22,6 +22,7 @@ with tempfile.TemporaryDirectory(prefix='mux macos ') as temp:
         project = repo / f'src/Mux.{component}/Mux.{component}.csproj'
         project.parent.mkdir(parents=True)
         shutil.copy(root / project.relative_to(repo), project)
+    shutil.copy(root / 'src/Directory.Build.props', repo / 'src/Directory.Build.props')
     icon = repo / 'assets/icons/icon-macos.icns'
     icon.parent.mkdir(parents=True)
     shutil.copy(root / 'assets/icons/icon-macos.icns', icon)
@@ -181,7 +182,7 @@ if name == 'dotnet' and args[0] == 'publish':
     agent_app = temp / 'home/Applications/Mux Agent.app'
     agent_plist = agent_app / 'Contents/Info.plist'
     agent_open = ['open', '-g', '--env', 'MUX_AGENT_AUTOSTART=0', '-a', str(agent_app)]
-    with (repo / 'src/Mux.Agent/Mux.Agent.csproj').open() as f:
+    with (repo / 'src/Directory.Build.props').open() as f:
         agent_version = next(l.split('<Version>')[1].split('</Version>')[0] for l in f if '<Version>' in l)
 
     def plist_version():

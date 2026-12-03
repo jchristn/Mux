@@ -1,7 +1,7 @@
 namespace Mux.Server.Models
 {
     /// <summary>
-    /// The body of <c>POST /v1.0/api/skills/packs/install</c> and <c>/remove</c>.
+    /// The body of <c>POST /v3.0/api/skills/packs/install</c> and <c>/remove</c>.
     /// </summary>
     public sealed class SkillPackRequestDto
     {

@@ -41,7 +41,7 @@ namespace Mux.Server.Routes
         {
             if (app == null) throw new ArgumentNullException(nameof(app));
 
-            app.Get("/v1.0/api/settings", async (req) =>
+            app.Get("/v3.0/api/settings", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey))
                 {
@@ -53,7 +53,7 @@ namespace Mux.Server.Routes
                 return await Task.FromResult<object>(SettingsDto.FromSettings(settings)).ConfigureAwait(false);
             }, Documentation.ApiDoc.SettingsGet);
 
-            app.Put("/v1.0/api/settings", async (req) =>
+            app.Put("/v3.0/api/settings", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey))
                 {

@@ -45,7 +45,7 @@ namespace Mux.Server.Routes
         {
             if (app == null) throw new ArgumentNullException(nameof(app));
 
-            app.Get("/v1.0/api/memory", async (req) =>
+            app.Get("/v3.0/api/memory", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 string? directory = ResolveDirectory(req.Http, req.Http.Request.Query.Elements["workingDirectory"], out object? error);
@@ -81,7 +81,7 @@ namespace Mux.Server.Routes
                 return await Task.FromResult<object>(result).ConfigureAwait(false);
             }, Documentation.ApiDoc.MemoryGet);
 
-            app.Post("/v1.0/api/memory", async (req) =>
+            app.Post("/v3.0/api/memory", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 MemorySaveRequestDto? payload;
@@ -122,7 +122,7 @@ namespace Mux.Server.Routes
                 }
             }, Documentation.ApiDoc.MemoryPost);
 
-            app.Delete("/v1.0/api/memory", async (req) =>
+            app.Delete("/v3.0/api/memory", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 string? name = Decode(req.Http.Request.Query.Elements["name"]);

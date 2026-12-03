@@ -256,7 +256,7 @@ namespace Mux.Cli.Commands
                     ? "ws" + trimmed.Substring("http".Length)
                     : trimmed;
             string query = string.IsNullOrEmpty(apiKey) ? string.Empty : "?apiKey=" + Uri.EscapeDataString(apiKey);
-            return new Uri(wsBase + "/v1.0/ws" + query);
+            return new Uri(wsBase + "/v3.0/ws" + query);
         }
 
         private static void PrintUsage()

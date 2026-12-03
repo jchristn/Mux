@@ -98,7 +98,7 @@ install_macos_app() {
         *) echo "Unsupported macOS architecture: $(uname -m)" >&2; return 1 ;;
     esac
     project="$REPO_ROOT/src/$executable/$executable.csproj"
-    version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$project" | head -n 1)"
+    version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$REPO_ROOT/src/Directory.Build.props" | head -n 1)"
     [ -n "$version" ] || { echo "Cannot determine $executable version." >&2; return 1; }
     stage="$REPO_ROOT/artifacts/macos-app/$rid/$TFM/$component"
     app="$stage/$name.app"
@@ -193,7 +193,7 @@ macos_ensure_user_agent() {
     local want have app
     MACOS_AGENT_RUNNING_STALE=0
     [ "${1:-}" = --explicit ] || macos_agent_autostart_enabled || return 0
-    want="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$REPO_ROOT/src/Mux.Agent/Mux.Agent.csproj" | head -n 1)"
+    want="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$REPO_ROOT/src/Directory.Build.props" | head -n 1)"
     [ -n "$want" ] || { echo "Cannot determine Mux.Agent version." >&2; return 1; }
     have="$(macos_installed_version agent)"
     app="$HOME/Applications/Mux Agent.app"

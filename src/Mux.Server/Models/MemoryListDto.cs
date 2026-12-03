@@ -3,7 +3,7 @@ namespace Mux.Server.Models
     using System.Collections.Generic;
 
     /// <summary>
-    /// Result of <c>GET /v1.0/api/memory</c>: the memories visible from a working directory.
+    /// Result of <c>GET /v3.0/api/memory</c>: the memories visible from a working directory.
     /// </summary>
     public sealed class MemoryListDto
     {

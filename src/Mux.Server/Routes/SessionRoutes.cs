@@ -116,7 +116,7 @@ namespace Mux.Server.Routes
         {
             if (app == null) throw new ArgumentNullException(nameof(app));
 
-            app.Get("/v1.0/api/sessions", async (req) =>
+            app.Get("/v3.0/api/sessions", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return (object)new ApiError("Unauthorized", "Authentication required.");
 
@@ -132,7 +132,7 @@ namespace Mux.Server.Routes
             }, Documentation.ApiDoc.SessionsList);
 
             // Load a single session's full conversation so the dashboard can open and continue it.
-            app.Get("/v1.0/api/sessions/detail", async (req) =>
+            app.Get("/v3.0/api/sessions/detail", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return (object)new ApiError("Unauthorized", "Authentication required.");
 
@@ -160,7 +160,7 @@ namespace Mux.Server.Routes
 
             // Create or update (upsert) a conversation from the dashboard chat so it is persisted like a TUI or
             // desktop session — appearing in the session list on every surface and reopenable to continue.
-            app.Put("/v1.0/api/sessions", async (req) =>
+            app.Put("/v3.0/api/sessions", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return (object)new ApiError("Unauthorized", "Authentication required.");
 
@@ -224,7 +224,7 @@ namespace Mux.Server.Routes
             }, Documentation.ApiDoc.SessionsPut);
 
             // Incrementally edit a session's labels/tags without round-tripping the whole conversation.
-            app.Post("/v1.0/api/sessions/{id}/metadata", async (req) =>
+            app.Post("/v3.0/api/sessions/{id}/metadata", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return (object)new ApiError("Unauthorized", "Authentication required.");
 
@@ -300,7 +300,7 @@ namespace Mux.Server.Routes
             }, Documentation.ApiDoc.SessionsMetadata);
 
             // Render a session to Markdown or HTML and return it for client-side download.
-            app.Get("/v1.0/api/sessions/export", async (req) =>
+            app.Get("/v3.0/api/sessions/export", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return (object)new ApiError("Unauthorized", "Authentication required.");
 
@@ -317,7 +317,7 @@ namespace Mux.Server.Routes
                 return (object)new SessionExportDto { Format = ext, Filename = id + "." + ext, Content = content };
             }, Documentation.ApiDoc.SessionsExport);
 
-            app.Delete("/v1.0/api/sessions", async (req) =>
+            app.Delete("/v3.0/api/sessions", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return (object)new ApiError("Unauthorized", "Authentication required.");
 

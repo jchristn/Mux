@@ -9,7 +9,7 @@ namespace Mux.Core.Cloud
     using Mux.Core.Settings;
 
     /// <summary>
-    /// Reads the Mux Cloud status from the local hub (<c>GET /v1.0/api/cloud/status</c>), for surfaces that do not run
+    /// Reads the Mux Cloud status from the local hub (<c>GET /v3.0/api/cloud/status</c>), for surfaces that do not run
     /// the tunnel themselves (the CLI, the terminal UI, the desktop app when the tray agent owns the hub).
     /// <para>Thread safety: stateless; safe to call concurrently.</para>
     /// </summary>
@@ -37,7 +37,7 @@ namespace Mux.Core.Cloud
         public static async Task<CloudStatus?> GetAsync(MuxSettings? settings, CancellationToken token)
         {
             MuxSettings s = settings ?? SettingsLoader.LoadSettings();
-            string url = (s.Rest.Ssl ? "https" : "http") + "://127.0.0.1:" + s.Rest.Port + "/v1.0/api/cloud/status";
+            string url = (s.Rest.Ssl ? "https" : "http") + "://127.0.0.1:" + s.Rest.Port + "/v3.0/api/cloud/status";
             using HttpClientHandler handler = new HttpClientHandler { ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator };
             using HttpClient http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(3) };
             using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, url);

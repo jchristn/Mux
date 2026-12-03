@@ -3,7 +3,7 @@ namespace Mux.Server.Models
     using System.Collections.Generic;
 
     /// <summary>
-    /// Result of <c>GET /v1.0/api/files/complete</c>: project paths that match what was typed after <c>@</c>, best
+    /// Result of <c>GET /v3.0/api/files/complete</c>: project paths that match what was typed after <c>@</c>, best
     /// match first, for composer completion.
     /// </summary>
     public sealed class FileCompletionDto

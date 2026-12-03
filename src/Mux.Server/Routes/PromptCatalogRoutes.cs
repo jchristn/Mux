@@ -13,7 +13,7 @@ namespace Mux.Server.Routes
     /// <summary>
     /// Routes for the operational-prompt catalog: enumerate every catalog entry with its default, effective
     /// value, and overridden flag, and set or clear a single global-scoped override. Profile-scoped persona
-    /// prompts are edited through the prompt-profile routes (<c>/v1.0/api/prompts</c>); this surface covers the
+    /// prompts are edited through the prompt-profile routes (<c>/v3.0/api/prompts</c>); this surface covers the
     /// global operational prompts stored in the <c>operational</c> map of <c>prompts.json</c>.
     /// </summary>
     public sealed class PromptCatalogRoutes
@@ -36,7 +36,7 @@ namespace Mux.Server.Routes
         {
             if (app == null) throw new ArgumentNullException(nameof(app));
 
-            app.Get("/v1.0/api/prompts/catalog", async (req) =>
+            app.Get("/v3.0/api/prompts/catalog", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
 
@@ -46,7 +46,7 @@ namespace Mux.Server.Routes
                 return await Task.FromResult<object>(new ListResponse<PromptCatalogEntryDto>(items)).ConfigureAwait(false);
             }, Documentation.ApiDoc.PromptCatalogGet);
 
-            app.Put("/v1.0/api/prompts/catalog", async (req) =>
+            app.Put("/v3.0/api/prompts/catalog", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
 

@@ -3,7 +3,7 @@ namespace Mux.Core.Cloud
     using System;
 
     /// <summary>
-    /// A snapshot of the Mux Cloud connection, for display on every surface and for <c>GET /v1.0/api/cloud/status</c>.
+    /// A snapshot of the Mux Cloud connection, for display on every surface and for <c>GET /v3.0/api/cloud/status</c>.
     /// </summary>
     public class CloudStatus
     {

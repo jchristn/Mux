@@ -27,7 +27,7 @@ namespace Test.Shared.Suites
     /// trailing punctuation, emails, the <c>@@</c> escape, duplicates), resolution (relative and nested paths, refusal
     /// outside the working directory, missing and binary files, structural maps for large files, the
     /// <c>fileMentionMaxBytes</c> budget), completion ranking and exclusions, the terminal composer's completion and
-    /// submit, <c>mux print</c> end to end, and the <c>GET /v1.0/api/files/complete</c> route. Positive and negative
+    /// submit, <c>mux print</c> end to end, and the <c>GET /v3.0/api/files/complete</c> route. Positive and negative
     /// cases throughout.
     /// </summary>
     public static class FileMentionsSuite
@@ -341,7 +341,7 @@ namespace Test.Shared.Suites
             });
 
             // --- REST route ---
-            AddProject("CompleteRoute", "GET /v1.0/api/files/complete returns ranked paths and mentions, with auth and input checks", async (string root, CancellationToken ct) =>
+            AddProject("CompleteRoute", "GET /v3.0/api/files/complete returns ranked paths and mentions, with auth and input checks", async (string root, CancellationToken ct) =>
             {
                 Write(root, "src/app.ts", "x");
                 Write(root, "My Docs/app notes.md", "x");
@@ -374,12 +374,12 @@ namespace Test.Shared.Suites
                 }
 
                 MuxAssert.IsNotNull(server, "server bound");
-                string baseUrl = "http://127.0.0.1:" + port + "/v1.0/api/files/complete";
+                string baseUrl = "http://127.0.0.1:" + port + "/v3.0/api/files/complete";
                 using (HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) })
                 {
                     for (int attempt = 0; attempt < 20; attempt++)
                     {
-                        try { await http.GetAsync("http://127.0.0.1:" + port + "/v1.0/api/health", ct).ConfigureAwait(false); break; }
+                        try { await http.GetAsync("http://127.0.0.1:" + port + "/v3.0/api/health", ct).ConfigureAwait(false); break; }
                         catch (Exception) { await Task.Delay(100, ct).ConfigureAwait(false); }
                     }
 
@@ -419,7 +419,7 @@ namespace Test.Shared.Suites
                     string spaced = Path.Combine(root, "Spaced Dir");
                     Directory.CreateDirectory(spaced);
                     File.WriteAllText(Path.Combine(spaced, "AGENTS.md"), "Use tabs.\n");
-                    using (HttpResponseMessage instructions = await http.GetAsync("http://127.0.0.1:" + port + "/v1.0/api/context/instructions?workingDirectory=" + Uri.EscapeDataString(spaced), ct).ConfigureAwait(false))
+                    using (HttpResponseMessage instructions = await http.GetAsync("http://127.0.0.1:" + port + "/v3.0/api/context/instructions?workingDirectory=" + Uri.EscapeDataString(spaced), ct).ConfigureAwait(false))
                     {
                         string body = await instructions.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(200, (int)instructions.StatusCode, "encoded directory accepted: " + body);

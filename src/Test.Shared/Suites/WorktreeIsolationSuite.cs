@@ -403,13 +403,13 @@ namespace Test.Shared.Suites
                     }
 
                     MuxAssert.IsNotNull(server, "server bound");
-                    string baseUrl = "http://127.0.0.1:" + port + "/v1.0/api/worktrees";
+                    string baseUrl = "http://127.0.0.1:" + port + "/v3.0/api/worktrees";
                     string dir = "?workingDirectory=" + Uri.EscapeDataString(repo.Directory);
                     using (System.Net.Http.HttpClient http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(30) })
                     {
                         for (int attempt = 0; attempt < 20; attempt++)
                         {
-                            try { await http.GetAsync("http://127.0.0.1:" + port + "/v1.0/api/health", ct).ConfigureAwait(false); break; }
+                            try { await http.GetAsync("http://127.0.0.1:" + port + "/v3.0/api/health", ct).ConfigureAwait(false); break; }
                             catch (Exception) { await Task.Delay(100, ct).ConfigureAwait(false); }
                         }
 

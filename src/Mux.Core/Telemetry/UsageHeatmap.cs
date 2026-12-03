@@ -5,7 +5,7 @@ namespace Mux.Core.Telemetry
 
     /// <summary>
     /// The token heatmap for one range and filter: the shared clock-aligned <see cref="UsageHeatmapLayout"/> and one
-    /// value per cell (row-major, oldest first). Returned by <c>GET /v1.0/api/usage/heatmap</c> and built in process
+    /// value per cell (row-major, oldest first). Returned by <c>GET /v3.0/api/usage/heatmap</c> and built in process
     /// by the desktop app and the terminal.
     /// </summary>
     public sealed class UsageHeatmap

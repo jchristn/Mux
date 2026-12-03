@@ -3,7 +3,7 @@ namespace Mux.Server.Models
     using System.Collections.Generic;
 
     /// <summary>
-    /// Result of <c>GET /v1.0/api/context/instructions</c>: the project instruction files a run in the given
+    /// Result of <c>GET /v3.0/api/context/instructions</c>: the project instruction files a run in the given
     /// working directory would load into its system prompt.
     /// </summary>
     public sealed class ProjectInstructionsDto

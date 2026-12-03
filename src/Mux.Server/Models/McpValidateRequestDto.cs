@@ -1,7 +1,7 @@
 namespace Mux.Server.Models
 {
     /// <summary>
-    /// Body of <c>POST /v1.0/api/mcp-servers/validate</c>: either the <see cref="Name"/> of a saved server, or an
+    /// Body of <c>POST /v3.0/api/mcp-servers/validate</c>: either the <see cref="Name"/> of a saved server, or an
     /// unsaved <see cref="Server"/> definition (a blank secret reuses the saved server's secret with the same name).
     /// </summary>
     public sealed class McpValidateRequestDto

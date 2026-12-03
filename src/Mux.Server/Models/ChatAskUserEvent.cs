@@ -4,7 +4,7 @@ namespace Mux.Server.Models
 
     /// <summary>
     /// The <c>ask_user</c> event streamed when the model asks the user a multiple-choice question mid-turn. The run
-    /// waits until the client answers with <c>POST /v1.0/api/chat/answer</c> (or an <c>answer</c> WebSocket frame),
+    /// waits until the client answers with <c>POST /v3.0/api/chat/answer</c> (or an <c>answer</c> WebSocket frame),
     /// skips, or the question times out.
     /// </summary>
     public class ChatAskUserEvent

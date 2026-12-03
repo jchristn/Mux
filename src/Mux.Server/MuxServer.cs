@@ -53,12 +53,12 @@ namespace Mux.Server
         #region Public-Members
 
         /// <summary>
-        /// The run registry this server exposes over <c>/v1.0/ws</c> and <c>/v1.0/api/runs</c>.
+        /// The run registry this server exposes over <c>/v3.0/ws</c> and <c>/v3.0/api/runs</c>.
         /// </summary>
         public RunRegistry Runs => _Runs;
 
         /// <summary>
-        /// The background processes the model starts with <c>process_start</c>, exposed over <c>/v1.0/api/processes</c>.
+        /// The background processes the model starts with <c>process_start</c>, exposed over <c>/v3.0/api/processes</c>.
         /// </summary>
         public Mux.Core.Processes.BackgroundProcessRegistry Processes => _Processes;
 
@@ -69,7 +69,7 @@ namespace Mux.Server
         public Mux.Core.Cloud.CloudRoutePolicy CloudPolicy => _CloudPolicy;
 
         /// <summary>
-        /// The Mux Cloud tunnel host attached to this server, or null. <c>GET /v1.0/api/cloud/status</c> reports its
+        /// The Mux Cloud tunnel host attached to this server, or null. <c>GET /v3.0/api/cloud/status</c> reports its
         /// status; without one the route reports status derived from settings.
         /// </summary>
         public Cloud.CloudTunnelHost? CloudHost { get; set; }
@@ -173,7 +173,7 @@ namespace Mux.Server
             ConfigureServer(_App);
             RegisterRoutes(_App);
             WebSocketBridge bridge = new WebSocketBridge(_Settings.ApiKey, _Runs, _Version, _CloudPolicy);
-            _App.WebSocket("/v1.0/ws", bridge.HandleAsync);
+            _App.WebSocket("/v3.0/ws", bridge.HandleAsync);
 
             _App.Start(_TokenSource.Token);
 

@@ -1,7 +1,7 @@
 /**
  * A WebSocket client that live-mirrors a run happening on a mux server (started by another surface — the
  * desktop app's embedded server, the web dashboard, or a `mux serve`) into the editor. It connects to the
- * server's `/v1.0/ws` bridge, subscribes by session id, and translates each canonical envelope frame into a
+ * server's `/v3.0/ws` bridge, subscribes by session id, and translates each canonical envelope frame into a
  * {@link MirrorEvent} via the pure {@link mirrorEventFromEnvelope} mapper. Uses the `ws` package because the
  * VS Code extension host's Node runtime has no stable global WebSocket.
  */
@@ -163,6 +163,6 @@ export class MirrorClient {
     private wsUrl(): string {
         const base = this.baseUrl.replace(/^http/i, 'ws');
         const query = this.apiKey ? `?apiKey=${encodeURIComponent(this.apiKey)}` : '';
-        return `${base}/v1.0/ws${query}`;
+        return `${base}/v3.0/ws${query}`;
     }
 }

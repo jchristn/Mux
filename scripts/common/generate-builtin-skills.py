@@ -135,7 +135,7 @@ try:
         o.append('')
     o.append('## Optional packs')
     o.append('')
-    o.append('Packs are not seeded. Install one with `mux skill pack install <pack>` (or a single skill with `--skill <id>`), `/packs` in the terminal, the Packs panel in the web dashboard or desktop app, or `POST /v1.0/api/skills/packs/install`. Removing a pack never touches skills you wrote or edited. Pack skills keep their pack name as their category unless you change it.')
+    o.append('Packs are not seeded. Install one with `mux skill pack install <pack>` (or a single skill with `--skill <id>`), `/packs` in the terminal, the Packs panel in the web dashboard or desktop app, or `POST /v3.0/api/skills/packs/install`. Removing a pack never touches skills you wrote or edited. Pack skills keep their pack name as their category unless you change it.')
     o.append('')
     for p in sorted(packs, key=lambda p: p['id']):
         o.append('### %s pack (%d skills)' % (p['id'], len(p['skills'])))

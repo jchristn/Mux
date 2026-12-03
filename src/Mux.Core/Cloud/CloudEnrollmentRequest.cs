@@ -3,7 +3,7 @@ namespace Mux.Core.Cloud
     using System.Text.Json.Serialization;
 
     /// <summary>
-    /// Body of <c>POST /v1.0/api/machines/enroll</c> on Mux Cloud. The password is used for this one request and
+    /// Body of <c>POST /v3.0/api/machines/enroll</c> on Mux Cloud. The password is used for this one request and
     /// never stored on the machine.
     /// </summary>
     public class CloudEnrollmentRequest

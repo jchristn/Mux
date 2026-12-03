@@ -24,7 +24,7 @@ move from running to succeeded or failed, and the turn's stats land when it fini
 text for responsiveness and render as Markdown — headings, code blocks, lists, links — once the turn
 completes. Stop a run with the
 button that replaces Send while a turn is active, or run **mux: Stop the current run** from the command
-palette. Stopping now cancels the run **server-side** — it POSTs to `/v1.0/api/runs/{runId}/cancel` so the
+palette. Stopping now cancels the run **server-side** — it POSTs to `/v3.0/api/runs/{runId}/cancel` so the
 agent loop and any in-flight tool actually stop, not just the editor's view of the stream — and the incomplete
 turn is dropped so the conversation stays clean.
 
@@ -69,7 +69,7 @@ Nothing is dropped silently.
 Type `@path` in the chat input to attach a file, `@folder/` for a folder listing, or `@"path with spaces"`. The
 server resolves mentions against the workspace folder and sends the files to the model in a delimited block (a
 large file as a structural map), so the model sees exactly what you pointed at. `ApiClient.completeFiles` wraps
-`GET /v1.0/api/files/complete` for completion.
+`GET /v3.0/api/files/complete` for completion.
 
 ## Sessions
 

@@ -355,7 +355,10 @@ namespace Test.Shared
                     PublisherManifestSuite.Create(),
                     PublishServiceSuite.Create(),
                     PublisherDriversSuite.Create(),
-                    StartupRegistrarSuite.Create()
+                    StartupRegistrarSuite.Create(),
+
+                    // One version for every artifact, the protocol package of the same release, and /v{major}.0 paths.
+                    VersionConsistencySuite.Create()
                 };
             }
         }

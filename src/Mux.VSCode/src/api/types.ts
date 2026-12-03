@@ -3,7 +3,7 @@
  * server DTOs under `Mux.Server/Models`; only the fields the extension reads are declared.
  */
 
-/** A configured endpoint, as returned by `GET /v1.0/api/endpoints`. */
+/** A configured endpoint, as returned by `GET /v3.0/api/endpoints`. */
 export interface EndpointSummary {
     Name: string;
     AdapterType: string;
@@ -19,7 +19,7 @@ export interface EndpointHeader {
     ValueSet?: boolean;
 }
 
-/** A full, editable endpoint as returned by `GET /v1.0/api/endpoints/detail` (secrets masked). */
+/** A full, editable endpoint as returned by `GET /v3.0/api/endpoints/detail` (secrets masked). */
 export interface EndpointDetail {
     Name: string;
     AdapterType: string;
@@ -48,7 +48,7 @@ export interface EndpointDetail {
     Headers?: EndpointHeader[];
 }
 
-/** An MCP server definition as returned by `GET /v1.0/api/mcp-servers`. */
+/** An MCP server definition as returned by `GET /v3.0/api/mcp-servers`. */
 export interface McpServer {
     Name: string;
     Transport?: string;
@@ -64,7 +64,7 @@ export interface McpServer {
     [key: string]: unknown;
 }
 
-/** A prompt profile as returned by `GET /v1.0/api/prompts`. All three prompt fields are editable; a blank
+/** A prompt profile as returned by `GET /v3.0/api/prompts`. All three prompt fields are editable; a blank
  * field inherits the built-in default. */
 export interface PromptProfile {
     Name: string;
@@ -75,7 +75,7 @@ export interface PromptProfile {
     [key: string]: unknown;
 }
 
-/** One operational-prompt catalog entry, as returned by `GET /v1.0/api/prompts/catalog`. */
+/** One operational-prompt catalog entry, as returned by `GET /v3.0/api/prompts/catalog`. */
 export interface PromptCatalogEntry {
     Key: string;
     Kind: string;
@@ -89,7 +89,7 @@ export interface PromptCatalogEntry {
     Editable: boolean;
 }
 
-/** A request to build a model-context block, sent to `POST /v1.0/api/context/file`. Field names are
+/** A request to build a model-context block, sent to `POST /v3.0/api/context/file`. Field names are
  * lower-camel; the server parses them case-insensitively against its PascalCase DTO. */
 export interface FileContextRequest {
     /** The file path (for the map note and outline heuristics). */
@@ -114,7 +114,7 @@ export interface FileContextRequest {
     summaryChunkLines?: number;
 }
 
-/** A built file-context block, as returned by `POST /v1.0/api/context/file`. */
+/** A built file-context block, as returned by `POST /v3.0/api/context/file`. */
 export interface FileContextResponse {
     /** The context block text to inline (whole file, structural map, or summary). */
     Text: string;
@@ -132,7 +132,7 @@ export interface FileContextResponse {
     FromCache: boolean;
 }
 
-/** A subagent definition as returned by `GET /v1.0/api/subagents`. */
+/** A subagent definition as returned by `GET /v3.0/api/subagents`. */
 export interface Subagent {
     Name: string;
     Description: string;
@@ -143,8 +143,8 @@ export interface Subagent {
     [key: string]: unknown;
 }
 
-/** A skill summary as returned by `GET /v1.0/api/skills`. */
-/** The result of expanding typed slash text into a skill invocation (POST /v1.0/api/skills/expand). */
+/** A skill summary as returned by `GET /v3.0/api/skills`. */
+/** The result of expanding typed slash text into a skill invocation (POST /v3.0/api/skills/expand). */
 export interface SkillExpansion {
     Matched: boolean;
     Skill: string;
@@ -153,7 +153,7 @@ export interface SkillExpansion {
     IsPlaybook: boolean;
 }
 
-/** The result of `GET /v1.0/api/files/complete`: paths matching what was typed after `@`, best first. */
+/** The result of `GET /v3.0/api/files/complete`: paths matching what was typed after `@`, best first. */
 export interface FileCompletion {
     WorkingDirectory: string;
     Prefix: string;
@@ -161,7 +161,7 @@ export interface FileCompletion {
     Mentions: string[];
 }
 
-/** The result of `POST /v1.0/api/mcp-servers/validate`. */
+/** The result of `POST /v3.0/api/mcp-servers/validate`. */
 export interface McpValidation {
     Name: string;
     Connected: boolean;
@@ -192,14 +192,14 @@ export interface SkillSummary {
     FileCategory?: string;
 }
 
-/** One category in use and how many skills it has (GET /v1.0/api/skills/categories). */
+/** One category in use and how many skills it has (GET /v3.0/api/skills/categories). */
 export interface SkillCategoryCount {
     Category: string;
     Count: number;
     Known: boolean;
 }
 
-/** The categories in use and the canonical ones (GET /v1.0/api/skills/categories). */
+/** The categories in use and the canonical ones (GET /v3.0/api/skills/categories). */
 export interface SkillCategories {
     Items: SkillCategoryCount[];
     Count: number;
@@ -231,7 +231,7 @@ export interface CloudSettings {
     AllowInvalidCertificates: boolean;
 }
 
-/** `GET /v1.0/api/cloud/status`: the Mux Cloud tunnel status on this machine. */
+/** `GET /v3.0/api/cloud/status`: the Mux Cloud tunnel status on this machine. */
 export interface CloudStatus {
     /** The state name, the same as {@link StateName}. */
     State: string;
@@ -264,7 +264,7 @@ export interface CloudStatus {
     RetryInSeconds?: number | null;
 }
 
-/** The editable settings object as returned by `GET /v1.0/api/settings`. */
+/** The editable settings object as returned by `GET /v3.0/api/settings`. */
 export interface MuxServerSettings {
     DefaultApprovalPolicy: string;
     ToolAutoApproveSeconds: number;
@@ -299,7 +299,7 @@ export interface UsageDistribution {
     Count: number;
 }
 
-/** Aggregate usage metrics from `GET /v1.0/api/usage/summary`. */
+/** Aggregate usage metrics from `GET /v3.0/api/usage/summary`. */
 export interface UsageMetrics {
     Calls: number;
     Errors: number;
@@ -334,7 +334,7 @@ export interface UsageBucket {
 }
 
 /**
- * The clock-aligned grid of `GET /v1.0/api/usage/heatmap`, shared by every mux surface. `Columns` are the x-axis and
+ * The clock-aligned grid of `GET /v3.0/api/usage/heatmap`, shared by every mux surface. `Columns` are the x-axis and
  * `Rows` the y-axis; cell index i is row-major in display order (row x Columns + column). Time runs left to right:
  * each column is one period in the viewer's local time (at `UtcOffsetMinutes`, east positive) and each row one step
  * within it; the month is a calendar of 14 half-day columns x 5 or 6 Monday-start week rows. Every cell's start and
@@ -379,34 +379,34 @@ export interface UsageHeatmapLayout {
     Caption: string;
 }
 
-/** `GET /v1.0/api/usage/heatmap`: the layout and one value per cell, in display order (row-major). */
+/** `GET /v3.0/api/usage/heatmap`: the layout and one value per cell, in display order (row-major). */
 export interface UsageHeatmap {
     Layout: UsageHeatmapLayout;
     TotalTokens: number[];
     Calls: number[];
 }
 
-/** One series of `GET /v1.0/api/usage/timeseries/split`: a dimension value's buckets, aligned with the timeseries. */
+/** One series of `GET /v3.0/api/usage/timeseries/split`: a dimension value's buckets, aligned with the timeseries. */
 export interface UsageSeries {
     Key: string;
     IsOther: boolean;
     Buckets: UsageBucket[];
 }
 
-/** One error code and its count from `GET /v1.0/api/usage/errors`. */
+/** One error code and its count from `GET /v3.0/api/usage/errors`. */
 export interface UsageErrorCount {
     ErrorCode: string;
     Count: number;
 }
 
-/** One row of `GET /v1.0/api/usage/breakdown`: a dimension value's totals over the window. */
+/** One row of `GET /v3.0/api/usage/breakdown`: a dimension value's totals over the window. */
 export interface UsageBreakdownRow {
     Dimension: string;
     Value: string;
     Metrics: UsageMetrics;
 }
 
-/** One raw call from `GET /v1.0/api/usage/events`. */
+/** One raw call from `GET /v3.0/api/usage/events`. */
 export interface UsageEventRow {
     Id: number;
     TimestampUnixMs: number;
@@ -427,7 +427,7 @@ export interface UsageEventRow {
     [key: string]: unknown;
 }
 
-/** A page of raw calls from `GET /v1.0/api/usage/events`, newest first. */
+/** A page of raw calls from `GET /v3.0/api/usage/events`, newest first. */
 export interface UsageEventPage {
     Items: UsageEventRow[];
     TotalCount: number;
@@ -435,7 +435,7 @@ export interface UsageEventPage {
     PageSize: number;
 }
 
-/** Distinct endpoints/models for usage filter controls, from `GET /v1.0/api/usage/filters`. */
+/** Distinct endpoints/models for usage filter controls, from `GET /v3.0/api/usage/filters`. */
 export interface UsageFilters {
     Enabled: boolean;
     Endpoints: string[];
@@ -448,7 +448,7 @@ export interface SessionTagDto {
     Value: string;
 }
 
-/** A persisted session summary, as returned by `GET /v1.0/api/sessions`. */
+/** A persisted session summary, as returned by `GET /v3.0/api/sessions`. */
 export interface SessionSummary {
     Id: string;
     Title: string;
@@ -461,7 +461,7 @@ export interface SessionSummary {
     Tags?: SessionTagDto[];
 }
 
-/** The label/tag edit body for `POST /v1.0/api/sessions/{id}/metadata`. */
+/** The label/tag edit body for `POST /v3.0/api/sessions/{id}/metadata`. */
 export interface SessionMetadataPatch {
     AddLabels?: string[];
     RemoveLabels?: string[];
@@ -477,7 +477,7 @@ export interface ToolCallDto {
     ThoughtSignature?: string | null;
 }
 
-/** One message in a session's transcript, as returned by `GET /v1.0/api/sessions/detail`. */
+/** One message in a session's transcript, as returned by `GET /v3.0/api/sessions/detail`. */
 export interface ChatMessageDto {
     DisplayOnly?: boolean;
     Role: string;
@@ -489,7 +489,7 @@ export interface ChatMessageDto {
     ToolCallId?: string | null;
 }
 
-/** The full transcript of a session, as returned by `GET /v1.0/api/sessions/detail`. */
+/** The full transcript of a session, as returned by `GET /v3.0/api/sessions/detail`. */
 export interface SessionDetail {
     Id: string;
     Title: string;
@@ -507,7 +507,7 @@ export interface HealthResponse {
     Pid: number;
 }
 
-/** Undo/redo availability for a working directory, from `GET /v1.0/api/checkpoints`. */
+/** Undo/redo availability for a working directory, from `GET /v3.0/api/checkpoints`. */
 export interface CheckpointStatus {
     WorkingDirectory: string;
     IsRepository: boolean;
@@ -515,7 +515,7 @@ export interface CheckpointStatus {
     CanRedo: boolean;
 }
 
-/** The result of an undo or redo, from `POST /v1.0/api/checkpoints/undo|redo`. */
+/** The result of an undo or redo, from `POST /v3.0/api/checkpoints/undo|redo`. */
 export interface CheckpointActionResult {
     Restored: boolean;
     Label?: string | null;
@@ -523,7 +523,7 @@ export interface CheckpointActionResult {
     CanRedo: boolean;
 }
 
-/** The request body for `POST /v1.0/api/chat/stream`. */
+/** The request body for `POST /v3.0/api/chat/stream`. */
 export interface ChatStreamRequest {
     endpoint: string;
     id?: string;
@@ -586,7 +586,7 @@ export type StreamEvent =
     | { event: 'canceled'; data: ChatRunEvent }
     | { event: 'error'; data: string };
 
-/** The models an endpoint's backend advertises, from `GET /v1.0/api/endpoints/models`. */
+/** The models an endpoint's backend advertises, from `GET /v3.0/api/endpoints/models`. */
 export interface EndpointModels {
     Name: string;
     AdapterType: string;

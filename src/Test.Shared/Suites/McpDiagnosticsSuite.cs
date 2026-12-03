@@ -21,7 +21,7 @@ namespace Test.Shared.Suites
     /// Touchstone suite for MCP connection diagnostics: a failed connection must say why (connection refused, host not
     /// found, HTTP status with the response body and headers, a JSON-RPC error, a non-JSON success, a missing stdio
     /// command), never echo auth secrets, and reach every surface through <see cref="McpConnectionResult"/> and the
-    /// <c>POST /v1.0/api/mcp-servers/validate</c> route. Positive and negative cases for the classifier and helpers.
+    /// <c>POST /v3.0/api/mcp-servers/validate</c> route. Positive and negative cases for the classifier and helpers.
     /// </summary>
     public static class McpDiagnosticsSuite
     {
@@ -322,7 +322,7 @@ namespace Test.Shared.Suites
             });
 
             // --- REST route ---
-            Add("ValidateRouteReportsDetails", "POST /v1.0/api/mcp-servers/validate returns the cause and details, with auth and input checks", async (CancellationToken ct) =>
+            Add("ValidateRouteReportsDetails", "POST /v3.0/api/mcp-servers/validate returns the cause and details, with auth and input checks", async (CancellationToken ct) =>
             {
                 await RunRouteCaseAsync(ct).ConfigureAwait(false);
             });
@@ -394,12 +394,12 @@ namespace Test.Shared.Suites
                 }
 
                 MuxAssert.IsNotNull(server, "server bound");
-                string url = "http://127.0.0.1:" + port + "/v1.0/api/mcp-servers/validate";
+                string url = "http://127.0.0.1:" + port + "/v3.0/api/mcp-servers/validate";
                 using (HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) })
                 {
                     for (int attempt = 0; attempt < 20; attempt++)
                     {
-                        try { await http.GetAsync("http://127.0.0.1:" + port + "/v1.0/api/health", ct).ConfigureAwait(false); break; }
+                        try { await http.GetAsync("http://127.0.0.1:" + port + "/v3.0/api/health", ct).ConfigureAwait(false); break; }
                         catch (Exception) { await Task.Delay(100, ct).ConfigureAwait(false); }
                     }
 

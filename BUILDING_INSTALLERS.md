@@ -49,7 +49,7 @@ committed, so builds need no image tools.
 - Package-manager manifests (Scoop, winget, Chocolatey, Homebrew): `dist/staging/`.
 - Intermediate publish output: `dist/staging/`. `installers/` and `dist/` are git-ignored.
 
-The version defaults to `<Version>` in `src/Mux.Cli/Mux.Cli.csproj`; pass one to override.
+The version defaults to `<Version>` in `src/Directory.Build.props`; pass one to override.
 
 ## Prerequisites
 

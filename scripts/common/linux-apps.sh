@@ -153,7 +153,7 @@ linux_publish_app() {
     exe="$(linux_app_exe "$component")" || return 1
     rid="$(linux_app_rid)" || return 1
     project="$REPO_ROOT/src/$exe/$exe.csproj"
-    version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$project" | head -n 1)"
+    version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$REPO_ROOT/src/Directory.Build.props" | head -n 1)"
     [ -n "$version" ] || { echo "Cannot determine the $exe version." >&2; return 1; }
     stage="$(linux_app_stage "$component")" || return 1
     rm -rf "$stage" "$stage-launchers" || return 1
@@ -252,11 +252,11 @@ linux_install_user_app() {
     linux_copy_app "$1" user
 }
 
-# Prints this checkout's version of a component (the <Version> in its project file).
+# Prints this checkout's version of a component (the product <Version> in src/Directory.Build.props).
 linux_app_version() {
     local exe version
     exe="$(linux_app_exe "$1")" || return 1
-    version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$REPO_ROOT/src/$exe/$exe.csproj" 2>/dev/null | head -n 1)"
+    version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$REPO_ROOT/src/Directory.Build.props" 2>/dev/null | head -n 1)"
     [ -n "$version" ] || { echo "Cannot determine the $exe version." >&2; return 1; }
     echo "$version"
 }

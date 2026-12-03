@@ -68,7 +68,7 @@ namespace Test.Shared.Suites
                     string html = DashboardPage.Render(null, "9.9.9-test");
                     MuxAssert.Contains("wireTable(\"catalog_list\"", html, "catalog table wired");
                     MuxAssert.Contains("function openCat(", html, "catalog editor defined");
-                    MuxAssert.Contains("/v1.0/api/prompts/catalog", html, "catalog routes referenced");
+                    MuxAssert.Contains("/v3.0/api/prompts/catalog", html, "catalog routes referenced");
                     // The three profile prompt fields are all editable in the profile form.
                     MuxAssert.Contains("ToolsDisabledPrompt", html, "tools-disabled field present");
                     MuxAssert.Contains("CompactionPrompt", html, "compaction field present");

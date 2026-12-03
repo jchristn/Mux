@@ -3,7 +3,7 @@ namespace Mux.Server.Models
     using System.Collections.Generic;
 
     /// <summary>
-    /// Result of <c>POST /v1.0/api/mcp-servers/validate</c>: whether mux connected, the transport, the discovered tools,
+    /// Result of <c>POST /v3.0/api/mcp-servers/validate</c>: whether mux connected, the transport, the discovered tools,
     /// and on failure a one-line <see cref="Error"/> plus the diagnostic <see cref="Details"/> (connection cause, HTTP
     /// status and headers, response body, client log, server stderr). Auth secrets never appear in either.
     /// </summary>

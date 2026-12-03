@@ -43,7 +43,7 @@ namespace Mux.Server.Routes
         {
             if (app == null) throw new ArgumentNullException(nameof(app));
 
-            app.Get("/v1.0/api/endpoints", async (req) =>
+            app.Get("/v3.0/api/endpoints", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
 
@@ -64,7 +64,7 @@ namespace Mux.Server.Routes
                 return await Task.FromResult<object>(new ListResponse<EndpointSummary>(items)).ConfigureAwait(false);
             }, Documentation.ApiDoc.EndpointsList);
 
-            app.Get("/v1.0/api/endpoints/detail", async (req) =>
+            app.Get("/v3.0/api/endpoints/detail", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
 
@@ -74,7 +74,7 @@ namespace Mux.Server.Routes
             }, Documentation.ApiDoc.EndpointsDetail);
 
             // Save the whole endpoint collection (add/edit/remove client-side, then PUT the full list).
-            app.Put("/v1.0/api/endpoints", async (req) =>
+            app.Put("/v3.0/api/endpoints", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
 
@@ -126,7 +126,7 @@ namespace Mux.Server.Routes
                 }
             }, Documentation.ApiDoc.EndpointsPut);
 
-            app.Delete("/v1.0/api/endpoints", async (req) =>
+            app.Delete("/v3.0/api/endpoints", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
 
@@ -154,7 +154,7 @@ namespace Mux.Server.Routes
                 }
             }, Documentation.ApiDoc.EndpointsDelete);
 
-            app.Get("/v1.0/api/endpoints/models", async (req) =>
+            app.Get("/v3.0/api/endpoints/models", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
 
@@ -194,7 +194,7 @@ namespace Mux.Server.Routes
                 };
             }, Documentation.ApiDoc.EndpointsModels);
 
-            app.Post("/v1.0/api/endpoints/import", async (req) =>
+            app.Post("/v3.0/api/endpoints/import", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
 
@@ -350,7 +350,7 @@ namespace Mux.Server.Routes
     }
 
     /// <summary>
-    /// The models an endpoint's backend advertises, from <c>GET /v1.0/api/endpoints/models</c>.
+    /// The models an endpoint's backend advertises, from <c>GET /v3.0/api/endpoints/models</c>.
     /// </summary>
     public sealed class EndpointModelsDto
     {
@@ -391,7 +391,7 @@ namespace Mux.Server.Routes
     }
 
     /// <summary>
-    /// Body of <c>POST /v1.0/api/endpoints/import</c>.
+    /// Body of <c>POST /v3.0/api/endpoints/import</c>.
     /// </summary>
     public sealed class EndpointImportRequest
     {

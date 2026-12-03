@@ -157,7 +157,7 @@ namespace Mux.Core.Startup
             try
             {
                 Mux.Core.Models.RestServerSettings rest = SettingsLoader.LoadSettings().Rest;
-                string url = (rest.Ssl ? "https" : "http") + "://" + rest.Hostname + ":" + rest.Port + "/v1.0/api/health";
+                string url = (rest.Ssl ? "https" : "http") + "://" + rest.Hostname + ":" + rest.Port + "/v3.0/api/health";
                 using HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
                 HttpResponseMessage response = http.GetAsync(url).GetAwaiter().GetResult();
                 if (!response.IsSuccessStatusCode)

@@ -855,7 +855,7 @@ __SLASH_COMPLETION_JS__
 
 var API_KEY="__MUX_API_KEY__";
 var BASE="__MUX_BASE_PATH__";
-function wsUrl(){return (location.protocol==="https:"?"wss":"ws")+"://"+location.host+BASE+"/v1.0/ws"+(API_KEY?("?apiKey="+encodeURIComponent(API_KEY)):"");}
+function wsUrl(){return (location.protocol==="https:"?"wss":"ws")+"://"+location.host+BASE+"/v3.0/ws"+(API_KEY?("?apiKey="+encodeURIComponent(API_KEY)):"");}
 var I18N={
 en:{
 "cloud.remoteApprovalShort":"Remote tool approval","cloud.remoteApprovalHint":"When off, runs started through Mux Cloud deny tools that edit files or run commands.",
@@ -1321,9 +1321,9 @@ function copyMsg(i,btn){var m=messages[i];if(!m||!m.content)return;copyText(m.co
 function setChatTitle(x){var e=el("chatTitle");if(e)e.textContent=x||"";}
 // Working-directory suggestions for a new conversation (recent session folders, then home). Any existing folder
 // is accepted; an open conversation keeps the folder it started in, so the field locks while one is open.
-function loadWorkspaces(){api("/v1.0/api/workspaces").then(function(r){var dl=el("cwdList");if(!dl)return;dl.innerHTML="";((r&&r.Items)||[]).forEach(function(w){var o=document.createElement("option");o.value=w.Path||"";o.label=w.Name||"";dl.appendChild(o);});}).catch(function(){});}
+function loadWorkspaces(){api("/v3.0/api/workspaces").then(function(r){var dl=el("cwdList");if(!dl)return;dl.innerHTML="";((r&&r.Items)||[]).forEach(function(w){var o=document.createElement("option");o.value=w.Path||"";o.label=w.Name||"";dl.appendChild(o);});}).catch(function(){});}
 function setCwd(v,locked){var c=el("cwdInput");if(!c)return;c.value=v||"";c.disabled=!!locked;}
-function loadConvos(){loadWorkspaces();api("/v1.0/api/sessions").then(function(r){renderConvos((r&&r.Items)||[]);}).catch(function(){renderConvos([]);});}
+function loadConvos(){loadWorkspaces();api("/v3.0/api/sessions").then(function(r){renderConvos((r&&r.Items)||[]);}).catch(function(){renderConvos([]);});}
 function highlightConvo(){Array.prototype.forEach.call(document.querySelectorAll("#convoList .convo-item"),function(row){row.classList.toggle("active",row.getAttribute("data-id")===currentSessionId);});}
 // Multi-select over the conversation list: null when off, otherwise the set of selected ids plus the last
 // clicked index (the anchor for a Shift-click range). Entered with the Select button or a Ctrl/Cmd-click.
@@ -1385,7 +1385,7 @@ function convoSelAll(){if(!convoSel)return;var everything=selectedConvoIds().len
 function convoSelDelete(){var ids=selectedConvoIds();if(!ids.length)return;
   confirmModal("Delete "+ids.length+" conversation"+(ids.length===1?"":"s")+"? This cannot be undone.",function(){doDeleteMultiple(ids);});}
 function deleteMultiple(){
-  api("/v1.0/api/sessions").then(function(r){
+  api("/v3.0/api/sessions").then(function(r){
     var items=(r&&r.Items)||[];
     if(!items.length){toast("No conversations to delete.");return;}
     items.sort(function(a,b){return String(b.UpdatedUtc||"").localeCompare(String(a.UpdatedUtc||""));});
@@ -1406,7 +1406,7 @@ function deleteMultiple(){
 function doDeleteMultiple(ids){
   var ok=0,fail=0,done=0;
   ids.forEach(function(id){
-    api("/v1.0/api/sessions?id="+encodeURIComponent(id),"DELETE").then(function(){ok++;},function(){fail++;}).then(function(){
+    api("/v3.0/api/sessions?id="+encodeURIComponent(id),"DELETE").then(function(){ok++;},function(){fail++;}).then(function(){
       done++;if(done!==ids.length)return;
       if(ids.indexOf(currentSessionId)>=0)newChat();
       if(convoSel){convoSel=null;var a=document.querySelector(".convos");if(a)a.classList.remove("selecting");}
@@ -1419,7 +1419,7 @@ function doDeleteMultiple(ids){
   });
 }
 function openConvo(id){
-  api("/v1.0/api/sessions/detail?id="+encodeURIComponent(id)).then(function(d){
+  api("/v3.0/api/sessions/detail?id="+encodeURIComponent(id)).then(function(d){
     messages=((d&&d.Messages)||[]).map(function(m){return {role:m.Role,content:m.Content,thinking:m.Reasoning||null,providerState:m.ProviderState||null,toolCalls:m.ToolCalls||null,toolCallId:m.ToolCallId||null,model:m.Model||(d&&d.Model)||"",stats:m.Stats||null,displayOnly:!!m.DisplayOnly};});
     currentSessionId=(d&&d.Id)||id;currentModel=(d&&d.Model)||"";
     if(d&&d.EndpointName){var sel=el("endpointSelect");if(sel){for(var i=0;i<sel.options.length;i++){if(sel.options[i].value===d.EndpointName){sel.selectedIndex=i;break;}}}}
@@ -1463,7 +1463,7 @@ function reloadOpenTranscript(id){
   var before=messages.length,tries=0;
   function pull(){
     if(id!==currentSessionId)return;
-    api("/v1.0/api/sessions/detail?id="+encodeURIComponent(id)).then(function(d){
+    api("/v3.0/api/sessions/detail?id="+encodeURIComponent(id)).then(function(d){
       if(id!==currentSessionId)return;
       var msgs=((d&&d.Messages)||[]).map(function(mm){return {role:mm.Role,content:mm.Content,thinking:mm.Reasoning||null,providerState:mm.ProviderState||null,toolCalls:mm.ToolCalls||null,toolCallId:mm.ToolCallId||null,model:mm.Model||(d&&d.Model)||"",stats:mm.Stats||null,displayOnly:!!mm.DisplayOnly};});
       if(msgs.length>before||tries>=8){
@@ -1493,19 +1493,19 @@ function persistConvo(history,endpoint,model){
   if(!real.length)return;
   var payload={Id:currentSessionId||"",Title:"",EndpointName:endpoint||el("endpointSelect").value||"",Model:model||currentModel||"",Messages:real.map(function(m){return {Role:m.role,Content:m.content,Reasoning:m.thinking||null,ProviderState:m.providerState||null,ToolCalls:m.toolCalls||null,ToolCallId:m.toolCallId||null,Model:m.model||null,Stats:m.stats||null,DisplayOnly:!!m.displayOnly};})};
   var session=currentSessionId;
-  return api("/v1.0/api/sessions","PUT",payload).then(function(s){if(s&&s.Id&&currentSessionId===session){currentSessionId=s.Id;setChatTitle(s.Title||"");}loadConvos();notifySessionsChanged(s&&s.Id);}).catch(function(e){toast("Could not save conversation: "+e.message,true);});
+  return api("/v3.0/api/sessions","PUT",payload).then(function(s){if(s&&s.Id&&currentSessionId===session){currentSessionId=s.Id;setChatTitle(s.Title||"");}loadConvos();notifySessionsChanged(s&&s.Id);}).catch(function(e){toast("Could not save conversation: "+e.message,true);});
 }
 function renameConvo(id){
   var cur="";var e=document.querySelector('#convoList .convo-item[data-id="'+id+'"] .ct');if(e)cur=e.getAttribute("title")||e.textContent;
   var val=window.prompt("Rename conversation",cur);if(val==null)return;val=val.trim();if(!val)return;
-  api("/v1.0/api/sessions/detail?id="+encodeURIComponent(id)).then(function(d){
+  api("/v3.0/api/sessions/detail?id="+encodeURIComponent(id)).then(function(d){
     var payload={Id:id,Title:val,EndpointName:(d&&d.EndpointName)||"",Model:(d&&d.Model)||"",Messages:((d&&d.Messages)||[]).map(function(m){return {Role:m.Role,Content:m.Content,Reasoning:m.Reasoning||null,ProviderState:m.ProviderState||null,ToolCalls:m.ToolCalls||null,ToolCallId:m.ToolCallId||null,Model:m.Model||null,Stats:m.Stats||null,DisplayOnly:!!m.DisplayOnly};})};
-    return api("/v1.0/api/sessions","PUT",payload);
+    return api("/v3.0/api/sessions","PUT",payload);
   }).then(function(s){if(id===currentSessionId&&s)setChatTitle(s.Title||"");loadConvos();notifySessionsChanged(id);}).catch(function(e){toast(e.message,true);});
 }
 function deleteConvo(id){
   confirmModal("Delete this conversation?",function(){
-    api("/v1.0/api/sessions?id="+encodeURIComponent(id),"DELETE").then(function(){if(id===currentSessionId)newChat();loadConvos();notifySessionsChanged(id);toast("Deleted");}).catch(function(e){toast(e.message,true);});
+    api("/v3.0/api/sessions?id="+encodeURIComponent(id),"DELETE").then(function(){if(id===currentSessionId)newChat();loadConvos();notifySessionsChanged(id);toast("Deleted");}).catch(function(e){toast(e.message,true);});
   });
 }
 // Global conversation-list sync: a persistent subscription that refreshes the sidebar whenever the hub
@@ -1582,7 +1582,7 @@ function handleChatCommand(text){
 // "/<skill> args": ask the server to expand a user-invocable skill into its instructions and send that as the
 // next message. Built-in dashboard commands above always win over a skill with the same name.
 function expandSkillOrWarn(text){
-  api("/v1.0/api/skills/expand","POST",{Input:text}).then(function(r){
+  api("/v3.0/api/skills/expand","POST",{Input:text}).then(function(r){
     if(r&&r.Matched){toast("Running skill /"+r.Skill+(r.Arguments?" "+r.Arguments:""));el("composer").value=r.Prompt;sendChat();}
     else{toast("Unknown command: "+text+" (try /?)",true);}
   }).catch(function(){toast("Unknown command: "+text+" (try /?)",true);});
@@ -1612,7 +1612,7 @@ function endChat(){busy=false;if(pendingApproval)pendingApproval("n");if(deferre
 // in this browser), then abort the local stream and drop the incomplete turn (both the empty assistant
 // bubble and the user prompt that started it) so the model history stays clean — matching the TUI/desktop.
 function stopChat(){
-  if(currentRunId){api("/v1.0/api/runs/"+encodeURIComponent(currentRunId)+"/cancel","POST").catch(function(){});}
+  if(currentRunId){api("/v3.0/api/runs/"+encodeURIComponent(currentRunId)+"/cancel","POST").catch(function(){});}
   if(currentAbort){try{currentAbort.abort();}catch(e){}}
   if(currentMirror){try{currentMirror.close();}catch(e){}currentMirror=null;busy=false;endChat();toast("Mirror stopped");}
 }
@@ -1664,7 +1664,7 @@ function streamChat(payload,typing){
   if(API_KEY) headers["Authorization"]="Bearer "+API_KEY;
   var opts={method:"POST",headers:headers,body:JSON.stringify(payload)};
   if(ac)opts.signal=ac.signal;
-  fetch(BASE+"/v1.0/api/chat/stream",opts).then(function(res){
+  fetch(BASE+"/v3.0/api/chat/stream",opts).then(function(res){
     if(!res.ok||!res.body){
       return res.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null;}catch(e){}throw new Error((j&&(j.Message||j.message))||("HTTP "+res.status));});
     }
@@ -1708,7 +1708,7 @@ function handleSse(block,typing){
 }
 
 // Auto-approve tools: a per-browser choice, offered only when the hub says this caller may approve tools at all
-// (GET /v1.0/api/chat/capabilities). The hub enforces the same rule on every run, so a relayed request with
+// (GET /v3.0/api/chat/capabilities). The hub enforces the same rule on every run, so a relayed request with
 // remote approval turned off keeps denying tools even if a client sends AutoApproveTools.
 var chatCaps={AutoApproveTools:false,Reason:""};
 var autoApproveWanted=(function(){try{return localStorage.getItem("mux.autoApproveTools")==="1";}catch(e){return false;}})();
@@ -1723,7 +1723,7 @@ function applyAutoApproveUi(){
   if(note)note.hidden=!autoApproveActive();
 }
 function loadChatCapabilities(){
-  api("/v1.0/api/chat/capabilities").then(function(c){chatCaps=c||{AutoApproveTools:false,Reason:""};applyAutoApproveUi();})
+  api("/v3.0/api/chat/capabilities").then(function(c){chatCaps=c||{AutoApproveTools:false,Reason:""};applyAutoApproveUi();})
     .catch(function(){chatCaps={AutoApproveTools:false,Reason:""};applyAutoApproveUi();});
 }
 (function(){var b=el("autoApprove");if(b)b.addEventListener("change",function(){autoApproveWanted=el("autoApprove").checked;try{localStorage.setItem("mux.autoApproveTools",autoApproveWanted?"1":"0");}catch(e){}applyAutoApproveUi();});})();
@@ -1742,7 +1742,7 @@ function handleApproval(req){
   var remaining=Math.max(0,req.ToolAutoApproveSeconds||0)*1000,last=performance.now(),timer=null,resolved=false;
   function decide(value){
     if(resolved)return;resolved=true;clearInterval(timer);dialog.remove();if(pendingApproval===decide)pendingApproval=null;
-    api("/v1.0/api/chat/approve","POST",{RunId:req.RunId,ToolCallId:req.ToolCallId,Decision:value}).catch(function(){});
+    api("/v3.0/api/chat/approve","POST",{RunId:req.RunId,ToolCallId:req.ToolCallId,Decision:value}).catch(function(){});
   }
   [["Approve","y"],["Approve for session","always"],["Deny","n"]].forEach(function(item){var button=document.createElement("button");button.textContent=item[0];button.onclick=function(){decide(item[1]);};dialog.appendChild(button);});
   dialog.addEventListener("cancel",function(e){e.preventDefault();decide("n");});
@@ -1760,7 +1760,7 @@ function handleApproval(req){
 }
 
 function loadEndpoints(){
-  api("/v1.0/api/endpoints").then(function(res){
+  api("/v3.0/api/endpoints").then(function(res){
     var items=(res&&res.Items)||[];var sel=el("endpointSelect");sel.innerHTML="";
     if(items.length===0){var o=document.createElement("option");o.textContent="(no endpoints configured)";o.value="";sel.appendChild(o);return;}
     items.forEach(function(ep){var o=document.createElement("option");o.value=ep.Name;o.dataset.model=ep.Model;o.textContent=ep.Name+"  ·  "+ep.Model;if(ep.IsDefault)o.selected=true;sel.appendChild(o);});
@@ -1776,7 +1776,7 @@ function warmModel(){
   if(!ep||!ep.value){if(st)st.textContent="";return;}
   selectedEndpointName=ep.value;
   if(st){st.textContent="⏳ loading…";st.className="model-status";}
-  api("/v1.0/api/model/load","POST",{Endpoint:ep.value}).then(function(r){
+  api("/v3.0/api/model/load","POST",{Endpoint:ep.value}).then(function(r){
     if(!st)return;
     if(r&&r.Ok){st.textContent="✓ ready";st.className="model-status ready";}
     else if(r&&r.Reachable){st.textContent="⚠ reachable";st.className="model-status warn";}
@@ -1787,7 +1787,7 @@ function warmModel(){
 function loadChat(){loadChatCapabilities();loadConvos();warmModel();startSessionsWatch();}
 
 function loadSettings(){
-  api("/v1.0/api/settings").then(function(s){
+  api("/v3.0/api/settings").then(function(s){
     el("s_defaultApprovalPolicy").value=s.DefaultApprovalPolicy;
     el("s_toolAutoApproveSeconds").value=s.ToolAutoApproveSeconds||0;
     el("s_maxAgentIterations").value=s.MaxAgentIterations;
@@ -1823,7 +1823,7 @@ function loadSettings(){
 // Mux Cloud panel: status from the local hub, sign in (email and password are sent to Mux Cloud once; the
 // password is never stored), sign out, and the remote tool approval switch.
 function loadCloud(){
-  api("/v1.0/api/cloud/status").then(function(st){
+  api("/v3.0/api/cloud/status").then(function(st){
     // Translated label from the state key (Not signed in, Off, Connecting, Connected, Reconnecting, Signed out,
     // Removed) and a translated sentence for a known reason code; an unknown code shows the hub's English reason.
     var key=(st&&st.StateKey)||"not_signed_in";
@@ -1834,7 +1834,7 @@ function loadCloud(){
     if(key==="connected"&&st.MachineName)reason=st.MachineName+(st.LatencyMs!=null?" · "+Math.round(st.LatencyMs)+" ms":"");
     if(key==="reconnecting"&&st.RetryInSeconds!=null)reason+=(reason?" ":"")+"("+Math.round(st.RetryInSeconds)+" s)";
     el("cloud_reason").textContent=reason;
-    return api("/v1.0/api/settings").then(function(s){
+    return api("/v3.0/api/settings").then(function(s){
       var c=(s&&s.Cloud)||{};
       var signedIn=!!c.MachineSecretSet;
       el("cloud_signedIn").hidden=!signedIn;el("cloud_signedOut").hidden=signedIn;
@@ -1859,16 +1859,16 @@ function cloudSignIn(){
   var email=el("cloud_email").value.trim(),pw=el("cloud_password").value;
   if(!email||!pw){toast(t("cloud.required"),true);return;}
   var btn=el("cloudSignInBtn");btn.disabled=true;btn.textContent=t("cloud.signingIn");
-  api("/v1.0/api/cloud/login","POST",{Email:email,Password:pw,ServerUrl:el("cloud_server").value.trim()||null,MachineName:el("cloud_machineName").value.trim()||null})
+  api("/v3.0/api/cloud/login","POST",{Email:email,Password:pw,ServerUrl:el("cloud_server").value.trim()||null,MachineName:el("cloud_machineName").value.trim()||null})
     .then(function(){el("cloud_password").value="";pwHide("cloud_password");loadCloud();})
     .catch(function(e){toast(t("cloud.failed")+e.message+(e.status===401?" "+t("cloud.noAccount")+" "+cloudSignupText():""),true);})
     .finally(function(){btn.disabled=false;btn.textContent=t("cloud.signIn");});
 }
 function cloudSignOut(){
-  api("/v1.0/api/cloud/logout","POST",{}).then(function(){loadCloud();}).catch(function(e){toast(e.message,true);});
+  api("/v3.0/api/cloud/logout","POST",{}).then(function(){loadCloud();}).catch(function(e){toast(e.message,true);});
 }
 function cloudSetRemoteApproval(on){
-  api("/v1.0/api/settings").then(function(s){s.Cloud=s.Cloud||{};s.Cloud.AllowRemoteToolApproval=on;return api("/v1.0/api/settings","PUT",s);})
+  api("/v3.0/api/settings").then(function(s){s.Cloud=s.Cloud||{};s.Cloud.AllowRemoteToolApproval=on;return api("/v3.0/api/settings","PUT",s);})
     .then(function(){toast(on?"Remote tool approval on":"Remote tool approval off");}).catch(function(e){toast(e.message,true);loadCloud();});
 }
 setInterval(function(){var v=el("view-settings");if(v&&v.offsetParent!==null)loadCloud();},5000);
@@ -1906,7 +1906,7 @@ function saveSettings(){
     }
   };
   var btn=el("saveSettingsBtn");if(btn)btn.disabled=true;
-  api("/v1.0/api/settings","PUT",dto).then(function(){toast("Settings saved");loadSettings();}).catch(function(e){toast(e.message,true);}).finally(function(){if(btn)btn.disabled=false;});
+  api("/v3.0/api/settings","PUT",dto).then(function(){toast("Settings saved");loadSettings();}).catch(function(e){toast(e.message,true);}).finally(function(){if(btn)btn.disabled=false;});
 }
 
 /* ================= reusable modal + table + form infra ================= */
@@ -2099,7 +2099,7 @@ function saveCollection(path,list,after){busyModal(true);api(path,"PUT",{Items:l
 
 /* ================= Endpoints ================= */
 var _ep=[];
-function loadEndpointsAdmin(){_reload["endpoints_list"]=loadEndpointsAdmin;gridLoading("endpoints_list");api("/v1.0/api/endpoints/detail").then(function(r){_ep=(r&&r.Items)||[];renderEp();}).catch(function(e){gridError("endpoints_list",e.message);});}
+function loadEndpointsAdmin(){_reload["endpoints_list"]=loadEndpointsAdmin;gridLoading("endpoints_list");api("/v3.0/api/endpoints/detail").then(function(r){_ep=(r&&r.Items)||[];renderEp();}).catch(function(e){gridError("endpoints_list",e.message);});}
 function renderEp(){renderGrid("endpoints_list",
   [{h:t("col.name"),get:function(e){return esc(e.Name)+(e.IsDefault?' <span class="tag on">'+t("tag.default")+'</span>':'')}},
    {h:t("col.adapter"),get:function(e){return esc(e.AdapterType)}},
@@ -2148,10 +2148,10 @@ function openEp(i,prefill,onSaved){var isEdit=i>=0,e=isEdit?Object.assign({},_ep
     // saved list has exactly one (the server keeps the first default it sees, so the intended one must be
     // the only one flagged).
     if(v.IsDefault){for(var j=0;j<list.length;j++){if(list[j]!==v)list[j].IsDefault=false;}}
-    saveCollection("/v1.0/api/endpoints",list,function(items){_ep=items;closeModal();renderEp();loadEndpoints();if(onSaved)onSaved(v);});});}
+    saveCollection("/v3.0/api/endpoints",list,function(items){_ep=items;closeModal();renderEp();loadEndpoints();if(onSaved)onSaved(v);});});}
 function epIndexByName(name){for(var i=0;i<_ep.length;i++){if(_ep[i]&&_ep[i].Name===name)return i;}return -1;}
 function delEp(name){confirmModal('Delete endpoint "'+name+'"?',function(){
-  api("/v1.0/api/endpoints?name="+encodeURIComponent(name),"DELETE").then(function(r){_ep=(r&&r.Items)||[];renderEp();toast("Deleted");loadEndpoints();}).catch(function(e){toast(e.message,true);});});}
+  api("/v3.0/api/endpoints?name="+encodeURIComponent(name),"DELETE").then(function(r){_ep=(r&&r.Items)||[];renderEp();toast("Deleted");loadEndpoints();}).catch(function(e){toast(e.message,true);});});}
 
 /* ================= First-run setup wizard ================= */
 /* Shown automatically when no endpoint names a model and setup has not been completed; re-runnable from the
@@ -2161,9 +2161,9 @@ function delEp(name){confirmModal('Delete endpoint "'+name+'"?',function(){
 // not count as user configuration when deciding whether to offer the setup wizard. Mirrors SettingsLoader.IsSeedEndpoint.
 function epIsSeed(e){return e&&e.Name==="ollama-local"&&e.AdapterType==="ollama"&&e.Model==="qwen2.5-coder:7b"&&(""+(e.BaseUrl||"")).replace(/\/+$/,"")==="http://localhost:11434";}
 function maybeStartWizard(){
-  api("/v1.0/api/settings").then(function(s){
+  api("/v3.0/api/settings").then(function(s){
     if(s&&s.SetupCompleted)return;
-    api("/v1.0/api/endpoints").then(function(r){
+    api("/v3.0/api/endpoints").then(function(r){
       var items=(r&&r.Items)||[];
       var hasUsable=items.some(function(e){return e&&e.Model&&(""+e.Model).trim().length>0&&!epIsSeed(e);});
       if(!hasUsable)startSetupWizard();
@@ -2172,7 +2172,7 @@ function maybeStartWizard(){
 }
 function startSetupWizard(){wizWelcome();}
 function wizMarkComplete(then){
-  api("/v1.0/api/settings").then(function(s){s=s||{};s.SetupCompleted=true;return api("/v1.0/api/settings","PUT",s);})
+  api("/v3.0/api/settings").then(function(s){s=s||{};s.SetupCompleted=true;return api("/v3.0/api/settings","PUT",s);})
     .then(function(){if(then)then();})
     .catch(function(e){toast("Could not save setup state: "+e.message,true);if(then)then();});
 }
@@ -2188,7 +2188,7 @@ function wizWelcome(){
      {label:"Set up now",primary:true,onClick:wizStepEndpoint}]);
 }
 function wizStepEndpoint(){switchView("endpoints");
-  api("/v1.0/api/endpoints").then(function(r){
+  api("/v3.0/api/endpoints").then(function(r){
     var items=(r&&r.Items)||[];
     var prefill=(items.length===0)?{AdapterType:"ollama",MaxTokens:8192,Temperature:0.1,ContextWindow:32768,TimeoutMs:120000,AuthPlacement:"bearer",IsDefault:true}:null;
     openEp(-1,prefill,function(saved){wizStepValidate(saved);});
@@ -2196,7 +2196,7 @@ function wizStepEndpoint(){switchView("endpoints");
 function wizStepValidate(saved){
   var name=(saved&&saved.Name)||"";
   openModal("Checking connectivity",'<p style="margin:0">⏳ Contacting '+esc(name)+'…</p>',[]);
-  api("/v1.0/api/model/load","POST",{Endpoint:name}).then(function(r){
+  api("/v3.0/api/model/load","POST",{Endpoint:name}).then(function(r){
     var msg;
     if(r&&r.Ok)msg="✓ <b>"+esc(name)+"</b> is ready — the endpoint responded successfully.";
     else if(r&&r.Reachable)msg="⚠ <b>"+esc(name)+"</b> is reachable, but the validation request did not succeed. Normal chats may still work.";
@@ -2219,7 +2219,7 @@ function wizStepFirstPrompt(){
 
 /* ================= MCP servers ================= */
 var _mcp=[];
-function loadMcp(){_reload["mcp_list"]=loadMcp;gridLoading("mcp_list");api("/v1.0/api/mcp-servers").then(function(r){_mcp=(r&&r.Items)||[];renderMcp();}).catch(function(e){gridError("mcp_list",e.message);});}
+function loadMcp(){_reload["mcp_list"]=loadMcp;gridLoading("mcp_list");api("/v3.0/api/mcp-servers").then(function(r){_mcp=(r&&r.Items)||[];renderMcp();}).catch(function(e){gridError("mcp_list",e.message);});}
 function renderMcp(){renderGrid("mcp_list",
   [{h:t("col.name"),get:function(s){return esc(s.Name)}},{h:t("col.transport"),get:function(s){return esc(s.Transport)}},
    {h:t("col.target"),mono:true,tip:"The launch command (stdio) or URL (http) mux connects to",get:function(s){return esc(s.Transport==="http"?(s.Url||""):(s.Command||"")+" "+((s.Args||[]).join(" ")))}},
@@ -2240,16 +2240,16 @@ function openMcp(i,prefill){var isEdit=i>=0,s=isEdit?_mcp[i]:(prefill||{Transpor
   formModal(isEdit?"Edit MCP server":"Add MCP server",mcpFields(isEdit),s,function(v){
     if(!v.Name){toast(t("toast.nameReq"),true);return;}
     var list=_mcp.slice();if(isEdit)list[i]=v;else list.push(v);
-    saveCollection("/v1.0/api/mcp-servers",list,function(items){_mcp=items;closeModal();renderMcp();});});}
+    saveCollection("/v3.0/api/mcp-servers",list,function(items){_mcp=items;closeModal();renderMcp();});});}
 function delMcp(name){confirmModal('Delete MCP server "'+name+'"?',function(){
-  api("/v1.0/api/mcp-servers?name="+encodeURIComponent(name),"DELETE").then(function(r){_mcp=(r&&r.Items)||[];renderMcp();toast("Deleted");}).catch(function(e){toast(e.message,true);});});}
+  api("/v3.0/api/mcp-servers?name="+encodeURIComponent(name),"DELETE").then(function(r){_mcp=(r&&r.Items)||[];renderMcp();toast("Deleted");}).catch(function(e){toast(e.message,true);});});}
 
 /* Validate: connect to one saved server and show the outcome. On failure the one-line cause (connection refused,
    host not found, HTTP 401, command not found) is followed by the diagnosis: URL, HTTP status, headers, response
    body, client error, or a stdio server's stderr. */
 function validateMcp(name){var title=t("act.validate")+" · "+name;
   openModal(title,'<div class="muted">'+esc(t("mcp.val.running"))+'</div>',[{label:t("act.close"),primary:true,onClick:closeModal}],true);
-  api("/v1.0/api/mcp-servers/validate","POST",{Name:name}).then(function(r){
+  api("/v3.0/api/mcp-servers/validate","POST",{Name:name}).then(function(r){
     var ok=r&&r.Connected,html='<div style="margin-bottom:8px"><span class="pill" style="'+(ok?'':'background:color-mix(in srgb,var(--danger) 18%,transparent);color:var(--danger)')+'">'+esc(ok?t("mcp.val.connected"):t("mcp.val.failed"))+'</span> <span class="muted">'+esc((r&&r.Method)||"")+' · '+((r&&r.ElapsedMs)||0)+' ms</span></div>';
     var text="";
     if(ok){var tools=(r.Tools||[]);html+='<div><b>'+esc(t("mcp.val.tools"))+'</b> ('+tools.length+')</div><pre style="white-space:pre-wrap;margin:6px 0 0;max-height:50vh">'+esc(tools.join("\n"))+'</pre>';text=tools.join("\n");}
@@ -2259,7 +2259,7 @@ function validateMcp(name){var title=t("act.validate")+" · "+name;
 
 /* ================= Prompts ================= */
 var _pr=[];
-function loadPrompts(){_reload["prompts_list"]=loadPrompts;gridLoading("prompts_list");api("/v1.0/api/prompts").then(function(r){_pr=(r&&r.Items)||[];renderPr();}).catch(function(e){gridError("prompts_list",e.message);});loadCatalog();}
+function loadPrompts(){_reload["prompts_list"]=loadPrompts;gridLoading("prompts_list");api("/v3.0/api/prompts").then(function(r){_pr=(r&&r.Items)||[];renderPr();}).catch(function(e){gridError("prompts_list",e.message);});loadCatalog();}
 function renderPr(){renderGrid("prompts_list",
   [{h:t("col.name"),get:function(p){return esc(p.Name)+(p.IsActive?' <span class="tag on">'+t("tag.active")+'</span>':'')}},
    {h:t("col.systemPrompt"),get:function(p){return esc((p.SystemPrompt||"").slice(0,80)||"(inherits default)")}}],
@@ -2272,14 +2272,14 @@ function openPr(i,prefill){var isEdit=i>=0,p=isEdit?_pr[i]:(prefill||{IsActive:f
   formModal(isEdit?"Edit prompt profile":"Add prompt profile",prFields(isEdit),p,function(v){
     if(!v.Name){toast(t("toast.nameReq"),true);return;}
     var list=_pr.slice();if(isEdit)list[i]=v;else list.push(v);
-    saveCollection("/v1.0/api/prompts",list,function(items){_pr=items;closeModal();renderPr();});},"xl");}
+    saveCollection("/v3.0/api/prompts",list,function(items){_pr=items;closeModal();renderPr();});},"xl");}
 function delPr(i){var p=_pr[parseInt(i,10)];confirmModal('Delete prompt profile "'+(p?p.Name:"")+'"?',function(){
   var list=_pr.filter(function(x,ix){return ix!==parseInt(i,10);});
-  saveCollection("/v1.0/api/prompts",list,function(items){_pr=items;renderPr();});});}
+  saveCollection("/v3.0/api/prompts",list,function(items){_pr=items;renderPr();});});}
 
 /* ---- Operational prompt catalog (the global, non-persona prompts) ---- */
 var _cat=[];
-function loadCatalog(){_reload["catalog_list"]=loadCatalog;gridLoading("catalog_list");api("/v1.0/api/prompts/catalog").then(function(r){_cat=(r&&r.Items)||[];
+function loadCatalog(){_reload["catalog_list"]=loadCatalog;gridLoading("catalog_list");api("/v3.0/api/prompts/catalog").then(function(r){_cat=(r&&r.Items)||[];
   _cat.sort(function(a,b){return a.Kind===b.Kind?(a.DisplayName<b.DisplayName?-1:(a.DisplayName>b.DisplayName?1:0)):(a.Kind<b.Kind?-1:1);});renderCat();}).catch(function(e){gridError("catalog_list",e.message);});}
 function renderCat(){renderGrid("catalog_list",
   [{h:t("col.kind"),get:function(c){return esc(c.Kind)}},
@@ -2290,13 +2290,13 @@ function openCat(i){var c=_cat[i];if(!c)return;
   if(!c.Editable){openModal(esc(c.DisplayName),'<p class="hint" style="margin:0 0 8px">'+esc(c.Description||"")+' '+esc(c.Scope==="Profile"?"Edited in the active profile above.":"")+'</p><pre style="white-space:pre-wrap;margin:0;max-height:60vh">'+esc(c.Effective||"")+'</pre>',[{label:t("act.close"),primary:true,onClick:closeModal}],true);return;}
   var ph=(c.Placeholders&&c.Placeholders.length)?(" Keep these placeholders: "+c.Placeholders.join(", ")+"."):"";
   formModal("Edit prompt · "+c.DisplayName,[{id:"Content",label:c.DisplayName,sub:c.Key,type:"textarea",rows:16,full:true,tip:(c.Description||"")+ph}],{Content:c.Effective},function(v){
-    busyModal(true);api("/v1.0/api/prompts/catalog","PUT",{key:c.Key,content:v.Content}).then(function(){closeModal();loadCatalog();toast(t("toast.saved"));}).catch(function(e){toast(e.message,true);}).finally(function(){busyModal(false);});},"xl");}
+    busyModal(true);api("/v3.0/api/prompts/catalog","PUT",{key:c.Key,content:v.Content}).then(function(){closeModal();loadCatalog();toast(t("toast.saved"));}).catch(function(e){toast(e.message,true);}).finally(function(){busyModal(false);});},"xl");}
 function resetCat(i){var c=_cat[i];if(!c||!c.Editable)return;confirmModal('Reset "'+c.DisplayName+'" to its default?',function(){
-  api("/v1.0/api/prompts/catalog","PUT",{key:c.Key,content:""}).then(function(){loadCatalog();toast(t("toast.saved"));}).catch(function(e){toast(e.message,true);});});}
+  api("/v3.0/api/prompts/catalog","PUT",{key:c.Key,content:""}).then(function(){loadCatalog();toast(t("toast.saved"));}).catch(function(e){toast(e.message,true);});});}
 
 /* ================= Subagents ================= */
 var _sa=[];
-function loadSubagents(){_reload["subagents_list"]=loadSubagents;gridLoading("subagents_list");api("/v1.0/api/subagents").then(function(r){_sa=(r&&r.Items)||[];renderSa();}).catch(function(e){gridError("subagents_list",e.message);});}
+function loadSubagents(){_reload["subagents_list"]=loadSubagents;gridLoading("subagents_list");api("/v3.0/api/subagents").then(function(r){_sa=(r&&r.Items)||[];renderSa();}).catch(function(e){gridError("subagents_list",e.message);});}
 function renderSa(){renderGrid("subagents_list",
   [{h:t("col.name"),get:function(s){return esc(s.Name)}},{h:t("col.description"),get:function(s){return esc(s.Description||"")}},
    {h:t("col.tools"),mono:true,tip:"The tools this subagent is limited to (or inherit)",get:function(s){return esc((s.AllowedTools||[]).join(", ")||"(inherit)")}}],
@@ -2311,15 +2311,15 @@ function openSa(i,prefill){var isEdit=i>=0,s=isEdit?_sa[i]:(prefill||{});
   formModal(isEdit?"Edit subagent":"Add subagent",saFields(isEdit),s,function(v){
     if(!v.Name){toast(t("toast.nameReq"),true);return;}
     var list=_sa.slice();if(isEdit)list[i]=v;else list.push(v);
-    saveCollection("/v1.0/api/subagents",list,function(items){_sa=items;closeModal();renderSa();});},"xl");}
+    saveCollection("/v3.0/api/subagents",list,function(items){_sa=items;closeModal();renderSa();});},"xl");}
 function delSa(i){var s=_sa[parseInt(i,10)];confirmModal('Delete subagent "'+(s?s.Name:"")+'"?',function(){
   var list=_sa.filter(function(x,ix){return ix!==parseInt(i,10);});
-  saveCollection("/v1.0/api/subagents",list,function(items){_sa=items;renderSa();});});}
+  saveCollection("/v3.0/api/subagents",list,function(items){_sa=items;renderSa();});});}
 
 /* ================= Hooks + custom commands ================= */
 var _hooks={Hooks:[],Commands:[]};
-function loadHooks(){_reload["hooks_list"]=loadHooks;_reload["cmds_list"]=loadHooks;gridLoading("hooks_list");gridLoading("cmds_list");api("/v1.0/api/hooks").then(function(r){_hooks={Hooks:(r&&r.Hooks)||[],Commands:(r&&r.Commands)||[]};renderHooks();}).catch(function(e){gridError("hooks_list",e.message);gridError("cmds_list",e.message);});}
-function saveHooks(after){busyModal(true);api("/v1.0/api/hooks","PUT",_hooks).then(function(r){_hooks={Hooks:(r&&r.Hooks)||[],Commands:(r&&r.Commands)||[]};if(after)after();toast(t("toast.saved"));}).catch(function(e){toast(e.message,true);}).finally(function(){busyModal(false);});}
+function loadHooks(){_reload["hooks_list"]=loadHooks;_reload["cmds_list"]=loadHooks;gridLoading("hooks_list");gridLoading("cmds_list");api("/v3.0/api/hooks").then(function(r){_hooks={Hooks:(r&&r.Hooks)||[],Commands:(r&&r.Commands)||[]};renderHooks();}).catch(function(e){gridError("hooks_list",e.message);gridError("cmds_list",e.message);});}
+function saveHooks(after){busyModal(true);api("/v3.0/api/hooks","PUT",_hooks).then(function(r){_hooks={Hooks:(r&&r.Hooks)||[],Commands:(r&&r.Commands)||[]};if(after)after();toast(t("toast.saved"));}).catch(function(e){toast(e.message,true);}).finally(function(){busyModal(false);});}
 function renderHooks(){
   renderGrid("hooks_list",
     [{h:t("col.event"),get:function(h){return esc(h.Event)}},{h:t("col.command"),mono:true,get:function(h){return esc((h.Command||"")+" "+((h.Args||[]).join(" ")))}},
@@ -2347,7 +2347,7 @@ function delCmd(i){confirmModal("Delete this command?",function(){_hooks.Command
 
 /* ================= Keybindings ================= */
 var _kb=[];
-function loadKeybindings(){_reload["keybindings_list"]=loadKeybindings;gridLoading("keybindings_list");api("/v1.0/api/keybindings").then(function(r){_kb=(r&&r.Items)||[];renderKb();}).catch(function(e){gridError("keybindings_list",e.message);});}
+function loadKeybindings(){_reload["keybindings_list"]=loadKeybindings;gridLoading("keybindings_list");api("/v3.0/api/keybindings").then(function(r){_kb=(r&&r.Items)||[];renderKb();}).catch(function(e){gridError("keybindings_list",e.message);});}
 function renderKb(){renderGrid("keybindings_list",
   [{h:t("col.commandId"),mono:true,get:function(k){return esc(k.CommandId)}},{h:t("col.chord"),tip:"The key combination bound to the command (blank means unbound)",get:function(k){return k.Chord?esc(k.Chord):'<span class="muted">(unbound)</span>'}}],
   _kb,{icon:"⌨️",msg:t("empty.keybindings"),add:"+ "+t("add.binding")});}
@@ -2367,20 +2367,20 @@ function openKb(i,prefill){var isEdit=i>=0,k=isEdit?_kb[i]:(prefill||{CommandId:
     if(!v.CommandId){toast("Pick a command",true);return;}
     var dto={CommandId:v.CommandId,Chord:buildChord(v)};
     var list=_kb.slice();if(isEdit)list[i]=dto;else list.push(dto);
-    saveCollection("/v1.0/api/keybindings",list,function(items){_kb=items;closeModal();renderKb();});});}
+    saveCollection("/v3.0/api/keybindings",list,function(items){_kb=items;closeModal();renderKb();});});}
 function delKb(i){var k=_kb[parseInt(i,10)];confirmModal('Delete binding for "'+(k?k.CommandId:"")+'"?',function(){
   var list=_kb.filter(function(x,ix){return ix!==parseInt(i,10);});
-  saveCollection("/v1.0/api/keybindings",list,function(items){_kb=items;renderKb();});});}
+  saveCollection("/v3.0/api/keybindings",list,function(items){_kb=items;renderKb();});});}
 
 /* ================= Skills ================= */
 var _sk=[],_skView=[],_skCat="",_skKnown=["git","review","testing","debugging","languages","frontend","mobile","devops","containers","kubernetes","cloud","infrastructure","security","data","docs","scaffolding","hygiene","workflow","loops","engineering","product","productivity","research","marketing","compliance","business","general"];
-function loadSkCats(){api("/v1.0/api/skills/categories").then(function(r){if(r&&r.Known&&r.Known.length)_skKnown=r.Known;}).catch(function(){});}
+function loadSkCats(){api("/v3.0/api/skills/categories").then(function(r){if(r&&r.Known&&r.Known.length)_skKnown=r.Known;}).catch(function(){});}
 function skCatOptions(){var sel=el("sk_cat");if(!sel)return;var seen={},cats=[];for(var i=0;i<_sk.length;i++){var c=_sk[i].Category||"general";if(!seen[c]){seen[c]=1;cats.push(c);}}
   cats.sort(function(a,b){var ia=_skKnown.indexOf(a),ib=_skKnown.indexOf(b);ia=ia<0?999:ia;ib=ib<0?999:ib;return ia!==ib?ia-ib:(a<b?-1:a>b?1:0);});
   if(_skCat&&!seen[_skCat])_skCat="";
   var h='<option value="">'+esc(t("sk.allcategories"))+'</option>';for(var j=0;j<cats.length;j++){var n=0;for(var k=0;k<_sk.length;k++)if((_sk[k].Category||"general")===cats[j])n++;h+='<option value="'+esc(cats[j])+'"'+(cats[j]===_skCat?" selected":"")+'>'+esc(cats[j])+' ('+n+')</option>';}
   sel.innerHTML=h;}
-function loadSkills(){_reload["skills_list"]=loadSkills;gridLoading("skills_list");api("/v1.0/api/skills").then(function(r){_sk=(r&&r.Items)||[];renderSk();}).catch(function(e){gridError("skills_list",e.message);});}
+function loadSkills(){_reload["skills_list"]=loadSkills;gridLoading("skills_list");api("/v3.0/api/skills").then(function(r){_sk=(r&&r.Items)||[];renderSk();}).catch(function(e){gridError("skills_list",e.message);});}
 function renderSk(){skCatOptions();_skView=_skCat?_sk.filter(function(s){return (s.Category||"general")===_skCat;}):_sk.slice();renderGrid("skills_list",
   [{h:t("col.name"),get:function(s){return esc(s.Name)+(s.Valid?"":' <span class="tag off">'+t("tag.invalid")+'</span>')}},
    {h:t("col.category"),w:"130px",tip:"The skill's category; * marks your own override (stored in skills.json, not SKILL.md)",get:function(s){return '<span class="tag">'+esc(s.Category||"general")+'</span>'+(s.CategoryOverridden?' *':'')}},
@@ -2390,10 +2390,10 @@ function renderSk(){skCatOptions();_skView=_skCat?_sk.filter(function(s){return 
   _skView,{icon:"🛠️",msg:t("empty.skills"),add:"+ "+t("add.skill")});}
 function catSk(name){var s=null;for(var i=0;i<_sk.length;i++)if(_sk[i].Name===name)s=_sk[i];if(!s)return;
   formModal(t("act.setcategory").replace("…","")+" · "+name,[{id:"Category",label:t("col.category"),list:_skKnown,tip:t("sk.categoryhelp"),placeholder:s.FileCategory||"general"}],{Category:s.CategoryOverridden?s.Category:""},function(v){saveSkCat(name,v.Category,function(){closeModal();});});}
-function saveSkCat(name,cat,after){api("/v1.0/api/skills/category","PUT",{Id:name,Category:cat?cat:null}).then(function(u){for(var i=0;i<_sk.length;i++)if(_sk[i].Name===name&&u)_sk[i]=u;renderSk();if(after)after();toast(t("toast.categorySaved"));}).catch(function(e){toast(e.message,true);});}
+function saveSkCat(name,cat,after){api("/v3.0/api/skills/category","PUT",{Id:name,Category:cat?cat:null}).then(function(u){for(var i=0;i<_sk.length;i++)if(_sk[i].Name===name&&u)_sk[i]=u;renderSk();if(after)after();toast(t("toast.categorySaved"));}).catch(function(e){toast(e.message,true);});}
 function toggleSk(name){var s=null;for(var i=0;i<_sk.length;i++)if(_sk[i].Name===name)s=_sk[i];if(!s)return;
-  api("/v1.0/api/skills/enabled","PUT",{Id:name,Enabled:!s.Enabled}).then(function(r){_sk=(r&&r.Items)||[];renderSk();}).catch(function(e){toast(e.message,true);});}
-function viewSk(name){api("/v1.0/api/skills/detail?id="+encodeURIComponent(name)).then(function(s){
+  api("/v3.0/api/skills/enabled","PUT",{Id:name,Enabled:!s.Enabled}).then(function(r){_sk=(r&&r.Items)||[];renderSk();}).catch(function(e){toast(e.message,true);});}
+function viewSk(name){api("/v3.0/api/skills/detail?id="+encodeURIComponent(name)).then(function(s){
   openModal(s.Name+" · SKILL.md",'<pre style="white-space:pre-wrap;margin:0;max-height:60vh">'+esc(s.Body||"(empty)")+'</pre>',[{label:t("act.copyskill"),onClick:function(){copyText(s.Body||"",this);}},{label:t("act.edit"),onClick:function(){openSk(s.Name);}},{label:t("act.close"),primary:true,onClick:closeModal}],true);}).catch(function(e){toast(e.message,true);});}
 function skEditor(name,body,isEdit,cat){var cat0=cat||"";
   formModal(isEdit?("Edit skill · "+name):"Create skill",
@@ -2403,21 +2403,21 @@ function skEditor(name,body,isEdit,cat){var cat0=cat||"";
     {Name:name,Body:body,Category:cat0},function(v){
       if(!v.Name){toast(t("toast.nameReq"),true);return;}
       var catChanged=(v.Category||"")!==cat0;
-      if(isEdit){api("/v1.0/api/skills/body","PUT",{Id:name,Body:v.Body}).then(function(r){_sk=(r&&r.Items)||[];closeModal();renderSk();toast(t("toast.saved"));if(catChanged)saveSkCat(name,v.Category);}).catch(function(e){toast(e.message,true);});}
-      else{api("/v1.0/api/skills","POST",{Name:v.Name,Body:v.Body}).then(function(r){_sk=(r&&r.Items)||[];closeModal();renderSk();toast(t("toast.created"));if(v.Category)saveSkCat(v.Name,v.Category);}).catch(function(e){toast(e.message,true);});}
+      if(isEdit){api("/v3.0/api/skills/body","PUT",{Id:name,Body:v.Body}).then(function(r){_sk=(r&&r.Items)||[];closeModal();renderSk();toast(t("toast.saved"));if(catChanged)saveSkCat(name,v.Category);}).catch(function(e){toast(e.message,true);});}
+      else{api("/v3.0/api/skills","POST",{Name:v.Name,Body:v.Body}).then(function(r){_sk=(r&&r.Items)||[];closeModal();renderSk();toast(t("toast.created"));if(v.Category)saveSkCat(v.Name,v.Category);}).catch(function(e){toast(e.message,true);});}
     },"xl",[{label:t("act.copyskill"),onClick:function(){var b=el("f_Body");copyText(b?b.value:body,this);}}]);}
-function openPacks(){api("/v1.0/api/skills/packs").then(function(r){var ps=(r&&r.Items)||[];var h=ps.length?'<table class="grid"><tbody>'+ps.map(function(p){return '<tr><td><b>'+esc(p.Title)+'</b> <code>'+esc(p.Id)+'</code><div style="color:var(--muted);font-size:12px">'+esc(p.Description)+'</div></td><td>'+p.InstalledCount+'/'+p.SkillCount+'</td><td><button type="button" class="btn secondary pk-open" data-pack="'+esc(p.Id)+'">'+esc(t("act.view"))+'</button></td></tr>';}).join("")+'</tbody></table>':'<p>'+esc(t("pack.none"))+'</p>';openModal(t("act.packs"),h,[{label:t("act.close"),primary:true,onClick:closeModal}],true);var bs=el("modalBody").querySelectorAll(".pk-open");for(var i=0;i<bs.length;i++)bs[i].addEventListener("click",function(){openPack(this.getAttribute("data-pack"));});}).catch(function(e){toast(e.message,true);});}
-function openPack(id){api("/v1.0/api/skills/packs/"+encodeURIComponent(id)).then(function(p){var rows=(p.Skills||[]).map(function(s){return '<tr><td><code>'+esc(s.Id)+'</code><div style="color:var(--muted);font-size:12px">'+esc(s.Description)+'</div></td><td>'+esc(s.Category||"")+'</td><td><button type="button" class="btn'+(s.Installed?' secondary':'')+' pk-skill" data-skill="'+esc(s.Id)+'" data-installed="'+(s.Installed?'1':'0')+'">'+esc(s.Installed?t("pack.remove"):t("pack.install"))+'</button></td></tr>';}).join("");openModal(p.Title+" \u00b7 "+p.InstalledCount+"/"+p.SkillCount,'<div style="color:var(--muted);font-size:12px;margin-bottom:8px">'+esc(p.Description)+(p.License?' \u00b7 '+esc(p.License):'')+'</div><table class="grid"><tbody>'+rows+'</tbody></table>',[{label:t("pack.installAll"),onClick:function(){packAct("install",id,null);}},{label:t("pack.removeAll"),onClick:function(){packAct("remove",id,null);}},{label:t("act.close"),primary:true,onClick:closeModal}],true);var bs=el("modalBody").querySelectorAll(".pk-skill");for(var i=0;i<bs.length;i++)bs[i].addEventListener("click",function(){packAct(this.getAttribute("data-installed")==="1"?"remove":"install",id,this.getAttribute("data-skill"));});}).catch(function(e){toast(e.message,true);});}
-function packAct(verb,id,skill){api("/v1.0/api/skills/packs/"+verb,"POST",{Pack:id,Skill:skill}).then(function(r){var n=verb==="install"?((r&&r.Installed)||[]).length:((r&&r.Removed)||[]).length;var sk=((r&&r.Skipped)||[]).length;toast((verb==="install"?t("pack.installed"):t("pack.removed"))+": "+n+(sk?" ("+sk+" "+t("pack.skipped")+")":""));loadSkills();openPack(id);}).catch(function(e){toast(e.message,true);});}
+function openPacks(){api("/v3.0/api/skills/packs").then(function(r){var ps=(r&&r.Items)||[];var h=ps.length?'<table class="grid"><tbody>'+ps.map(function(p){return '<tr><td><b>'+esc(p.Title)+'</b> <code>'+esc(p.Id)+'</code><div style="color:var(--muted);font-size:12px">'+esc(p.Description)+'</div></td><td>'+p.InstalledCount+'/'+p.SkillCount+'</td><td><button type="button" class="btn secondary pk-open" data-pack="'+esc(p.Id)+'">'+esc(t("act.view"))+'</button></td></tr>';}).join("")+'</tbody></table>':'<p>'+esc(t("pack.none"))+'</p>';openModal(t("act.packs"),h,[{label:t("act.close"),primary:true,onClick:closeModal}],true);var bs=el("modalBody").querySelectorAll(".pk-open");for(var i=0;i<bs.length;i++)bs[i].addEventListener("click",function(){openPack(this.getAttribute("data-pack"));});}).catch(function(e){toast(e.message,true);});}
+function openPack(id){api("/v3.0/api/skills/packs/"+encodeURIComponent(id)).then(function(p){var rows=(p.Skills||[]).map(function(s){return '<tr><td><code>'+esc(s.Id)+'</code><div style="color:var(--muted);font-size:12px">'+esc(s.Description)+'</div></td><td>'+esc(s.Category||"")+'</td><td><button type="button" class="btn'+(s.Installed?' secondary':'')+' pk-skill" data-skill="'+esc(s.Id)+'" data-installed="'+(s.Installed?'1':'0')+'">'+esc(s.Installed?t("pack.remove"):t("pack.install"))+'</button></td></tr>';}).join("");openModal(p.Title+" \u00b7 "+p.InstalledCount+"/"+p.SkillCount,'<div style="color:var(--muted);font-size:12px;margin-bottom:8px">'+esc(p.Description)+(p.License?' \u00b7 '+esc(p.License):'')+'</div><table class="grid"><tbody>'+rows+'</tbody></table>',[{label:t("pack.installAll"),onClick:function(){packAct("install",id,null);}},{label:t("pack.removeAll"),onClick:function(){packAct("remove",id,null);}},{label:t("act.close"),primary:true,onClick:closeModal}],true);var bs=el("modalBody").querySelectorAll(".pk-skill");for(var i=0;i<bs.length;i++)bs[i].addEventListener("click",function(){packAct(this.getAttribute("data-installed")==="1"?"remove":"install",id,this.getAttribute("data-skill"));});}).catch(function(e){toast(e.message,true);});}
+function packAct(verb,id,skill){api("/v3.0/api/skills/packs/"+verb,"POST",{Pack:id,Skill:skill}).then(function(r){var n=verb==="install"?((r&&r.Installed)||[]).length:((r&&r.Removed)||[]).length;var sk=((r&&r.Skipped)||[]).length;toast((verb==="install"?t("pack.installed"):t("pack.removed"))+": "+n+(sk?" ("+sk+" "+t("pack.skipped")+")":""));loadSkills();openPack(id);}).catch(function(e){toast(e.message,true);});}
 function openSk(name){
-  if(name)api("/v1.0/api/skills/detail?id="+encodeURIComponent(name)).then(function(s){skEditor(s.Name,s.Body||"",true,s.CategoryOverridden?s.Category:"");}).catch(function(e){toast(e.message,true);});
+  if(name)api("/v3.0/api/skills/detail?id="+encodeURIComponent(name)).then(function(s){skEditor(s.Name,s.Body||"",true,s.CategoryOverridden?s.Category:"");}).catch(function(e){toast(e.message,true);});
   else skEditor("","---\nname: my-skill\ndescription: what this skill does\ncommands: []\n---\n\nDescribe the skill's procedure here.\n",false);}
 function delSk(name){confirmModal('Delete skill "'+name+'"? This removes its folder.',function(){
-  api("/v1.0/api/skills?id="+encodeURIComponent(name),"DELETE").then(function(r){_sk=(r&&r.Items)||[];renderSk();toast("Deleted");}).catch(function(e){toast(e.message,true);});});}
+  api("/v3.0/api/skills?id="+encodeURIComponent(name),"DELETE").then(function(r){_sk=(r&&r.Items)||[];renderSk();toast("Deleted");}).catch(function(e){toast(e.message,true);});});}
 
 /* ================= Sessions ================= */
 var _se=[];
-function loadSessions(){_reload["sessions_list"]=loadSessions;gridLoading("sessions_list");api("/v1.0/api/sessions").then(function(r){_se=(r&&r.Items)||[];renderSe();}).catch(function(e){gridError("sessions_list",e.message);});}
+function loadSessions(){_reload["sessions_list"]=loadSessions;gridLoading("sessions_list");api("/v3.0/api/sessions").then(function(r){_se=(r&&r.Items)||[];renderSe();}).catch(function(e){gridError("sessions_list",e.message);});}
 function renderSe(){renderGrid("sessions_list",
   [{h:t("col.title"),get:function(s){return esc(s.Title||s.Id)}},{h:t("col.model"),get:function(s){return esc(s.Model||"")}},
    {h:t("sess.labels")+" / "+t("sess.tags"),get:function(s){return esc(seMetaSummary(s))}},
@@ -2431,7 +2431,7 @@ function editSeLabels(id){var s=null;for(var i=0;i<_se.length;i++){if(_se[i].Id=
     var desired=(v.labels||"").split(",").map(function(x){return x.trim();}).filter(function(x){return x.length>0;});
     var lower={};desired.forEach(function(x){lower[x.toLowerCase()]=1;});
     var remove=(s.Labels||[]).filter(function(l){return !lower[l.toLowerCase()];});
-    api("/v1.0/api/sessions/"+encodeURIComponent(id)+"/metadata","POST",{AddLabels:desired,RemoveLabels:remove}).then(function(){closeModal();loadSessions();toast(t("sess.metaSaved"));}).catch(function(e){toast(e.message,true);});
+    api("/v3.0/api/sessions/"+encodeURIComponent(id)+"/metadata","POST",{AddLabels:desired,RemoveLabels:remove}).then(function(){closeModal();loadSessions();toast(t("sess.metaSaved"));}).catch(function(e){toast(e.message,true);});
   });}
 /* Edit a session's tags: reconcile the comma-separated key:value set via the metadata PATCH. */
 function editSeTags(id){var s=null;for(var i=0;i<_se.length;i++){if(_se[i].Id===id){s=_se[i];break;}}if(!s)return;
@@ -2439,13 +2439,13 @@ function editSeTags(id){var s=null;for(var i=0;i<_se.length;i++){if(_se[i].Id===
   formModal(t("sess.editTags"),[{id:"tags",label:t("sess.tags"),type:"text",placeholder:t("sess.tagsPh")}],{tags:cur},function(v){
     var setTags=[],keep={};(v.tags||"").split(",").forEach(function(part){var c=part.indexOf(":");if(c<0)return;var k=part.slice(0,c).trim(),val=part.slice(c+1).trim();if(k&&val){setTags.push({Key:k,Value:val});keep[k.toLowerCase().replace(/\s+/g,"-")]=1;}});
     var remove=(s.Tags||[]).map(function(tg){return tg.Key;}).filter(function(k){return !keep[k.toLowerCase()];});
-    api("/v1.0/api/sessions/"+encodeURIComponent(id)+"/metadata","POST",{SetTags:setTags,RemoveTagKeys:remove}).then(function(){closeModal();loadSessions();toast(t("sess.metaSaved"));}).catch(function(e){toast(e.message,true);});
+    api("/v3.0/api/sessions/"+encodeURIComponent(id)+"/metadata","POST",{SetTags:setTags,RemoveTagKeys:remove}).then(function(){closeModal();loadSessions();toast(t("sess.metaSaved"));}).catch(function(e){toast(e.message,true);});
   });}
-function exportSe(id,fmt){api("/v1.0/api/sessions/export?id="+encodeURIComponent(id)+"&format="+fmt).then(function(r){
+function exportSe(id,fmt){api("/v3.0/api/sessions/export?id="+encodeURIComponent(id)+"&format="+fmt).then(function(r){
   var blob=new Blob([r.Content],{type:fmt==="html"?"text/html":"text/markdown"});
   var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=r.Filename;document.body.appendChild(a);a.click();document.body.removeChild(a);
   toast("Exported "+r.Filename);}).catch(function(e){toast(e.message,true);});}
-function viewSe(id,fmt){api("/v1.0/api/sessions/export?id="+encodeURIComponent(id)+"&format="+fmt).then(function(r){
+function viewSe(id,fmt){api("/v3.0/api/sessions/export?id="+encodeURIComponent(id)+"&format="+fmt).then(function(r){
   if(fmt==="html"){
     openModal("Session · HTML preview",'<iframe id="exview" sandbox style="width:100%;height:62vh;border:1px solid var(--line);border-radius:8px;background:#fff"></iframe>',[{label:"Download",onClick:function(){exportSe(id,"html");}},{label:t("act.close"),primary:true,onClick:closeModal}],true);
     var f=el("exview");if(f)f.srcdoc=r.Content;
@@ -2454,11 +2454,11 @@ function viewSe(id,fmt){api("/v1.0/api/sessions/export?id="+encodeURIComponent(i
   }
 }).catch(function(e){toast(e.message,true);});}
 function delSe(id){confirmModal('Delete session "'+id+'"?',function(){
-  api("/v1.0/api/sessions?id="+encodeURIComponent(id),"DELETE").then(function(r){_se=(r&&r.Items)||[];renderSe();toast("Deleted");}).catch(function(e){toast(e.message,true);});});}
+  api("/v3.0/api/sessions?id="+encodeURIComponent(id),"DELETE").then(function(r){_se=(r&&r.Items)||[];renderSe();toast("Deleted");}).catch(function(e){toast(e.message,true);});});}
 
 /* ================= Home / Overview ================= */
 function loadHome(){el("home_kpis").innerHTML='<div class="empty"><div class="spinner"></div><div>'+t("tbl.loading")+'</div></div>';
-  api("/v1.0/api/overview").then(renderHome).catch(function(e){el("home_kpis").innerHTML='<div class="empty"><div class="eicon">⚠️</div><div>'+esc(e.message)+'</div><button class="btn" data-retryhome>'+t("act.retry")+'</button></div>';});}
+  api("/v3.0/api/overview").then(renderHome).catch(function(e){el("home_kpis").innerHTML='<div class="empty"><div class="eicon">⚠️</div><div>'+esc(e.message)+'</div><button class="btn" data-retryhome>'+t("act.retry")+'</button></div>';});}
 function renderHome(d){
   el("home_notices").innerHTML=(d.Notices||[]).map(function(n){var ic=n.Level==="warning"?"⚠":(n.Level==="success"?"✓":"ℹ");return '<div class="notice '+esc(n.Level)+'"><span class="ni">'+ic+'</span><span>'+esc(n.Text)+'</span></div>';}).join("");
   var k=[[t("kpi.endpoints"),d.Endpoints,"endpoints","🔌"],[t("kpi.mcp"),d.McpServers,"mcp","🧩"],[t("kpi.prompts"),d.Prompts,"prompts","📝"],
@@ -2524,7 +2524,7 @@ function relabelUsageTabs(){
 function loadUsage(){
   if(!usageState.wired){wireUsage();usageState.wired=true;}
   relabelUsageTabs();
-  api("/v1.0/api/usage/filters").then(function(f){
+  api("/v3.0/api/usage/filters").then(function(f){
     el("us_disabled").style.display=f.Enabled?"none":"";
     fillUsageSelect("us_endpoint",f.Endpoints,usageState.endpoint,t("us.allEndpoints"));
     fillUsageSelect("us_model",f.Models,usageState.model,t("us.allModels"));
@@ -2555,10 +2555,10 @@ function refreshUsage(){
   el("us_chart").innerHTML='<div class="chartempty"><div class="spinner"></div></div>';
   usageState.buckets=[];usageState.split=[];usageState.errors=[];usageState.breakdown=[];usageState.heatmap=null;usageState.loaded={};syncUsageTools();
   function done(part){if(seq!==usageState.seq)return false;usageState.loaded[part]=true;return true;}
-  api("/v1.0/api/usage/summary?"+usageQuery()).then(function(s){if(seq!==usageState.seq)return;usageState.summary=s;renderUsageKpis();}).catch(function(){if(seq!==usageState.seq)return;usageState.summary=null;el("us_kpis").innerHTML="";});
-  api("/v1.0/api/usage/timeseries?"+usageQuery()).then(function(r){if(!done("buckets"))return;usageState.buckets=r.Items||[];drawUsageChart();}).catch(function(){if(!done("buckets"))return;usageState.buckets=[];drawUsageChart();});
-  api("/v1.0/api/usage/heatmap?"+usageQuery("&tzOffsetMinutes="+new Date().getTimezoneOffset())).then(function(r){if(!done("heatmap"))return;usageState.heatmap=r;if(usageState.tab==="heatmap")drawUsageChart();}).catch(function(){if(!done("heatmap"))return;usageState.heatmap=null;if(usageState.tab==="heatmap")drawUsageChart();});
-  api("/v1.0/api/usage/errors?"+usageQuery()).then(function(r){if(!done("errors"))return;usageState.errors=r.Items||[];if(usageState.tab==="calls")drawUsageChart();}).catch(function(){if(!done("errors"))return;usageState.errors=[];});
+  api("/v3.0/api/usage/summary?"+usageQuery()).then(function(s){if(seq!==usageState.seq)return;usageState.summary=s;renderUsageKpis();}).catch(function(){if(seq!==usageState.seq)return;usageState.summary=null;el("us_kpis").innerHTML="";});
+  api("/v3.0/api/usage/timeseries?"+usageQuery()).then(function(r){if(!done("buckets"))return;usageState.buckets=r.Items||[];drawUsageChart();}).catch(function(){if(!done("buckets"))return;usageState.buckets=[];drawUsageChart();});
+  api("/v3.0/api/usage/heatmap?"+usageQuery("&tzOffsetMinutes="+new Date().getTimezoneOffset())).then(function(r){if(!done("heatmap"))return;usageState.heatmap=r;if(usageState.tab==="heatmap")drawUsageChart();}).catch(function(){if(!done("heatmap"))return;usageState.heatmap=null;if(usageState.tab==="heatmap")drawUsageChart();});
+  api("/v3.0/api/usage/errors?"+usageQuery()).then(function(r){if(!done("errors"))return;usageState.errors=r.Items||[];if(usageState.tab==="calls")drawUsageChart();}).catch(function(){if(!done("errors"))return;usageState.errors=[];});
   loadUsageDimension(seq);
   renderUsageDrill();
   loadUsageHistory();
@@ -2567,8 +2567,8 @@ function refreshUsage(){
 function loadUsageDimension(seq){
   var dim="&dimension="+encodeURIComponent(usageState.dim);
   function ok(){return seq===usageState.seq;}
-  api("/v1.0/api/usage/timeseries/split?"+usageQuery(dim+"&top=6")).then(function(r){if(!ok())return;usageState.split=r.Items||[];usageState.loaded.split=true;if(usageState.tab==="split")drawUsageChart();}).catch(function(){if(!ok())return;usageState.split=[];usageState.loaded.split=true;if(usageState.tab==="split")drawUsageChart();});
-  api("/v1.0/api/usage/breakdown?"+usageQuery(dim)).then(function(r){if(!ok())return;usageState.breakdown=r.Items||[];usageState.loaded.breakdown=true;if(usageState.tab==="breakdown")drawUsageChart();}).catch(function(){if(!ok())return;usageState.breakdown=[];usageState.loaded.breakdown=true;if(usageState.tab==="breakdown")drawUsageChart();});
+  api("/v3.0/api/usage/timeseries/split?"+usageQuery(dim+"&top=6")).then(function(r){if(!ok())return;usageState.split=r.Items||[];usageState.loaded.split=true;if(usageState.tab==="split")drawUsageChart();}).catch(function(){if(!ok())return;usageState.split=[];usageState.loaded.split=true;if(usageState.tab==="split")drawUsageChart();});
+  api("/v3.0/api/usage/breakdown?"+usageQuery(dim)).then(function(r){if(!ok())return;usageState.breakdown=r.Items||[];usageState.loaded.breakdown=true;if(usageState.tab==="breakdown")drawUsageChart();}).catch(function(){if(!ok())return;usageState.breakdown=[];usageState.loaded.breakdown=true;if(usageState.tab==="breakdown")drawUsageChart();});
 }
 /* KPI cards track the selected chart: distribution tabs (latency/ttft/stream/throughput) show that
    metric's min/avg/p95/p99/max; the calls, tokens, and cost tabs show their own summaries. */
@@ -3075,8 +3075,8 @@ var _uhist=[],_uhistTotal=0,_sessTitles={};
 function sessName(id){if(!id)return "—";return _sessTitles[id]||(id.length>8?id.slice(0,8):id);}
 function loadUsageHistory(){_reload["usage_history_list"]=loadUsageHistory;gridLoading("usage_history_list");
   var q=usageQuery("&page=1&pageSize=500",usageState.drill);
-  api("/v1.0/api/sessions").then(function(r){var it=(r&&r.Items)||[];_sessTitles={};it.forEach(function(s){_sessTitles[s.Id]=s.Title||s.Id;});}).catch(function(){}).then(function(){
-    return api("/v1.0/api/usage/events?"+q);
+  api("/v3.0/api/sessions").then(function(r){var it=(r&&r.Items)||[];_sessTitles={};it.forEach(function(s){_sessTitles[s.Id]=s.Title||s.Id;});}).catch(function(){}).then(function(){
+    return api("/v3.0/api/usage/events?"+q);
   }).then(function(pg){if(q!==usageQuery("&page=1&pageSize=500",usageState.drill))return;_uhist=(pg&&pg.Items)||[];_uhistTotal=(pg&&pg.TotalCount)||0;renderUsageHistory();}).catch(function(e){gridError("usage_history_list",e.message);});}
 function renderUsageHistory(){
   renderGrid("usage_history_list",[
@@ -3094,7 +3094,7 @@ function renderUsageHistory(){
   ],_uhist,{icon:"🗒️",msg:"No calls recorded in this window."});
 }
 function delUsageRow(i){var r=_uhist[i];if(!r)return;confirmModal("Delete this usage record? This cannot be undone.",function(){
-  api("/v1.0/api/usage/events?id="+encodeURIComponent(r.Id),"DELETE").then(function(){toast("Deleted");refreshUsage();}).catch(function(e){toast(e.message,true);});});}
+  api("/v3.0/api/usage/events?id="+encodeURIComponent(r.Id),"DELETE").then(function(){toast("Deleted");refreshUsage();}).catch(function(e){toast(e.message,true);});});}
 function viewUsageRow(i){var r=_uhist[i];if(!r)return;
   function sec(title,pairs){var h='<div class="udetail-sec"><h5>'+esc(title)+'</h5><div class="udetail-kv">';pairs.forEach(function(kv){h+='<div><div class="k">'+esc(kv[0])+'</div><div class="v">'+esc(""+kv[1])+'</div></div>';});return h+'</div></div>';}
   var badge=r.Success?'<span class="ubadge ok">success</span>':'<span class="ubadge err">'+esc(r.ErrorCode||"error")+'</span>';
@@ -3110,7 +3110,7 @@ function viewUsageRow(i){var r=_uhist[i];if(!r)return;
 /* ================= Pricing ================= */
 var _pr2=[],_prVersion="";
 function loadPricing(){_reload["pricing_list"]=loadPricing;gridLoading("pricing_list");
-  api("/v1.0/api/usage/pricing").then(function(tb){_prVersion=(tb&&tb.version)||"";_pr2=[];var models=(tb&&tb.models)||{};
+  api("/v3.0/api/usage/pricing").then(function(tb){_prVersion=(tb&&tb.version)||"";_pr2=[];var models=(tb&&tb.models)||{};
     for(var k in models){if(Object.prototype.hasOwnProperty.call(models,k)){var m=models[k]||{};_pr2.push({Model:k,Input:m.inputPerMTok||0,Cached:m.cachedInputPerMTok||0,Output:m.outputPerMTok||0});}}
     _pr2.sort(function(a,b){return a.Model<b.Model?-1:(a.Model>b.Model?1:0);});renderPricing();
   }).catch(function(e){gridError("pricing_list",e.message);});}
@@ -3133,10 +3133,10 @@ function openPrice(i,prefill){var isEdit=i>=0,e=isEdit?_pr2[i]:(prefill||{Input:
     savePricingList(list);});}
 function delPrice(i){var m=_pr2[i];if(!m)return;confirmModal('Remove pricing for "'+m.Model+'"?',function(){var list=_pr2.slice();list.splice(i,1);savePricingList(list);});}
 function savePricingList(list){var models={};list.forEach(function(r){if(r.Model)models[r.Model]={inputPerMTok:+r.Input||0,cachedInputPerMTok:+r.Cached||0,outputPerMTok:+r.Output||0};});
-  busyModal(true);api("/v1.0/api/usage/pricing","PUT",{version:_prVersion,models:models}).then(function(tb){_prVersion=(tb&&tb.version)||_prVersion;closeModal();loadPricing();toast(t("toast.saved"));}).catch(function(e){toast(e.message,true);}).finally(function(){busyModal(false);});
+  busyModal(true);api("/v3.0/api/usage/pricing","PUT",{version:_prVersion,models:models}).then(function(tb){_prVersion=(tb&&tb.version)||_prVersion;closeModal();loadPricing();toast(t("toast.saved"));}).catch(function(e){toast(e.message,true);}).finally(function(){busyModal(false);});
 }
 var VIEW_LOADERS={home:loadHome,chat:loadChat,endpoints:loadEndpointsAdmin,mcp:loadMcp,prompts:loadPrompts,subagents:loadSubagents,hooks:loadHooks,commands:loadHooks,keybindings:loadKeybindings,skills:loadSkills,sessions:loadSessions,usage:loadUsage,pricing:loadPricing,settings:loadSettings};
-function loadStatus(){api("/v1.0/api/health").then(function(h){
+function loadStatus(){api("/v3.0/api/health").then(function(h){
   var p=el("statusPill");if(p){p.textContent=(h.Status||"—");p.className="badge status"+(h.Status==="healthy"?" ok":"");}
   var v=el("badgeVersion");if(v)v.textContent=h.Version?("v"+h.Version):"";
   var u=el("badgeUptime");if(u)u.textContent=h.Uptime?("up "+h.Uptime):"";
@@ -3152,7 +3152,7 @@ function switchView(view){
 }
 
 /* ================= Color palettes (shared with the TUI, desktop app, and VS Code) ================= */
-/* The palette list and the active choice come from /v1.0/api/palettes (settings.json colorPalette). Mux and
+/* The palette list and the active choice come from /v3.0/api/palettes (settings.json colorPalette). Mux and
    Mux Light keep the dashboard's own hand-tuned light/dark styles; every other palette maps its fourteen roles
    onto the page's CSS custom properties. The last applied palette is cached per browser so a reload paints in
    it before the API answers. */
@@ -3180,8 +3180,8 @@ function activePaletteId(){var id=PALETTES&&PALETTES.Active;
   if(!id){var legacy=null;try{legacy=localStorage.getItem("mux.theme");}catch(e){}id=legacy==="dark"?"mux":"mux-light";}
   return id;}
 function resolvePalette(id){if(id==="system")id=systemDark()?"mux":"mux-light";return findPalette(id)||findPalette("mux-light");}
-function loadPalettes(){return api("/v1.0/api/palettes").then(function(d){PALETTES=d;applyPalette(resolvePalette(activePaletteId()));return d;});}
-function setActivePalette(id){return api("/v1.0/api/palettes/active","PUT",{Id:id}).then(function(d){PALETTES=d;applyPalette(resolvePalette(id));});}
+function loadPalettes(){return api("/v3.0/api/palettes").then(function(d){PALETTES=d;applyPalette(resolvePalette(activePaletteId()));return d;});}
+function setActivePalette(id){return api("/v3.0/api/palettes/active","PUT",{Id:id}).then(function(d){PALETTES=d;applyPalette(resolvePalette(id));});}
 function paletteSwatches(p){var c=p.Colors||{},keys=["background","surface","accent","text","cursor","success","warning","error"],h="";
   for(var i=0;i<keys.length;i++)h+='<span class="pal-dot" style="background:'+esc(c[keys[i]]||"transparent")+'" title="'+esc(keys[i])+'"></span>';return h;}
 function openPalettePicker(){
@@ -3209,10 +3209,10 @@ function openPaletteForm(existing,seed){var isEdit=!!existing,bases=PALETTES.Pal
   var v={Id:isEdit?existing.Id:"",Name:isEdit?existing.Name:(seed.Name+" copy"),Dark:!!seed.Dark,Base:isEdit?(existing.Base||""):(seed.BuiltIn?seed.Id:(seed.Base||""))};
   PALETTE_ROLES.forEach(function(r){v["c_"+r]=(seed.Colors||{})[r]||"";});
   var extra=isEdit?[{label:t("pal.delete"),danger:true,onClick:function(){confirmModal(t("pal.deleteConfirm",{name:existing.Name}),function(){
-      api("/v1.0/api/palettes?id="+encodeURIComponent(existing.Id),"DELETE").then(function(d){PALETTES=d;applyPalette(resolvePalette(activePaletteId()));toast(t("toast.deleted"));closeModal();}).catch(function(e){toast(e.message,true);});});}}]:[];
+      api("/v3.0/api/palettes?id="+encodeURIComponent(existing.Id),"DELETE").then(function(d){PALETTES=d;applyPalette(resolvePalette(activePaletteId()));toast(t("toast.deleted"));closeModal();}).catch(function(e){toast(e.message,true);});});}}]:[];
   formModal(isEdit?t("pal.edit"):(""+t("pal.new")).replace(/…$/,""),fields,v,function(o){var colors={};PALETTE_ROLES.forEach(function(r){var x=(o["c_"+r]||"").trim();if(x)colors[r]=x;});
     var body={Activate:true,Palette:{Id:isEdit?existing.Id:(o.Id||"").trim(),Name:(o.Name||"").trim(),Dark:!!o.Dark,Base:o.Base||null,Colors:colors}};
-    api("/v1.0/api/palettes","PUT",body).then(function(d){PALETTES=d;var saved=findPalette(body.Palette.Id.toLowerCase());if(saved)applyPalette(saved);closeModal();toast(t("pal.saved"));}).catch(function(e){toast(e.message,true);});},true,extra);
+    api("/v3.0/api/palettes","PUT",body).then(function(d){PALETTES=d;var saved=findPalette(body.Palette.Id.toLowerCase());if(saved)applyPalette(saved);closeModal();toast(t("pal.saved"));}).catch(function(e){toast(e.message,true);});},true,extra);
   wireColorFields();}
 // Pairs each color field's text input with a native color picker and keeps them in sync.
 function wireColorFields(){var pickers=el("modalBody").querySelectorAll("input[data-color-for]");
@@ -3222,7 +3222,7 @@ function wireColorFields(){var pickers=el("modalBody").querySelectorAll("input[d
 /* Import models: ask the endpoint's backend which models its credentials can use, then add the chosen ones as
    copies of the endpoint (cloned on the server so stored keys carry over). */
 function importEpModels(i){var src=_ep[i];if(!src)return;toast(t("ep.importQuerying",{name:src.Name}));
-  api("/v1.0/api/endpoints/models?name="+encodeURIComponent(src.Name)).then(function(r){
+  api("/v3.0/api/endpoints/models?name="+encodeURIComponent(src.Name)).then(function(r){
     if(!r||!r.Success){toast((r&&r.ErrorMessage)||t("ep.importFailed"),true);return;}
     var have={};_ep.forEach(function(e){if(e.AdapterType===src.AdapterType&&(""+(e.BaseUrl||"")).replace(/\/+$/,"")===(""+(src.BaseUrl||"")).replace(/\/+$/,""))have[(e.Model||"").toLowerCase()]=1;});
     var fresh=(r.Models||[]).filter(function(m){return !have[(m||"").toLowerCase()];});
@@ -3233,7 +3233,7 @@ function importEpModels(i){var src=_ep[i];if(!src)return;toast(t("ep.importQuery
     openModal(t("ep.importTitle",{name:src.Name}),h,[{label:t("act.cancel"),onClick:closeModal},{label:t("ep.importBtn"),primary:true,onClick:function(){
       var picked=[],bs=el("modalBody").querySelectorAll(".imp-row input:checked");for(var j=0;j<bs.length;j++)picked.push(bs[j].value);
       if(!picked.length){closeModal();return;}
-      api("/v1.0/api/endpoints/import","POST",{Source:src.Name,Models:picked}).then(function(d){_ep=(d&&d.Items)||_ep;closeModal();renderEp();loadEndpoints();toast(t("ep.importAdded",{n:picked.length}));}).catch(function(e){toast(e.message,true);});}}],true);
+      api("/v3.0/api/endpoints/import","POST",{Source:src.Name,Models:picked}).then(function(d){_ep=(d&&d.Items)||_ep;closeModal();renderEp();loadEndpoints();toast(t("ep.importAdded",{n:picked.length}));}).catch(function(e){toast(e.message,true);});}}],true);
   }).catch(function(e){toast(e.message,true);});}
 // Legacy light/dark entry point, kept for callers and tests: maps onto the Mux / Mux Light palettes.
 function applyTheme(mode){var p=findPalette(mode==="dark"?"mux":"mux-light");if(p)applyPalette(p);
@@ -3372,7 +3372,7 @@ maybeStartWizard();
 function sessionFromLocation(search,hash){var m=/(?:^|[?&#])session=([^&#]+)/.exec((search||"")+"&"+(hash||""));if(!m)return null;try{return decodeURIComponent(m[1])||null;}catch(e){return null;}}
 function openSessionFromLocation(search,hash){
   var id=sessionFromLocation(search,hash);if(!id)return Promise.resolve(false);
-  return api("/v1.0/api/sessions/detail?id="+encodeURIComponent(id)).then(function(d){
+  return api("/v3.0/api/sessions/detail?id="+encodeURIComponent(id)).then(function(d){
     if(!d||!d.Id)return false;switchView("chat");openConvo(d.Id);return true;
   }).catch(function(){return false;});
 }

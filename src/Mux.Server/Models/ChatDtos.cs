@@ -163,7 +163,7 @@ namespace Mux.Server.Models
 
         /// <summary>
         /// When true, tool calls that would otherwise raise an approval prompt run without asking. Honored only
-        /// when this caller could approve tools interactively anyway (see <c>GET /v1.0/api/chat/capabilities</c>):
+        /// when this caller could approve tools interactively anyway (see <c>GET /v3.0/api/chat/capabilities</c>):
         /// a request relayed through Mux Cloud while <c>cloud.allowRemoteToolApproval</c> is false, or a hub with
         /// no interactive approvals, ignores it and keeps denying those tools.
         /// </summary>
@@ -171,7 +171,7 @@ namespace Mux.Server.Models
 
         /// <summary>
         /// When true, the client can answer the model's <c>ask_user</c> questions: the run streams an <c>ask_user</c>
-        /// event and waits for <c>POST /v1.0/api/chat/answer</c> (or an <c>answer</c> WebSocket frame). When false (the
+        /// event and waits for <c>POST /v3.0/api/chat/answer</c> (or an <c>answer</c> WebSocket frame). When false (the
         /// default, for clients that predate questions), the model is told no user is available and picks a default.
         /// </summary>
         public bool AskUser { get; set; }
@@ -201,7 +201,7 @@ namespace Mux.Server.Models
 
     /// <summary>
     /// The first event streamed on a chat run, announcing the run and session ids so the client can address
-    /// the run (for example to cancel it via <c>POST /v1.0/api/runs/{runId}/cancel</c> or to subscribe over
+    /// the run (for example to cancel it via <c>POST /v3.0/api/runs/{runId}/cancel</c> or to subscribe over
     /// the WebSocket bridge).
     /// </summary>
     public class ChatRunEvent
@@ -356,7 +356,7 @@ namespace Mux.Server.Models
     /// <summary>
     /// An approval prompt streamed to the dashboard when a web chat run proposes a tool that requires
     /// approval (only when the server was started with interactive web tools enabled). The browser answers
-    /// by POSTing a <see cref="ChatApproveRequest"/> to <c>/v1.0/api/chat/approve</c>.
+    /// by POSTing a <see cref="ChatApproveRequest"/> to <c>/v3.0/api/chat/approve</c>.
     /// </summary>
     public class ChatApprovalRequest
     {

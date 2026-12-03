@@ -107,7 +107,7 @@ namespace Mux.Desktop.Services
             {
                 lock (_Sync)
                 {
-                    return _BaseUrl == null ? null : _BaseUrl + "/v1.0/api/health";
+                    return _BaseUrl == null ? null : _BaseUrl + "/v3.0/api/health";
                 }
             }
         }
@@ -211,7 +211,7 @@ namespace Mux.Desktop.Services
 
                     server = new MuxServer(
                         rest,
-                        ProductVersion(),
+                        Defaults.ProductVersion,
                         sessionStore,
                         () => SettingsLoader.LoadEndpoints(),
                         logger: null,
@@ -226,7 +226,7 @@ namespace Mux.Desktop.Services
                     // (the config-directory lock keeps it to one tunnel per machine).
                     try
                     {
-                        _Cloud = new Mux.Server.Cloud.CloudTunnelHost(server, ProductVersion());
+                        _Cloud = new Mux.Server.Cloud.CloudTunnelHost(server, Defaults.ProductVersion);
                         _Cloud.Start();
                     }
                     catch (Exception)
@@ -322,26 +322,6 @@ namespace Mux.Desktop.Services
             {
                 try { listener?.Stop(); } catch (Exception) { }
             }
-        }
-
-        private static string ProductVersion()
-        {
-            try
-            {
-                System.Reflection.AssemblyInformationalVersionAttribute? attr =
-                    Attribute.GetCustomAttribute(typeof(MuxServer).Assembly, typeof(System.Reflection.AssemblyInformationalVersionAttribute))
-                        as System.Reflection.AssemblyInformationalVersionAttribute;
-                if (attr != null && !string.IsNullOrWhiteSpace(attr.InformationalVersion))
-                {
-                    return attr.InformationalVersion;
-                }
-            }
-            catch (Exception)
-            {
-                // Fall through to the assembly version.
-            }
-
-            return typeof(MuxServer).Assembly.GetName().Version?.ToString() ?? "0.0.0";
         }
 
         #endregion

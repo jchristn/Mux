@@ -3,7 +3,7 @@ namespace Mux.Server.Models
     using System;
 
     /// <summary>
-    /// One persistent memory as returned by <c>/v1.0/api/memory</c>.
+    /// One persistent memory as returned by <c>/v3.0/api/memory</c>.
     /// </summary>
     public sealed class MemoryDto
     {

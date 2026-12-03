@@ -3,7 +3,7 @@ namespace Mux.Server.Models
     using System.Collections.Generic;
 
     /// <summary>
-    /// The body of <c>POST /v1.0/api/chat/answer</c>: an answer to an <c>ask_user</c> question.
+    /// The body of <c>POST /v3.0/api/chat/answer</c>: an answer to an <c>ask_user</c> question.
     /// </summary>
     public class ChatAnswerRequest
     {

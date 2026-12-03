@@ -42,7 +42,7 @@ namespace Mux.Server.Routes
         {
             if (app == null) throw new ArgumentNullException(nameof(app));
 
-            app.Get("/v1.0/api/checkpoints", async (req) =>
+            app.Get("/v3.0/api/checkpoints", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return (object)new ApiError("Unauthorized", "Authentication required.");
 
@@ -60,8 +60,8 @@ namespace Mux.Server.Routes
                 };
             }, Documentation.ApiDoc.CheckpointsGet);
 
-            app.Post("/v1.0/api/checkpoints/undo", async (req) => await ActAsync(req.Http, undo: true).ConfigureAwait(false), Documentation.ApiDoc.CheckpointsUndo);
-            app.Post("/v1.0/api/checkpoints/redo", async (req) => await ActAsync(req.Http, undo: false).ConfigureAwait(false), Documentation.ApiDoc.CheckpointsRedo);
+            app.Post("/v3.0/api/checkpoints/undo", async (req) => await ActAsync(req.Http, undo: true).ConfigureAwait(false), Documentation.ApiDoc.CheckpointsUndo);
+            app.Post("/v3.0/api/checkpoints/redo", async (req) => await ActAsync(req.Http, undo: false).ConfigureAwait(false), Documentation.ApiDoc.CheckpointsRedo);
         }
 
         private async Task<object> ActAsync(WatsonWebserver.Core.HttpContextBase ctx, bool undo)

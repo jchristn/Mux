@@ -89,6 +89,6 @@ Every surface can see every prompt grouped by kind, edit any editable one, and r
 
 ## Over REST
 
-`mux serve` exposes the whole system: `GET`/`PUT /v1.0/api/prompts` for the three-field profiles and
-`GET`/`PUT /v1.0/api/prompts/catalog` for the operational catalog (a blank override clears it; unknown,
+`mux serve` exposes the whole system: `GET`/`PUT /v3.0/api/prompts` for the three-field profiles and
+`GET`/`PUT /v3.0/api/prompts/catalog` for the operational catalog (a blank override clears it; unknown,
 profile-scoped, and placeholder-dropping writes are rejected with `400`). See `docs/REST_API.md`.

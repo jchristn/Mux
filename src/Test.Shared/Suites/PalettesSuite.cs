@@ -434,7 +434,7 @@ namespace Test.Shared.Suites
                             }
 
                             MuxAssert.IsNotNull(server, "server started");
-                            string api = "http://127.0.0.1:" + port + "/v1.0/api";
+                            string api = "http://127.0.0.1:" + port + "/v3.0/api";
                             try
                             {
                                 using (HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) })

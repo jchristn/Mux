@@ -1,12 +1,12 @@
 /**
  * Shared mux color palettes in the VS Code webviews (chat, usage, forms, about). By default the webviews follow
  * the VS Code theme; with `mux.colorPalette` set to `mux` they render in the palette chosen on any mux surface
- * (the shared `colorPalette` in settings.json, served by `GET /v1.0/api/palettes`). The mapping overrides the
+ * (the shared `colorPalette` in settings.json, served by `GET /v3.0/api/palettes`). The mapping overrides the
  * `--vscode-*` variables the webviews already use, with `!important` so it wins over the values VS Code injects.
  * Pure functions only, so the mapping is unit-testable.
  */
 
-/** One palette as served by `/v1.0/api/palettes`. */
+/** One palette as served by `/v3.0/api/palettes`. */
 export interface PaletteDto {
     Id: string;
     Name: string;
@@ -16,7 +16,7 @@ export interface PaletteDto {
     Colors: Record<string, string | null | undefined>;
 }
 
-/** The palette listing served by `/v1.0/api/palettes`. */
+/** The palette listing served by `/v3.0/api/palettes`. */
 export interface PaletteListDto {
     Active?: string | null;
     DefaultId: string;

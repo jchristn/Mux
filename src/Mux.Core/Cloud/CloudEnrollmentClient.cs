@@ -9,8 +9,8 @@ namespace Mux.Core.Cloud
     using MuxCloud.Protocol;
 
     /// <summary>
-    /// Exchanges an account email and password for a machine credential (<c>POST /v1.0/api/machines/enroll</c>),
-    /// and signs the machine out again (<c>POST /v1.0/api/machines/sign-out</c>). The password is sent once and never
+    /// Exchanges an account email and password for a machine credential (<c>POST /v3.0/api/machines/enroll</c>),
+    /// and signs the machine out again (<c>POST /v3.0/api/machines/sign-out</c>). The password is sent once and never
     /// stored.
     /// <para>Thread safety: safe to call concurrently.</para>
     /// </summary>
@@ -128,7 +128,7 @@ namespace Mux.Core.Cloud
         }
 
         /// <summary>
-        /// Tell Mux Cloud this machine is signing out (<c>POST /v1.0/api/machines/sign-out</c>), so the cloud revokes it
+        /// Tell Mux Cloud this machine is signing out (<c>POST /v3.0/api/machines/sign-out</c>), so the cloud revokes it
         /// instead of listing it as offline. Authenticated by a sign-out proof over the machine secret; no password or
         /// token is sent. Best effort: never throws for network or server failures.
         /// </summary>

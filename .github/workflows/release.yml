@@ -4,7 +4,7 @@ name: release
 #
 #   git tag -a v2.0.0 -m "Mux 2.0.0" && git push origin v2.0.0
 #
-# The version comes from <Version> in src/Mux.Cli/Mux.Cli.csproj; the tag must be exactly v plus that version,
+# The version comes from <Version> in src/Directory.Build.props; the tag must be exactly v plus that version,
 # and CHANGELOG.md must have a non-empty "## [<version>]" section, or nothing is published.
 #
 # Fan out, then fan in: one job per OS builds that OS's installers with its native tools (Mux.Publisher, one
@@ -51,8 +51,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/Mux.Cli/Mux.Cli.csproj | head -1)
-          [ -n "$version" ] || { echo "::error::Could not read <Version> from src/Mux.Cli/Mux.Cli.csproj."; exit 1; }
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/Directory.Build.props | head -1)
+          [ -n "$version" ] || { echo "::error::Could not read <Version> from src/Directory.Build.props."; exit 1; }
           publish=false
           if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF_TYPE" = "tag" ]; then
             publish=true

@@ -352,13 +352,13 @@ namespace Test.Shared.Suites
                 }
 
                 MuxAssert.IsNotNull(server, "server started");
-                string baseUrl = "http://127.0.0.1:" + port + "/v1.0/api/memory";
+                string baseUrl = "http://127.0.0.1:" + port + "/v3.0/api/memory";
                 string dirQuery = "workingDirectory=" + Uri.EscapeDataString(f.Project);
                 try
                 {
                     using (HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) })
                     {
-                        for (int i = 0; i < 20; i++) { try { http.GetAsync("http://127.0.0.1:" + port + "/v1.0/api/health").GetAwaiter().GetResult(); break; } catch (Exception) { Thread.Sleep(100); } }
+                        for (int i = 0; i < 20; i++) { try { http.GetAsync("http://127.0.0.1:" + port + "/v3.0/api/health").GetAwaiter().GetResult(); break; } catch (Exception) { Thread.Sleep(100); } }
                         MuxAssert.AreEqual(401, (int)http.GetAsync(baseUrl).GetAwaiter().GetResult().StatusCode, "no key");
                         http.DefaultRequestHeaders.Add("Authorization", "Bearer memkey");
                         string body = JsonSerializer.Serialize(new { Name = "Port", Description = "API listens on 8080", Scope = "project", WorkingDirectory = f.Project });

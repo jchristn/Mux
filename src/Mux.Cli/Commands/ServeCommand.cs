@@ -136,8 +136,8 @@ namespace Mux.Cli.Commands
             string valueIndent = new string(' ', 2 + labelWidth + 3); // aligns continuation lines under the values
             Console.WriteLine("mux server listening on " + server.BaseUrl);
             Console.WriteLine("  " + "dashboard".PadRight(labelWidth) + " : " + server.BaseUrl + "/dashboard");
-            Console.WriteLine("  " + "health".PadRight(labelWidth) + " : " + server.BaseUrl + "/v1.0/api/health");
-            Console.WriteLine("  " + "websocket".PadRight(labelWidth) + " : " + server.BaseUrl.Replace("http", "ws") + "/v1.0/ws");
+            Console.WriteLine("  " + "health".PadRight(labelWidth) + " : " + server.BaseUrl + "/v3.0/api/health");
+            Console.WriteLine("  " + "websocket".PadRight(labelWidth) + " : " + server.BaseUrl.Replace("http", "ws") + "/v3.0/ws");
             if (noAuth)
             {
                 Console.WriteLine("  " + "auth".PadRight(labelWidth) + " : disabled (--no-auth)");

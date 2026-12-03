@@ -3,7 +3,7 @@ namespace Mux.Core.Cloud
     using System.Text.Json.Serialization;
 
     /// <summary>
-    /// Successful response of <c>POST /v1.0/api/machines/enroll</c>.
+    /// Successful response of <c>POST /v3.0/api/machines/enroll</c>.
     /// </summary>
     public class CloudEnrollmentResponse
     {

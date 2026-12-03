@@ -2,10 +2,10 @@ namespace Mux.Core.Cloud
 {
     using System;
     using System.IO;
-    using System.Reflection;
     using System.Runtime.InteropServices;
     using System.Security.Cryptography;
     using System.Text;
+    using Mux.Core.Settings;
 
     /// <summary>
     /// Describes this machine to Mux Cloud: host name, operating system, mux version, and a stable fingerprint.
@@ -29,14 +29,11 @@ namespace Mux.Core.Cloud
             return name + " " + Environment.OSVersion.Version + " " + RuntimeInformation.OSArchitecture;
         }
 
-        /// <summary>Installed mux version (the Mux.Core informational version without build metadata).</summary>
+        /// <summary>Installed mux version: <see cref="Defaults.ProductVersion"/>, or <c>0.0.0</c> when it is empty.</summary>
         /// <returns>Version.</returns>
         public static string MuxVersion()
         {
-            string? version = typeof(CloudMachineInfo).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-            if (string.IsNullOrWhiteSpace(version)) return "0.0.0";
-            int plus = version.IndexOf('+');
-            return plus > 0 ? version.Substring(0, plus) : version;
+            return string.IsNullOrWhiteSpace(Defaults.ProductVersion) ? "0.0.0" : Defaults.ProductVersion;
         }
 
         /// <summary>

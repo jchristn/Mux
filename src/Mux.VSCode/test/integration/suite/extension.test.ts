@@ -31,6 +31,6 @@ suite('mux extension', () => {
     });
 
     test.skip('streams a turn against a stub server (pending stub-server harness)', () => {
-        // Requires a local stub implementing /v1.0/api/chat/stream; tracked as a follow-up.
+        // Requires a local stub implementing /v3.0/api/chat/stream; tracked as a follow-up.
     });
 });

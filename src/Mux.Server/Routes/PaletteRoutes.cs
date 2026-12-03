@@ -52,14 +52,14 @@ namespace Mux.Server.Routes
         {
             if (app == null) throw new ArgumentNullException(nameof(app));
 
-            app.Get("/v1.0/api/palettes", async (req) =>
+            app.Get("/v3.0/api/palettes", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(BuildList(SettingsLoader.LoadSettings())).ConfigureAwait(false);
             }, Documentation.ApiDoc.PalettesGet);
 
-            app.Put("/v1.0/api/palettes/active", async (req) =>
+            app.Put("/v3.0/api/palettes/active", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 PaletteActiveRequest? body = Parse<PaletteActiveRequest>(req.Http.Request.DataAsString);
@@ -83,7 +83,7 @@ namespace Mux.Server.Routes
                 return await Task.FromResult<object>(BuildList(SettingsLoader.LoadSettings())).ConfigureAwait(false);
             }, Documentation.ApiDoc.PalettesSetActive);
 
-            app.Put("/v1.0/api/palettes", async (req) =>
+            app.Put("/v3.0/api/palettes", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 PaletteSaveRequest? body = Parse<PaletteSaveRequest>(req.Http.Request.DataAsString);
@@ -107,7 +107,7 @@ namespace Mux.Server.Routes
                 return await Task.FromResult<object>(BuildList(SettingsLoader.LoadSettings())).ConfigureAwait(false);
             }, Documentation.ApiDoc.PalettesPut);
 
-            app.Delete("/v1.0/api/palettes", async (req) =>
+            app.Delete("/v3.0/api/palettes", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 string? id = req.Http.Request.Query.Elements["id"];
@@ -299,7 +299,7 @@ namespace Mux.Server.Routes
     }
 
     /// <summary>
-    /// Body of <c>PUT /v1.0/api/palettes/active</c>.
+    /// Body of <c>PUT /v3.0/api/palettes/active</c>.
     /// </summary>
     public sealed class PaletteActiveRequest
     {
@@ -310,7 +310,7 @@ namespace Mux.Server.Routes
     }
 
     /// <summary>
-    /// Body of <c>PUT /v1.0/api/palettes</c>.
+    /// Body of <c>PUT /v3.0/api/palettes</c>.
     /// </summary>
     public sealed class PaletteSaveRequest
     {

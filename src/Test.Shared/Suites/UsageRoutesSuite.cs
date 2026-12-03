@@ -17,7 +17,7 @@ namespace Test.Shared.Suites
 
     /// <summary>
     /// Touchstone suite that boots a real <see cref="MuxServer"/> with a usage-telemetry query service over a
-    /// seeded store, then exercises the <c>/v1.0/api/usage/*</c> endpoints over HTTP: summary totals, the
+    /// seeded store, then exercises the <c>/v3.0/api/usage/*</c> endpoints over HTTP: summary totals, the
     /// filters list, and the paginated event history. Verifies the read path end to end, including cost
     /// derivation from the pricing table.
     /// </summary>
@@ -87,7 +87,7 @@ namespace Test.Shared.Suites
                                 http.Timeout = TimeSpan.FromSeconds(5);
 
                                 // Summary over a wide window: all three calls, tokens summed, cost from gpt-4o only.
-                                string summaryBody = GetWithRetry(http, baseUrl + "/v1.0/api/usage/summary?range=all");
+                                string summaryBody = GetWithRetry(http, baseUrl + "/v3.0/api/usage/summary?range=all");
                                 using JsonDocument summary = JsonDocument.Parse(summaryBody);
                                 System.Text.Json.JsonElement metrics = summary.RootElement.GetProperty("Metrics");
                                 MuxAssert.AreEqual(3, metrics.GetProperty("Calls").GetInt64(), "three calls counted");
@@ -95,13 +95,13 @@ namespace Test.Shared.Suites
                                 MuxAssert.IsTrue(metrics.GetProperty("CostUsd").GetDouble() > 0, "cost derived from pricing");
 
                                 // Filters: distinct endpoints and models present.
-                                string filtersBody = http.GetAsync(baseUrl + "/v1.0/api/usage/filters").GetAwaiter().GetResult().Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                                string filtersBody = http.GetAsync(baseUrl + "/v3.0/api/usage/filters").GetAwaiter().GetResult().Content.ReadAsStringAsync().GetAwaiter().GetResult();
                                 using JsonDocument filters = JsonDocument.Parse(filtersBody);
                                 MuxAssert.IsTrue(filters.RootElement.GetProperty("Enabled").GetBoolean(), "telemetry enabled");
                                 MuxAssert.AreEqual(2, filters.RootElement.GetProperty("Models").GetArrayLength(), "two distinct models");
 
                                 // Events: paginated history returns all three, newest first.
-                                string eventsBody = http.GetAsync(baseUrl + "/v1.0/api/usage/events?range=all&page=1&pageSize=25").GetAwaiter().GetResult().Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                                string eventsBody = http.GetAsync(baseUrl + "/v3.0/api/usage/events?range=all&page=1&pageSize=25").GetAwaiter().GetResult().Content.ReadAsStringAsync().GetAwaiter().GetResult();
                                 using JsonDocument events = JsonDocument.Parse(eventsBody);
                                 MuxAssert.AreEqual(3L, events.RootElement.GetProperty("TotalCount").GetInt64(), "three events total");
                                 MuxAssert.AreEqual(3, events.RootElement.GetProperty("Items").GetArrayLength(), "three rows on the page");
@@ -109,7 +109,7 @@ namespace Test.Shared.Suites
                                 // Time series for every range keyword: calls and errors per bucket sum to the totals.
                                 foreach (string range in new[] { "hour", "day", "week", "month", "quarter", "year", "all" })
                                 {
-                                    using JsonDocument series = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v1.0/api/usage/timeseries?range=" + range));
+                                    using JsonDocument series = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v3.0/api/usage/timeseries?range=" + range));
                                     long calls = 0, errors = 0;
                                     foreach (JsonElement bucket in series.RootElement.GetProperty("Items").EnumerateArray())
                                     {
@@ -130,7 +130,7 @@ namespace Test.Shared.Suites
                                 // browser's offset applied with JavaScript's sign, and the filters honored.
                                 foreach (string range in new[] { "hour", "day", "week", "month", "quarter", "year", "all" })
                                 {
-                                    using JsonDocument heat = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v1.0/api/usage/heatmap?range=" + range + "&tzOffsetMinutes=-330"));
+                                    using JsonDocument heat = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v3.0/api/usage/heatmap?range=" + range + "&tzOffsetMinutes=-330"));
                                     JsonElement layout = heat.RootElement.GetProperty("Layout");
                                     int cells = layout.GetProperty("Rows").GetInt32() * layout.GetProperty("Columns").GetInt32();
                                     MuxAssert.AreEqual(range, layout.GetProperty("Range").GetString(), "heatmap range " + range);
@@ -159,7 +159,7 @@ namespace Test.Shared.Suites
                                     MuxAssert.AreEqual(5100L, heatTokens, "every token in the " + range + " heatmap");
                                 }
 
-                                using (JsonDocument monthHeat = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v1.0/api/usage/heatmap?range=month&tzOffsetMinutes=-330")))
+                                using (JsonDocument monthHeat = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v3.0/api/usage/heatmap?range=month&tzOffsetMinutes=-330")))
                                 {
                                     // Month: a calendar of 14 half-day columns x 5 or 6 week rows from a local Monday, holding the last 30 days.
                                     JsonElement layout = monthHeat.RootElement.GetProperty("Layout");
@@ -185,7 +185,7 @@ namespace Test.Shared.Suites
                                     MuxAssert.AreEqual(TimeSpan.Zero, localMonday.TimeOfDay, "rows start at local midnight at UTC+5:30");
                                 }
 
-                                using (JsonDocument quarterHeat = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v1.0/api/usage/heatmap?range=quarter&model=gpt-4o")))
+                                using (JsonDocument quarterHeat = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v3.0/api/usage/heatmap?range=quarter&model=gpt-4o")))
                                 {
                                     JsonElement layout = quarterHeat.RootElement.GetProperty("Layout");
                                     MuxAssert.AreEqual(13, layout.GetProperty("Columns").GetInt32(), "quarter week columns");
@@ -197,17 +197,17 @@ namespace Test.Shared.Suites
                                 }
 
                                 // Split by model: one series per model on the total series' buckets.
-                                using JsonDocument split = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v1.0/api/usage/timeseries/split?range=day&dimension=model&top=6"));
+                                using JsonDocument split = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v3.0/api/usage/timeseries/split?range=day&dimension=model&top=6"));
                                 MuxAssert.AreEqual(2, split.RootElement.GetProperty("Count").GetInt32(), "one series per model");
                                 MuxAssert.AreEqual("gpt-4o", split.RootElement.GetProperty("Items")[0].GetProperty("Key").GetString(), "ranked by tokens");
                                 MuxAssert.AreEqual(96, split.RootElement.GetProperty("Items")[0].GetProperty("Buckets").GetArrayLength(), "day buckets");
 
                                 // An unknown split dimension is a 400.
-                                HttpResponseMessage bad = http.GetAsync(baseUrl + "/v1.0/api/usage/timeseries/split?range=day&dimension=label").GetAwaiter().GetResult();
+                                HttpResponseMessage bad = http.GetAsync(baseUrl + "/v3.0/api/usage/timeseries/split?range=day&dimension=label").GetAwaiter().GetResult();
                                 MuxAssert.AreEqual(400, (int)bad.StatusCode, "label split refused");
 
                                 // Failures by error code.
-                                using JsonDocument errorsDoc = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v1.0/api/usage/errors?range=all"));
+                                using JsonDocument errorsDoc = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v3.0/api/usage/errors?range=all"));
                                 MuxAssert.AreEqual(1, errorsDoc.RootElement.GetProperty("Count").GetInt32(), "one failure reason");
                                 MuxAssert.AreEqual("http_429", errorsDoc.RootElement.GetProperty("Items")[0].GetProperty("ErrorCode").GetString(), "error code");
                                 MuxAssert.AreEqual(1L, errorsDoc.RootElement.GetProperty("Items")[0].GetProperty("Count").GetInt64(), "error count");

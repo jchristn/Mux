@@ -143,7 +143,7 @@ namespace Test.Shared.Suites
                 ActivityTraceId upstreamTrace = ActivityTraceId.CreateRandom();
                 ActivitySpanId upstreamSpan = ActivitySpanId.CreateRandom();
                 using HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
-                using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:" + port + "/v1.0/api/health");
+                using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:" + port + "/v3.0/api/health");
                 request.Headers.TryAddWithoutValidation("traceparent", "00-" + upstreamTrace.ToHexString() + "-" + upstreamSpan.ToHexString() + "-01");
                 using HttpResponseMessage response = await http.SendAsync(request, ct).ConfigureAwait(false);
                 MuxAssert.AreEqual(HttpStatusCode.OK, response.StatusCode, "health ok");
@@ -230,7 +230,7 @@ namespace Test.Shared.Suites
             List<string> correlated = new List<string>();
             Action<string> logger = (string message) =>
             {
-                if (!message.Contains("/v1.0/api/health")) return;
+                if (!message.Contains("/v3.0/api/health")) return;
                 lock (correlated) correlated.Add((Activity.Current?.TraceId.ToHexString() ?? "none") + " " + message);
             };
 
@@ -239,7 +239,7 @@ namespace Test.Shared.Suites
             {
                 ActivityTraceId upstreamTrace = ActivityTraceId.CreateRandom();
                 using HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
-                using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:" + port + "/v1.0/api/health?token=secret-value");
+                using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:" + port + "/v3.0/api/health?token=secret-value");
                 request.Headers.TryAddWithoutValidation("traceparent", "00-" + upstreamTrace.ToHexString() + "-" + ActivitySpanId.CreateRandom().ToHexString() + "-01");
                 using HttpResponseMessage response = await http.SendAsync(request, ct).ConfigureAwait(false);
 
@@ -289,7 +289,7 @@ namespace Test.Shared.Suites
             try
             {
                 using HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-                string json = await http.GetStringAsync("http://127.0.0.1:" + port + "/v1.0/api/overview", ct).ConfigureAwait(false);
+                string json = await http.GetStringAsync("http://127.0.0.1:" + port + "/v3.0/api/overview", ct).ConfigureAwait(false);
                 using JsonDocument doc = JsonDocument.Parse(json);
                 JsonElement ob = doc.RootElement.GetProperty("Observability");
                 MuxAssert.IsTrue(ob.TryGetProperty("Enabled", out _), "Enabled field present");

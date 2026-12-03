@@ -139,11 +139,11 @@ namespace Test.Shared.Suites
                             MuxAssert.DoesNotContain(Key, page, "key never leaves the machine");
                             MuxAssert.Contains("var BASE=\"/m/" + cloud.MachineId + "\";", page, "page routes through the machine prefix");
 
-                            await cloud.SendAsync(TunnelProtocol.CreateHttpRequest("str_health", new HttpRequestPayload { Method = "GET", Path = "/v1.0/api/cloud/status" })).ConfigureAwait(false);
+                            await cloud.SendAsync(TunnelProtocol.CreateHttpRequest("str_health", new HttpRequestPayload { Method = "GET", Path = "/v3.0/api/cloud/status" })).ConfigureAwait(false);
                             string status = await BodyAsync(cloud, "str_health").ConfigureAwait(false);
                             MuxAssert.Contains("\"StateName\":\"Connected\"", status, "relayed REST call authenticated with the local key");
 
-                            await cloud.SendAsync(TunnelProtocol.CreateWsOpen("chn_hub", new WsOpenPayload { Path = "/v1.0/ws", Query = "apiKey=" })).ConfigureAwait(false);
+                            await cloud.SendAsync(TunnelProtocol.CreateWsOpen("chn_hub", new WsOpenPayload { Path = "/v3.0/ws", Query = "apiKey=" })).ConfigureAwait(false);
                             await cloud.NextAsync(e => e.Id == "chn_hub" && e.Type == TunnelMessageTypes.WsOpened, Wait).ConfigureAwait(false);
                             TunnelEnvelope connected = await cloud.NextAsync(e => e.Id == "chn_hub" && e.Type == TunnelMessageTypes.WsFrame, Wait).ConfigureAwait(false);
                             MuxAssert.Contains("server.connected", connected.WsFrame!.Text, "the hub's own WebSocket answers through the tunnel");
@@ -202,7 +202,7 @@ namespace Test.Shared.Suites
                             using HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
                             string body = "{\"RunId\":\"appr-run\",\"ToolCallId\":\"call-x\",\"Decision\":\"y\"}";
 
-                            using (HttpRequestMessage relayed = Post(port, "/v1.0/api/chat/approve", body))
+                            using (HttpRequestMessage relayed = Post(port, "/v3.0/api/chat/approve", body))
                             {
                                 relayed.Headers.Add(TunnelProtocol.RelayHeader, TunnelProtocol.RelayHeaderValue);
                                 HttpResponseMessage res = await http.SendAsync(relayed, ct).ConfigureAwait(false);
@@ -213,14 +213,14 @@ namespace Test.Shared.Suites
                             {
                                 ws.Options.SetRequestHeader("Authorization", "Bearer " + Key);
                                 ws.Options.SetRequestHeader(TunnelProtocol.RelayHeader, TunnelProtocol.RelayHeaderValue);
-                                await ws.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v1.0/ws"), ct).ConfigureAwait(false);
+                                await ws.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
                                 await ReceiveAsync(ws, ct).ConfigureAwait(false);
                                 await SendAsync(ws, "{\"action\":\"approve\",\"runId\":\"appr-run\",\"toolCallId\":\"call-x\",\"decision\":\"y\"}", ct).ConfigureAwait(false);
                                 MuxAssert.Contains("forbidden", await ReceiveAsync(ws, ct).ConfigureAwait(false), "relayed WebSocket approval refused");
                             }
 
                             MuxAssert.IsFalse(pending.Task.IsCompleted, "still pending");
-                            using (HttpRequestMessage local = Post(port, "/v1.0/api/chat/approve", body))
+                            using (HttpRequestMessage local = Post(port, "/v3.0/api/chat/approve", body))
                             {
                                 HttpResponseMessage res = await http.SendAsync(local, ct).ConfigureAwait(false);
                                 MuxAssert.AreEqual(200, (int)res.StatusCode, "local approval accepted");
@@ -239,7 +239,7 @@ namespace Test.Shared.Suites
                         {
                             MuxAssert.AreEqual(CloudStateEnum.Disabled, host.Status.State, "starts signed out");
                             using HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-                            using (HttpRequestMessage login = Post(port, "/v1.0/api/cloud/login", "{\"Email\":\"dev@example.test\",\"Password\":\"pw\",\"ServerUrl\":\"" + cloud.Url + "\"}"))
+                            using (HttpRequestMessage login = Post(port, "/v3.0/api/cloud/login", "{\"Email\":\"dev@example.test\",\"Password\":\"pw\",\"ServerUrl\":\"" + cloud.Url + "\"}"))
                             {
                                 HttpResponseMessage res = await http.SendAsync(login, ct).ConfigureAwait(false);
                                 string text = await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
@@ -253,7 +253,7 @@ namespace Test.Shared.Suites
                             CloudStatus? viaHub = await CloudHubStatusClient.GetAsync(hubSettings, ct).ConfigureAwait(false);
                             MuxAssert.IsNotNull(viaHub, "the CLI, terminal, and desktop read the hub's status");
                             MuxAssert.AreEqual(CloudStateEnum.Connected, viaHub!.State, "state name parses");
-                            using (HttpRequestMessage get = new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:" + port + "/v1.0/api/settings"))
+                            using (HttpRequestMessage get = new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:" + port + "/v3.0/api/settings"))
                             {
                                 get.Headers.Add("Authorization", "Bearer " + Key);
                                 string settingsJson = await (await http.SendAsync(get, ct).ConfigureAwait(false)).Content.ReadAsStringAsync(ct).ConfigureAwait(false);
@@ -268,7 +268,7 @@ namespace Test.Shared.Suites
                             MuxAssert.AreEqual("push-sess", push.MachineStatus.SessionId, "session id");
                             MuxAssert.AreEqual(1, push.MachineStatus.AwaitingApproval, "one run waiting");
 
-                            using (HttpRequestMessage logout = Post(port, "/v1.0/api/cloud/logout", "{}"))
+                            using (HttpRequestMessage logout = Post(port, "/v3.0/api/cloud/logout", "{}"))
                             {
                                 HttpResponseMessage res = await http.SendAsync(logout, ct).ConfigureAwait(false);
                                 MuxAssert.AreEqual(200, (int)res.StatusCode, "logout ok");

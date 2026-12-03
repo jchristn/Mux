@@ -46,8 +46,9 @@ try {
     $repo = J $temp 'repo'
     foreach ($exe in 'Mux.Desktop', 'Mux.Agent') {
         New-Item -ItemType Directory -Path (J $repo 'src' $exe) -Force | Out-Null
-        Set-Content -LiteralPath (J $repo 'src' $exe "$exe.csproj") -Value '<Project><PropertyGroup><Version>1.2.3</Version></PropertyGroup></Project>'
+        Set-Content -LiteralPath (J $repo 'src' $exe "$exe.csproj") -Value '<Project></Project>'
     }
+    Set-Content -LiteralPath (J $repo 'src' 'Directory.Build.props') -Value '<Project><PropertyGroup><Version>1.2.3</Version></PropertyGroup></Project>'
     New-Item -ItemType Directory -Path (J $repo 'assets' 'icons') -Force | Out-Null
     Copy-Item -LiteralPath (J $root 'assets' 'icons' 'icon-green.ico') -Destination (J $repo 'assets' 'icons' 'icon-green.ico')
 
@@ -263,7 +264,7 @@ try {
             @('FALSE', $false), @('no', $false))) {
         Check ((Test-MuxAutostartEnabled $pair[0]) -eq $pair[1]) "autostart '$($pair[0])'"
     }
-    Check ((Get-MuxProjectVersion (J $repo 'src' 'Mux.Agent' 'Mux.Agent.csproj')) -eq '1.2.3') 'project version'
+    Check ((Get-MuxProjectVersion (J $repo 'src' 'Directory.Build.props')) -eq '1.2.3') 'product version'
     Check ($null -eq (Get-MuxProjectVersion (J $temp 'missing.csproj'))) 'missing project has no version'
     $agentDir = J $userRoot 'Agent'
     $agentMarker = J $agentDir 'mux-version.txt'

@@ -3,7 +3,7 @@ namespace Mux.Server.Models
     using System.Collections.Generic;
 
     /// <summary>
-    /// One opt-in skill pack as returned by <c>/v1.0/api/skills/packs</c>.
+    /// One opt-in skill pack as returned by <c>/v3.0/api/skills/packs</c>.
     /// </summary>
     public sealed class SkillPackDto
     {

@@ -44,7 +44,7 @@ namespace Mux.Server.Routes
         {
             if (app == null) throw new ArgumentNullException(nameof(app));
 
-            app.Post("/v1.0/api/context/file", async (req) =>
+            app.Post("/v3.0/api/context/file", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return new ApiError("Unauthorized", "Authentication required.");
 
@@ -105,7 +105,7 @@ namespace Mux.Server.Routes
 
             // The project instruction files (MUX.md, AGENTS.md, CLAUDE.md) a run in a working directory would
             // load, so a client can show what the agent was told. ?workingDirectory= defaults to the server's cwd.
-            app.Get("/v1.0/api/context/instructions", async (req) =>
+            app.Get("/v3.0/api/context/instructions", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return new ApiError("Unauthorized", "Authentication required.");
 
@@ -136,7 +136,7 @@ namespace Mux.Server.Routes
 
             // Completion for @path mentions: project paths matching ?prefix= (best first), relative to
             // ?workingDirectory= (default: the server's cwd). Dependency and build folders are never offered.
-            app.Get("/v1.0/api/files/complete", async (req) =>
+            app.Get("/v3.0/api/files/complete", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return new ApiError("Unauthorized", "Authentication required.");
 

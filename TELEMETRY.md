@@ -255,7 +255,7 @@ Watson adds one `{method} {route}` server span per HTTP request (activity source
 `http.route`, `http.response.status_code`, `url.scheme`, and client detail. Hosts also subscribe to `System.Net.Http`, so
 on .NET 9+ each outbound HTTP request is an `HTTP {method}` client span under the `llm` or `mcp` span.
 
-A typical `mux serve` chat trace: `POST /v1.0/api/chat` (Watson) > `agent run` > (`llm chat_stream`, `stage:approval`,
+A typical `mux serve` chat trace: `POST /v3.0/api/chat` (Watson) > `agent run` > (`llm chat_stream`, `stage:approval`,
 `tool read_file`, `llm chat_stream`) > `session save`.
 
 ## Context propagation

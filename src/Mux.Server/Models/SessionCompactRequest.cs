@@ -1,7 +1,7 @@
 namespace Mux.Server.Models
 {
     /// <summary>
-    /// The optional body of <c>POST /v1.0/api/sessions/{id}/compact</c>.
+    /// The optional body of <c>POST /v3.0/api/sessions/{id}/compact</c>.
     /// </summary>
     public class SessionCompactRequest
     {

@@ -1,7 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Version>2.1.0</Version>
     <Title>Mux.Core</Title>
     <PackageId>Mux.Core</PackageId>
     <Description>The mux engine: agent loop with streaming events, built-in tools, MCP client, skills, subagents, session persistence, checkpoints, approval/sandbox governance, and usage telemetry — backend-agnostic across Ollama, OpenAI, Azure, Anthropic, Gemini, Vertex, Bedrock, and any OpenAI-compatible API. Build your own experiences on top of mux.</Description>
@@ -57,9 +56,13 @@
     <ProjectReference Include="..\Mux.Search\Mux.Search.csproj" />
   </ItemGroup>
 
-  <!-- Mux Cloud tunnel wire contract (github.com/jchristn/MuxCloud). -->
-  <ItemGroup>
-    <PackageReference Include="MuxCloud.Protocol" Version="2.0.0" />
+  <!-- Mux Cloud tunnel wire contract (github.com/jchristn/MuxCloud). Source reference from a MuxCloud checkout when
+       present, else the package (see MuxCloudRoot in Directory.Build.props). -->
+  <ItemGroup Condition="Exists('$(MuxCloudRoot)/src/MuxCloud.Protocol/MuxCloud.Protocol.csproj')">
+    <ProjectReference Include="$(MuxCloudRoot)/src/MuxCloud.Protocol/MuxCloud.Protocol.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="!Exists('$(MuxCloudRoot)/src/MuxCloud.Protocol/MuxCloud.Protocol.csproj')">
+    <PackageReference Include="MuxCloud.Protocol" Version="3.0.0" />
   </ItemGroup>
 
   <ItemGroup>

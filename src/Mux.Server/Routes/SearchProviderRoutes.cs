@@ -46,7 +46,7 @@ namespace Mux.Server.Routes
         {
             if (app == null) throw new ArgumentNullException(nameof(app));
 
-            app.Get("/v1.0/api/search", async (req) =>
+            app.Get("/v3.0/api/search", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 req.Http.Response.StatusCode = 200;
@@ -55,7 +55,7 @@ namespace Mux.Server.Routes
 
             // Replace the whole search configuration. A provider sent with a blank ApiKey keeps the key stored under
             // the same name; providers left out are removed.
-            app.Put("/v1.0/api/search", async (req) =>
+            app.Put("/v3.0/api/search", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 SearchSettingsDto? body;
@@ -97,7 +97,7 @@ namespace Mux.Server.Routes
                 }
             }, Documentation.ApiDoc.SearchPut);
 
-            app.Delete("/v1.0/api/search/providers/{name}", async (req) =>
+            app.Delete("/v3.0/api/search/providers/{name}", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 string name = Uri.UnescapeDataString(req.Parameters?["name"] ?? string.Empty);

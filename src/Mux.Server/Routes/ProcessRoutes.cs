@@ -49,14 +49,14 @@ namespace Mux.Server.Routes
         {
             if (app == null) throw new ArgumentNullException(nameof(app));
 
-            app.Get("/v1.0/api/processes", async (req) =>
+            app.Get("/v3.0/api/processes", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(new ListResponse<BackgroundProcessInfo>(new List<BackgroundProcessInfo>(_Registry.List()))).ConfigureAwait(false);
             }, Documentation.ApiDoc.ProcessesList);
 
-            app.Get("/v1.0/api/processes/{id}/output", async (req) =>
+            app.Get("/v3.0/api/processes/{id}/output", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 BackgroundProcessInfo? info = _Registry.Get(req.Parameters?["id"] ?? string.Empty);
@@ -80,7 +80,7 @@ namespace Mux.Server.Routes
                 }).ConfigureAwait(false);
             }, Documentation.ApiDoc.ProcessesOutput);
 
-            app.Post("/v1.0/api/processes/{id}/stop", async (req) =>
+            app.Post("/v3.0/api/processes/{id}/stop", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 string id = req.Parameters?["id"] ?? string.Empty;
@@ -107,7 +107,7 @@ namespace Mux.Server.Routes
                 }
             }, Documentation.ApiDoc.ProcessesStop);
 
-            app.Delete("/v1.0/api/processes", async (req) =>
+            app.Delete("/v3.0/api/processes", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 int removed = _Registry.RemoveExited();

@@ -43,7 +43,7 @@ namespace Mux.Server.Routes
         {
             if (app == null) throw new ArgumentNullException(nameof(app));
 
-            app.Get("/v1.0/api/worktrees", async (req) =>
+            app.Get("/v3.0/api/worktrees", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 string? directory = ResolveDirectory(req.Http, out object? error);
@@ -61,7 +61,7 @@ namespace Mux.Server.Routes
                 }
             }, Documentation.ApiDoc.WorktreesGet);
 
-            app.Post("/v1.0/api/worktrees/prune", async (req) =>
+            app.Post("/v3.0/api/worktrees/prune", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 string? directory = ResolveDirectory(req.Http, out object? error);
@@ -79,7 +79,7 @@ namespace Mux.Server.Routes
                 }
             }, Documentation.ApiDoc.WorktreesPrune);
 
-            app.Delete("/v1.0/api/worktrees", async (req) =>
+            app.Delete("/v3.0/api/worktrees", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 string? directory = ResolveDirectory(req.Http, out object? error);

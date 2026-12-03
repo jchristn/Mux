@@ -13,7 +13,7 @@ REM
 REM Usage:
 REM   scripts\windows\build-installers.bat [VERSION] [--framework net8.0^|net10.0] [--dry-run]
 REM
-REM VERSION   defaults to the ^<Version^> in src\Mux.Cli\Mux.Cli.csproj.
+REM VERSION   defaults to the ^<Version^> in src\Directory.Build.props.
 REM --dry-run prints the plan without building or needing the packagers.
 
 for %%i in ("%~dp0..\..") do set "REPO_ROOT=%%~fi"
@@ -65,7 +65,7 @@ if errorlevel 1 exit /b 1
 
 REM --- Resolve the version ---------------------------------------------------
 if not defined VERSION (
-  for /f "tokens=3 delims=<>" %%a in ('findstr /c:"<Version>" "%REPO_ROOT%\src\Mux.Cli\Mux.Cli.csproj"') do (
+  for /f "tokens=3 delims=<>" %%a in ('findstr /c:"<Version>" "%REPO_ROOT%\src\Directory.Build.props"') do (
     if not defined VERSION set "VERSION=%%a"
   )
 )
@@ -151,6 +151,6 @@ exit /b 1
 
 :usage
 echo Usage: scripts\windows\build-installers.bat [VERSION] [--framework net8.0^|net10.0] [--dry-run]
-echo   VERSION   defaults to the ^<Version^> in src\Mux.Cli\Mux.Cli.csproj
+echo   VERSION   defaults to the ^<Version^> in src\Directory.Build.props
 echo   --dry-run prints the plan without building
 exit /b 0

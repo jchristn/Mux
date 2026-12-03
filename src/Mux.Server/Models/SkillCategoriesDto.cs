@@ -4,7 +4,7 @@ namespace Mux.Server.Models
     using Mux.Core.Skills;
 
     /// <summary>
-    /// Response of <c>GET /v1.0/api/skills/categories</c>: the categories in use with their skill counts, and the
+    /// Response of <c>GET /v3.0/api/skills/categories</c>: the categories in use with their skill counts, and the
     /// canonical categories a surface should offer when editing.
     /// </summary>
     public sealed class SkillCategoriesDto

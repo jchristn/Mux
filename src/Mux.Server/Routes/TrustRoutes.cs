@@ -51,7 +51,7 @@ namespace Mux.Server.Routes
         {
             if (app == null) throw new ArgumentNullException(nameof(app));
 
-            app.Get("/v1.0/api/trust", async (req) =>
+            app.Get("/v3.0/api/trust", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 string? requested = req.Http.Request.Query.Elements["workingDirectory"];
@@ -68,7 +68,7 @@ namespace Mux.Server.Routes
                 return await Task.FromResult<object>(new ProjectTrustDto { WorkingDirectory = directory, ProjectRoot = root, Level = ProjectTrustStore.ToWireName(level) }).ConfigureAwait(false);
             }, Documentation.ApiDoc.TrustGet);
 
-            app.Put("/v1.0/api/trust", async (req) =>
+            app.Put("/v3.0/api/trust", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 ProjectTrustRequest? body;

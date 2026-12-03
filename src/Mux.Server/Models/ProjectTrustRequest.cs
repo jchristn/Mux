@@ -1,7 +1,7 @@
 namespace Mux.Server.Models
 {
     /// <summary>
-    /// The body of <c>PUT /v1.0/api/trust</c>.
+    /// The body of <c>PUT /v3.0/api/trust</c>.
     /// </summary>
     public class ProjectTrustRequest
     {

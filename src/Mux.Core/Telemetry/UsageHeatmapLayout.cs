@@ -7,7 +7,7 @@ namespace Mux.Core.Telemetry
 
     /// <summary>
     /// The clock-aligned grid of the token heatmap, shared by every surface (the web dashboard and VS Code through
-    /// <c>GET /v1.0/api/usage/heatmap</c>, the desktop app and the terminal in process). The axes are explicit:
+    /// <c>GET /v3.0/api/usage/heatmap</c>, the desktop app and the terminal in process). The axes are explicit:
     /// <see cref="Columns"/> run along the x-axis (left to right) and <see cref="Rows"/> down the y-axis, and cell
     /// index i is row-major in display order (row x <see cref="Columns"/> + column). Time runs left to right: each
     /// column is one local-time period (labeled along the x-axis) and each row one step within it (labeled on the

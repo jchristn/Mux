@@ -204,7 +204,7 @@ namespace Mux.Core.Runs
                     ? "ws" + _BaseUrl.Substring("http".Length)
                     : _BaseUrl;
             string query = string.IsNullOrEmpty(_ApiKey) ? string.Empty : "?apiKey=" + Uri.EscapeDataString(_ApiKey!);
-            return new Uri(wsBase + "/v1.0/ws" + query);
+            return new Uri(wsBase + "/v3.0/ws" + query);
         }
 
         #endregion

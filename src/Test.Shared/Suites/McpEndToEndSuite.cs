@@ -30,7 +30,7 @@ namespace Test.Shared.Suites
     using Voltaic.Mcp;
 
     /// <summary>
-    /// Touchstone suite for MCP end to end: the <c>/v1.0/api/mcp-servers</c> REST routes (auth, validation, unique
+    /// Touchstone suite for MCP end to end: the <c>/v3.0/api/mcp-servers</c> REST routes (auth, validation, unique
     /// names, secret masking and preservation, encoded names), the server's wire protocol over HTTP (ping, unknown
     /// methods and tools, auth status codes, concurrent sessions) and over raw stdio (bad lines, notifications, ping,
     /// unknown methods), <c>mux print --mcp-config</c> (inline JSON, file, <c>--no-mcp</c>, <c>--strict-mcp-config</c>,
@@ -445,12 +445,12 @@ namespace Test.Shared.Suites
                 {
                     for (int attempt = 0; attempt < 20; attempt++)
                     {
-                        try { await http.GetAsync("http://127.0.0.1:" + port + "/v1.0/api/health").ConfigureAwait(false); break; }
+                        try { await http.GetAsync("http://127.0.0.1:" + port + "/v3.0/api/health").ConfigureAwait(false); break; }
                         catch (Exception) { await Task.Delay(100).ConfigureAwait(false); }
                     }
 
                     http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "rest-key");
-                    await body(http, "http://127.0.0.1:" + port + "/v1.0/api/mcp-servers", configDir).ConfigureAwait(false);
+                    await body(http, "http://127.0.0.1:" + port + "/v3.0/api/mcp-servers", configDir).ConfigureAwait(false);
                 }
             }
             finally

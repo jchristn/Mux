@@ -55,7 +55,7 @@ namespace Mux.Server.Routes
         {
             if (app == null) throw new ArgumentNullException(nameof(app));
 
-            app.Get("/v1.0/api/usage/summary", async (req) =>
+            app.Get("/v3.0/api/usage/summary", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
 
@@ -71,7 +71,7 @@ namespace Mux.Server.Routes
                 return (object)summary;
             }, Documentation.ApiDoc.UsageSummary);
 
-            app.Get("/v1.0/api/usage/timeseries", async (req) =>
+            app.Get("/v3.0/api/usage/timeseries", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
 
@@ -91,7 +91,7 @@ namespace Mux.Server.Routes
                 return (object)new ListResponse<UsageBucket>(buckets);
             }, Documentation.ApiDoc.UsageTimeseries);
 
-            app.Get("/v1.0/api/usage/timeseries/split", async (req) =>
+            app.Get("/v3.0/api/usage/timeseries/split", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
 
@@ -118,7 +118,7 @@ namespace Mux.Server.Routes
                 }
             }, Documentation.ApiDoc.UsageTimeseriesSplit);
 
-            app.Get("/v1.0/api/usage/heatmap", async (req) =>
+            app.Get("/v3.0/api/usage/heatmap", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
 
@@ -140,7 +140,7 @@ namespace Mux.Server.Routes
                 return (object)heatmap;
             }, Documentation.ApiDoc.UsageHeatmap);
 
-            app.Get("/v1.0/api/usage/errors", async (req) =>
+            app.Get("/v3.0/api/usage/errors", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
 
@@ -156,7 +156,7 @@ namespace Mux.Server.Routes
                 return (object)new ListResponse<UsageErrorCount>(counts);
             }, Documentation.ApiDoc.UsageErrors);
 
-            app.Get("/v1.0/api/usage/breakdown", async (req) =>
+            app.Get("/v3.0/api/usage/breakdown", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
 
@@ -173,7 +173,7 @@ namespace Mux.Server.Routes
                 return (object)new ListResponse<UsageBreakdownRow>(rows);
             }, Documentation.ApiDoc.UsageBreakdown);
 
-            app.Get("/v1.0/api/usage/events", async (req) =>
+            app.Get("/v3.0/api/usage/events", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
 
@@ -191,7 +191,7 @@ namespace Mux.Server.Routes
                 return (object)result;
             }, Documentation.ApiDoc.UsageEvents);
 
-            app.Delete("/v1.0/api/usage/events", async (req) =>
+            app.Delete("/v3.0/api/usage/events", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
 
@@ -221,7 +221,7 @@ namespace Mux.Server.Routes
                 }
             }, Documentation.ApiDoc.UsageEventsDelete);
 
-            app.Get("/v1.0/api/usage/filters", async (req) =>
+            app.Get("/v3.0/api/usage/filters", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
 
@@ -242,7 +242,7 @@ namespace Mux.Server.Routes
                 return (object)dto;
             }, Documentation.ApiDoc.UsageFilters);
 
-            app.Get("/v1.0/api/usage/pricing", async (req) =>
+            app.Get("/v3.0/api/usage/pricing", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
 
@@ -251,7 +251,7 @@ namespace Mux.Server.Routes
                 return await Task.FromResult<object>(table).ConfigureAwait(false);
             }, Documentation.ApiDoc.UsagePricingGet);
 
-            app.Put("/v1.0/api/usage/pricing", async (req) =>
+            app.Put("/v3.0/api/usage/pricing", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
 

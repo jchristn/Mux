@@ -1,7 +1,7 @@
 namespace Mux.Server.Models
 {
     /// <summary>
-    /// Result of <c>POST /v1.0/api/skills/expand</c>. When <see cref="Matched"/> is false the input named no
+    /// Result of <c>POST /v3.0/api/skills/expand</c>. When <see cref="Matched"/> is false the input named no
     /// usable, user-invocable skill and the other fields are empty.
     /// </summary>
     public sealed class SkillExpandResponseDto

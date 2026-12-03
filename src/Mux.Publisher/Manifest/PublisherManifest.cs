@@ -116,6 +116,7 @@ namespace Mux.Publisher.Manifest
         [JsonPropertyName("maintainer")]
         public string Maintainer { get; set; } = string.Empty;
 
+        /// <summary>The GitHub repository as <c>owner/name</c>, used for release asset URLs. Default empty.</summary>
         [JsonPropertyName("repo")]
         public string Repo { get; set; } = string.Empty;
 

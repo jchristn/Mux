@@ -491,7 +491,7 @@ mux worktree prune                        # remove unchanged worktrees, forget o
 
 `/worktrees` (with `list`, `prune`, and `remove <name> [--force] [--keep-branch]`) does the same in the terminal and
 the desktop app, `scripts/<os>/worktrees.sh` (or `.bat`) runs the verb from a source checkout, and the REST server
-offers `GET /v1.0/api/worktrees`, `POST /v1.0/api/worktrees/prune`, and `DELETE /v1.0/api/worktrees?name=` (see
+offers `GET /v3.0/api/worktrees`, `POST /v3.0/api/worktrees/prune`, and `DELETE /v3.0/api/worktrees?name=` (see
 [REST_API.md](REST_API.md#worktrees)). The desktop subagent editor has an Isolation choice for the same setting.
 Developers embedding `Mux.Core` can isolate jobs too: `JobManager.EnqueueAsync(..., IsolationModeEnum.Worktree, ...)`
 runs a job in a `mux/job/<id>` worktree and reports the result on `Job.WorktreeOutcome`, and
@@ -1582,7 +1582,7 @@ apply everywhere. Outer files come before inner ones, and the model is told that
 on conflict.
 
 The terminal lists the loaded files at startup and after `/cwd`; the desktop app shows them with
-`/instructions` and after `/cwd`; the REST server exposes them at `GET /v1.0/api/context/instructions`. The
+`/instructions` and after `/cwd`; the REST server exposes them at `GET /v3.0/api/context/instructions`. The
 combined size is capped by `projectInstructionsMaxBytes` (default 32 KB); over the cap, the files farthest from
 the working directory are dropped first. Turn the feature off with `projectInstructionsEnabled: false`, or skip
 it for one run with `--no-project-instructions`.

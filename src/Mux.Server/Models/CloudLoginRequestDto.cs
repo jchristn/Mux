@@ -1,7 +1,7 @@
 namespace Mux.Server.Models
 {
     /// <summary>
-    /// Body of <c>POST /v1.0/api/cloud/login</c>: sign this machine in to Mux Cloud. The password is sent to Mux Cloud
+    /// Body of <c>POST /v3.0/api/cloud/login</c>: sign this machine in to Mux Cloud. The password is sent to Mux Cloud
     /// once and never stored.
     /// </summary>
     public class CloudLoginRequestDto

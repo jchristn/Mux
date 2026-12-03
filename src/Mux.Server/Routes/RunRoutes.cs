@@ -50,7 +50,7 @@ namespace Mux.Server.Routes
         {
             if (app == null) throw new ArgumentNullException(nameof(app));
 
-            app.Get("/v1.0/api/runs", (req) =>
+            app.Get("/v3.0/api/runs", (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return System.Threading.Tasks.Task.FromResult((object)new ApiError("Unauthorized", "Authentication required."));
 
@@ -64,7 +64,7 @@ namespace Mux.Server.Routes
                 return System.Threading.Tasks.Task.FromResult((object)new ListResponse<RunSummaryDto>(items));
             }, Documentation.ApiDoc.RunsList);
 
-            app.Get("/v1.0/api/runs/{runId}", (req) =>
+            app.Get("/v3.0/api/runs/{runId}", (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return System.Threading.Tasks.Task.FromResult((object)new ApiError("Unauthorized", "Authentication required."));
 
@@ -79,7 +79,7 @@ namespace Mux.Server.Routes
                 return System.Threading.Tasks.Task.FromResult((object)new ApiError("NotFound", "No run with id " + runId + "."));
             }, Documentation.ApiDoc.RunsGet);
 
-            app.Post("/v1.0/api/runs/{runId}/cancel", (req) =>
+            app.Post("/v3.0/api/runs/{runId}/cancel", (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return System.Threading.Tasks.Task.FromResult((object)new ApiError("Unauthorized", "Authentication required."));
 

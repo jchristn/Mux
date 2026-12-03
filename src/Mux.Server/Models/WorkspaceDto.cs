@@ -3,7 +3,7 @@ namespace Mux.Server.Models
     using System;
 
     /// <summary>
-    /// A suggested working directory for a new conversation, returned by <c>GET /v1.0/api/workspaces</c>. Any
+    /// A suggested working directory for a new conversation, returned by <c>GET /v3.0/api/workspaces</c>. Any
     /// existing directory may be used; these are only suggestions.
     /// </summary>
     public class WorkspaceDto

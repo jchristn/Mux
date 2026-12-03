@@ -29,7 +29,7 @@ namespace Mux.Server.Models
 
     /// <summary>
     /// The Mux Cloud portion of the editable settings. The machine secret is never returned; signing in and out goes
-    /// through <c>POST /v1.0/api/cloud/login</c> and <c>/logout</c>.
+    /// through <c>POST /v3.0/api/cloud/login</c> and <c>/logout</c>.
     /// </summary>
     public class CloudSettingsDto
     {

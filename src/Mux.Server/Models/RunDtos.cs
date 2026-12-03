@@ -34,7 +34,7 @@ namespace Mux.Server.Models
     }
 
     /// <summary>
-    /// A summary row for a tracked run, returned by <c>GET /v1.0/api/runs</c>.
+    /// A summary row for a tracked run, returned by <c>GET /v3.0/api/runs</c>.
     /// </summary>
     public class RunSummaryDto
     {
@@ -70,7 +70,7 @@ namespace Mux.Server.Models
     }
 
     /// <summary>
-    /// The full state of a tracked run, returned by <c>GET /v1.0/api/runs/{runId}</c>: identity and status,
+    /// The full state of a tracked run, returned by <c>GET /v3.0/api/runs/{runId}</c>: identity and status,
     /// live counters, the current tool and last error, and the current task-plan checklist.
     /// </summary>
     public class RunStateReply

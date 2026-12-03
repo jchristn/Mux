@@ -182,7 +182,7 @@ Start from a seeded skill that resembles what you need, edit its body and comman
 
 Every skill has one effective category, used to group and filter skills in the terminal (`/skills`), the CLI (`mux skill list --category <c>`, `mux skill categories`), the web dashboard, the desktop app, VS Code, the REST API, and MCP `list_skills`. It is resolved in this order:
 
-1. The user's override in `skills.json`, set from any of those surfaces (`mux skill category <name> <category>`, `/skills category <name> <category>`, the dashboard and desktop "Set category" actions, `PUT /v1.0/api/skills/category`). The override never rewrites `SKILL.md`; clearing it (`--clear`) returns the skill to its file category.
+1. The user's override in `skills.json`, set from any of those surfaces (`mux skill category <name> <category>`, `/skills category <name> <category>`, the dashboard and desktop "Set category" actions, `PUT /v3.0/api/skills/category`). The override never rewrites `SKILL.md`; clearing it (`--clear`) returns the skill to its file category.
 2. The `category:` field in `SKILL.md`.
 3. For the default skills mux ships, the shipped category, so copies seeded before categories existed still group correctly.
 4. A category inferred from the tags (`react` gives `frontend`, `docker` gives `containers`, `review` gives `review`).
@@ -221,7 +221,7 @@ mux skill pack install marketing [--skill seo-audit] [--force]
 mux skill pack remove marketing [--skill seo-audit] [--force]
 ```
 
-The terminal has `/packs` (and the **Skill packs…** entry in `/skills`), the dashboard and desktop Skills views have a **Packs** button, and the REST API has `/v1.0/api/skills/packs`. Installs are recorded in `.installed-packs.json` in the skills directory with a hash of each `SKILL.md`, which gives these guarantees:
+The terminal has `/packs` (and the **Skill packs…** entry in `/skills`), the dashboard and desktop Skills views have a **Packs** button, and the REST API has `/v3.0/api/skills/packs`. Installs are recorded in `.installed-packs.json` in the skills directory with a hash of each `SKILL.md`, which gives these guarantees:
 
 - A skill of your own with the same name is never replaced or removed, even with `--force`.
 - A skill installed by another pack is left alone.

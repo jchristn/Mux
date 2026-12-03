@@ -21,7 +21,7 @@ export interface ContractCheck {
  * compatible; a lower major means the server is too old, a higher one means the extension is too old, and an
  * unparseable value is treated as incompatible.
  *
- * @param serverContractVersion The `contractVersion` from `GET /v1.0/api/health`.
+ * @param serverContractVersion The `contractVersion` from `GET /v3.0/api/health`.
  * @returns The compatibility result.
  */
 export function checkContract(serverContractVersion: string | undefined): ContractCheck {

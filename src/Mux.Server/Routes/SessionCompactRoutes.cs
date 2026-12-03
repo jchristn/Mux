@@ -60,7 +60,7 @@ namespace Mux.Server.Routes
         {
             if (app == null) throw new ArgumentNullException(nameof(app));
 
-            app.Post("/v1.0/api/sessions/{id}/compact", async (req) =>
+            app.Post("/v3.0/api/sessions/{id}/compact", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey))
                 {

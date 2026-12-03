@@ -29,7 +29,7 @@ test('cancelRun posts to the run cancel route with the bearer key', async () => 
     const captured = stubFetch(200);
     const client = new ApiClient({ baseUrl: 'http://127.0.0.1:8710/', apiKey: 'secret' });
     await client.cancelRun('run-42');
-    assert.equal(captured.url, 'http://127.0.0.1:8710/v1.0/api/runs/run-42/cancel');
+    assert.equal(captured.url, 'http://127.0.0.1:8710/v3.0/api/runs/run-42/cancel');
     assert.equal(captured.method, 'POST');
     assert.equal(captured.authorization, 'Bearer secret');
 });
@@ -60,7 +60,7 @@ test('buildFileContext posts to the context route and returns the built block', 
     const client = new ApiClient({ baseUrl: 'http://127.0.0.1:8710', apiKey: 'secret' });
     const result = await client.buildFileContext({ path: 'src/big.cs', content: 'x'.repeat(100), mode: 'summarize', endpointName: 'claude' });
 
-    assert.equal(capturedUrl, 'http://127.0.0.1:8710/v1.0/api/context/file');
+    assert.equal(capturedUrl, 'http://127.0.0.1:8710/v3.0/api/context/file');
     assert.equal(capturedMethod, 'POST');
     assert.equal(result.Mode, 'map');
     assert.equal(result.OutlineEntryCount, 3);
@@ -82,7 +82,7 @@ test('expandSkill posts the slash text and working directory and returns the exp
 
     const client = new ApiClient({ baseUrl: 'http://127.0.0.1:8710', apiKey: 'secret' });
     const result = await client.expandSkill('/code-review file src/a.ts', '/work/repo');
-    assert.equal(capturedUrl, 'http://127.0.0.1:8710/v1.0/api/skills/expand');
+    assert.equal(capturedUrl, 'http://127.0.0.1:8710/v3.0/api/skills/expand');
     assert.equal(capturedMethod, 'POST');
     assert.deepEqual(JSON.parse(capturedBody), { Input: '/code-review file src/a.ts', WorkingDirectory: '/work/repo' });
     assert.equal(result.Matched, true);
@@ -114,7 +114,7 @@ test('completeFiles sends the prefix, working directory, and max as a query and 
     const client = new ApiClient({ baseUrl: 'http://127.0.0.1:8710', apiKey: null });
     const result = await client.completeFiles('app', '/work/repo', 5);
     const url = new URL(capturedUrl);
-    assert.equal(url.pathname, '/v1.0/api/files/complete');
+    assert.equal(url.pathname, '/v3.0/api/files/complete');
     assert.equal(url.searchParams.get('prefix'), 'app');
     assert.equal(url.searchParams.get('workingDirectory'), '/work/repo');
     assert.equal(url.searchParams.get('max'), '5');
@@ -161,7 +161,7 @@ test('validateMcpServer posts the server name and returns the failure details', 
 
     const client = new ApiClient({ baseUrl: 'http://127.0.0.1:8710', apiKey: null });
     const result = await client.validateMcpServer('docs');
-    assert.equal(capturedUrl, 'http://127.0.0.1:8710/v1.0/api/mcp-servers/validate');
+    assert.equal(capturedUrl, 'http://127.0.0.1:8710/v3.0/api/mcp-servers/validate');
     assert.equal(capturedMethod, 'POST');
     assert.deepEqual(JSON.parse(capturedBody), { Name: 'docs' });
     assert.equal(result.Connected, false);
@@ -196,7 +196,7 @@ test('setSkillCategory puts the id and category and returns the updated skill', 
 
     const client = new ApiClient({ baseUrl: 'http://127.0.0.1:8710', apiKey: null });
     const updated = await client.setSkillCategory('code-review', 'testing');
-    assert.equal(capturedUrl, 'http://127.0.0.1:8710/v1.0/api/skills/category');
+    assert.equal(capturedUrl, 'http://127.0.0.1:8710/v3.0/api/skills/category');
     assert.equal(capturedMethod, 'PUT');
     assert.deepEqual(JSON.parse(capturedBody), { Id: 'code-review', Category: 'testing' });
     assert.equal(updated.Category, 'testing');
@@ -231,7 +231,7 @@ test('getSkillCategories reads counts and the canonical list', async () => {
     }) as typeof fetch;
     const client = new ApiClient({ baseUrl: 'http://127.0.0.1:8710', apiKey: null });
     const categories = await client.getSkillCategories();
-    assert.equal(capturedUrl, 'http://127.0.0.1:8710/v1.0/api/skills/categories');
+    assert.equal(capturedUrl, 'http://127.0.0.1:8710/v3.0/api/skills/categories');
     assert.equal(categories.Count, 2);
     assert.equal(categories.Items[1].Known, false);
     assert.deepEqual(categories.Known, ['git', 'review']);

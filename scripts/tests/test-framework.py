@@ -82,7 +82,8 @@ def make_repo(temp):
         csproj = repo / 'src' / project / f'{project}.csproj'
         csproj.parent.mkdir(parents=True)
         source = root / 'src' / project / f'{project}.csproj'
-        csproj.write_text(source.read_text() if source.exists() else '<Project><PropertyGroup><Version>0.0.1</Version></PropertyGroup></Project>')
+        csproj.write_text(source.read_text() if source.exists() else '<Project></Project>')
+    shutil.copy(root / 'src/Directory.Build.props', repo / 'src/Directory.Build.props')
     return repo
 
 
@@ -313,7 +314,7 @@ with tempfile.TemporaryDirectory(prefix='mux scripts ') as temp:
     # (mux mcp serve never starts the agent) and stays as it was.
     launch_log = temp / 'launch.log'
     agent_version = next(line.split('<Version>')[1].split('</Version>')[0]
-                         for line in (repo / 'src/Mux.Agent/Mux.Agent.csproj').read_text().splitlines() if '<Version>' in line)
+                         for line in (repo / 'src/Directory.Build.props').read_text().splitlines() if '<Version>' in line)
     marker = share / 'mux/apps/agent/mux-version.txt'
 
     def launches(expect):

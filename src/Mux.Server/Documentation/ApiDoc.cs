@@ -182,7 +182,7 @@ namespace Mux.Server.Documentation
 
         // --- Health ---
 
-        /// <summary>Metadata for <c>GET /v1.0/api/health</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/health</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> HealthGet = m => Init(m, TagHealth,
             "Health and readiness",
             "Returns liveness, product and API-contract versions, process id, and uptime. Unauthenticated so a supervisor can probe readiness. Clients negotiate compatibility on `ContractVersion`.",
@@ -191,7 +191,7 @@ namespace Mux.Server.Documentation
 
         // --- Overview ---
 
-        /// <summary>Metadata for <c>GET /v1.0/api/overview</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/overview</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> OverviewGet = m => Sec(Init(m, TagOverview,
             "Home overview aggregate",
             "Returns counts (endpoints, sessions, skills, hooks, …), the default endpoint, environment facts, recent sessions, and derived notices — everything a home screen needs in one call. Computed from config files, health, and the session store; no telemetry.",
@@ -201,7 +201,7 @@ namespace Mux.Server.Documentation
 
         // --- Endpoints ---
 
-        /// <summary>Metadata for <c>GET /v1.0/api/endpoints</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/endpoints</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> EndpointsList = m => Sec(Init(m, TagEndpoints,
             "List endpoints",
             "Returns the configured endpoints as safe summaries (name, adapter, base URL, model, default flag). Never carries secrets.",
@@ -209,7 +209,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, OkList("EndpointSummary"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v1.0/api/endpoints/detail</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/endpoints/detail</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> EndpointsDetail = m => Sec(Init(m, TagEndpoints,
             "List endpoints (editable detail)",
             "Returns the full, editable form of every endpoint for a configuration UI. API keys are masked (`ApiKeySet` reports whether one is stored) and header values are blanked; their keys are preserved.",
@@ -217,7 +217,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, OkList("EndpointDto"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>PUT /v1.0/api/endpoints</c>.</summary>
+        /// <summary>Metadata for <c>PUT /v3.0/api/endpoints</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> EndpointsPut = m => Sec(Init(m, TagEndpoints,
             "Replace endpoints",
             "Replaces the endpoint set with the supplied list (full-set upsert). A blank `ApiKey` or blank header value preserves the stored secret for that endpoint/header; a non-blank value replaces it. Exactly one endpoint may be `IsDefault`.",
@@ -227,7 +227,7 @@ namespace Mux.Server.Documentation
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>DELETE /v1.0/api/endpoints</c>.</summary>
+        /// <summary>Metadata for <c>DELETE /v3.0/api/endpoints</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> EndpointsDelete = m => Sec(Init(m, TagEndpoints,
             "Delete an endpoint",
             "Deletes the endpoint named by the `name` query parameter.",
@@ -238,7 +238,7 @@ namespace Mux.Server.Documentation
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
 
-        /// <summary>Metadata for <c>GET /v1.0/api/endpoints/models</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/endpoints/models</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> EndpointsModels = m => Sec(Init(m, TagEndpoints,
             "List an endpoint's available models",
             "Asks the named endpoint's backend which models its credentials can use (OpenAI, Anthropic, Gemini, Bedrock, Azure OpenAI, xAI, Ollama, Ollama Cloud, and OpenAI-compatible model lists). A backend that cannot list models returns `Success: false` with an `ErrorCode` such as `models_not_supported` (Vertex AI).",
@@ -249,7 +249,7 @@ namespace Mux.Server.Documentation
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
 
-        /// <summary>Metadata for <c>POST /v1.0/api/endpoints/import</c>.</summary>
+        /// <summary>Metadata for <c>POST /v3.0/api/endpoints/import</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> EndpointsImport = m => Sec(Init(m, TagEndpoints,
             "Import models as endpoints",
             "Adds one endpoint per model in `Models`, each a copy of the `Source` endpoint (adapter, URL, stored credentials, region, project, tuning) with its own model and a unique name. Models already configured on the same adapter and URL are skipped. Returns the full endpoint list.",
@@ -262,7 +262,7 @@ namespace Mux.Server.Documentation
 
         // --- Chat ---
 
-        /// <summary>Metadata for <c>POST /v1.0/api/chat</c>.</summary>
+        /// <summary>Metadata for <c>POST /v3.0/api/chat</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> ChatPost = m => Sec(Init(m, TagChat,
             "Run a chat completion",
             "Runs a completion against a configured endpoint and returns the assistant reply plus per-turn timing/token statistics. Pass the full conversation (including the new user turn) in `Messages`. Supply `Id` to associate the run with a session for telemetry; supply `WorkingDirectory` to resolve tool paths in a specific workspace.",
@@ -273,10 +273,10 @@ namespace Mux.Server.Documentation
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
 
-        /// <summary>Metadata for <c>POST /v1.0/api/chat/stream</c>.</summary>
+        /// <summary>Metadata for <c>POST /v3.0/api/chat/stream</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> ChatStream = m => Sec(Init(m, TagChat,
             "Run a streaming chat completion (SSE)",
-            "Runs a completion and streams the result as Server-Sent Events. Event names: `run` (the run and session ids, first), `token` (a text delta), `thinking` (a reasoning delta), `tool` (a tool lifecycle event; `Arguments` on `running`, the truncated `Result` when finished), `attachments` (what `@path` mentions attached or skipped), `compacted` (the context was compacted), `approval` (a tool-approval prompt, only when interactive tools are enabled), `ask_user` (a question for the user when the request set `AskUser`, answered with `POST /v1.0/api/chat/answer`), `plan` (a plan-mode proposal), `done` (terminal, carries the final content and stats), `canceled`, and `error`. The request body is identical to `POST /v1.0/api/chat`. The response is `text/event-stream`, not JSON.",
+            "Runs a completion and streams the result as Server-Sent Events. Event names: `run` (the run and session ids, first), `token` (a text delta), `thinking` (a reasoning delta), `tool` (a tool lifecycle event; `Arguments` on `running`, the truncated `Result` when finished), `attachments` (what `@path` mentions attached or skipped), `compacted` (the context was compacted), `approval` (a tool-approval prompt, only when interactive tools are enabled), `ask_user` (a question for the user when the request set `AskUser`, answered with `POST /v3.0/api/chat/answer`), `plan` (a plan-mode proposal), `done` (terminal, carries the final content and stats), `canceled`, and `error`. The request body is identical to `POST /v3.0/api/chat`. The response is `text/event-stream`, not JSON.",
             operationId: "chatStream"))
             .WithRequestBody(Body("ChatRequest", "The endpoint and conversation to run."))
             .WithResponse(200, new OpenApiResponseMetadata
@@ -290,7 +290,7 @@ namespace Mux.Server.Documentation
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>POST /v1.0/api/chat/answer</c>.</summary>
+        /// <summary>Metadata for <c>POST /v3.0/api/chat/answer</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> ChatAnswer = m => Sec(Init(m, TagChat,
             "Answer an ask_user question",
             "Resolves an `ask_user` event raised during a streaming run started with `AskUser: true`: pick choice labels in `Answers`, give free text in `Other`, or set `Skip`. Unanswered questions time out after 15 minutes and the model continues with a default. Questions have no side effects, so they are answerable through Mux Cloud even when remote tool approval is off.",
@@ -301,7 +301,7 @@ namespace Mux.Server.Documentation
             .WithResponse(401, Unauthorized())
             .WithResponse(404, RespJson("No pending question matched the run and question id.", Ref("ApiError")));
 
-        /// <summary>Metadata for <c>POST /v1.0/api/sessions/{id}/compact</c>.</summary>
+        /// <summary>Metadata for <c>POST /v3.0/api/sessions/{id}/compact</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SessionCompact = m => Sec(Init(m, TagSessions,
             "Compact a saved conversation",
             "Summarizes the older turns of a saved conversation with the model (the `/compact` command) and saves the shorter history. The body is optional; `Endpoint` picks the model, else the session's endpoint, else the default. Returns 409 while a run for the session is in progress.",
@@ -313,7 +313,7 @@ namespace Mux.Server.Documentation
             .WithResponse(409, RespJson("A run for the session is in progress.", Ref("ApiError")))
             .WithResponse(502, RespJson("The model failed to write the summary.", Ref("ApiError")));
 
-        /// <summary>Metadata for <c>GET /v1.0/api/processes</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/processes</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> ProcessesList = m => Sec(Init(m, TagRuns,
             "List background processes",
             "The background processes the model started with `process_start` (dev servers, watchers), running and exited (the `/processes` command).",
@@ -321,7 +321,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, OkList("BackgroundProcessInfo"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v1.0/api/processes/{id}/output</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/processes/{id}/output</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> ProcessesOutput = m => Sec(Init(m, TagRuns,
             "Read a background process's recent output",
             "The tail of the process's output buffer. `chars` (query, default 4000, at most 200000) limits the size.",
@@ -331,7 +331,7 @@ namespace Mux.Server.Documentation
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
 
-        /// <summary>Metadata for <c>POST /v1.0/api/processes/{id}/stop</c>.</summary>
+        /// <summary>Metadata for <c>POST /v3.0/api/processes/{id}/stop</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> ProcessesStop = m => Sec(Init(m, TagRuns,
             "Stop a background process",
             "Stops the process (its whole process tree) and returns its final output. The id `all` stops every running process and returns `{ \"Stopped\": n }`.",
@@ -340,7 +340,7 @@ namespace Mux.Server.Documentation
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
 
-        /// <summary>Metadata for <c>DELETE /v1.0/api/processes</c>.</summary>
+        /// <summary>Metadata for <c>DELETE /v3.0/api/processes</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> ProcessesClear = m => Sec(Init(m, TagRuns,
             "Clear exited background processes",
             "Removes processes that have exited from the list. Returns `{ \"Removed\": n }`.",
@@ -348,7 +348,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, RespJson("How many were removed.", Obj(new Dictionary<string, M> { ["Removed"] = Pint("Processes removed.") }, new Dictionary<string, object?> { ["Removed"] = 2 })))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v1.0/api/trust</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/trust</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> TrustGet = m => Sec(Init(m, TagSkills,
             "Read project trust",
             "The trust decision for the project containing `workingDirectory` (the `/trust` command), which gates the project's checked-in skills that run commands.",
@@ -358,7 +358,7 @@ namespace Mux.Server.Documentation
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>PUT /v1.0/api/trust</c>.</summary>
+        /// <summary>Metadata for <c>PUT /v3.0/api/trust</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> TrustPut = m => Sec(Init(m, TagSkills,
             "Set project trust",
             "Records `all`, `playbooks`, or `ignore` for the project containing `WorkingDirectory`; `reset` removes the decision.",
@@ -368,7 +368,7 @@ namespace Mux.Server.Documentation
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v1.0/api/search</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/search</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SearchGet = m => Sec(Init(m, TagSettings,
             "Read web search settings",
             "Whether web search is on, whether providers fall back, and the providers. API keys are never returned; `ApiKeySet` reports whether one is stored.",
@@ -376,7 +376,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, Ok("SearchSettingsDto"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>PUT /v1.0/api/search</c>.</summary>
+        /// <summary>Metadata for <c>PUT /v3.0/api/search</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SearchPut = m => Sec(Init(m, TagSettings,
             "Replace web search settings",
             "Saves the whole search configuration. Providers left out are removed; a provider sent with a blank `ApiKey` keeps the key stored under the same name. The first enabled provider becomes the default when none is marked.",
@@ -386,7 +386,7 @@ namespace Mux.Server.Documentation
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>DELETE /v1.0/api/search/providers/{name}</c>.</summary>
+        /// <summary>Metadata for <c>DELETE /v3.0/api/search/providers/{name}</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SearchProviderDelete = m => Sec(Init(m, TagSettings,
             "Delete a web search provider",
             "Removes the named provider and returns the updated settings.",
@@ -395,7 +395,7 @@ namespace Mux.Server.Documentation
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
 
-        /// <summary>Metadata for <c>POST /v1.0/api/chat/approve</c>.</summary>
+        /// <summary>Metadata for <c>POST /v3.0/api/chat/approve</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> ChatApprove = m => Sec(Init(m, TagChat,
             "Answer a tool-approval prompt",
             "Resolves an `approval` event raised during an interactive streaming run. `Decision` is `y` (approve once), `always` (approve and remember), or `n` (deny). Only meaningful when the server runs with interactive web tools enabled.",
@@ -406,7 +406,7 @@ namespace Mux.Server.Documentation
             .WithResponse(401, Unauthorized())
             .WithResponse(404, RespJson("No pending approval matched the run and tool-call id.", Ref("ApiError")));
 
-        /// <summary>Metadata for <c>GET /v1.0/api/chat/capabilities</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/chat/capabilities</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> ChatCapabilitiesGet = m => Sec(Init(m, TagChat,
             "Tool-approval capabilities for this caller",
             "Reports whether tool calls that need approval prompt this caller (`ToolApprovals`) and whether it may ask runs to auto-approve them (`AutoApproveTools`). A request relayed through Mux Cloud while `cloud.allowRemoteToolApproval` is false gets `false` for both with `Reason` `remote_approval_off`; a hub without interactive approvals reports `read_only`. Chat runs enforce the same rule.",
@@ -414,7 +414,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, Ok("ChatCapabilities"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>POST /v1.0/api/model/load</c>.</summary>
+        /// <summary>Metadata for <c>POST /v3.0/api/model/load</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> ModelLoad = m => Sec(Init(m, TagChat,
             "Warm (pre-load) a model",
             "Best-effort probe that asks the endpoint's model to load so the next chat's first token is fast. Reports whether the probe succeeded and whether the endpoint was reachable at all. Only `Endpoint` is read from the body.",
@@ -427,7 +427,7 @@ namespace Mux.Server.Documentation
 
         // --- Sessions ---
 
-        /// <summary>Metadata for <c>GET /v1.0/api/sessions</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/sessions</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SessionsList = m => Sec(Init(m, TagSessions,
             "List sessions",
             "Returns saved conversations as summaries, most-recently-updated first. Sessions are shared across the terminal UI, desktop app, web dashboard, and VS Code extension.",
@@ -435,7 +435,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, OkList("SessionSummary"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v1.0/api/cloud/status</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/cloud/status</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> CloudStatusGet = m => Sec(Init(m, TagSettings,
             "Mux Cloud connection status",
             "Returns this machine's Mux Cloud tunnel status: `State` is one of `Disabled`, `Connecting`, `Connected`, `Reconnecting`, `SignedOut`, or `Revoked`, with the reason, server URL, machine name, account email, and whether remote tool approval is allowed.",
@@ -443,7 +443,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, Ok("CloudStatus"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>POST /v1.0/api/cloud/login</c>.</summary>
+        /// <summary>Metadata for <c>POST /v3.0/api/cloud/login</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> CloudLogin = m => Sec(Init(m, TagSettings,
             "Sign this machine in to Mux Cloud",
             "Exchanges a Mux Cloud email and password for a machine credential (saved in settings.json under `cloud`; the password is never stored) and connects the tunnel. Anyone signed in to the account can then use this machine remotely, including approving tools unless `cloud.allowRemoteToolApproval` is false.",
@@ -453,7 +453,7 @@ namespace Mux.Server.Documentation
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>POST /v1.0/api/cloud/logout</c>.</summary>
+        /// <summary>Metadata for <c>POST /v3.0/api/cloud/logout</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> CloudLogout = m => Sec(Init(m, TagSettings,
             "Sign this machine out of Mux Cloud",
             "Deletes the machine credential, turns the connection off, and closes the tunnel.",
@@ -461,15 +461,15 @@ namespace Mux.Server.Documentation
             .WithResponse(200, Ok("CloudStatus"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v1.0/api/workspaces</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/workspaces</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> WorkspacesGet = m => Sec(Init(m, TagSessions,
             "Suggest working directories",
-            "Returns working-directory suggestions for a new conversation: the directories recent sessions ran in, most recently used first, then the user's home directory. Any existing directory may be passed as `WorkingDirectory` to `POST /v1.0/api/chat/stream`; these are only suggestions.",
+            "Returns working-directory suggestions for a new conversation: the directories recent sessions ran in, most recently used first, then the user's home directory. Any existing directory may be passed as `WorkingDirectory` to `POST /v3.0/api/chat/stream`; these are only suggestions.",
             operationId: "listWorkspaces"))
             .WithResponse(200, OkList("WorkspaceDto"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v1.0/api/sessions/detail</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/sessions/detail</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SessionsDetail = m => Sec(Init(m, TagSessions,
             "Read a session transcript",
             "Returns the full transcript (oldest message first, tool-call structure preserved) of the session named by the `id` query parameter.",
@@ -480,7 +480,7 @@ namespace Mux.Server.Documentation
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
 
-        /// <summary>Metadata for <c>PUT /v1.0/api/sessions</c>.</summary>
+        /// <summary>Metadata for <c>PUT /v3.0/api/sessions</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SessionsPut = m => Sec(Init(m, TagSessions,
             "Create or update a session",
             "Upserts a saved conversation. When `Id` is empty a new session is created and its server-authored id is returned; otherwise the existing session is replaced. A blank `Title` is derived from the first user message.",
@@ -490,7 +490,7 @@ namespace Mux.Server.Documentation
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>POST /v1.0/api/sessions/{id}/metadata</c>.</summary>
+        /// <summary>Metadata for <c>POST /v3.0/api/sessions/{id}/metadata</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SessionsMetadata = m => Sec(Init(m, TagSessions,
             "Edit a session's labels and tags",
             "Incrementally edits the labels and tags of the session named by the `{id}` path segment: adds/removes labels and sets (upserts by key)/removes tags. Tag keys are normalized (lowercased and slugified); labels dedupe case-insensitively. Returns the updated session summary.",
@@ -501,7 +501,7 @@ namespace Mux.Server.Documentation
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
 
-        /// <summary>Metadata for <c>GET /v1.0/api/sessions/export</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/sessions/export</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SessionsExport = m => Sec(Init(m, TagSessions,
             "Export a session",
             "Renders the session named by `id` to a downloadable document. `format` is `md` (default) or `html`. Returns the rendered content and a suggested filename.",
@@ -513,7 +513,7 @@ namespace Mux.Server.Documentation
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
 
-        /// <summary>Metadata for <c>DELETE /v1.0/api/sessions</c>.</summary>
+        /// <summary>Metadata for <c>DELETE /v3.0/api/sessions</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SessionsDelete = m => Sec(Init(m, TagSessions,
             "Delete a session",
             "Deletes the session named by the `id` query parameter.",
@@ -526,7 +526,7 @@ namespace Mux.Server.Documentation
 
         // --- Checkpoints ---
 
-        /// <summary>Metadata for <c>GET /v1.0/api/checkpoints</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/checkpoints</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> CheckpointsGet = m => Sec(Init(m, TagCheckpoints,
             "Checkpoint availability",
             "Reports whether the working directory (given by the `workingDirectory` query parameter, or the server's directory) is a git repository and whether a turn's changes can currently be undone or redone.",
@@ -535,7 +535,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, Ok("CheckpointStatus"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>POST /v1.0/api/checkpoints/undo</c>.</summary>
+        /// <summary>Metadata for <c>POST /v3.0/api/checkpoints/undo</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> CheckpointsUndo = m => Sec(Init(m, TagCheckpoints,
             "Undo the last turn",
             "Restores the working tree to before the last chat turn's file changes, using git shadow refs only (your branch, history, and stash are untouched). Returns the new undo/redo availability.",
@@ -545,7 +545,7 @@ namespace Mux.Server.Documentation
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>POST /v1.0/api/checkpoints/redo</c>.</summary>
+        /// <summary>Metadata for <c>POST /v3.0/api/checkpoints/redo</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> CheckpointsRedo = m => Sec(Init(m, TagCheckpoints,
             "Redo an undone turn",
             "Re-applies the file changes of a turn that was undone. Returns the new undo/redo availability.",
@@ -557,7 +557,7 @@ namespace Mux.Server.Documentation
 
         // --- Prompts ---
 
-        /// <summary>Metadata for <c>GET /v1.0/api/prompts</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/prompts</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> PromptsGet = m => Sec(Init(m, TagPrompts,
             "List prompt profiles",
             "Returns all prompt profiles and which one is active.",
@@ -565,7 +565,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, OkList("PromptProfileDto"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>PUT /v1.0/api/prompts</c>.</summary>
+        /// <summary>Metadata for <c>PUT /v3.0/api/prompts</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> PromptsPut = m => Sec(Init(m, TagPrompts,
             "Replace prompt profiles",
             "Replaces the prompt-profile set with the supplied list. At most one profile should be `IsActive`; a blank `SystemPrompt` inherits the built-in default.",
@@ -575,7 +575,7 @@ namespace Mux.Server.Documentation
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v1.0/api/prompts/catalog</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/prompts/catalog</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> PromptCatalogGet = m => Sec(Init(m, TagPrompts,
             "List the operational prompt catalog",
             "Returns every operational prompt the model reads, grouped by kind, with its coded default, current effective value, required placeholders, and whether an override is in effect.",
@@ -583,7 +583,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, OkList("PromptCatalogEntryDto"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>PUT /v1.0/api/prompts/catalog</c>.</summary>
+        /// <summary>Metadata for <c>PUT /v3.0/api/prompts/catalog</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> PromptCatalogPut = m => Sec(Init(m, TagPrompts,
             "Set or clear an operational prompt override",
             "Stores an override for a global-scoped prompt `Key`; a blank or omitted `Content` clears the override and restores the default. Rejects an unknown or profile-scoped key, and an override that drops a required placeholder. Returns the updated entry.",
@@ -595,7 +595,7 @@ namespace Mux.Server.Documentation
 
         // --- Context ---
 
-        /// <summary>Metadata for <c>POST /v1.0/api/context/file</c>.</summary>
+        /// <summary>Metadata for <c>POST /v3.0/api/context/file</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> ContextFilePost = m => Sec(Init(m, TagContext,
             "Build a file-context block",
             "Turns a file's contents into a model-context block. A file at or below the inline threshold is returned whole; a larger file is mapped (a structural outline with line ranges), summarized (an iterative map-reduce summary — the server runs the model call), or truncated, per the requested `Mode` (default from settings). Lets a thin client offload mapping and summarizing to the server.",
@@ -605,7 +605,7 @@ namespace Mux.Server.Documentation
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v1.0/api/context/instructions</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/context/instructions</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> ContextInstructionsGet = m => Sec(Init(m, TagContext,
             "List project instruction files",
             "Returns the project instruction files (`MUX.md`, `AGENTS.md`, or `CLAUDE.md` at each directory level up to the repository root, plus the user-level `MUX.md`) that a run in `workingDirectory` loads into its system prompt, in prompt order, with the combined text. Files beyond `projectInstructionsMaxBytes` are listed in `DroppedSources`. Query: `workingDirectory` (optional; defaults to the server's current directory).",
@@ -614,7 +614,7 @@ namespace Mux.Server.Documentation
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v1.0/api/files/complete</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/files/complete</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> FilesCompleteGet = m => Sec(Init(m, TagContext,
             "Complete @ file mentions",
             "Returns project paths that match `prefix` (the text typed after `@`), best first: exact path, file names that start with it, paths that start with it, names and paths that contain it, then fuzzy matches. Paths are relative to `workingDirectory` with forward slashes, and directories end with `/`. Dependency and build folders (`node_modules`, `.git`, `bin`, `obj`, and similar) are never offered. Query: `prefix` (optional; empty lists top-level entries), `workingDirectory` (optional; defaults to the server's current directory), `max` (1 to 100, default 20). Chat routes resolve `@path` mentions server-side, so a client only needs this for completion.",
@@ -625,7 +625,7 @@ namespace Mux.Server.Documentation
 
         // --- Memory ---
 
-        /// <summary>Metadata for <c>GET /v1.0/api/memory</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/memory</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> MemoryGet = m => Sec(Init(m, TagMemory,
             "List or search memories",
             "Returns the memories visible from `workingDirectory`: its project's memories, then the global ones, newest first within each. `query` keeps only memories whose name, description, or content contains every word; `name` returns just that memory (404 when there is none).",
@@ -638,7 +638,7 @@ namespace Mux.Server.Documentation
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
 
-        /// <summary>Metadata for <c>POST /v1.0/api/memory</c>.</summary>
+        /// <summary>Metadata for <c>POST /v3.0/api/memory</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> MemoryPost = m => Sec(Init(m, TagMemory,
             "Save a memory",
             "Creates a memory (201) or updates the one whose name slugs the same (200). `Scope` is `project` (default) or `global`; `WorkingDirectory` selects the project.",
@@ -649,7 +649,7 @@ namespace Mux.Server.Documentation
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>DELETE /v1.0/api/memory</c>.</summary>
+        /// <summary>Metadata for <c>DELETE /v3.0/api/memory</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> MemoryDelete = m => Sec(Init(m, TagMemory,
             "Delete a memory",
             "Deletes a memory by `name`. Without `scope`, the project scope is tried before the global one. Returns the deleted memory.",
@@ -664,7 +664,7 @@ namespace Mux.Server.Documentation
 
         // --- Worktrees ---
 
-        /// <summary>Metadata for <c>GET /v1.0/api/worktrees</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/worktrees</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> WorktreesGet = m => Sec(Init(m, TagWorktrees,
             "List isolated worktrees",
             "Returns the worktrees mux created under `.git/mux-worktrees` for the repository containing `workingDirectory`, with each one's branch, base commit, commits ahead, and whether it has uncommitted changes. 400 outside a git repository.",
@@ -674,7 +674,7 @@ namespace Mux.Server.Documentation
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>POST /v1.0/api/worktrees/prune</c>.</summary>
+        /// <summary>Metadata for <c>POST /v3.0/api/worktrees/prune</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> WorktreesPrune = m => Sec(Init(m, TagWorktrees,
             "Prune unchanged worktrees",
             "Removes worktrees (and their branches) that have no commits and no uncommitted changes, and forgets worktrees whose folder is already gone. Returns the names removed. Worktrees holding work are never touched.",
@@ -684,7 +684,7 @@ namespace Mux.Server.Documentation
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>DELETE /v1.0/api/worktrees</c>.</summary>
+        /// <summary>Metadata for <c>DELETE /v3.0/api/worktrees</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> WorktreesDelete = m => Sec(Init(m, TagWorktrees,
             "Remove a worktree",
             "Removes one worktree by `name` (its name, `mux/` branch, or path). Refuses with 409 when it has uncommitted changes or unmerged commits, unless `force=true` (discard) or `keepBranch=true` (keep the branch). 404 when no worktree matches.",
@@ -701,7 +701,7 @@ namespace Mux.Server.Documentation
 
         // --- Subagents ---
 
-        /// <summary>Metadata for <c>GET /v1.0/api/subagents</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/subagents</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SubagentsGet = m => Sec(Init(m, TagSubagents,
             "List subagents",
             "Returns all subagent definitions.",
@@ -709,7 +709,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, OkList("SubagentDto"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>PUT /v1.0/api/subagents</c>.</summary>
+        /// <summary>Metadata for <c>PUT /v3.0/api/subagents</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SubagentsPut = m => Sec(Init(m, TagSubagents,
             "Replace subagents",
             "Replaces the subagent set with the supplied list. `EndpointName` null inherits the active endpoint; `AllowedTools` limits the child to matching tool-name globs; `MaxIterations` null inherits the global cap; `Isolation` `worktree` runs the subagent in its own git worktree.",
@@ -721,7 +721,7 @@ namespace Mux.Server.Documentation
 
         // --- Plugins (hooks / commands) ---
 
-        /// <summary>Metadata for <c>GET /v1.0/api/hooks</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/hooks</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> HooksGet = m => Sec(Init(m, TagPlugins,
             "Read plugin configuration",
             "Returns the event hooks and custom commands.",
@@ -729,7 +729,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, Ok("PluginConfigDto"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>PUT /v1.0/api/hooks</c>.</summary>
+        /// <summary>Metadata for <c>PUT /v3.0/api/hooks</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> HooksPut = m => Sec(Init(m, TagPlugins,
             "Replace plugin configuration",
             "Replaces the event hooks and custom commands. Hook events are `session-start`, `user-prompt-submit`, and `session-end`; a `Blocking` hook can veto a vetoable event by exiting non-zero.",
@@ -741,7 +741,7 @@ namespace Mux.Server.Documentation
 
         // --- Keybindings ---
 
-        /// <summary>Metadata for <c>GET /v1.0/api/keybindings</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/keybindings</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> KeybindingCommandsGet = m => Sec(Init(m, TagKeybindings,
             "List bindable commands",
             "Every bindable command with its title, category, shipped default chord, the chord in effect after overrides, and whether it is overridden.",
@@ -749,7 +749,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, OkList("KeybindingCommandDto"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v1.0/api/keybindings</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/keybindings</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> KeybindingsGet = m => Sec(Init(m, TagKeybindings,
             "List keybinding overrides",
             "Returns the keybinding overrides (command id → chord).",
@@ -757,7 +757,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, OkList("KeybindingDto"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>PUT /v1.0/api/keybindings</c>.</summary>
+        /// <summary>Metadata for <c>PUT /v3.0/api/keybindings</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> KeybindingsPut = m => Sec(Init(m, TagKeybindings,
             "Replace keybinding overrides",
             "Replaces the keybinding overrides with the supplied list. A null/blank `Chord` unbinds the command.",
@@ -769,7 +769,7 @@ namespace Mux.Server.Documentation
 
         // --- MCP ---
 
-        /// <summary>Metadata for <c>GET /v1.0/api/mcp-servers</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/mcp-servers</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> McpGet = m => Sec(Init(m, TagMcp,
             "List MCP servers",
             "Returns the configured Model Context Protocol servers. Auth secrets are masked (`AuthSecretSet` reports whether one is stored).",
@@ -777,7 +777,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, OkList("McpServerDto"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>PUT /v1.0/api/mcp-servers</c>.</summary>
+        /// <summary>Metadata for <c>PUT /v3.0/api/mcp-servers</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> McpPut = m => Sec(Init(m, TagMcp,
             "Replace MCP servers",
             "Replaces the MCP server set with the supplied list. `Transport` is `stdio` (uses `Command`/`Args`/`Env`) or `http` (uses `Url`/`McpPath`). A blank `AuthSecret` preserves the stored secret.",
@@ -787,7 +787,7 @@ namespace Mux.Server.Documentation
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>DELETE /v1.0/api/mcp-servers</c>.</summary>
+        /// <summary>Metadata for <c>DELETE /v3.0/api/mcp-servers</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> McpDelete = m => Sec(Init(m, TagMcp,
             "Delete an MCP server",
             "Deletes the MCP server named by the `name` query parameter.",
@@ -798,7 +798,7 @@ namespace Mux.Server.Documentation
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
 
-        /// <summary>Metadata for <c>POST /v1.0/api/mcp-servers/validate</c>.</summary>
+        /// <summary>Metadata for <c>POST /v3.0/api/mcp-servers/validate</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> McpValidate = m => Sec(Init(m, TagMcp,
             "Validate an MCP server",
             "Connects to a saved MCP server (`Name`) or an unsaved definition (`Server`; a blank `AuthSecret` reuses the saved server's secret), runs the MCP handshake, and lists its tools. Always returns 200 with `Connected`; on failure `Error` is a one-line cause (for example `connection refused`, `host not found`, `HTTP 401 Unauthorized`, or `command 'x' was not found on PATH`) and `Details` holds the diagnosis: the request URL, HTTP status, content type, `WWW-Authenticate`, the start of the response body, the MCP client's error, or a stdio server's resolved command and stderr. Auth secrets are never returned.",
@@ -811,7 +811,7 @@ namespace Mux.Server.Documentation
 
         // --- Skills ---
 
-        /// <summary>Metadata for <c>POST /v1.0/api/skills/expand</c>.</summary>
+        /// <summary>Metadata for <c>POST /v3.0/api/skills/expand</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SkillsExpand = m => Sec(Init(m, TagSkills,
             "Expand a skill invocation",
             "Expands typed slash text (`/<skill> args`) into the user message that runs the skill: the skill body with `$ARGUMENTS` and `$1`..`$9` substituted in prose, plus a `run_skill` hint when the skill has commands. Project skills for `WorkingDirectory` (default: the server's current directory) shadow user skills. Returns `Matched=false` when no usable, user-invocable skill has that name.",
@@ -821,7 +821,7 @@ namespace Mux.Server.Documentation
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v1.0/api/skills/packs</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/skills/packs</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SkillPacksList = m => Sec(Init(m, TagSkills,
             "List skill packs",
             "Returns the opt-in skill packs shipped with mux, each with its title, description, category, source, license, skill count, and how many of its skills are installed in the user's skills directory.",
@@ -829,7 +829,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, OkList("SkillPackDto"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v1.0/api/skills/packs/{id}</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/skills/packs/{id}</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SkillPackGet = m => Sec(Init(m, TagSkills,
             "Get a skill pack",
             "Returns one pack with its skills: id, description, category, file count, and whether each is installed. 404 when no pack has the id.",
@@ -839,7 +839,7 @@ namespace Mux.Server.Documentation
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
 
-        /// <summary>Metadata for <c>POST /v1.0/api/skills/packs/install</c>.</summary>
+        /// <summary>Metadata for <c>POST /v3.0/api/skills/packs/install</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SkillPackInstall = m => Sec(Init(m, TagSkills,
             "Install a skill pack",
             "Installs every skill in `Pack`, or just `Skill`, into the user's skills directory. Existing folders are skipped: a skill the user created is never replaced, and this pack's own copies are replaced only with `Force`. Returns what was installed and skipped. 400 without a pack, 404 for an unknown pack or skill.",
@@ -850,7 +850,7 @@ namespace Mux.Server.Documentation
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
 
-        /// <summary>Metadata for <c>POST /v1.0/api/skills/packs/remove</c>.</summary>
+        /// <summary>Metadata for <c>POST /v3.0/api/skills/packs/remove</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SkillPackRemove = m => Sec(Init(m, TagSkills,
             "Remove a skill pack",
             "Removes the skills `Pack` installed (or just `Skill`). Only folders the pack installed are removed; one edited since install is kept unless `Force` is set. Returns what was removed and skipped.",
@@ -861,7 +861,7 @@ namespace Mux.Server.Documentation
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
 
-        /// <summary>Metadata for <c>GET /v1.0/api/skills</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/skills</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SkillsList = m => Sec(Init(m, TagSkills,
             "List skills",
             "Returns the discovered skills with their enabled/valid/mutating state and command counts. The SKILL.md body is omitted here.",
@@ -869,7 +869,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, OkList("SkillDto"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v1.0/api/skills/detail</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/skills/detail</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SkillsDetail = m => Sec(Init(m, TagSkills,
             "Read a skill",
             "Returns a single skill including its SKILL.md `Body`, selected by the `name` query parameter.",
@@ -880,7 +880,7 @@ namespace Mux.Server.Documentation
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
 
-        /// <summary>Metadata for <c>PUT /v1.0/api/skills/enabled</c>.</summary>
+        /// <summary>Metadata for <c>PUT /v3.0/api/skills/enabled</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SkillsEnabled = m => Sec(Init(m, TagSkills,
             "Enable or disable a skill",
             "Sets the enabled state of the skill named by `Id`. Returns the refreshed skill list.",
@@ -890,7 +890,7 @@ namespace Mux.Server.Documentation
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>PUT /v1.0/api/skills/category</c>.</summary>
+        /// <summary>Metadata for <c>PUT /v3.0/api/skills/category</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SkillsCategory = m => Sec(Init(m, TagSkills,
             "Set or clear a skill's category",
             "Stores a per-user category override for the skill named by `Id` in skills.json (SKILL.md is never rewritten). The value is normalized to kebab-case (`Code Review` becomes `code-review`); a null or blank `Category` clears the override so the skill uses its SKILL.md category again. Returns the updated skill. 400 for a malformed category, 404 for an unknown skill.",
@@ -901,7 +901,7 @@ namespace Mux.Server.Documentation
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
 
-        /// <summary>Metadata for <c>GET /v1.0/api/skills/categories</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/skills/categories</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SkillsCategories = m => Sec(Init(m, TagSkills,
             "List skill categories",
             "Returns the categories in use with their skill counts (canonical categories first, in canonical order) and `Known`, the canonical categories a client should offer when editing.",
@@ -909,7 +909,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, Ok("SkillCategoriesDto"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>POST /v1.0/api/skills</c>.</summary>
+        /// <summary>Metadata for <c>POST /v3.0/api/skills</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SkillsCreate = m => Sec(Init(m, TagSkills,
             "Create a skill",
             "Creates a new skill from a `Name` and a SKILL.md `Body`. Returns the refreshed skill list.",
@@ -919,7 +919,7 @@ namespace Mux.Server.Documentation
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>PUT /v1.0/api/skills/body</c>.</summary>
+        /// <summary>Metadata for <c>PUT /v3.0/api/skills/body</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SkillsBody = m => Sec(Init(m, TagSkills,
             "Edit a skill's body",
             "Replaces the SKILL.md `Body` of the skill named by `Id` (or `Name`). Returns the refreshed skill list.",
@@ -929,7 +929,7 @@ namespace Mux.Server.Documentation
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>DELETE /v1.0/api/skills</c>.</summary>
+        /// <summary>Metadata for <c>DELETE /v3.0/api/skills</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SkillsDelete = m => Sec(Init(m, TagSkills,
             "Delete a skill",
             "Deletes the skill named by the `name` query parameter. Returns the refreshed skill list.",
@@ -942,7 +942,7 @@ namespace Mux.Server.Documentation
 
         // --- Settings ---
 
-        /// <summary>Metadata for <c>GET /v1.0/api/settings</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/settings</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SettingsGet = m => Sec(Init(m, TagSettings,
             "Read settings",
             "Returns the editable server settings. The REST API key is masked (`Rest.ApiKeySet` reports whether one is stored; `Rest.ApiKey` is never returned).",
@@ -950,7 +950,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, Ok("SettingsDto"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>PUT /v1.0/api/settings</c>.</summary>
+        /// <summary>Metadata for <c>PUT /v3.0/api/settings</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SettingsPut = m => Sec(Init(m, TagSettings,
             "Update settings",
             "Updates the server settings. Values are clamped/normalized on write. The REST API key changes only when a non-blank `Rest.ApiKey` is supplied.",
@@ -962,7 +962,7 @@ namespace Mux.Server.Documentation
 
         // --- Palettes ---
 
-        /// <summary>Metadata for <c>GET /v1.0/api/palettes</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/palettes</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> PalettesGet = m => Sec(Init(m, TagPalettes,
             "List color palettes",
             "Returns every built-in and custom palette (fully resolved, with all fourteen color roles), the active palette id (`Active`, null until one is chosen; `system` follows the OS), and whether the TUI caret blinks.",
@@ -970,7 +970,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, Ok("PaletteListDto"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>PUT /v1.0/api/palettes/active</c>.</summary>
+        /// <summary>Metadata for <c>PUT /v3.0/api/palettes/active</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> PalettesSetActive = m => Sec(Init(m, TagPalettes,
             "Choose the active palette",
             "Sets the palette every surface renders with (`colorPalette` in settings.json). `Id` is a built-in or custom palette id, or `system`.",
@@ -981,7 +981,7 @@ namespace Mux.Server.Documentation
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
 
-        /// <summary>Metadata for <c>PUT /v1.0/api/palettes</c>.</summary>
+        /// <summary>Metadata for <c>PUT /v3.0/api/palettes</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> PalettesPut = m => Sec(Init(m, TagPalettes,
             "Save a custom palette",
             "Adds or replaces a custom palette (matched by id). The id must be kebab-case and not a built-in id; colors must be hex. Colors left out are inherited from `Base` (default `mux` for a dark palette, `mux-light` for a light one). `Activate: true` also makes it the active palette.",
@@ -991,7 +991,7 @@ namespace Mux.Server.Documentation
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>DELETE /v1.0/api/palettes</c>.</summary>
+        /// <summary>Metadata for <c>DELETE /v3.0/api/palettes</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> PalettesDelete = m => Sec(Init(m, TagPalettes,
             "Delete a custom palette",
             "Deletes the custom palette named by the `id` query parameter. When it was active, the default palette becomes active. Built-in palettes cannot be deleted.",
@@ -1004,7 +1004,7 @@ namespace Mux.Server.Documentation
 
         // --- Usage ---
 
-        /// <summary>Metadata for <c>GET /v1.0/api/usage/summary</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/usage/summary</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> UsageSummary = m => Sec(Init(m, TagUsage,
             "Usage summary",
             "Returns aggregate usage metrics (calls, tokens, cost, latency/TTFT distributions) for a window, optionally filtered by endpoint and/or model. When telemetry is disabled, returns empty metrics.",
@@ -1017,7 +1017,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, Ok("UsageSummary"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v1.0/api/usage/timeseries</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/usage/timeseries</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> UsageTimeseries = m => Sec(Init(m, TagUsage,
             "Usage time series",
             "Returns an evenly-spaced series of usage buckets for charting a window (60×1-min for the hour, 96×15-min for the day, 84×2-hour for the week, 60×12-hour for the month, 91×1-day for the quarter, 52×1-week for the year; `all` spans from the oldest matching event in about 90 buckets), optionally filtered by endpoint and/or model. Each bucket's `Calls` and `Errors` give the calls-by-outcome chart.",
@@ -1030,7 +1030,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, OkList("UsageBucket"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v1.0/api/usage/heatmap</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/usage/heatmap</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> UsageHeatmap = m => Sec(Init(m, TagUsage,
             "Usage token heatmap",
             "Returns the token heatmap for a range on the clock-aligned grid every mux surface draws. `Columns` are the x-axis and `Rows` the y-axis; cell index i is row-major in display order (row x Columns + column). Time runs left to right: each column is one period in the viewer's local time (labeled along the x-axis) and each row one step within it (labeled on the left). hour = 12 five-minute columns x 5 one-minute rows; day = 24 hour columns x 4 quarter-hour rows; week = 7 day columns x 12 two-hour rows; quarter = 13 Monday-start week columns x 7 weekday rows; year = 52 or 53 Monday-start week columns x 7 weekday rows of daily cells covering the last 364 days, labeled by month; `all` picks the shape from its bucket width (2 to 7 rows) and adds columns back to the oldest matching event. month is a calendar instead: 14 half-day columns (Mon AM, Mon PM, ... Sun PM) x 5 or 6 Monday-start week rows, with a 6th row whenever the last 30 days do not fit in 5 weeks, so the whole window is always shown. `Layout` carries every cell's start (`CellStartsUnixMs`) and whether it is outside the window (`OutsideWindow`: in the future, or before `WindowFromUnixMs`), the label kinds, the instants and invariant-culture labels of every row and column, the columns that may carry a label (`ColumnLabelAnchors`), and `ColumnGroup` (columns sharing one label: 2 for half-days); `TotalTokens` and `Calls` hold one value per cell in the same display order. Changed in 1.7.0: the axes were transposed (rows used to be periods), and `RowMs`, `RowUnit`, and `RowStartsUnixMs` were replaced by `ColumnUnit`, `RowTimesUnixMs`, `ColumnTimesUnixMs`, `ColumnLabelAnchors`, `CellStartsUnixMs`, and `OutsideWindow`.",
@@ -1044,7 +1044,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, Ok("UsageHeatmap"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v1.0/api/usage/timeseries/split</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/usage/timeseries/split</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> UsageTimeseriesSplit = m => Sec(Init(m, TagUsage,
             "Usage time series split by a dimension",
             "Returns one series per dimension value on the same buckets as `/usage/timeseries`, ranked by total tokens over the window. The top `top` values are kept and the rest are folded into one series keyed `Other` (`IsOther` true). Buckets carry totals and timing means, not percentiles.",
@@ -1060,7 +1060,7 @@ namespace Mux.Server.Documentation
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v1.0/api/usage/errors</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/usage/errors</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> UsageErrors = m => Sec(Init(m, TagUsage,
             "Usage failures by error code",
             "Counts the failed calls in a window by error code, most frequent first. Failures with no recorded code are counted under `unknown`.",
@@ -1073,7 +1073,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, OkList("UsageErrorCount"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v1.0/api/usage/breakdown</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/usage/breakdown</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> UsageBreakdown = m => Sec(Init(m, TagUsage,
             "Usage breakdown",
             "Returns usage grouped by a dimension (`model`, `endpoint`, `callKind`, …) for a window.",
@@ -1085,7 +1085,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, OkList("UsageBreakdownRow"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v1.0/api/usage/events</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/usage/events</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> UsageEvents = m => Sec(Init(m, TagUsage,
             "Usage event history",
             "Returns the paginated raw usage events for a window.",
@@ -1096,7 +1096,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, Ok("UsageEventPage"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>DELETE /v1.0/api/usage/events</c>.</summary>
+        /// <summary>Metadata for <c>DELETE /v3.0/api/usage/events</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> UsageEventsDelete = m => Sec(Init(m, TagUsage,
             "Delete a usage event",
             "Deletes the single usage event identified by the numeric `id` query parameter.",
@@ -1106,7 +1106,7 @@ namespace Mux.Server.Documentation
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v1.0/api/usage/filters</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/usage/filters</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> UsageFilters = m => Sec(Init(m, TagUsage,
             "Usage filter values",
             "Returns the distinct endpoints and models seen in the telemetry store (for populating filter controls), plus whether telemetry is enabled.",
@@ -1114,7 +1114,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, Ok("UsageFiltersDto"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v1.0/api/usage/pricing</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/usage/pricing</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> UsagePricingGet = m => Sec(Init(m, TagUsage,
             "Read pricing table",
             "Returns the per-model pricing table used to compute cost. Served from `pricing.json` independently of telemetry.",
@@ -1122,7 +1122,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, Ok("PricingTable"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>PUT /v1.0/api/usage/pricing</c>.</summary>
+        /// <summary>Metadata for <c>PUT /v3.0/api/usage/pricing</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> UsagePricingPut = m => Sec(Init(m, TagUsage,
             "Update pricing table",
             "Replaces the per-model pricing table and persists it to `pricing.json`.",
@@ -1134,7 +1134,7 @@ namespace Mux.Server.Documentation
 
         // --- Runs ---
 
-        /// <summary>Metadata for <c>GET /v1.0/api/runs</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/runs</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> RunsList = m => Sec(Init(m, TagRuns,
             "List runs",
             "Returns active and recently-finished runs as summaries, most-recently-started first. Terminal runs are retained briefly (a few minutes) for inspection, then evicted.",
@@ -1142,7 +1142,7 @@ namespace Mux.Server.Documentation
             .WithResponse(200, OkList("RunSummaryDto"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v1.0/api/runs/{runId}</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/runs/{runId}</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> RunsGet = m => Sec(Init(m, TagRuns,
             "Inspect a run",
             "Returns the full live state of a run: status, counters, the currently executing tool, the last error, and the current task-plan checklist. The `{runId}` path segment is the run id from the chat stream's `run` event.",
@@ -1151,7 +1151,7 @@ namespace Mux.Server.Documentation
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
 
-        /// <summary>Metadata for <c>POST /v1.0/api/runs/{runId}/cancel</c>.</summary>
+        /// <summary>Metadata for <c>POST /v3.0/api/runs/{runId}/cancel</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> RunsCancel = m => Sec(Init(m, TagRuns,
             "Cancel a run",
             "Requests cooperative cancellation of an active run: the run's cancellation token is tripped so the agent loop and any in-flight tool stop at the next check, and a terminal `run_completed` (status `canceled`) is published to any stream subscribers. Returns 404 when the run is unknown or already finished.",
@@ -1421,8 +1421,8 @@ namespace Mux.Server.Documentation
                 ["WorkingDirectory"] = PstrNullable("Optional working directory the run's tools resolve paths against. Must exist when set."),
                 ["Messages"] = Parr(Ref("ChatMessageDto"), "The conversation so far, including the new user turn."),
                 ["PlanMode"] = Pbool("Run the turn in plan mode (read-only tools, ending with a plan)."),
-                ["AutoApproveTools"] = Pbool("Run tools that would prompt for approval without asking. Honored only when this caller may approve tools (see `GET /v1.0/api/chat/capabilities`)."),
-                ["AskUser"] = Pbool("The client can answer `ask_user` questions: the run streams `ask_user` events and waits for `POST /v1.0/api/chat/answer`. Without it the model is told no user is available.")
+                ["AutoApproveTools"] = Pbool("Run tools that would prompt for approval without asking. Honored only when this caller may approve tools (see `GET /v3.0/api/chat/capabilities`)."),
+                ["AskUser"] = Pbool("The client can answer `ask_user` questions: the run streams `ask_user` events and waits for `POST /v3.0/api/chat/answer`. Without it the model is told no user is available.")
             }, new Dictionary<string, object?>
             {
                 ["Endpoint"] = "openai-gpt4o",

@@ -33,7 +33,7 @@ namespace Mux.Server.Routes
         {
             if (app == null) throw new ArgumentNullException(nameof(app));
 
-            app.Get("/v1.0/api/health", async (req) =>
+            app.Get("/v3.0/api/health", async (req) =>
             {
                 TimeSpan uptime = DateTime.UtcNow - _StartUtc;
                 HealthResponse response = new HealthResponse

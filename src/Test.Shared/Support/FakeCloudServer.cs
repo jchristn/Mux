@@ -16,7 +16,7 @@ namespace Test.Shared.Support
 
     /// <summary>
     /// An in-process stand-in for Mux Cloud: a Watson server on a free loopback port that speaks the tunnel protocol at
-    /// <c>/v1.0/tunnel</c> and answers <c>POST /v1.0/api/machines/enroll</c>. Tests script it: accept or reject the
+    /// <c>/v3.0/tunnel</c> and answers <c>POST /v3.0/api/machines/enroll</c>. Tests script it: accept or reject the
     /// hello, answer or ignore pings, push relay frames, and close with any code.
     /// </summary>
     public sealed class FakeCloudServer : IDisposable

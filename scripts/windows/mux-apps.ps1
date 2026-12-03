@@ -15,7 +15,7 @@ Runs in Windows PowerShell 5.1 and PowerShell 7.
   -Action EnsureUserAgent -Framework <tfm>
                                    Before a user surface starts (run-desktop.bat, run-tui.bat): run InstallUserAgent
                                    only when the per-user agent is missing, its mux-version.txt differs from
-                                   src\Mux.Agent's <Version>, or MUX_REFRESH_AGENT=1. Never replaces a copy running
+                                   the <Version> in src\Directory.Build.props, or MUX_REFRESH_AGENT=1. Never replaces a copy running
                                    from the per-user folder (a stale one gets a one-line note). Exit code 2 when
                                    MUX_AGENT_AUTOSTART turns automatic agent starts off (nothing is done), so the
                                    caller does not start the agent either.
@@ -24,7 +24,7 @@ Runs in Windows PowerShell 5.1 and PowerShell 7.
                                    (never exit code 2). Exit code 3 when the per-user agent is running and stale
                                    (after the note), so the caller does not report it as running.
 
-Every publish writes mux-version.txt (the project's <Version>) beside the executable.
+Every publish writes mux-version.txt (the product <Version> from src\Directory.Build.props) beside the executable.
 
 Per-user:    %LOCALAPPDATA%\Programs\Mux\Desktop\Mux.Desktop.exe and ...\Mux\Agent\Mux.Agent.exe,
              shortcuts "Mux.lnk" and "Mux Agent.lnk" in %APPDATA%\Microsoft\Windows\Start Menu\Programs\Mux.
@@ -228,7 +228,7 @@ function Remove-MuxEmptyDir([string]$Path) {
 # ---------------------------------------------------------------------------------------------------------
 # Actions.
 
-# The <Version> of a project file, or $null when it has none.
+# The <Version> in an MSBuild file (the product version lives in src\Directory.Build.props), or $null when it has none.
 function Get-MuxProjectVersion([string]$Project) {
     if (-not (Test-Path -LiteralPath $Project -PathType Leaf)) { return $null }
     $match = [regex]::Match([IO.File]::ReadAllText($Project), '<Version>\s*([^<]+?)\s*</Version>')
@@ -268,7 +268,7 @@ function Publish-MuxApp([string]$RepoRoot, $App, [string]$Rid, [string]$Framewor
     if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "$($App.Executable).exe was not found in $stage after publishing." }
     Copy-Item -LiteralPath $icon -Destination ([IO.Path]::Combine($stage, 'mux.ico')) -Force
     # The version marker EnsureUserAgent compares with the checkout.
-    $version = Get-MuxProjectVersion $project
+    $version = Get-MuxProjectVersion ([IO.Path]::Combine($RepoRoot, 'src', 'Directory.Build.props'))
     if ($version) { [IO.File]::WriteAllText([IO.Path]::Combine($stage, 'mux-version.txt'), "$version`r`n") }
     return $stage
 }
@@ -330,7 +330,7 @@ function Update-MuxUserAgent([string]$RepoRoot, [string]$Framework, [switch]$Exp
     if ([string]::IsNullOrEmpty($Framework)) { throw 'EnsureUserAgent needs -Framework <tfm>.' }
     $user = (Get-MuxInstallTargets)[0]
     $agent = @($script:MuxApps | Where-Object { $_.Component -eq 'agent' })[0]
-    $want = Get-MuxProjectVersion ([IO.Path]::Combine($RepoRoot, 'src', $agent.Executable, $agent.Executable + '.csproj'))
+    $want = Get-MuxProjectVersion ([IO.Path]::Combine($RepoRoot, 'src', 'Directory.Build.props'))
     if (-not $want) { throw "Cannot determine the $($agent.Executable) version." }
     $dir = Get-MuxAppDir $user $agent
     $have = Get-MuxInstalledVersion $dir

@@ -4,7 +4,7 @@ namespace Mux.Server.Models
     using System.Collections.Generic;
 
     /// <summary>
-    /// Health/status response for <c>GET /v1.0/api/health</c>.
+    /// Health/status response for <c>GET /v3.0/api/health</c>.
     /// </summary>
     public class HealthResponse
     {
@@ -107,7 +107,7 @@ namespace Mux.Server.Models
     }
 
     /// <summary>
-    /// Request body for <c>PATCH /v1.0/api/sessions/{id}/metadata</c>: incremental label/tag edits applied to
+    /// Request body for <c>PATCH /v3.0/api/sessions/{id}/metadata</c>: incremental label/tag edits applied to
     /// an existing session. All fields are optional; each is applied in order (adds/sets before removals).
     /// </summary>
     public class SessionMetadataPatch
@@ -214,7 +214,7 @@ namespace Mux.Server.Models
     }
 
     /// <summary>
-    /// The undo/redo availability for a working directory, from <c>GET /v1.0/api/checkpoints</c>.
+    /// The undo/redo availability for a working directory, from <c>GET /v3.0/api/checkpoints</c>.
     /// </summary>
     public class CheckpointStatus
     {

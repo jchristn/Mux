@@ -105,7 +105,7 @@ namespace Mux.Server.Routes
             // them (a "token" event per delta), followed by a terminal "done" event carrying the final stats.
             // The handler streams directly onto the response and marks it sent, so the framework's
             // ResponseSent guard skips serializing the (null) return value.
-            app.Post("/v1.0/api/chat/stream", async (req) =>
+            app.Post("/v3.0/api/chat/stream", async (req) =>
             {
                 await StreamChatAsync(req.Http).ConfigureAwait(false);
                 return (object?)null;
@@ -115,7 +115,7 @@ namespace Mux.Server.Routes
             // blocked awaiting this decision; resolving the pending completion source unblocks it.
             // What this caller may do about tool approvals: lets the dashboard enable or disable its auto-approve
             // switch. The run itself enforces the same rule, so this is informational only.
-            app.Get("/v1.0/api/chat/capabilities", async (req) =>
+            app.Get("/v3.0/api/chat/capabilities", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return (object)new ApiError("Unauthorized", "Authentication required.");
                 req.Http.Response.StatusCode = 200;
@@ -125,7 +125,7 @@ namespace Mux.Server.Routes
             // Answer an ask_user question raised during a streamed run. ask_user has no side effects of its own (the
             // model only receives the answer), so it is answerable through the relay even when remote tool approval
             // is off.
-            app.Post("/v1.0/api/chat/answer", async (req) =>
+            app.Post("/v3.0/api/chat/answer", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey))
                 {
@@ -160,7 +160,7 @@ namespace Mux.Server.Routes
                 return (object)new ApiError("NotFound", "No pending question for that run and question id.");
             }, Documentation.ApiDoc.ChatAnswer);
 
-            app.Post("/v1.0/api/chat/approve", async (req) =>
+            app.Post("/v3.0/api/chat/approve", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey))
                 {
@@ -210,7 +210,7 @@ namespace Mux.Server.Routes
             // Warm (load) a model so the next chat's first token is fast. The dashboard calls this when the
             // chat surface opens and whenever the selected endpoint changes. Best-effort: it probes the model
             // via a short streaming request and reports reachability.
-            app.Post("/v1.0/api/model/load", async (req) =>
+            app.Post("/v3.0/api/model/load", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey))
                 {
@@ -248,7 +248,7 @@ namespace Mux.Server.Routes
                 return (object)new ModelLoadReply { Ok = result.Success, Reachable = result.Reachable, Error = result.Error };
             }, Documentation.ApiDoc.ModelLoad);
 
-            app.Post("/v1.0/api/chat", async (req) =>
+            app.Post("/v3.0/api/chat", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey))
                 {
@@ -975,7 +975,7 @@ namespace Mux.Server.Routes
         }
 
         // Streams an approval prompt to the browser and blocks the run until the browser answers (via
-        // POST /v1.0/api/chat/approve or an "approve" WebSocket frame), the run is cancelled, or the client
+        // POST /v3.0/api/chat/approve or an "approve" WebSocket frame), the run is cancelled, or the client
         // disconnects. The pending approval is registered on the run handle so either transport can resolve it.
         // Returns "y"/"always" to approve or "n" to deny. Only used when the server was started with
         // interactive web tools enabled.
@@ -1043,7 +1043,7 @@ namespace Mux.Server.Routes
             return "n";
         }
 
-        // Streams an ask_user question to the client and waits for its answer (POST /v1.0/api/chat/answer or an "answer"
+        // Streams an ask_user question to the client and waits for its answer (POST /v3.0/api/chat/answer or an "answer"
         // WebSocket frame), a skip, the run ending, or the timeout. A timeout surfaces to the model as an unanswered
         // question so it picks a sensible default and continues.
         private async Task<Mux.Core.Interaction.AskUserResponse> RequestBrowserAnswerAsync(HttpContextBase ctx, RunHandle handle, Mux.Core.Interaction.AskUserRequest question, CancellationToken cancellationToken)

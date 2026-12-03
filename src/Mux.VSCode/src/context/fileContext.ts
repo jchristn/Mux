@@ -1,7 +1,7 @@
 /**
  * Pure resolution of how a file becomes model context, kept free of `vscode` so the inline / map-or-summarize
  * / truncate decision is unit-testable. A small file inlines whole; a large file is handed to the server's
- * `POST /v1.0/api/context/file` route (which alone can map or summarize it); if that call fails, the original
+ * `POST /v3.0/api/context/file` route (which alone can map or summarize it); if that call fails, the original
  * content is returned untouched so the caller's per-item cap truncates it — the explicit fallback.
  */
 
