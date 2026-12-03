@@ -10,8 +10,8 @@ namespace Test.Shared.Suites
 
     /// <summary>
     /// Touchstone suite for the generated desktop string catalogs: <c>node tools/i18n/gen.js --check</c> passes
-    /// against the checked-in <c>DesktopStrings.cs</c> and <c>DashboardStrings.cs</c>, and the check fails (naming
-    /// the key) when a catalog is edited by hand. Skipped when <c>node</c> is not on PATH or the source tree is not
+    /// against the checked-in <c>DesktopStrings*.cs</c> and <c>DashboardStrings*.cs</c> files (a facade plus one class
+    /// per locale each), and the check fails (naming the key) when a catalog is edited by hand. Skipped when <c>node</c> is not on PATH or the source tree is not
     /// next to the test build.
     /// </summary>
     public static class I18nCatalogsSuite
@@ -39,7 +39,7 @@ namespace Test.Shared.Suites
                 "Generated i18n catalogs",
                 new List<TestCaseDescriptor>
                 {
-                    new TestCaseDescriptor(SuiteId, "CatalogsMatchGenerator", "DesktopStrings.cs and DashboardStrings.cs are exactly what tools/i18n/gen.js generates (gen.js --check)", (CancellationToken ct) =>
+                    new TestCaseDescriptor(SuiteId, "CatalogsMatchGenerator", "DesktopStrings*.cs and DashboardStrings*.cs are exactly what tools/i18n/gen.js generates (gen.js --check)", (CancellationToken ct) =>
                     {
                         (int exit, string output) = RunCheck(node!, Path.Combine(repo!, "tools", "i18n", "gen.js"));
                         MuxAssert.AreEqual(0, exit, "gen.js --check passes; run 'node tools/i18n/gen.js' after moving hand edits into the sources:\n" + output);
@@ -51,15 +51,22 @@ namespace Test.Shared.Suites
                         string dir = Path.Combine(Path.GetTempPath(), "mux-i18n-" + Guid.NewGuid().ToString("N"));
                         try
                         {
-                            string[] files =
+                            List<string> files = new List<string>
                             {
                                 Path.Combine("tools", "i18n", "gen.js"),
                                 Path.Combine("tools", "i18n", "desktop-i18n.js"),
                                 Path.Combine("tools", "i18n", "dashboard-keys.js"),
                                 Path.Combine("src", "Mux.Server", "DashboardTemplate.cs"),
-                                Path.Combine("src", "Mux.Desktop.Core", "I18n", "DesktopStrings.cs"),
-                                Path.Combine("src", "Mux.Desktop.Core", "I18n", "DashboardStrings.cs"),
                             };
+                            string i18n = Path.Combine("src", "Mux.Desktop.Core", "I18n");
+                            foreach (string pattern in new string[] { "DesktopStrings*.cs", "DashboardStrings*.cs" })
+                            {
+                                foreach (string path in Directory.GetFiles(Path.Combine(repo!, i18n), pattern))
+                                {
+                                    files.Add(Path.Combine(i18n, Path.GetFileName(path)));
+                                }
+                            }
+
                             foreach (string rel in files)
                             {
                                 string target = Path.Combine(dir, rel);
@@ -71,10 +78,10 @@ namespace Test.Shared.Suites
                             (int cleanExit, string cleanOutput) = RunCheck(node!, gen);
                             MuxAssert.AreEqual(0, cleanExit, "a copied tree passes the check:\n" + cleanOutput);
 
-                            string desktop = Path.Combine(dir, "src", "Mux.Desktop.Core", "I18n", "DesktopStrings.cs");
+                            string desktop = Path.Combine(dir, "src", "Mux.Desktop.Core", "I18n", "DesktopStringsEn.cs");
                             string text = File.ReadAllText(desktop);
-                            int at = text.IndexOf("all[\"en\"]", StringComparison.Ordinal);
-                            MuxAssert.IsTrue(at >= 0, "found the en block");
+                            int at = text.IndexOf("new Dictionary<string, string>(StringComparer.Ordinal)", StringComparison.Ordinal);
+                            MuxAssert.IsTrue(at >= 0, "found the en map");
                             int open = text.IndexOf('{', at);
                             int lineEnd = text.IndexOf('\n', open) + 1;
                             string eol = text[lineEnd - 2] == '\r' ? "\r\n" : "\n";
