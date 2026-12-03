@@ -292,6 +292,10 @@ namespace Mux.Cli.App
                     if (string.Equals(id, _ActiveSessionId, StringComparison.Ordinal))
                     {
                         _ = ReloadMirroredSessionAsync(id);
+
+                        // A rename on another surface (desktop, web, mobile) changes no history, so the reload above
+                        // skips it; follow the pinned name into the terminal tab separately.
+                        _ = SyncTerminalTitleFromStoreAsync(id);
                     }
                 };
                 watcher.Start();
@@ -377,6 +381,7 @@ namespace Mux.Cli.App
             _Catalog.Add(new CommandDescriptor("mux.processes", "Background processes", null, () => HandleProcessesArgument(string.Empty), "Session", new[] { "processes", "ps", "procs" }, HandleProcessesArgument));
             _Catalog.Add(new CommandDescriptor("mux.loops", "Loops", null, () => HandleLoopsArgument(string.Empty), "Session", new[] { "loops" }, HandleLoopsArgument));
             _Catalog.Add(new CommandDescriptor("mux.sessions", "Sessions", null, OpenSessionBrowser, "Session", new[] { "sessions" }));
+            _Catalog.Add(new CommandDescriptor("mux.rename", "Rename session", null, () => HandleRenameArgument(string.Empty), "Session", new[] { "rename", "title" }, HandleRenameArgument));
             _Catalog.Add(new CommandDescriptor("mux.cwd", "Working directory", null, ShowWorkingDirectory, "Session", new[] { "cwd", "cd", "chdir" }, ChangeWorkingDirectory));
             _Catalog.Add(new CommandDescriptor("mux.label", "Labels", null, ShowSessionLabels, "Session", new[] { "label", "labels" }, HandleLabelArgument));
             _Catalog.Add(new CommandDescriptor("mux.tag", "Tags", null, ShowSessionTags, "Session", new[] { "tag", "tags" }, HandleTagArgument));
@@ -482,6 +487,15 @@ namespace Mux.Cli.App
         public JobManager JobManager
         {
             get => _JobManager;
+        }
+
+        /// <summary>
+        /// The title Mux has given the terminal tab (the active session's pinned name, set with /rename), or null
+        /// when the terminal shows its own title.
+        /// </summary>
+        public string? TerminalTitle
+        {
+            get => _App.TerminalTitle;
         }
 
         /// <summary>
@@ -1820,6 +1834,9 @@ namespace Mux.Cli.App
 
             UpdateQueueStrip();
             _PromptHistory.Restore(resume.PromptHistory);
+
+            // The tab shows the resumed session's name if the user gave it one, and the terminal's own title if not.
+            ApplySessionTitleToTerminal(resume.Title, resume.TitlePinned);
 
             // Flat history is the portable transcript, including notices between turns.
             bool replayFlat = resume.ConversationHistory.Count > 0;
@@ -4059,8 +4076,124 @@ namespace Mux.Cli.App
             }
         }
 
+        // Slash-argument handler for /rename (alias /title): names the active session and shows that name in the
+        // terminal tab. "/rename <name>" sets it, a bare "/rename" asks for it (filled in with the current name),
+        // and "/rename --reset" drops the name and gives the tab its original title back. The name is pinned in
+        // the session store, so other surfaces show it and automatic titling leaves it alone.
+        private void HandleRenameArgument(string argument)
+        {
+            _ = HandleRenameAsync(argument ?? string.Empty);
+        }
 
+        private async Task HandleRenameAsync(string argument)
+        {
+            try
+            {
+                string title = argument.Trim();
+                if (string.Equals(title, "--reset", StringComparison.OrdinalIgnoreCase))
+                {
+                    await ResetSessionNameAsync().ConfigureAwait(false);
+                    return;
+                }
 
+                if (title.Length == 0)
+                {
+                    PromptModal prompt = new PromptModal("Rename session", await CurrentSessionNameAsync().ConfigureAwait(false));
+                    _App.Modals.Push(prompt);
+                    object? entered = await prompt.Completion.ConfigureAwait(false);
+                    title = (entered as string ?? string.Empty).Trim();
+                    if (title.Length == 0)
+                    {
+                        return;
+                    }
+                }
+
+                if (_Store == null)
+                {
+                    _App.SetTerminalTitle(title);
+                    WriteNotice($"✓ Terminal title set to \"{_App.TerminalTitle}\". Session persistence is disabled, so the session itself is not renamed.");
+                    return;
+                }
+
+                await EnsureSessionPersistedAsync().ConfigureAwait(false);
+                SessionInfo? updated = await new SessionManager(_Store).RenameAsync(ActiveSessionId(), title, _Cts.Token).ConfigureAwait(false);
+                if (updated == null)
+                {
+                    WriteNotice("⚠  Rename failed: the session could not be loaded.");
+                    return;
+                }
+
+                _App.SetTerminalTitle(updated.Title);
+                WriteNotice($"✓ Renamed to \"{updated.Title}\".");
+            }
+            catch (OperationCanceledException)
+            {
+                // Shutting down.
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                WriteNotice("⚠  Rename failed: " + ex.Message.TrimEnd('.'));
+            }
+        }
+
+        // The name the bare /rename prompt starts from: the tab title if Mux set one, else the session's pinned name.
+        // An automatic title is not offered, since it is not a name the user chose.
+        private async Task<string> CurrentSessionNameAsync()
+        {
+            string? shown = _App.TerminalTitle;
+            if (!string.IsNullOrEmpty(shown) || _Store == null)
+            {
+                return shown ?? string.Empty;
+            }
+
+            SessionSnapshot? snapshot = await _Store.LoadAsync(ActiveSessionId(), _Cts.Token).ConfigureAwait(false);
+            return snapshot != null && snapshot.TitlePinned ? snapshot.Title : string.Empty;
+        }
+
+        private async Task ResetSessionNameAsync()
+        {
+            if (_Store != null)
+            {
+                await new SessionManager(_Store).SetTitlePinnedAsync(ActiveSessionId(), false, _Cts.Token).ConfigureAwait(false);
+            }
+
+            _App.SetTerminalTitle(null);
+            WriteNotice("✓ Session name cleared. The terminal tab shows its original title again.");
+        }
+
+        // Shows a session's name in the terminal tab when the user pinned one, and the terminal's own title when not.
+        private void ApplySessionTitleToTerminal(string title, bool pinned)
+        {
+            string? desired = pinned && !string.IsNullOrWhiteSpace(title) ? title : null;
+            if (!string.Equals(_App.TerminalTitle, desired, StringComparison.Ordinal))
+            {
+                _App.SetTerminalTitle(desired);
+            }
+        }
+
+        private async Task SyncTerminalTitleFromStoreAsync(string sessionId)
+        {
+            if (_Store == null)
+            {
+                return;
+            }
+
+            SessionSnapshot? snapshot;
+            try
+            {
+                snapshot = await _Store.LoadAsync(sessionId, _Cts.Token).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // A file mid-replace or a shutdown: the next change event brings the title in line.
+                return;
+            }
+
+            if (snapshot != null && string.Equals(sessionId, ActiveSessionId(), StringComparison.Ordinal))
+            {
+                ApplySessionTitleToTerminal(snapshot.Title, snapshot.TitlePinned);
+            }
+        }
 
         // The widest a session title may render in the /sessions browser before it is truncated.
         private const int SessionTitleColumnMax = 72;
@@ -4278,6 +4411,11 @@ namespace Mux.Cli.App
             }
 
             SessionInfo? updated = await manager.RenameAsync(session.Id, title, _Cts.Token).ConfigureAwait(false);
+            if (updated != null && string.Equals(session.Id, ActiveSessionId(), StringComparison.Ordinal))
+            {
+                _App.SetTerminalTitle(updated.Title);
+            }
+
             WriteNotice(updated == null ? "Rename failed." : $"Renamed to \"{updated.Title}\".");
         }
 

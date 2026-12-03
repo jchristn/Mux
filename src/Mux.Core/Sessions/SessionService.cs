@@ -136,6 +136,14 @@ namespace Mux.Core.Sessions
                 incoming.Title = existing.Title;
             }
 
+            // A title pinned on any surface (a rename) belongs to the user: a save that does not carry a pin of its
+            // own (for example the terminal, which always sends its launch title) must not overwrite it. A save
+            // that does carry a pin is itself a rename, so its title wins.
+            if (existing.TitlePinned && !incoming.TitlePinned && !string.IsNullOrEmpty(existing.Title))
+            {
+                incoming.Title = existing.Title;
+            }
+
             // A pin set on any surface should survive a save from a surface that does not track pinning.
             incoming.TitlePinned = incoming.TitlePinned || existing.TitlePinned;
 

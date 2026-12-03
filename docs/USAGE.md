@@ -130,7 +130,7 @@ while a turn is in flight queues it to run when the current turn finishes.
 Type a leading `/` in the composer to run a command instead of submitting a prompt. Every command is
 also reachable by key and the menu (one catalog, three surfaces):
 `/endpoint` (`/model`), `/effort` (`/reasoning`), `/settings` (`/config`, `/preferences`, `/prefs`),
-`/help` (`/?`), `/clear`, `/sidebar`, `/save`, `/export` (`/share`), `/undo`, `/redo`, `/sessions`,
+`/help` (`/?`), `/clear`, `/sidebar`, `/save`, `/export` (`/share`), `/undo`, `/redo`, `/sessions`, `/rename` (`/title`),
 `/label` (`/labels`), `/tag` (`/tags`), `/tasks`, `/usage` (`/stats`, `/spend`), `/theme`, `/mouse`,
 `/menu`, `/quit` (`/exit`), `/trust`, `/loop`, `/loops`, `/processes` (`/ps`), `/memory`, `/plan`. Any custom commands from `hooks.json` also appear here as `/<name>`.
 Anything else that names an enabled skill runs that skill: `/code-review main` submits the skill's
@@ -233,6 +233,15 @@ auto-approve, or `--approval-policy deny` to block all tools.
 The session autosaves at each turn boundary. `Ctrl+S` / `/save` saves on demand; `/sessions` lists and
 resumes saved sessions (under `~/.mux/sessions`). A resumed session shows the completed conversation
 read-only and marks an interrupted turn as re-run-required — it never silently re-runs it.
+
+`/rename <name>` (or `/title <name>`) names the current session and shows the name in the terminal tab. A bare
+`/rename` asks for the name, and `/rename --reset` drops it and gives the tab its original title back. The name is
+saved with the session, so the desktop app, the web dashboard, and the session browser show it too, and automatic
+titling leaves it alone. Resuming a named session puts its name back in the tab, and a rename made on another
+surface reaches the tab of a terminal that has the session open. When Mux exits, the terminal's own title is
+restored (in terminals that support the xterm title stack, such as iTerm2, kitty, WezTerm, GNOME Terminal, and
+xterm; elsewhere the name stays until the shell sets a title). Inside tmux the name becomes the pane title; the
+outer tab follows only with `set -g set-titles on`.
 
 ### Labels and tags
 

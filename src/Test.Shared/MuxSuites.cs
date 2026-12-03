@@ -266,6 +266,7 @@ namespace Test.Shared
                     AskUserSuite.Create(),
                     WorktreeIsolationSuite.Create(),
                     MemorySuite.Create(),
+                    RenameSuite.Create(),
                     FileMentionsSuite.Create(),
                     TerminalLaunchSuite.Create(),
                     ImportedSkillsSuite.Create(),
