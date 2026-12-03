@@ -9,14 +9,17 @@
 <p align="center">
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
   <a href="https://dotnet.microsoft.com"><img src="https://img.shields.io/badge/.NET-8.0%20%7C%2010.0-purple.svg" alt=".NET 8 / 10"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.0.0-blue.svg" alt="v2.0.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.1.0-blue.svg" alt="v2.1.0"></a>
   <a href="https://github.com/jchristn/Mux/actions/workflows/ci.yml"><img src="https://github.com/jchristn/Mux/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://www.nuget.org/packages/Mux.Core"><img src="https://img.shields.io/nuget/v/Mux.Core.svg" alt="NuGet Mux.Core"></a>
 </p>
 
 [Get started](#getting-started) · [Mux Cloud](#mux-cloud) · [Model providers](#model-providers) · [CLI usage](#cli-usage) · [Configuration](#configuration) · [Documentation](#documentation)
 
-Version 2.0.0 adds [Mux Cloud](#mux-cloud) ([app.usemux.ai](https://app.usemux.ai)): sign a machine in with
+Version 2.1.0 adds `/rename` (alias `/title`) to the terminal UI. It names the session, and the name shows in your
+terminal tab, in the session browser, and on every other surface. The terminal's own title comes back when mux exits.
+
+Version 2.0.0 added [Mux Cloud](#mux-cloud) ([app.usemux.ai](https://app.usemux.ai)): sign a machine in with
 `mux cloud login` (or from the desktop app, dashboard, VS Code, or the tray menu) and use it from any browser, or
 from the Mux Cloud app for iPhone, iPad, and Android, as if you were at it.
 
@@ -307,7 +310,7 @@ To pin a released version without building, download the self-contained CLI arch
 .NET runtime:
 
 ```bash
-curl -fsSL https://github.com/jchristn/mux/releases/download/v2.0.0/mux-2.0.0-linux-x64.tar.gz | tar xz -C /usr/local/bin mux
+curl -fsSL https://github.com/jchristn/mux/releases/download/v2.1.0/mux-2.1.0-linux-x64.tar.gz | tar xz -C /usr/local/bin mux
 ```
 
 Archives are `mux-<version>-<rid>.tar.gz` for `linux-x64`, `linux-arm64`, `osx-x64`, and `osx-arm64`, and
@@ -602,6 +605,7 @@ Every command is also reachable by key binding and the `F1` menu (one catalog, t
 /effort, /reasoning               Set the active endpoint's reasoning effort level
 /thinking, /think                 Toggle displaying the model's reasoning ("thinking")
 /sessions                         Browse saved sessions; resume, rename, duplicate, export, or delete
+/rename [name|--reset], /title    Name the session and show the name in the terminal tab
 /tasks                            View and annotate the focused job's task plan
 /loop [interval] [--max N] <text> Repeat a prompt every interval, or self-paced when no interval is given
 /loops [cancel|pause|resume <id>] List loops, or cancel (also `all`), pause, or resume one

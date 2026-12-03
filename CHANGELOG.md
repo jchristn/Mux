@@ -5,6 +5,28 @@ released goes under `## [Unreleased]`.
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-02
+
+2.1.0 adds `/rename` to the terminal UI and moves to TUIKit 1.14.0.
+
+### Added
+
+- **`/rename` (alias `/title`).** Names the current session and shows the name in the terminal tab. A bare `/rename`
+  asks for the name and `/rename --reset` drops it. The name is pinned in the session store, so every surface shows
+  it; resuming a named session, or renaming it on another surface, updates the tab. The terminal's own title comes
+  back when Mux exits.
+
+### Changed
+
+- **TUIKit 1.14.0.** Adds terminal titles, and fixes in input decoding (a kitty-protocol Escape now closes dialogs in
+  kitty, WezTerm, and Windows Terminal), terminal hand-off, pane output, and clipboard reads.
+
+### Fixed
+
+- **A renamed session kept its name only until the next turn.** A terminal save wrote its launch title over a name
+  pinned in the session browser or on another surface. A save that does not carry a pin of its own now keeps the
+  pinned title.
+
 ## [2.0.0] - 2026-11-19
 
 2.0.0 adds Mux Cloud, a macOS `.pkg` installer, and installers that follow one standard on every OS.

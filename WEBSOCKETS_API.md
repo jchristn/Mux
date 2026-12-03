@@ -59,7 +59,7 @@ Sent once after authentication.
 | `version` | string | Server version |
 
 ```json
-{ "eventType": "server.connected", "product": "mux", "version": "2.0.0" }
+{ "eventType": "server.connected", "product": "mux", "version": "2.1.0" }
 ```
 
 ### `sessions_changed`
