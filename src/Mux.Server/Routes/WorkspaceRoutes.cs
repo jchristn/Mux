@@ -67,7 +67,7 @@ namespace Mux.Server.Routes
                 IReadOnlyList<SessionSnapshot> snapshots = await _SessionStore.ListAsync(req.Http.Token).ConfigureAwait(false);
                 req.Http.Response.StatusCode = 200;
                 return (object)new ListResponse<WorkspaceDto>(Build(snapshots, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), _MaxSuggestions));
-            }, Documentation.ApiDoc.WorkspacesGet);
+            }, Documentation.SessionsApiDoc.WorkspacesGet);
         }
 
         /// <summary>

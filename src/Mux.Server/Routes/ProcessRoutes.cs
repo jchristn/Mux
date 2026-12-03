@@ -54,7 +54,7 @@ namespace Mux.Server.Routes
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(new ListResponse<BackgroundProcessInfo>(new List<BackgroundProcessInfo>(_Registry.List()))).ConfigureAwait(false);
-            }, Documentation.ApiDoc.ProcessesList);
+            }, Documentation.RunsApiDoc.ProcessesList);
 
             app.Get("/v3.0/api/processes/{id}/output", async (req) =>
             {
@@ -78,7 +78,7 @@ namespace Mux.Server.Routes
                     Running = info.Running,
                     ExitCode = info.ExitCode
                 }).ConfigureAwait(false);
-            }, Documentation.ApiDoc.ProcessesOutput);
+            }, Documentation.RunsApiDoc.ProcessesOutput);
 
             app.Post("/v3.0/api/processes/{id}/stop", async (req) =>
             {
@@ -105,7 +105,7 @@ namespace Mux.Server.Routes
                     req.Http.Response.StatusCode = 500;
                     return new ApiError("StopFailed", "Could not stop " + info.Id + ": " + ex.Message);
                 }
-            }, Documentation.ApiDoc.ProcessesStop);
+            }, Documentation.RunsApiDoc.ProcessesStop);
 
             app.Delete("/v3.0/api/processes", async (req) =>
             {
@@ -113,7 +113,7 @@ namespace Mux.Server.Routes
                 int removed = _Registry.RemoveExited();
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(new { Removed = removed }).ConfigureAwait(false);
-            }, Documentation.ApiDoc.ProcessesClear);
+            }, Documentation.RunsApiDoc.ProcessesClear);
         }
 
         #endregion

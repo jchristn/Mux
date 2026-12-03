@@ -109,7 +109,7 @@ namespace Mux.Server.Routes
             {
                 await StreamChatAsync(req.Http).ConfigureAwait(false);
                 return (object?)null;
-            }, Documentation.ApiDoc.ChatStream);
+            }, Documentation.ChatApiDoc.Stream);
 
             // Answer an approval prompt raised during an interactive web chat run. The streaming run is
             // blocked awaiting this decision; resolving the pending completion source unblocks it.
@@ -120,7 +120,7 @@ namespace Mux.Server.Routes
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return (object)new ApiError("Unauthorized", "Authentication required.");
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(Capabilities(RelayContext.IsRelayed(req.Http))).ConfigureAwait(false);
-            }, Documentation.ApiDoc.ChatCapabilitiesGet);
+            }, Documentation.ChatApiDoc.CapabilitiesGet);
 
             // Answer an ask_user question raised during a streamed run. ask_user has no side effects of its own (the
             // model only receives the answer), so it is answerable through the relay even when remote tool approval
@@ -158,7 +158,7 @@ namespace Mux.Server.Routes
 
                 req.Http.Response.StatusCode = 404;
                 return (object)new ApiError("NotFound", "No pending question for that run and question id.");
-            }, Documentation.ApiDoc.ChatAnswer);
+            }, Documentation.ChatApiDoc.Answer);
 
             app.Post("/v3.0/api/chat/approve", async (req) =>
             {
@@ -205,7 +205,7 @@ namespace Mux.Server.Routes
 
                 req.Http.Response.StatusCode = 404;
                 return (object)new ApiError("NotFound", "No pending approval for that run and tool call.");
-            }, Documentation.ApiDoc.ChatApprove);
+            }, Documentation.ChatApiDoc.Approve);
 
             // Warm (load) a model so the next chat's first token is fast. The dashboard calls this when the
             // chat surface opens and whenever the selected endpoint changes. Best-effort: it probes the model
@@ -246,7 +246,7 @@ namespace Mux.Server.Routes
 
                 ModelLoadResult result = await LlmClient.LoadModelAsync(loadEndpoint, ignoreCert, req.Http.Token).ConfigureAwait(false);
                 return (object)new ModelLoadReply { Ok = result.Success, Reachable = result.Reachable, Error = result.Error };
-            }, Documentation.ApiDoc.ModelLoad);
+            }, Documentation.ChatApiDoc.ModelLoad);
 
             app.Post("/v3.0/api/chat", async (req) =>
             {
@@ -351,7 +351,7 @@ namespace Mux.Server.Routes
                     req.Http.Response.StatusCode = 502;
                     return (object)new ApiError("UpstreamError", "The model backend failed: " + ex.Message);
                 }
-            }, Documentation.ApiDoc.ChatPost);
+            }, Documentation.ChatApiDoc.Post);
         }
 
         // Lazily starts the server-lifetime MCP + skills runtimes on the first chat so the dashboard model can

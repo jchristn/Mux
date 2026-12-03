@@ -73,7 +73,7 @@ namespace Mux.Server.Routes
 
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(new ListResponse<SkillPackDto>(packs)).ConfigureAwait(false);
-            }, Documentation.ApiDoc.SkillPacksList);
+            }, Documentation.SkillsApiDoc.SkillPacksList);
 
             app.Get("/v3.0/api/skills/packs/{id}", async (req) =>
             {
@@ -89,10 +89,10 @@ namespace Mux.Server.Routes
 
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(ToDto(pack, installer, includeSkills: true)).ConfigureAwait(false);
-            }, Documentation.ApiDoc.SkillPackGet);
+            }, Documentation.SkillsApiDoc.SkillPackGet);
 
-            app.Post("/v3.0/api/skills/packs/install", async (req) => await ChangeAsync(req.Http, install: true).ConfigureAwait(false), Documentation.ApiDoc.SkillPackInstall);
-            app.Post("/v3.0/api/skills/packs/remove", async (req) => await ChangeAsync(req.Http, install: false).ConfigureAwait(false), Documentation.ApiDoc.SkillPackRemove);
+            app.Post("/v3.0/api/skills/packs/install", async (req) => await ChangeAsync(req.Http, install: true).ConfigureAwait(false), Documentation.SkillsApiDoc.SkillPackInstall);
+            app.Post("/v3.0/api/skills/packs/remove", async (req) => await ChangeAsync(req.Http, install: false).ConfigureAwait(false), Documentation.SkillsApiDoc.SkillPackRemove);
         }
 
         #endregion

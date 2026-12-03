@@ -51,7 +51,7 @@ namespace Mux.Server.Routes
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(ToDto(SettingsLoader.LoadSettings().ExternalSearch)).ConfigureAwait(false);
-            }, Documentation.ApiDoc.SearchGet);
+            }, Documentation.SettingsApiDoc.SearchGet);
 
             // Replace the whole search configuration. A provider sent with a blank ApiKey keeps the key stored under
             // the same name; providers left out are removed.
@@ -95,7 +95,7 @@ namespace Mux.Server.Routes
                     req.Http.Response.StatusCode = 500;
                     return new ApiError("SaveFailed", "Failed to save search settings: " + ex.Message);
                 }
-            }, Documentation.ApiDoc.SearchPut);
+            }, Documentation.SettingsApiDoc.SearchPut);
 
             app.Delete("/v3.0/api/search/providers/{name}", async (req) =>
             {
@@ -120,7 +120,7 @@ namespace Mux.Server.Routes
                     req.Http.Response.StatusCode = 500;
                     return new ApiError("SaveFailed", "Failed to save search settings: " + ex.Message);
                 }
-            }, Documentation.ApiDoc.SearchProviderDelete);
+            }, Documentation.SettingsApiDoc.SearchProviderDelete);
         }
 
         #endregion

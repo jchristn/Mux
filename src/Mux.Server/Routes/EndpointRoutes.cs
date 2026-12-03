@@ -62,7 +62,7 @@ namespace Mux.Server.Routes
 
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(new ListResponse<EndpointSummary>(items)).ConfigureAwait(false);
-            }, Documentation.ApiDoc.EndpointsList);
+            }, Documentation.EndpointsApiDoc.List);
 
             app.Get("/v3.0/api/endpoints/detail", async (req) =>
             {
@@ -71,7 +71,7 @@ namespace Mux.Server.Routes
                 List<EndpointDto> items = _EndpointsProvider().Select(ToDto).ToList();
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(new ListResponse<EndpointDto>(items)).ConfigureAwait(false);
-            }, Documentation.ApiDoc.EndpointsDetail);
+            }, Documentation.EndpointsApiDoc.Detail);
 
             // Save the whole endpoint collection (add/edit/remove client-side, then PUT the full list).
             app.Put("/v3.0/api/endpoints", async (req) =>
@@ -124,7 +124,7 @@ namespace Mux.Server.Routes
                     req.Http.Response.StatusCode = 500;
                     return (object)new ApiError("SaveFailed", "Failed to save endpoints: " + ex.Message);
                 }
-            }, Documentation.ApiDoc.EndpointsPut);
+            }, Documentation.EndpointsApiDoc.Put);
 
             app.Delete("/v3.0/api/endpoints", async (req) =>
             {
@@ -152,7 +152,7 @@ namespace Mux.Server.Routes
                     req.Http.Response.StatusCode = 500;
                     return (object)new ApiError("DeleteFailed", "Failed to delete endpoint: " + ex.Message);
                 }
-            }, Documentation.ApiDoc.EndpointsDelete);
+            }, Documentation.EndpointsApiDoc.Delete);
 
             app.Get("/v3.0/api/endpoints/models", async (req) =>
             {
@@ -192,7 +192,7 @@ namespace Mux.Server.Routes
                     ErrorCode = string.IsNullOrEmpty(result.ErrorCode) ? null : result.ErrorCode,
                     ErrorMessage = string.IsNullOrEmpty(result.ErrorMessage) ? null : result.ErrorMessage
                 };
-            }, Documentation.ApiDoc.EndpointsModels);
+            }, Documentation.EndpointsApiDoc.Models);
 
             app.Post("/v3.0/api/endpoints/import", async (req) =>
             {
@@ -238,7 +238,7 @@ namespace Mux.Server.Routes
                     req.Http.Response.StatusCode = 500;
                     return (object)new ApiError("SaveFailed", "Failed to import models: " + ex.Message);
                 }
-            }, Documentation.ApiDoc.EndpointsImport);
+            }, Documentation.EndpointsApiDoc.Import);
         }
 
         private object Unauthorized()

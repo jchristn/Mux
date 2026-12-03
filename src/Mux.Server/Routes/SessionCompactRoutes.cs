@@ -152,7 +152,7 @@ namespace Mux.Server.Routes
                 result.EstimatedTokensAfter = estimator.EstimateTokens(compaction.History);
                 req.Http.Response.StatusCode = 200;
                 return result;
-            }, Documentation.ApiDoc.SessionCompact);
+            }, Documentation.SessionsApiDoc.SessionCompact);
         }
 
         #endregion

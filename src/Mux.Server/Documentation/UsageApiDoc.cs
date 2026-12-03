@@ -1,0 +1,143 @@
+namespace Mux.Server.Documentation
+{
+    using System;
+    using System.Collections.Generic;
+    using WatsonWebserver.Core.OpenApi;
+    using static Mux.Server.Documentation.OpenApiBuilders;
+    using M = WatsonWebserver.Core.OpenApi.OpenApiSchemaMetadata;
+
+    /// <summary>
+    /// OpenAPI route metadata for the operations in the <c>Usage</c> tag. Each field is passed to a route
+    /// registration in the matching route registrar.
+    /// </summary>
+    public static class UsageApiDoc
+    {
+        /// <summary>Metadata for <c>GET /v3.0/api/usage/summary</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> Summary = m => Sec(Init(m, ApiDocTags.Usage,
+            "Usage summary",
+            "Returns aggregate usage metrics (calls, tokens, cost, latency/TTFT distributions) for a window, optionally filtered by endpoint and/or model. When telemetry is disabled, returns empty metrics.",
+            operationId: "getUsageSummary"))
+            .WithParameter(Query("range", "Convenience window: `hour`, `day`, `week`, `month`, or `all`. Ignored when `from`/`to` are supplied.", false, M.String()))
+            .WithParameter(Query("from", "Window start (Unix ms). Overrides `range`.", false, M.Integer("int64")))
+            .WithParameter(Query("to", "Window end (Unix ms). Overrides `range`.", false, M.Integer("int64")))
+            .WithParameter(Query("endpoint", "Filter to a single endpoint name.", false, M.String()))
+            .WithParameter(Query("model", "Filter to a single model.", false, M.String()))
+            .WithResponse(200, Ok("UsageSummary"))
+            .WithResponse(401, Unauthorized());
+
+        /// <summary>Metadata for <c>GET /v3.0/api/usage/timeseries</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> Timeseries = m => Sec(Init(m, ApiDocTags.Usage,
+            "Usage time series",
+            "Returns an evenly-spaced series of usage buckets for charting a window (60×1-min for the hour, 96×15-min for the day, 84×2-hour for the week, 60×12-hour for the month, 91×1-day for the quarter, 52×1-week for the year; `all` spans from the oldest matching event in about 90 buckets), optionally filtered by endpoint and/or model. Each bucket's `Calls` and `Errors` give the calls-by-outcome chart.",
+            operationId: "getUsageTimeseries"))
+            .WithParameter(Query("range", "Convenience window: `hour`, `day`, `week`, `month`, `quarter` (91 days), `year` (52 weeks), or `all`.", false, M.String()))
+            .WithParameter(Query("from", "Window start (Unix ms). Overrides `range`.", false, M.Integer("int64")))
+            .WithParameter(Query("to", "Window end (Unix ms). Overrides `range`.", false, M.Integer("int64")))
+            .WithParameter(Query("endpoint", "Filter to a single endpoint name.", false, M.String()))
+            .WithParameter(Query("model", "Filter to a single model.", false, M.String()))
+            .WithResponse(200, OkList("UsageBucket"))
+            .WithResponse(401, Unauthorized());
+
+        /// <summary>Metadata for <c>GET /v3.0/api/usage/heatmap</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> Heatmap = m => Sec(Init(m, ApiDocTags.Usage,
+            "Usage token heatmap",
+            "Returns the token heatmap for a range on the clock-aligned grid every mux surface draws. `Columns` are the x-axis and `Rows` the y-axis; cell index i is row-major in display order (row x Columns + column). Time runs left to right: each column is one period in the viewer's local time (labeled along the x-axis) and each row one step within it (labeled on the left). hour = 12 five-minute columns x 5 one-minute rows; day = 24 hour columns x 4 quarter-hour rows; week = 7 day columns x 12 two-hour rows; quarter = 13 Monday-start week columns x 7 weekday rows; year = 52 or 53 Monday-start week columns x 7 weekday rows of daily cells covering the last 364 days, labeled by month; `all` picks the shape from its bucket width (2 to 7 rows) and adds columns back to the oldest matching event. month is a calendar instead: 14 half-day columns (Mon AM, Mon PM, ... Sun PM) x 5 or 6 Monday-start week rows, with a 6th row whenever the last 30 days do not fit in 5 weeks, so the whole window is always shown. `Layout` carries every cell's start (`CellStartsUnixMs`) and whether it is outside the window (`OutsideWindow`: in the future, or before `WindowFromUnixMs`), the label kinds, the instants and invariant-culture labels of every row and column, the columns that may carry a label (`ColumnLabelAnchors`), and `ColumnGroup` (columns sharing one label: 2 for half-days); `TotalTokens` and `Calls` hold one value per cell in the same display order. Changed in 1.7.0: the axes were transposed (rows used to be periods), and `RowMs`, `RowUnit`, and `RowStartsUnixMs` were replaced by `ColumnUnit`, `RowTimesUnixMs`, `ColumnTimesUnixMs`, `ColumnLabelAnchors`, `CellStartsUnixMs`, and `OutsideWindow`.",
+            operationId: "getUsageHeatmap"))
+            .WithParameter(Query("range", "`hour`, `day` (default), `week`, `month`, `quarter`, `year`, or `all`.", false, M.String()))
+            .WithParameter(Query("tzOffsetMinutes", "The viewer's UTC offset with JavaScript's sign (`new Date().getTimezoneOffset()`: minutes to add to local time to get UTC, so UTC-5 is `300`). Clamped to -840..840; default 0 (UTC).", false, M.Integer("int32")))
+            .WithParameter(Query("endpoint", "Filter to a single endpoint name.", false, M.String()))
+            .WithParameter(Query("model", "Filter to a single model.", false, M.String()))
+            .WithParameter(Query("label", "Comma-separated session labels; a call matches when its session has every label.", false, M.String()))
+            .WithParameter(Query("tag", "Comma-separated `key:value` session tags; a call matches when its session has every tag.", false, M.String()))
+            .WithResponse(200, Ok("UsageHeatmap"))
+            .WithResponse(401, Unauthorized());
+
+        /// <summary>Metadata for <c>GET /v3.0/api/usage/timeseries/split</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> TimeseriesSplit = m => Sec(Init(m, ApiDocTags.Usage,
+            "Usage time series split by a dimension",
+            "Returns one series per dimension value on the same buckets as `/usage/timeseries`, ranked by total tokens over the window. The top `top` values are kept and the rest are folded into one series keyed `Other` (`IsOther` true). Buckets carry totals and timing means, not percentiles.",
+            operationId: "getUsageTimeseriesSplit"))
+            .WithParameter(Query("dimension", "Split dimension: `model` (default), `endpoint`, `provider`, `command`, or `callkind`.", false, M.String()))
+            .WithParameter(Query("top", "How many values to keep before folding the rest into `Other` (1-20, default 6).", false, M.Integer("int32")))
+            .WithParameter(Query("range", "Convenience window: `hour`, `day`, `week`, `month`, `quarter` (91 days), `year` (52 weeks), or `all`.", false, M.String()))
+            .WithParameter(Query("from", "Window start (Unix ms). Overrides `range`.", false, M.Integer("int64")))
+            .WithParameter(Query("to", "Window end (Unix ms). Overrides `range`.", false, M.Integer("int64")))
+            .WithParameter(Query("endpoint", "Filter to a single endpoint name.", false, M.String()))
+            .WithParameter(Query("model", "Filter to a single model.", false, M.String()))
+            .WithResponse(200, OkList("UsageSeries"))
+            .WithResponse(400, BadRequest())
+            .WithResponse(401, Unauthorized());
+
+        /// <summary>Metadata for <c>GET /v3.0/api/usage/errors</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> Errors = m => Sec(Init(m, ApiDocTags.Usage,
+            "Usage failures by error code",
+            "Counts the failed calls in a window by error code, most frequent first. Failures with no recorded code are counted under `unknown`.",
+            operationId: "getUsageErrors"))
+            .WithParameter(Query("range", "Convenience window: `hour`, `day`, `week`, `month`, `quarter` (91 days), `year` (52 weeks), or `all`.", false, M.String()))
+            .WithParameter(Query("from", "Window start (Unix ms). Overrides `range`.", false, M.Integer("int64")))
+            .WithParameter(Query("to", "Window end (Unix ms). Overrides `range`.", false, M.Integer("int64")))
+            .WithParameter(Query("endpoint", "Filter to a single endpoint name.", false, M.String()))
+            .WithParameter(Query("model", "Filter to a single model.", false, M.String()))
+            .WithResponse(200, OkList("UsageErrorCount"))
+            .WithResponse(401, Unauthorized());
+
+        /// <summary>Metadata for <c>GET /v3.0/api/usage/breakdown</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> Breakdown = m => Sec(Init(m, ApiDocTags.Usage,
+            "Usage breakdown",
+            "Returns usage grouped by a dimension (`model`, `endpoint`, `callKind`, …) for a window.",
+            operationId: "getUsageBreakdown"))
+            .WithParameter(Query("dimension", "Group-by dimension: `model` (default), `endpoint`, or `callKind`.", false, M.String()))
+            .WithParameter(Query("range", "Convenience window: `hour`, `day`, `week`, `month`, `quarter` (91 days), `year` (52 weeks), or `all`.", false, M.String()))
+            .WithParameter(Query("endpoint", "Filter to a single endpoint name.", false, M.String()))
+            .WithParameter(Query("model", "Filter to a single model.", false, M.String()))
+            .WithResponse(200, OkList("UsageBreakdownRow"))
+            .WithResponse(401, Unauthorized());
+
+        /// <summary>Metadata for <c>GET /v3.0/api/usage/events</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> Events = m => Sec(Init(m, ApiDocTags.Usage,
+            "Usage event history",
+            "Returns the paginated raw usage events for a window.",
+            operationId: "getUsageEvents"))
+            .WithParameter(Query("range", "Convenience window: `hour`, `day`, `week`, `month`, `quarter` (91 days), `year` (52 weeks), or `all`.", false, M.String()))
+            .WithParameter(Query("page", "1-based page number (default 1).", false, M.Integer()))
+            .WithParameter(Query("pageSize", "Rows per page (default 25).", false, M.Integer()))
+            .WithResponse(200, Ok("UsageEventPage"))
+            .WithResponse(401, Unauthorized());
+
+        /// <summary>Metadata for <c>DELETE /v3.0/api/usage/events</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> EventsDelete = m => Sec(Init(m, ApiDocTags.Usage,
+            "Delete a usage event",
+            "Deletes the single usage event identified by the numeric `id` query parameter.",
+            operationId: "deleteUsageEvent"))
+            .WithParameter(Query("id", "The numeric usage-event id to delete.", true, M.Integer("int64")))
+            .WithResponse(200, Ok("UsageDeleteResult"))
+            .WithResponse(400, BadRequest())
+            .WithResponse(401, Unauthorized());
+
+        /// <summary>Metadata for <c>GET /v3.0/api/usage/filters</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> Filters = m => Sec(Init(m, ApiDocTags.Usage,
+            "Usage filter values",
+            "Returns the distinct endpoints and models seen in the telemetry store (for populating filter controls), plus whether telemetry is enabled.",
+            operationId: "getUsageFilters"))
+            .WithResponse(200, Ok("UsageFiltersDto"))
+            .WithResponse(401, Unauthorized());
+
+        /// <summary>Metadata for <c>GET /v3.0/api/usage/pricing</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> PricingGet = m => Sec(Init(m, ApiDocTags.Usage,
+            "Read pricing table",
+            "Returns the per-model pricing table used to compute cost. Served from `pricing.json` independently of telemetry.",
+            operationId: "getPricing"))
+            .WithResponse(200, Ok("PricingTable"))
+            .WithResponse(401, Unauthorized());
+
+        /// <summary>Metadata for <c>PUT /v3.0/api/usage/pricing</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> PricingPut = m => Sec(Init(m, ApiDocTags.Usage,
+            "Update pricing table",
+            "Replaces the per-model pricing table and persists it to `pricing.json`.",
+            operationId: "putPricing"))
+            .WithRequestBody(Body("PricingTable", "The desired pricing table."))
+            .WithResponse(200, Ok("PricingTable"))
+            .WithResponse(400, BadRequest())
+            .WithResponse(401, Unauthorized());
+    }
+}

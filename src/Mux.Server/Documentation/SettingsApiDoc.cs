@@ -1,0 +1,86 @@
+namespace Mux.Server.Documentation
+{
+    using System;
+    using System.Collections.Generic;
+    using WatsonWebserver.Core.OpenApi;
+    using static Mux.Server.Documentation.OpenApiBuilders;
+    using M = WatsonWebserver.Core.OpenApi.OpenApiSchemaMetadata;
+
+    /// <summary>
+    /// OpenAPI route metadata for the operations in the <c>Settings</c> tag. Each field is passed to a route
+    /// registration in the matching route registrar.
+    /// </summary>
+    public static class SettingsApiDoc
+    {
+        /// <summary>Metadata for <c>GET /v3.0/api/search</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> SearchGet = m => Sec(Init(m, ApiDocTags.Settings,
+            "Read web search settings",
+            "Whether web search is on, whether providers fall back, and the providers. API keys are never returned; `ApiKeySet` reports whether one is stored.",
+            operationId: "getSearch"))
+            .WithResponse(200, Ok("SearchSettingsDto"))
+            .WithResponse(401, Unauthorized());
+
+        /// <summary>Metadata for <c>PUT /v3.0/api/search</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> SearchPut = m => Sec(Init(m, ApiDocTags.Settings,
+            "Replace web search settings",
+            "Saves the whole search configuration. Providers left out are removed; a provider sent with a blank `ApiKey` keeps the key stored under the same name. The first enabled provider becomes the default when none is marked.",
+            operationId: "putSearch"))
+            .WithRequestBody(Body("SearchSettingsDto", "The search settings."))
+            .WithResponse(200, Ok("SearchSettingsDto"))
+            .WithResponse(400, BadRequest())
+            .WithResponse(401, Unauthorized());
+
+        /// <summary>Metadata for <c>DELETE /v3.0/api/search/providers/{name}</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> SearchProviderDelete = m => Sec(Init(m, ApiDocTags.Settings,
+            "Delete a web search provider",
+            "Removes the named provider and returns the updated settings.",
+            operationId: "deleteSearchProvider"))
+            .WithResponse(200, Ok("SearchSettingsDto"))
+            .WithResponse(401, Unauthorized())
+            .WithResponse(404, NotFound());
+
+        /// <summary>Metadata for <c>GET /v3.0/api/cloud/status</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> CloudStatusGet = m => Sec(Init(m, ApiDocTags.Settings,
+            "Mux Cloud connection status",
+            "Returns this machine's Mux Cloud tunnel status: `State` is one of `Disabled`, `Connecting`, `Connected`, `Reconnecting`, `SignedOut`, or `Revoked`, with the reason, server URL, machine name, account email, and whether remote tool approval is allowed.",
+            operationId: "getCloudStatus"))
+            .WithResponse(200, Ok("CloudStatus"))
+            .WithResponse(401, Unauthorized());
+
+        /// <summary>Metadata for <c>POST /v3.0/api/cloud/login</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> CloudLogin = m => Sec(Init(m, ApiDocTags.Settings,
+            "Sign this machine in to Mux Cloud",
+            "Exchanges a Mux Cloud email and password for a machine credential (saved in settings.json under `cloud`; the password is never stored) and connects the tunnel. Anyone signed in to the account can then use this machine remotely, including approving tools unless `cloud.allowRemoteToolApproval` is false.",
+            operationId: "cloudLogin"))
+            .WithRequestBody(Body("CloudLoginRequestDto", "The Mux Cloud credentials."))
+            .WithResponse(200, Ok("CloudStatus"))
+            .WithResponse(400, BadRequest())
+            .WithResponse(401, Unauthorized());
+
+        /// <summary>Metadata for <c>POST /v3.0/api/cloud/logout</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> CloudLogout = m => Sec(Init(m, ApiDocTags.Settings,
+            "Sign this machine out of Mux Cloud",
+            "Deletes the machine credential, turns the connection off, and closes the tunnel.",
+            operationId: "cloudLogout"))
+            .WithResponse(200, Ok("CloudStatus"))
+            .WithResponse(401, Unauthorized());
+
+        /// <summary>Metadata for <c>GET /v3.0/api/settings</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> Get = m => Sec(Init(m, ApiDocTags.Settings,
+            "Read settings",
+            "Returns the editable server settings. The REST API key is masked (`Rest.ApiKeySet` reports whether one is stored; `Rest.ApiKey` is never returned).",
+            operationId: "getSettings"))
+            .WithResponse(200, Ok("SettingsDto"))
+            .WithResponse(401, Unauthorized());
+
+        /// <summary>Metadata for <c>PUT /v3.0/api/settings</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> Put = m => Sec(Init(m, ApiDocTags.Settings,
+            "Update settings",
+            "Updates the server settings. Values are clamped/normalized on write. The REST API key changes only when a non-blank `Rest.ApiKey` is supplied.",
+            operationId: "putSettings"))
+            .WithRequestBody(Body("SettingsDto", "The desired settings."))
+            .WithResponse(200, Ok("SettingsDto"))
+            .WithResponse(400, BadRequest())
+            .WithResponse(401, Unauthorized());
+    }
+}

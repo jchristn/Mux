@@ -44,7 +44,7 @@ namespace Mux.Server.Routes
                 List<PromptCatalogEntryDto> items = PromptCatalog.All.Select(definition => ToDto(definition, resolver)).ToList();
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(new ListResponse<PromptCatalogEntryDto>(items)).ConfigureAwait(false);
-            }, Documentation.ApiDoc.PromptCatalogGet);
+            }, Documentation.PromptsApiDoc.PromptCatalogGet);
 
             app.Put("/v3.0/api/prompts/catalog", async (req) =>
             {
@@ -89,7 +89,7 @@ namespace Mux.Server.Routes
                 PromptResolver resolver = new PromptResolver(SettingsLoader.LoadOperationalPrompts());
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(ToDto(definition, resolver)).ConfigureAwait(false);
-            }, Documentation.ApiDoc.PromptCatalogPut);
+            }, Documentation.PromptsApiDoc.PromptCatalogPut);
         }
 
         private object Unauthorized() => new ApiError("Unauthorized", "Authentication required.");

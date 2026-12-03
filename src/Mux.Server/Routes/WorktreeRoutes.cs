@@ -59,7 +59,7 @@ namespace Mux.Server.Routes
                     req.Http.Response.StatusCode = 400;
                     return new ApiError("BadRequest", ex.Message);
                 }
-            }, Documentation.ApiDoc.WorktreesGet);
+            }, Documentation.WorktreesApiDoc.Get);
 
             app.Post("/v3.0/api/worktrees/prune", async (req) =>
             {
@@ -77,7 +77,7 @@ namespace Mux.Server.Routes
                     req.Http.Response.StatusCode = 400;
                     return new ApiError("BadRequest", ex.Message);
                 }
-            }, Documentation.ApiDoc.WorktreesPrune);
+            }, Documentation.WorktreesApiDoc.Prune);
 
             app.Delete("/v3.0/api/worktrees", async (req) =>
             {
@@ -105,7 +105,7 @@ namespace Mux.Server.Routes
                     req.Http.Response.StatusCode = ex.Message.IndexOf("no mux worktree", StringComparison.OrdinalIgnoreCase) >= 0 || ex.Message.IndexOf("not found", StringComparison.OrdinalIgnoreCase) >= 0 ? 404 : 409;
                     return new ApiError(req.Http.Response.StatusCode == 404 ? "NotFound" : "Conflict", ex.Message);
                 }
-            }, Documentation.ApiDoc.WorktreesDelete);
+            }, Documentation.WorktreesApiDoc.Delete);
         }
 
         #endregion

@@ -69,7 +69,7 @@ namespace Mux.Server.Routes
                 UsageSummary summary = await _Query.GetSummaryAsync(filter, CancellationToken.None).ConfigureAwait(false);
                 req.Http.Response.StatusCode = 200;
                 return (object)summary;
-            }, Documentation.ApiDoc.UsageSummary);
+            }, Documentation.UsageApiDoc.Summary);
 
             app.Get("/v3.0/api/usage/timeseries", async (req) =>
             {
@@ -89,7 +89,7 @@ namespace Mux.Server.Routes
                 List<UsageBucket> buckets = await _Query.GetTimeseriesAsync(filter, bucketMs, CancellationToken.None).ConfigureAwait(false);
                 req.Http.Response.StatusCode = 200;
                 return (object)new ListResponse<UsageBucket>(buckets);
-            }, Documentation.ApiDoc.UsageTimeseries);
+            }, Documentation.UsageApiDoc.Timeseries);
 
             app.Get("/v3.0/api/usage/timeseries/split", async (req) =>
             {
@@ -116,7 +116,7 @@ namespace Mux.Server.Routes
                     req.Http.Response.StatusCode = 400;
                     return (object)new ApiError("BadRequest", ex.Message);
                 }
-            }, Documentation.ApiDoc.UsageTimeseriesSplit);
+            }, Documentation.UsageApiDoc.TimeseriesSplit);
 
             app.Get("/v3.0/api/usage/heatmap", async (req) =>
             {
@@ -138,7 +138,7 @@ namespace Mux.Server.Routes
                 UsageHeatmap heatmap = await _Query.GetHeatmapAsync(range, filter, now, offset, CancellationToken.None).ConfigureAwait(false);
                 req.Http.Response.StatusCode = 200;
                 return (object)heatmap;
-            }, Documentation.ApiDoc.UsageHeatmap);
+            }, Documentation.UsageApiDoc.Heatmap);
 
             app.Get("/v3.0/api/usage/errors", async (req) =>
             {
@@ -154,7 +154,7 @@ namespace Mux.Server.Routes
                 List<UsageErrorCount> counts = await _Query.GetErrorCountsAsync(filter, CancellationToken.None).ConfigureAwait(false);
                 req.Http.Response.StatusCode = 200;
                 return (object)new ListResponse<UsageErrorCount>(counts);
-            }, Documentation.ApiDoc.UsageErrors);
+            }, Documentation.UsageApiDoc.Errors);
 
             app.Get("/v3.0/api/usage/breakdown", async (req) =>
             {
@@ -171,7 +171,7 @@ namespace Mux.Server.Routes
                 List<UsageBreakdownRow> rows = await _Query.GetBreakdownAsync(dimension, filter, CancellationToken.None).ConfigureAwait(false);
                 req.Http.Response.StatusCode = 200;
                 return (object)new ListResponse<UsageBreakdownRow>(rows);
-            }, Documentation.ApiDoc.UsageBreakdown);
+            }, Documentation.UsageApiDoc.Breakdown);
 
             app.Get("/v3.0/api/usage/events", async (req) =>
             {
@@ -189,7 +189,7 @@ namespace Mux.Server.Routes
                 UsageEventPage result = await _Query.GetEventsAsync(filter, page, pageSize, CancellationToken.None).ConfigureAwait(false);
                 req.Http.Response.StatusCode = 200;
                 return (object)result;
-            }, Documentation.ApiDoc.UsageEvents);
+            }, Documentation.UsageApiDoc.Events);
 
             app.Delete("/v3.0/api/usage/events", async (req) =>
             {
@@ -219,7 +219,7 @@ namespace Mux.Server.Routes
                     req.Http.Response.StatusCode = 500;
                     return (object)new ApiError("DeleteFailed", "Failed to delete usage event: " + ex.Message);
                 }
-            }, Documentation.ApiDoc.UsageEventsDelete);
+            }, Documentation.UsageApiDoc.EventsDelete);
 
             app.Get("/v3.0/api/usage/filters", async (req) =>
             {
@@ -240,7 +240,7 @@ namespace Mux.Server.Routes
 
                 req.Http.Response.StatusCode = 200;
                 return (object)dto;
-            }, Documentation.ApiDoc.UsageFilters);
+            }, Documentation.UsageApiDoc.Filters);
 
             app.Get("/v3.0/api/usage/pricing", async (req) =>
             {
@@ -249,7 +249,7 @@ namespace Mux.Server.Routes
                 PricingTable table = SettingsLoader.LoadPricing();
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(table).ConfigureAwait(false);
-            }, Documentation.ApiDoc.UsagePricingGet);
+            }, Documentation.UsageApiDoc.PricingGet);
 
             app.Put("/v3.0/api/usage/pricing", async (req) =>
             {
@@ -283,7 +283,7 @@ namespace Mux.Server.Routes
                     req.Http.Response.StatusCode = 500;
                     return (object)new ApiError("SaveFailed", "Failed to save pricing: " + ex.Message);
                 }
-            }, Documentation.ApiDoc.UsagePricingPut);
+            }, Documentation.UsageApiDoc.PricingPut);
         }
 
         #endregion

@@ -129,7 +129,7 @@ namespace Mux.Server.Routes
 
                 req.Http.Response.StatusCode = 200;
                 return (object)new ListResponse<SessionSummary>(items);
-            }, Documentation.ApiDoc.SessionsList);
+            }, Documentation.SessionsApiDoc.List);
 
             // Load a single session's full conversation so the dashboard can open and continue it.
             app.Get("/v3.0/api/sessions/detail", async (req) =>
@@ -156,7 +156,7 @@ namespace Mux.Server.Routes
 
                 req.Http.Response.StatusCode = 200;
                 return (object)detail;
-            }, Documentation.ApiDoc.SessionsDetail);
+            }, Documentation.SessionsApiDoc.Detail);
 
             // Create or update (upsert) a conversation from the dashboard chat so it is persisted like a TUI or
             // desktop session — appearing in the session list on every surface and reopenable to continue.
@@ -221,7 +221,7 @@ namespace Mux.Server.Routes
                 _Runs?.NotifySessionsChanged(snapshot.Id);
                 req.Http.Response.StatusCode = 200;
                 return (object)ToSummary(snapshot);
-            }, Documentation.ApiDoc.SessionsPut);
+            }, Documentation.SessionsApiDoc.Put);
 
             // Incrementally edit a session's labels/tags without round-tripping the whole conversation.
             app.Post("/v3.0/api/sessions/{id}/metadata", async (req) =>
@@ -297,7 +297,7 @@ namespace Mux.Server.Routes
                 _Runs?.NotifySessionsChanged(updated.Id);
                 req.Http.Response.StatusCode = 200;
                 return (object)ToSummary(updated);
-            }, Documentation.ApiDoc.SessionsMetadata);
+            }, Documentation.SessionsApiDoc.Metadata);
 
             // Render a session to Markdown or HTML and return it for client-side download.
             app.Get("/v3.0/api/sessions/export", async (req) =>
@@ -315,7 +315,7 @@ namespace Mux.Server.Routes
                 string content = ext == "html" ? SessionExporter.ToHtml(snapshot) : SessionExporter.ToMarkdown(snapshot);
                 req.Http.Response.StatusCode = 200;
                 return (object)new SessionExportDto { Format = ext, Filename = id + "." + ext, Content = content };
-            }, Documentation.ApiDoc.SessionsExport);
+            }, Documentation.SessionsApiDoc.Export);
 
             app.Delete("/v3.0/api/sessions", async (req) =>
             {
@@ -339,7 +339,7 @@ namespace Mux.Server.Routes
                     return (object)new ListResponse<SessionSummary>(items);
                 }
                 catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("DeleteFailed", ex.Message); }
-            }, Documentation.ApiDoc.SessionsDelete);
+            }, Documentation.SessionsApiDoc.Delete);
         }
 
     }
