@@ -50,7 +50,7 @@ namespace Mux.Desktop.Views
                 new TableColumn<SubagentDefinition>(Localizer.T("col.description"), s => string.IsNullOrEmpty(s.Description) ? "—" : s.Description, new GridLength(3, GridUnitType.Star), tooltip: Localizer.T("subagent.col.description.tip")),
                 new TableColumn<SubagentDefinition>(Localizer.T("subagent.col.endpoint"), s => string.IsNullOrEmpty(s.EndpointName) ? Localizer.T("subagent.endpointDefault") : s.EndpointName, new GridLength(1.5, GridUnitType.Star), s => s.EndpointName ?? string.Empty, tooltip: Localizer.T("subagent.col.endpoint.tip")),
                 new TableColumn<SubagentDefinition>(Localizer.T("subagent.col.tools"), s => s.AllowedTools.Count == 0 ? Localizer.T("subagent.toolsAll") : s.AllowedTools.Count.ToString(), new GridLength(1, GridUnitType.Star), s => s.AllowedTools.Count, tooltip: Localizer.T("subagent.col.tools.tip")),
-                new TableColumn<SubagentDefinition>(Localizer.T("subagent.col.maxIters"), s => s.MaxIterations?.ToString() ?? "—", new GridLength(1, GridUnitType.Star), s => s.MaxIterations ?? 0, tooltip: Localizer.T("subagent.col.maxIters.tip"))
+                new TableColumn<SubagentDefinition>(Localizer.T("subagent.col.maxIters"), s => s.MaxIterations?.ToString() ?? "-", new GridLength(1, GridUnitType.Star), s => s.MaxIterations ?? 0, tooltip: Localizer.T("subagent.col.maxIters.tip"))
             };
         }
 

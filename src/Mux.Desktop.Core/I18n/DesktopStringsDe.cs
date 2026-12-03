@@ -113,7 +113,7 @@ namespace Mux.Desktop.I18n
                 { "settings.taskParallel.tip", "Erlaube, dass abhängigkeitsbereite Aufgaben als eigene nebenläufige Jobs verteilt werden (erfordert aktivierte Aufgabenplanung)." },
                 { "settings.toolTimeout.tip", "Wie lange ein einzelner Tool-Aufruf laufen darf, bevor er abgebrochen wird." },
                 { "settings.processTimeout.tip", "Wie lange ein gestarteter Befehlsprozess laufen darf, bevor er beendet wird." },
-                { "settings.ignoreCert.tip", "TLS-Zertifikatsprüfung für muxs eigene Netzwerkaufrufe überspringen \u2014 nur für Unternehmens-Proxys, die TLS abfangen." },
+                { "settings.ignoreCert.tip", "TLS-Zertifikatsprüfung für muxs eigene Netzwerkaufrufe überspringen: nur für Unternehmens-Proxys, die TLS abfangen." },
                 { "settings.boundaryLines.tip", "Dunkelgraue Trennlinien in der interaktiven Terminal-Shell zeichnen (nur TUI)." },
                 { "settings.loadSkills.tip", "Vom Benutzer erstellte Skills laden und dem Modell zur Verfügung stellen." },
                 { "settings.skillRefresh.tip", "Wie oft die Shell das Skills-Verzeichnis erneut auf Änderungen durchsucht." },
@@ -376,7 +376,7 @@ namespace Mux.Desktop.I18n
                 { "endpoint.form.save.tip", "Diesen Endpoint validieren und speichern." },
                 { "endpoint.form.name.tip", "Ein eindeutiger, lesbarer Name für diesen Endpoint (wird in der Modellauswahl angezeigt)." },
                 { "endpoint.form.adapter.tip", "Das zu sprechende Provider-Protokoll: OpenAI, Ollama, Anthropic, Gemini usw." },
-                { "endpoint.form.baseUrl.tip", "Die Serveradresse, an die Anfragen gesendet werden, z. B. http://localhost:11434 für Ollama." }, // check-source: allow-localhost (counted in the authored source)
+                { "endpoint.form.baseUrl.tip", "Die Serveradresse, an die Anfragen gesendet werden, z. B. http://127.0.0.1:11434 für Ollama." },
                 { "endpoint.form.model.tip", "Der genaue Modellbezeichner, den der Provider erwartet (z. B. gpt-4o, llama3.1)." },
                 { "endpoint.form.apiKey", "API-Schlüssel (optional)" },
                 { "endpoint.form.apiKey.tip", "Geheimer Schlüssel zur Authentifizierung. Leer lassen für lokale Server, die keinen benötigen." },

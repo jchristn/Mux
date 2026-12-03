@@ -492,7 +492,7 @@ namespace Mux.Desktop.Shell
             right.Children.Add(ModelPicker);
 
             ComboBox languagePicker = new ComboBox { MinWidth = 120, BorderBrush = _Shell.ActiveTheme.Border, VerticalAlignment = VerticalAlignment.Center };
-            languagePicker.Tip(_Shell.L(StringKeys.LangLabel) + " \u2014 change the interface language.");
+            languagePicker.Tip(_Shell.L(StringKeys.LangLabel) + ": change the interface language.");
             languagePicker.ItemsSource = _Shell.Localization.SupportedLocales;
             languagePicker.ItemTemplate = new FuncDataTemplate<LocaleInfo>(
                 (item, scope) => new TextBlock { Text = item != null ? item.NativeName : string.Empty },

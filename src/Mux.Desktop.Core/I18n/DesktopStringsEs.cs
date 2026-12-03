@@ -113,7 +113,7 @@ namespace Mux.Desktop.I18n
                 { "settings.taskParallel.tip", "Permite que las tareas listas según sus dependencias se distribuyan como trabajos concurrentes propios (requiere activar la planificación de tareas)." },
                 { "settings.toolTimeout.tip", "Cuánto tiempo puede ejecutarse una única llamada a herramienta antes de cancelarse." },
                 { "settings.processTimeout.tip", "Cuánto tiempo puede ejecutarse un proceso de comando generado antes de terminarse." },
-                { "settings.ignoreCert.tip", "Omitir la validación de certificados TLS para las propias llamadas de red de mux \u2014 solo para proxies empresariales que interceptan TLS." },
+                { "settings.ignoreCert.tip", "Omitir la validación de certificados TLS para las propias llamadas de red de mux: solo para proxies empresariales que interceptan TLS." },
                 { "settings.boundaryLines.tip", "Dibujar líneas de límite en gris oscuro en la shell interactiva del terminal (solo TUI)." },
                 { "settings.loadSkills.tip", "Cargar las skills creadas por el usuario y exponerlas al modelo." },
                 { "settings.skillRefresh.tip", "Con qué frecuencia la shell vuelve a escanear el directorio de skills en busca de cambios." },
@@ -376,7 +376,7 @@ namespace Mux.Desktop.I18n
                 { "endpoint.form.save.tip", "Validar y guardar este endpoint." },
                 { "endpoint.form.name.tip", "Un nombre único y legible para este endpoint (que se muestra en el selector de modelos)." },
                 { "endpoint.form.adapter.tip", "El protocolo de proveedor que se hablará: OpenAI, Ollama, Anthropic, Gemini, etc." },
-                { "endpoint.form.baseUrl.tip", "La dirección del servidor a la que se envían las solicitudes, p. ej. http://localhost:11434 para Ollama." }, // check-source: allow-localhost (counted in the authored source)
+                { "endpoint.form.baseUrl.tip", "La dirección del servidor a la que se envían las solicitudes, p. ej. http://127.0.0.1:11434 para Ollama." },
                 { "endpoint.form.model.tip", "El identificador exacto del modelo que espera el proveedor (p. ej. gpt-4o, llama3.1)." },
                 { "endpoint.form.apiKey", "Clave de API (opcional)" },
                 { "endpoint.form.apiKey.tip", "Clave secreta enviada para autenticar. Déjala en blanco para servidores locales que no la necesitan." },

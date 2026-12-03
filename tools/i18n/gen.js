@@ -23,9 +23,7 @@
 // per-locale classes, so callers see the same surface as when each catalog was one file. A locale with
 // more than MAX_ENTRIES_PER_FILE keys is cut, in authored key order, into balanced parts
 // (DesktopStringsEn.cs, DesktopStringsEnPart2.cs, ...) so no generated file passes the 800-line budget;
-// the first part's Build() appends the later parts, so key order is unchanged. Em-dashes in values are
-// written as the C# escape \u2014 and a value naming the loopback host name carries the check-source allow marker:
-// both stay counted by the source guardrails in the authored sources, not in these mirrors of them.
+// the first part's Build() appends the later parts, so key order is unchanged.
 //
 // Do not edit the .cs files by hand: add or change strings in the sources above and regenerate.
 const fs = require('fs');
@@ -37,7 +35,6 @@ const root = path.join(__dirname, '..', '..');
 const i18nDir = path.join(root, 'src', 'Mux.Desktop.Core', 'I18n');
 const MAX_ENTRIES_PER_FILE = 600;
 const GENERATED_FILE = /^(Desktop|Dashboard)Strings[A-Z][a-z](Part\d+)?\.cs$/;
-const ALLOW_LOCALHOST = ' // check-source: allow-localhost (counted in the authored source)';
 const dashboardTemplate = path.join(root, 'src', 'Mux.Server', 'DashboardTemplate.cs');
 
 const args = process.argv.slice(2);
@@ -52,9 +49,9 @@ function csEsc(s) {
   return s.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r/g, '').replace(/\n/g, '\\n');
 }
 
-// A C# string literal body. Em-dashes become — (the authored sources carry and are counted for them).
+// A C# string literal body.
 function csLit(s) {
-  return csEsc(s).replace(/—/g, '\\u2014');
+  return csEsc(s);
 }
 
 function suffix(lang) {
@@ -67,7 +64,7 @@ function partClass(prefix, lang, part) {
 
 function entryLine(k, v) {
   const line = '                { "' + csLit(k) + '", "' + csLit(v) + '" },';
-  return line + (/localhost/i.test(line) ? ALLOW_LOCALHOST : '') + '\n'; // check-source: allow-localhost (the marker test itself)
+  return line + '\n';
 }
 
 // Cut a locale's keys, in order, into the fewest balanced parts of at most MAX_ENTRIES_PER_FILE keys.
