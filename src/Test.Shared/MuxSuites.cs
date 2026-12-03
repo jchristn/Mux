@@ -358,7 +358,10 @@ namespace Test.Shared
                     StartupRegistrarSuite.Create(),
 
                     // One version for every artifact, the protocol package of the same release, and /v{major}.0 paths.
-                    VersionConsistencySuite.Create()
+                    VersionConsistencySuite.Create(),
+
+                    // Source guardrails: size budget, em-dashes, and loopback by name (scripts/check-source).
+                    SourceGuardrailsSuite.Create()
                 };
             }
         }

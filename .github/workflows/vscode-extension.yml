@@ -7,7 +7,7 @@ name: vscode-extension
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feature/v3.0.0"]
     paths: ['src/Mux.VSCode/**', '.github/workflows/vscode-extension.yml']
   pull_request:
     paths: ['src/Mux.VSCode/**']
