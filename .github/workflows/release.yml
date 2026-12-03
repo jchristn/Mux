@@ -8,8 +8,8 @@ name: release
 # and CHANGELOG.md must have a non-empty "## [<version>]" section, or nothing is published.
 #
 # Fan out, then fan in: one job per OS builds that OS's installers with its native tools (Mux.Publisher, one
-# channel at a time, no secrets) and uploads them as workflow artifacts; one verify job per OS installs them and
-# runs `mux --version`; only when every platform has built and verified does the release job create the GitHub
+# channel at a time, no secrets) and uploads them as workflow artifacts; one verify job per OS installs them, runs
+# `mux --version`, and probes `mux serve` health on 127.0.0.1 (scripts/smoke-serve.*); only when every platform has built and verified does the release job create the GitHub
 # Release, with one SHA256SUMS over every asset and notes built from .github/release-install-notes.md plus the
 # changelog section. A failure on any OS publishes nothing.
 #
@@ -179,7 +179,15 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       V: ${{ needs.version.outputs.version }}
+      # scripts/smoke-serve.* fail unless /v3.0/api/health reports this version.
+      MUX_SMOKE_EXPECT_VERSION: ${{ needs.version.outputs.version }}
     steps:
+      # Only the smoke probe scripts are needed from the repository; the installers come from the package job.
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts
+          sparse-checkout-cone-mode: true
+
       - uses: actions/download-artifact@v7
         with:
           name: installers-${{ matrix.job }}
@@ -202,6 +210,8 @@ jobs:
           $out = & (Join-Path $dir 'mux.exe') --version
           Write-Output $out
           if ("$out" -notlike "*$env:V*") { throw "mux --version did not report $env:V" }
+          & ./scripts/smoke-serve.ps1 -Command (Join-Path $dir 'mux.exe')
+          if ($LASTEXITCODE -ne 0) { throw "mux serve did not answer /v3.0/api/health on 127.0.0.1" }
           $u = Start-Process -FilePath (Join-Path $dir 'unins000.exe') -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
           if ($u.ExitCode -ne 0) { throw "Uninstall exited with $($u.ExitCode)" }
           Write-Output "Installed, ran, and uninstalled mux $env:V."
@@ -219,6 +229,7 @@ jobs:
           test -L /usr/local/bin/mux
           out=$(/usr/local/bin/mux --version); echo "$out"
           case "$out" in *"$V"*) ;; *) echo "::error::mux --version did not report $V"; exit 1 ;; esac
+          scripts/smoke-serve.sh /usr/local/bin/mux
           codesign --verify --deep --strict --verbose=2 /Applications/mux.app
           # An ad-hoc build is expected to be "rejected" with "no usable signature"; "damaged" or "invalid" means
           # the ad-hoc signing step is broken and downloads would hit the dead-end "damaged" dialog.
@@ -243,6 +254,7 @@ jobs:
           sudo apt-get install -y "./dist/mux_${V}_amd64.deb"
           out=$(mux --version); echo "$out"
           case "$out" in *"$V"*) ;; *) echo "::error::mux --version did not report $V"; exit 1 ;; esac
+          scripts/smoke-serve.sh mux
           test -f /etc/xdg/autostart/ai.latticetech.mux.agent.desktop
           test -f /usr/share/applications/ai.latticetech.mux.desktop
           test -f /usr/share/icons/hicolor/256x256/apps/ai.latticetech.mux.png

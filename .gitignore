@@ -22,3 +22,18 @@ obj/
 # Python bytecode (skill scripts run during tests must never be committed or embedded)
 __pycache__/
 *.pyc
+
+# MSBuild binary logs (dotnet build -bl); one was once committed under a test project
+*.binlog
+
+# dotnet test results (TRX and blame output; CI writes adapter results to adapter-results/)
+TestResults/
+/adapter-results/
+/results-*.json
+
+# User-testing evidence and benchmark runs (audit workstreams W12 and W13): generated locally, never committed
+/user-testing/evidence/
+/benchmarks/.run/
+/benchmarks/data/
+/benchmarks/results/*
+!/benchmarks/results/.gitkeep

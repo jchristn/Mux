@@ -113,7 +113,7 @@ It becomes searchable as "mux" in the VS Code Extensions panel within a few minu
 - **`ERROR  Missing publisher name`.** `package.json` has no `publisher`, or you ran from the wrong folder.
   Run from `src/Mux.VSCode`.
 - **Publish rejected because the version already exists.** Each publish needs a higher version than the last.
-  Bump `"version"` in `package.json` (or run `vsce publish patch`).
+  The extension version is the product version (see "Publish an update"), so publish from a new product release.
 - **No icon on the listing.** Optional. Add a 128×128 PNG under `dashboard/media/` and an `"icon"` field to
   `package.json`, then publish an update.
 
@@ -159,7 +159,10 @@ workflow.
 
 Once the accounts and publisher exist, shipping a new version is short:
 
-1. Make your changes and bump `"version"` in `src/Mux.VSCode/package.json` (for example `0.1.0` → `0.1.1`).
+1. Make your changes. The extension carries the one product version: `"version"` in
+   `src/Mux.VSCode/package.json` (and its `package-lock.json`) equals `<Version>` in `src/Directory.Build.props`,
+   and `VersionConsistencySuite` fails the build otherwise. A new extension release therefore ships with a new
+   product version, which only the owner chooses.
 2. Manual: `vsce publish` (and `ovsx publish -p <OVSX_PAT>` if you use Open VSX). Or CI: run the
    vscode-extension workflow by hand with **publish** checked.
 3. Updates appear on the Marketplace within a few minutes; installed copies update automatically.

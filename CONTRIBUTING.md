@@ -99,7 +99,7 @@ skill-selection suite, and [docs/SKILLS_AUTHORING.md](docs/SKILLS_AUTHORING.md) 
 
 CI runs on every push and every PR: the full test matrix (Ubuntu, Windows, and macOS by `net8.0` and
 `net10.0`), the xUnit v3 and NUnit adapters, the Docker integration suite, the Python and TypeScript SDK
-tests, the VS Code extension tests, skill validation, the
+tests, the VS Code extension tests, a `mux serve` health probe, skill validation, the
 `BUILTIN_SKILLS.md` freshness check, and the source guardrails.
 
 ## Versioning and SDK compatibility

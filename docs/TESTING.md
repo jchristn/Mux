@@ -184,8 +184,9 @@ filters. The console runner runs as a parallel matrix of Linux, Windows, and mac
 `net10.0`, validates the default skills, and checks that `BUILTIN_SKILLS.md` is current. The xUnit v3 and
 NUnit adapters run the same suites on all three operating systems and upload TRX results. The Docker
 integration suite runs in its own Linux job on every push and pull request. The Python and TypeScript SDK
-harnesses run on all three operating systems, and `scripts/check-source.sh` enforces the source
-guardrails. The VS Code extension builds and tests in `.github/workflows/vscode-extension.yml`, which
+harnesses run on all three operating systems, `scripts/smoke-serve.sh` (or `smoke-serve.ps1` on Windows)
+starts `mux serve` on `127.0.0.1` and polls `/v3.0/api/health`, and `scripts/check-source.sh` enforces the
+source guardrails. The VS Code extension builds and tests in `.github/workflows/vscode-extension.yml`, which
 also runs on every push and pull request. A newer push to the same branch cancels the run in progress.
 
 `SuiteRegistration` fails when a suite class in `Test.Shared` (a static class with a public

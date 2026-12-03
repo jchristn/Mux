@@ -55,6 +55,7 @@ dotnet test src/Test.Nunit/Test.Nunit.csproj
 (cd src/Mux.VSCode && npm ci && npm test)
 (cd sdk/python && python3 -m unittest discover -s tests)
 (cd sdk/typescript && npm ci && npm run build && npm test)
+scripts/smoke-serve.sh dotnet src/Mux.Cli/bin/Debug/net10.0/Mux.Cli.dll
 python3 scripts/tests/test-framework.py
 scripts/check-source.sh
 ```

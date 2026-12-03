@@ -1,11 +1,15 @@
 {
   "name": "mux-ai",
   "displayName": "mux-ai",
-  "description": "mux in your editor — chat, inline commands, native diffs, and shared sessions over the local mux agent.",
+  "description": "mux in your editor: chat, inline commands, native diffs, and shared sessions over the local mux agent.",
   "version": "3.0.0",
   "icon": "dashboard/media/icon.png",
   "publisher": "LatticeAI",
   "license": "MIT",
+  "homepage": "https://github.com/jchristn/Mux/tree/main/src/Mux.VSCode#readme",
+  "bugs": {
+    "url": "https://github.com/jchristn/Mux/issues"
+  },
   "engines": {
     "vscode": "^1.90.0"
   },
