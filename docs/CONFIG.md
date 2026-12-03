@@ -552,7 +552,7 @@ turn that off. `mux serve` runs the server without the agent. Configure the serv
     "port": 8710,
     "ssl": false,
     "apiKey": null,
-    "corsAllowOrigin": "*"
+    "allowedOrigins": []
   }
 }
 ```
@@ -563,7 +563,8 @@ turn that off. `mux serve` runs the server without the agent. Configure the serv
 | `port` | int | Bind port, clamped 1-65535. Default 8710. |
 | `ssl` | bool | Bind with SSL. Default false. |
 | `apiKey` | string or null | Local API key; auto-generated on first `mux serve` when blank. Literal or `${VAR}`. |
-| `corsAllowOrigin` | string | `Access-Control-Allow-Origin` value. Default `*`. |
+| `allowedOrigins` | string array | Browser origins allowed to call the API cross-origin. Default empty: CORS is closed. `*` is ignored. |
+| `corsAllowOrigin` | string | Deprecated single allowed origin, read as one more `allowedOrigins` entry. Default empty; the old default `*` is ignored. |
 
 Environment overrides: `MUX_REST_HOST`, `MUX_REST_PORT`, `MUX_REST_APIKEY`. The server is **opt-in** and never
 starts from a plain `mux`/`mux print` run. Full reference: [REST_API.md](REST_API.md).

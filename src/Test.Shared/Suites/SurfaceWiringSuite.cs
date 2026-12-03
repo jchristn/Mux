@@ -31,7 +31,7 @@ namespace Test.Shared.Suites
             {
                 new TestCaseDescriptor("SurfaceWiring", "DashboardManagementFunctionsAreUniquelyDefined", "The Prompts and Pricing editors define distinct, single functions (no hoisting collision)", (CancellationToken ct) =>
                 {
-                    string html = DashboardPage.Render(null, "9.9.9-test");
+                    string html = DashboardPage.Render("9.9.9-test");
 
                     // Each management function is defined exactly once. Before the fix, prFields/openPr/delPr
                     // were each defined twice (Prompts and Pricing), so the later (Pricing) definition won.
@@ -46,7 +46,7 @@ namespace Test.Shared.Suites
 
                 new TestCaseDescriptor("SurfaceWiring", "DashboardPromptsRowOpensPromptEditorNotPricing", "The Prompts table and add button are wired to the prompt-profile editor", (CancellationToken ct) =>
                 {
-                    string html = DashboardPage.Render(null, "9.9.9-test");
+                    string html = DashboardPage.Render("9.9.9-test");
 
                     // The Prompts add button targets the prompts opener, and the pricing add button targets the
                     // pricing opener — the two no longer resolve to the same hoisted function.
@@ -65,7 +65,7 @@ namespace Test.Shared.Suites
 
                 new TestCaseDescriptor("SurfaceWiring", "DashboardCatalogIsWiredToItsRoutes", "The operational-catalog table is present and wired to the catalog editor", (CancellationToken ct) =>
                 {
-                    string html = DashboardPage.Render(null, "9.9.9-test");
+                    string html = DashboardPage.Render("9.9.9-test");
                     MuxAssert.Contains("wireTable(\"catalog_list\"", html, "catalog table wired");
                     MuxAssert.Contains("function openCat(", html, "catalog editor defined");
                     MuxAssert.Contains("/v3.0/api/prompts/catalog", html, "catalog routes referenced");

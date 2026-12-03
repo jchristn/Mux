@@ -1,6 +1,7 @@
 namespace Mux.Core.Models
 {
     using System;
+    using System.Collections.Generic;
     using System.Text.Json.Serialization;
 
     /// <summary>
@@ -16,7 +17,8 @@ namespace Mux.Core.Models
         private int _Port = 8710;
         private bool _Ssl = false;
         private string? _ApiKey = null;
-        private string _CorsAllowOrigin = "*";
+        private string _CorsAllowOrigin = string.Empty;
+        private List<string> _AllowedOrigins = new List<string>();
 
         #endregion
 
@@ -78,14 +80,54 @@ namespace Mux.Core.Models
         }
 
         /// <summary>
-        /// The value sent in the <c>Access-Control-Allow-Origin</c> header. Defaults to <c>*</c> (development
-        /// default); tighten to a known origin when exposing the server beyond trusted local callers.
+        /// Browser origins (for example <c>https://tools.example.test</c>) allowed to call the API cross-origin. CORS is
+        /// closed by default: the list is empty, the dashboard is same-origin, and the VS Code extension and the Mux
+        /// Cloud forwarder are not browsers. A request whose <c>Origin</c> is listed gets
+        /// <c>Access-Control-Allow-Origin</c> set to that origin; <c>*</c> is never honored. Null becomes empty.
+        /// </summary>
+        [JsonPropertyName("allowedOrigins")]
+        public List<string> AllowedOrigins
+        {
+            get => _AllowedOrigins;
+            set => _AllowedOrigins = value ?? new List<string>();
+        }
+
+        /// <summary>
+        /// Deprecated single allowed origin, kept so settings files written by earlier versions still load. A value
+        /// other than <c>*</c> is treated as one more entry of <see cref="AllowedOrigins"/>; <c>*</c> (the old default)
+        /// is ignored, so CORS stays closed. Defaults to empty. Use <see cref="AllowedOrigins"/> instead.
         /// </summary>
         [JsonPropertyName("corsAllowOrigin")]
         public string CorsAllowOrigin
         {
             get => _CorsAllowOrigin;
-            set => _CorsAllowOrigin = string.IsNullOrWhiteSpace(value) ? "*" : value;
+            set => _CorsAllowOrigin = string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim();
+        }
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// The effective list of allowed cross-origin browser origins: <see cref="AllowedOrigins"/> plus
+        /// <see cref="CorsAllowOrigin"/> when it names an origin. Blank entries and <c>*</c> are dropped; trailing
+        /// slashes are trimmed.
+        /// </summary>
+        /// <returns>A new list; never null.</returns>
+        public List<string> EffectiveAllowedOrigins()
+        {
+            List<string> result = new List<string>();
+            List<string> candidates = new List<string>(_AllowedOrigins);
+            candidates.Add(_CorsAllowOrigin);
+            foreach (string candidate in candidates)
+            {
+                if (string.IsNullOrWhiteSpace(candidate)) continue;
+                string origin = candidate.Trim().TrimEnd('/');
+                if (origin.Length == 0 || origin == "*") continue;
+                if (!result.Exists(o => string.Equals(o, origin, StringComparison.OrdinalIgnoreCase))) result.Add(origin);
+            }
+
+            return result;
         }
 
         #endregion

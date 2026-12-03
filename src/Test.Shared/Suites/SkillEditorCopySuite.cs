@@ -81,7 +81,7 @@ namespace Test.Shared.Suites
                             return Task.CompletedTask;
                         }
 
-                        string html = DashboardPage.Render(null, "9.9.9-test");
+                        string html = DashboardPage.Render("9.9.9-test");
                         MatchCollection scripts = Regex.Matches(html, "<script(?![^>]*\\bsrc=)[^>]*>(.*?)</script>", RegexOptions.Singleline | RegexOptions.IgnoreCase);
                         MuxAssert.IsTrue(scripts.Count > 0, "the page has inline scripts");
                         string file = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "mux-dashboard-" + Guid.NewGuid().ToString("N") + ".js");
@@ -134,7 +134,7 @@ namespace Test.Shared.Suites
 
                     Case("DashboardSkillEditorHasCopy", "The dashboard's skill editor and viewer have copy buttons, translated in every language", (CancellationToken ct) =>
                     {
-                        string html = DashboardPage.Render(null, "9.9.9-test");
+                        string html = DashboardPage.Render("9.9.9-test");
                         MuxAssert.Contains("{label:t(\"act.copyskill\"),onClick:function(){var b=el(\"f_Body\");copyText(b?b.value:body,this);}}", html, "editor copies the live textarea");
                         MuxAssert.Contains("{label:t(\"act.copyskill\"),onClick:function(){copyText(s.Body||\"\",this);}}", html, "viewer copies the body");
                         MuxAssert.Contains("{id:\"Body\",label:\"SKILL.md\",type:\"textarea\",rows:20,copy:true,", html, "the SKILL.md body field carries its own copy icon");

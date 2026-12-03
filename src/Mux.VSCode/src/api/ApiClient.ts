@@ -48,7 +48,7 @@ export interface ApiClientOptions {
     /** The server base URL, for example `http://127.0.0.1:8710`. */
     baseUrl: string;
 
-    /** The bearer API key, or null when the server runs with `--no-auth`. */
+    /** The bearer API key, or null when none is known (the server then answers 401). */
     apiKey: string | null;
 }
 
@@ -72,7 +72,7 @@ export class ApiClient {
         return this.baseUrl;
     }
 
-    /** The bearer API key, or null when the server runs with `--no-auth`. */
+    /** The bearer API key, or null when none is known (the server then answers 401). */
     public get serverApiKey(): string | null {
         return this.apiKey;
     }
@@ -315,6 +315,14 @@ export class ApiClient {
     /** Deletes a skill by id. */
     public async deleteSkill(id: string, signal?: AbortSignal): Promise<void> {
         await this.send('DELETE', `/v3.0/api/skills?id=${encodeURIComponent(id)}`, undefined, signal);
+    }
+
+    /**
+     * Issues a single-use dashboard bootstrap code (valid 60 seconds). Open `baseUrl + DashboardPath` to land in the
+     * dashboard already signed in; the page exchanges the code for its session cookie.
+     */
+    public createBootstrapCode(signal?: AbortSignal): Promise<{ Code: string; ExpiresUtc: string; DashboardPath: string }> {
+        return this.sendJson<{ Code: string; ExpiresUtc: string; DashboardPath: string }>('POST', '/v3.0/api/bootstrap-codes', {}, signal);
     }
 
     /** Reads this machine's Mux Cloud connection status. */

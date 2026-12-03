@@ -74,13 +74,35 @@ namespace Mux.Agent
         {
             EnsureStarted();
 
-            // Prefer the URL this agent bound. If binding failed because another process (a standalone
-            // `mux serve`) already owns the port, the dashboard is still being served there — fall back to
-            // the configured host/port so the browser opens the right place either way.
-            string url = !string.IsNullOrEmpty(BaseUrl) ? BaseUrl : ConfiguredBaseUrl();
-            if (!string.IsNullOrEmpty(url))
+            // Open the dashboard signed in with a single-use bootstrap code in the URL fragment. Prefer the server this
+            // agent runs. If binding failed because another process (a standalone `mux serve`) owns the port, ask that
+            // server for a code with the configured key; without one the page shows its sign-in screen.
+            MuxServer? server = _Server;
+            if (server != null && !string.IsNullOrEmpty(BaseUrl))
             {
-                OpenUrl(url.TrimEnd('/') + "/dashboard" + (fragment ?? string.Empty));
+                OpenUrl(DashboardLaunch.CreateUrl(server, fragment));
+                return;
+            }
+
+            string url = ConfiguredBaseUrl();
+            if (string.IsNullOrEmpty(url)) return;
+            string? key = ConfiguredApiKey();
+            System.Threading.Tasks.Task.Run(async () =>
+            {
+                OpenUrl(await DashboardLaunch.RequestUrlAsync(url, key, fragment, System.Threading.CancellationToken.None).ConfigureAwait(false));
+            });
+        }
+
+        private static string? ConfiguredApiKey()
+        {
+            try
+            {
+                string? key = SettingsLoader.LoadSettings().Rest.ApiKey;
+                return string.IsNullOrWhiteSpace(key) ? null : SettingsLoader.ExpandEnvironmentVariables(key);
+            }
+            catch (Exception)
+            {
+                return null;
             }
         }
 
@@ -141,7 +163,7 @@ namespace Mux.Agent
             string? key = rest.ApiKey;
             if (string.IsNullOrWhiteSpace(key))
             {
-                key = "mux_" + Guid.NewGuid().ToString("N");
+                key = Mux.Core.Security.ApiKeyGenerator.GenerateKey();
                 rest.ApiKey = key;
                 try { SettingsLoader.SaveSettings(settings); } catch (Exception) { }
             }

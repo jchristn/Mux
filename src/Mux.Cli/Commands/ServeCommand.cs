@@ -13,8 +13,8 @@ namespace Mux.Cli.Commands
 
     /// <summary>
     /// Implements <c>mux serve</c>: starts the opt-in local REST + WebSocket server over mux's in-process
-    /// services and blocks until interrupted. The server binds to loopback and requires a local API key
-    /// unless <c>--no-auth</c> is passed.
+    /// services and blocks until interrupted. The server binds to loopback and always requires its local API key
+    /// (see <see cref="ServeOptions"/> for where the key comes from).
     /// </summary>
     public sealed class ServeCommand
     {
@@ -29,64 +29,29 @@ namespace Mux.Cli.Commands
             MuxSettings settings = SettingsLoader.LoadSettings();
             RestServerSettings rest = settings.Rest;
 
-            // Environment overrides, then CLI overrides (CLI wins).
+            // Environment overrides, then CLI overrides (CLI wins). The key never needs the command line: see ServeOptions.
             ApplyEnvOverrides(rest);
-            bool noAuth = false;
-            bool allowTools = false;
-            string? cliApiKey = null;
-            for (int i = 0; i < args.Length; i++)
+            ServeOptions options = ServeOptions.Parse(args);
+            if (options.Error != null)
             {
-                string a = args[i];
-                switch (a)
-                {
-                    case "--host":
-                        if (i + 1 < args.Length) rest.Hostname = args[++i];
-                        break;
-                    case "--port":
-                        if (i + 1 < args.Length && int.TryParse(args[++i], out int port)) rest.Port = port;
-                        break;
-                    case "--api-key":
-                        if (i + 1 < args.Length) cliApiKey = args[++i];
-                        break;
-                    case "--no-auth":
-                        noAuth = true;
-                        break;
-                    case "--allow-tools":
-                        allowTools = true;
-                        break;
-                    default:
-                        break;
-                }
+                Console.Error.WriteLine("mux serve: " + options.Error);
+                return 2;
             }
 
-            // Resolve the effective API key: --no-auth disables it; an explicit key wins; a stored key is
-            // expanded; a blank key is generated and persisted so the next run reuses it.
-            string? apiKey;
-            if (noAuth)
+            foreach (string warning in options.Warnings) Console.Error.WriteLine("mux serve: warning: " + warning);
+            if (options.Host != null) rest.Hostname = options.Host;
+            if (options.Port.HasValue) rest.Port = options.Port.Value;
+            bool allowTools = options.AllowTools;
+            string apiKey;
+            try
             {
-                apiKey = null;
+                apiKey = options.ResolveApiKey(settings, Environment.GetEnvironmentVariable("MUX_REST_APIKEY"));
             }
-            else if (!string.IsNullOrWhiteSpace(cliApiKey))
+            catch (IOException e)
             {
-                apiKey = cliApiKey;
+                Console.Error.WriteLine("mux serve: " + e.Message);
+                return 2;
             }
-            else
-            {
-                string? stored = rest.ApiKey;
-                if (!string.IsNullOrWhiteSpace(stored))
-                {
-                    apiKey = SettingsLoader.ExpandEnvironmentVariables(stored);
-                }
-                else
-                {
-                    apiKey = "mux_" + Guid.NewGuid().ToString("N");
-                    rest.ApiKey = apiKey;
-                    try { SettingsLoader.SaveSettings(settings); } catch (Exception) { }
-                }
-            }
-
-            // Apply the resolved key back so MuxServer sees the effective value.
-            rest.ApiKey = noAuth ? null : apiKey;
 
             string sessionsDir = Path.Combine(SettingsLoader.GetConfigDirectory(), "sessions");
             SessionStore sessionStore = new SessionStore(sessionsDir);
@@ -138,15 +103,9 @@ namespace Mux.Cli.Commands
             Console.WriteLine("  " + "dashboard".PadRight(labelWidth) + " : " + server.BaseUrl + "/dashboard");
             Console.WriteLine("  " + "health".PadRight(labelWidth) + " : " + server.BaseUrl + "/v3.0/api/health");
             Console.WriteLine("  " + "websocket".PadRight(labelWidth) + " : " + server.BaseUrl.Replace("http", "ws") + "/v3.0/ws");
-            if (noAuth)
-            {
-                Console.WriteLine("  " + "auth".PadRight(labelWidth) + " : disabled (--no-auth)");
-            }
-            else
-            {
-                Console.WriteLine("  " + "api key".PadRight(labelWidth) + " : " + apiKey);
-                Console.WriteLine(valueIndent + "send as 'Authorization: Bearer <key>'");
-            }
+            Console.WriteLine("  " + "api key".PadRight(labelWidth) + " : " + (options.KeyGenerated ? apiKey + " (new; shown once)" : MaskKey(apiKey)));
+            Console.WriteLine(valueIndent + "send as 'Authorization: Bearer <key>'; the full key is rest.apiKey in settings.json");
+            Console.WriteLine(valueIndent + "run with --open to open the dashboard signed in");
             if (observability != null && observability.IsEnabled)
             {
                 ObservabilitySettings otel = settings.Observability;
@@ -167,6 +126,10 @@ namespace Mux.Cli.Commands
             Console.WriteLine();
             Console.WriteLine("Press Ctrl+C to stop.");
             Console.WriteLine();
+            if (options.Open && !Mux.Core.Utility.SystemBrowser.Open(DashboardLaunch.CreateUrl(server, null)))
+            {
+                Console.Error.WriteLine("mux serve: could not open a browser; open " + server.BaseUrl + "/dashboard and sign in with the API key.");
+            }
 
             using ManualResetEventSlim stopped = new ManualResetEventSlim(false);
             ConsoleCancelEventHandler handler = (sender, e) =>
@@ -202,8 +165,13 @@ namespace Mux.Cli.Commands
             string? portValue = Environment.GetEnvironmentVariable("MUX_REST_PORT");
             if (!string.IsNullOrWhiteSpace(portValue) && int.TryParse(portValue, out int port)) rest.Port = port;
 
-            string? apiKey = Environment.GetEnvironmentVariable("MUX_REST_APIKEY");
-            if (!string.IsNullOrWhiteSpace(apiKey)) rest.ApiKey = apiKey;
+        }
+
+        // Show the start and the last four characters only, so the key does not land in terminal scrollback or logs.
+        private static string MaskKey(string key)
+        {
+            if (key.Length <= 12) return new string('*', key.Length);
+            return key.Substring(0, 4) + new string('*', 8) + key.Substring(key.Length - 4);
         }
     }
 }

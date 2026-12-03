@@ -5,6 +5,33 @@ released goes under `## [Unreleased]`.
 
 ## [Unreleased]
 
+### Security
+
+- **The dashboard no longer carries the API key.** Any web page could fetch `/dashboard` and read the key from it. The
+  page now signs in: the tray, the desktop app, the VS Code extension, and the new `mux serve --open` open it with a
+  single-use bootstrap code (60 seconds) in the URL fragment, which the page exchanges at `POST /v3.0/api/session` for
+  an `HttpOnly`, `SameSite=Strict` session cookie; opened any other way, it asks for the key. New routes:
+  `POST/GET/DELETE /v3.0/api/session`, `POST /v3.0/api/bootstrap-codes`, `POST /v3.0/api/ws-tickets`.
+- **DNS rebinding blocked.** Requests whose `Host` does not name the server (`127.0.0.1`, `[::1]`, or the configured
+  hostname, on its port) get `400`.
+- **CORS closed by default.** New `rest.allowedOrigins` (default empty). Watson's default `Access-Control-Allow-Origin: *`
+  on every response is removed, and the old `corsAllowOrigin` default `*` is ignored.
+- **Keys off the command line and out of URLs.** `mux serve --api-key-file`, and `MUX_REST_APIKEY`; `--api-key` is
+  deprecated with a warning. The WebSocket no longer accepts `?apiKey=`: browsers use single-use tickets, native clients
+  the bearer header (the VS Code extension, `mux mirror`, and the run publisher now send the header).
+- **Constant-time key comparison** for REST, the WebSocket, and the MCP server, and keys generated from the
+  cryptographic random source.
+- **Failed authentication is rate limited** per source address (10 per 60 seconds, then `429` with `Retry-After`).
+- **Request ids.** Every response carries `X-Request-Id` (echoed when the caller sends a well-formed one), and error
+  bodies carry it as `RequestId`.
+- **`POST /v3.0/api/cloud/login` accepts only direct loopback callers**, never relayed ones, since it takes the Mux
+  Cloud password.
+
+### Removed
+
+- **`mux serve --no-auth`.** The local server always requires its key; a server started without one generates a key
+  for the life of the process.
+
 ## [2.1.0] - 2026-12-02
 
 2.1.0 adds `/rename` to the terminal UI and moves to TUIKit 1.14.0.

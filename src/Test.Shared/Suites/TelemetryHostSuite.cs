@@ -289,6 +289,7 @@ namespace Test.Shared.Suites
             try
             {
                 using HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+                http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "otelkey");
                 string json = await http.GetStringAsync("http://127.0.0.1:" + port + "/v3.0/api/overview", ct).ConfigureAwait(false);
                 using JsonDocument doc = JsonDocument.Parse(json);
                 JsonElement ob = doc.RootElement.GetProperty("Observability");
@@ -304,7 +305,7 @@ namespace Test.Shared.Suites
 
         private static Task DashboardExternalServicesCardAsync(CancellationToken ct)
         {
-            string html = DashboardPage.Render(null, "9.9.9-test");
+            string html = DashboardPage.Render("9.9.9-test");
             MuxAssert.Contains("id=\"home_ext_card\"", html, "card present on the home view");
             MuxAssert.Contains("function renderExternalServices(", html, "card renderer defined");
             MuxAssert.Contains("renderExternalServices(d.Observability)", html, "card rendered from the overview payload");
@@ -321,7 +322,7 @@ namespace Test.Shared.Suites
         private static MuxServer? StartServer(string sessionsDir, Action<string>? logger, out int port)
         {
             Directory.CreateDirectory(sessionsDir);
-            RestServerSettings rest = new RestServerSettings { Hostname = "127.0.0.1" };
+            RestServerSettings rest = new RestServerSettings { Hostname = "127.0.0.1", ApiKey = "otelkey" };
             port = 0;
             for (int attempt = 0; attempt < 10; attempt++)
             {

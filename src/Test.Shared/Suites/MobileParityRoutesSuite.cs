@@ -113,7 +113,7 @@ namespace Test.Shared.Suites
                         MuxAssert.AreEqual(RunStatusEnum.AwaitingApproval, handle.Status, "status shows the run needs the user");
 
                         using ClientWebSocket ws = new ClientWebSocket();
-                        await ws.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws?apiKey=" + Key), ct).ConfigureAwait(false);
+                        await Test.Shared.Support.TestWebSockets.Bearer(ws, Key).ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
                         await ReceiveTextAsync(ws, ct).ConfigureAwait(false);
                         await SendTextAsync(ws, "{\"action\":\"subscribe\",\"sessionId\":\"ws-q-sess\"}", ct).ConfigureAwait(false);
                         string replayed = await ReceiveTextAsync(ws, ct).ConfigureAwait(false);

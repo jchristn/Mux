@@ -67,7 +67,7 @@ namespace Test.Shared.Suites
                 {
                     new TestCaseDescriptor(SuiteId, "RangeButtons", "Seven range buttons in order (hour, day, week, month, quarter, year, all), each localized", (CancellationToken ct) =>
                     {
-                        string html = DashboardPage.Render(null, "9.9.9-test");
+                        string html = DashboardPage.Render("9.9.9-test");
                         string bar = Between(html, "id=\"us_range\"", "</div>");
                         List<string> ranges = new List<string>();
                         foreach (Match m in Regex.Matches(bar, "data-range=\"([a-z]+)\"")) ranges.Add(m.Groups[1].Value);
@@ -86,7 +86,7 @@ namespace Test.Shared.Suites
 
                     new TestCaseDescriptor(SuiteId, "TabsAndDimensionPicker", "Ten tabs in spec order and one shared dimension picker (model, endpoint, provider, call kind)", (CancellationToken ct) =>
                     {
-                        string html = DashboardPage.Render(null, "9.9.9-test");
+                        string html = DashboardPage.Render("9.9.9-test");
                         string tabs = Between(html, "id=\"us_tabs\"", "</div>");
                         List<string> ids = new List<string>();
                         foreach (Match m in Regex.Matches(tabs, "data-tab=\"([a-z]+)\"")) ids.Add(m.Groups[1].Value);
@@ -105,7 +105,7 @@ namespace Test.Shared.Suites
 
                     new TestCaseDescriptor(SuiteId, "ApiWiring", "Each chart calls its API path with the filters (errors, timeseries/split with top=6, breakdown, events with from/to)", (CancellationToken ct) =>
                     {
-                        string html = DashboardPage.Render(null, "9.9.9-test");
+                        string html = DashboardPage.Render("9.9.9-test");
                         MuxAssert.Contains("api(\"/v3.0/api/usage/timeseries?\"+usageQuery())", html, "total series");
                         MuxAssert.Contains("api(\"/v3.0/api/usage/errors?\"+usageQuery())", html, "failure reasons");
                         MuxAssert.Contains("api(\"/v3.0/api/usage/timeseries/split?\"+usageQuery(dim+\"&top=6\"))", html, "split series");
@@ -120,7 +120,7 @@ namespace Test.Shared.Suites
 
                     new TestCaseDescriptor(SuiteId, "FailureReasonsAndDrillDown", "Failure-reasons container, empty states, and the click/keyboard drill-down with a removable chip", (CancellationToken ct) =>
                     {
-                        string html = DashboardPage.Render(null, "9.9.9-test");
+                        string html = DashboardPage.Render("9.9.9-test");
                         MuxAssert.Contains("id=\"us_failures\"", html, "failure reasons container");
                         MuxAssert.Contains("t(\"us.noFailures\")", html, "empty failure list message");
                         MuxAssert.Contains("t(\"us.empty\")", html, "empty chart message");
@@ -143,7 +143,7 @@ namespace Test.Shared.Suites
 
                     new TestCaseDescriptor(SuiteId, "LongRangeLabels", "Quarter, year, and all use date labels, and All derives its bucket width from the series", (CancellationToken ct) =>
                     {
-                        string html = DashboardPage.Render(null, "9.9.9-test");
+                        string html = DashboardPage.Render("9.9.9-test");
                         MuxAssert.Contains("var USAGE_RANGE_MS={hour:60000,day:900000,week:7200000,month:43200000,quarter:86400000,year:604800000};", html, "fixed widths");
                         MuxAssert.Contains("return buckets[1].BucketStartUnixMs-buckets[0].BucketStartUnixMs;", html, "width from the first two buckets");
                         MuxAssert.Contains("if(rangeId===\"year\")return d.toLocaleDateString([],{month:\"short\",year:\"numeric\"});", html, "year axis shows month and year");
@@ -153,7 +153,7 @@ namespace Test.Shared.Suites
 
                     new TestCaseDescriptor(SuiteId, "Localized", "Every new string is in all eleven page packs and in DashboardStrings for every locale, with real translations", (CancellationToken ct) =>
                     {
-                        string html = DashboardPage.Render(null, "9.9.9-test");
+                        string html = DashboardPage.Render("9.9.9-test");
                         Dictionary<string, Dictionary<string, string>> catalog = DashboardStrings.Build();
                         MuxAssert.AreEqual(11, DashboardStrings.Locales.Count, "eleven locales");
                         foreach (string key in _NewKeys)
@@ -182,7 +182,7 @@ namespace Test.Shared.Suites
                     {
                         string? node = FindOnPath("node");
                         if (node == null) return Task.CompletedTask;
-                        string html = DashboardPage.Render(null, "9.9.9-test");
+                        string html = DashboardPage.Render("9.9.9-test");
                         string dir = Path.Combine(Path.GetTempPath(), "mux_dashjs_" + Guid.NewGuid().ToString("N"));
                         Directory.CreateDirectory(dir);
                         try
@@ -213,7 +213,7 @@ namespace Test.Shared.Suites
 
                     new TestCaseDescriptor(SuiteId, "HeatmapShades", "The heatmap uses themed, validated green steps, draws no usage as a grey fill with no border, and its quartile scale matches Mux.Core's (node part skipped without node)", (CancellationToken ct) =>
                     {
-                        string html = DashboardPage.Render(null, "9.9.9-test");
+                        string html = DashboardPage.Render("9.9.9-test");
                         MuxAssert.IsFalse(html.Contains("#2d3034", StringComparison.Ordinal), "no near-black empty fill");
                         MuxAssert.IsFalse(html.Contains("░▒▓█", StringComparison.Ordinal), "the legend shows real swatches, not block glyphs");
                         MuxAssert.Contains("--heat-1:#6cc596", html, "light ramp");
@@ -256,7 +256,7 @@ namespace Test.Shared.Suites
 
                     new TestCaseDescriptor(SuiteId, "HeatmapDrawsBothAxes", "The heatmap runs time left to right with steps down the y-axis (month a calendar), fills the width, thins x labels so they never collide, and blanks cells outside the window (skipped without node)", (CancellationToken ct) =>
                     {
-                        string html = DashboardPage.Render(null, "9.9.9-test");
+                        string html = DashboardPage.Render("9.9.9-test");
                         MuxAssert.Contains("class=\"uhm-y\"", html, "row labels");
                         MuxAssert.Contains("'<div class=\"uhm-x\" data-col=\"'+c+'\" style=\"grid-row:1;grid-column:'+(c+2)+'\">", html, "column labels, each starting at its own column");
                         MuxAssert.IsFalse(Regex.IsMatch(html, "\\.uhm-x\\.(center|end)|p\\.align|hmAlign\\("), "no centred or end-aligned labels");
@@ -384,7 +384,7 @@ namespace Test.Shared.Suites
 
                     new TestCaseDescriptor(SuiteId, "MetricPickerAndLinesToggle", "The <Metric> by chart has a Tokens/Calls/Cost picker shared with Usage by, and the stacked charts toggle between bars and lines", (CancellationToken ct) =>
                     {
-                        string html = DashboardPage.Render(null, "9.9.9-test");
+                        string html = DashboardPage.Render("9.9.9-test");
                         string tabs = Between(html, "id=\"us_tabs\"", "</div>");
                         List<string> metrics = new List<string>();
                         foreach (Match m in Regex.Matches(Between(tabs, "id=\"us_metric\"", "</select>"), "<option value=\"([a-z]+)\"")) metrics.Add(m.Groups[1].Value);
@@ -424,7 +424,7 @@ namespace Test.Shared.Suites
 
                     new TestCaseDescriptor(SuiteId, "ExportControls", "Export CSV and Save PNG sit in the chart toolbar, download through a Blob link, are disabled without data, and name files mux-usage-<chart>-<range>-<stamp>", (CancellationToken ct) =>
                     {
-                        string html = DashboardPage.Render(null, "9.9.9-test");
+                        string html = DashboardPage.Render("9.9.9-test");
                         string tool = Between(html, "id=\"us_tool\"", "</div>");
                         MuxAssert.Contains("id=\"us_csv\" data-i18n=\"us.exp.csv\" data-i18n-title=\"us.exp.csv.tip\"", tool, "Export CSV button, localized");
                         MuxAssert.Contains("id=\"us_png\" data-i18n=\"us.exp.png\" data-i18n-title=\"us.exp.png.tip\"", tool, "Save PNG button, localized");
@@ -460,7 +460,7 @@ namespace Test.Shared.Suites
 
                     new TestCaseDescriptor(SuiteId, "CsvMatchesCore", "The web CSV (and the VS Code CSV when it is compiled) is byte-identical to Mux.Core's UsageCsv for every chart, across a DST change (node part skipped without node)", (CancellationToken ct) =>
                     {
-                        string html = DashboardPage.Render(null, "9.9.9-test");
+                        string html = DashboardPage.Render("9.9.9-test");
                         MuxAssert.Contains("function usageCsv(header,rows){", html, "web CSV writer");
                         string? node = FindOnPath("node");
                         if (node == null) return Task.CompletedTask;
@@ -577,7 +577,7 @@ namespace Test.Shared.Suites
                             store.InsertBatchAsync(new List<UsageEvent> { Event(now - 1000, "gpt-4o", "openai-endpoint"), failed, old }, ct).GetAwaiter().GetResult();
                             UsageQueryService query = new UsageQueryService(store, () => new PricingTable { Version = "t", Models = new Dictionary<string, ModelPricing>(StringComparer.OrdinalIgnoreCase) });
 
-                            RestServerSettings rest = new RestServerSettings { Hostname = "127.0.0.1", ApiKey = null };
+                            RestServerSettings rest = new RestServerSettings { Hostname = "127.0.0.1", ApiKey = "usagekey" };
                             MuxServer? server = null;
                             int port = 0;
                             for (int attempt = 0; attempt < 10 && server == null; attempt++)
@@ -593,7 +593,7 @@ namespace Test.Shared.Suites
                             string baseUrl = "http://127.0.0.1:" + port;
                             try
                             {
-                                using HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+                                using HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) }; http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "usagekey");
                                 string page = GetWithRetry(http, baseUrl + "/dashboard");
                                 MuxAssert.Contains("data-range=\"quarter\"", page, "served page has the new ranges");
                                 MuxAssert.Contains("data-tab=\"breakdown\"", page, "served page has the new tabs");

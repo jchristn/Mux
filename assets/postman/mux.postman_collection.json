@@ -2,7 +2,7 @@
 	"info": {
 		"name": "mux REST API",
 		"_postman_id": "a1b2c3d4-0009-4a1b-9f00-muxrestapi0001",
-		"description": "Postman collection for the optional local **mux** REST + WebSocket server (`mux serve`).\n\nThe server is opt-in, binds to loopback (`127.0.0.1`) by default, and — unless started with `--no-auth` — requires a local API key sent as a bearer token. It exposes mux's in-process services (endpoints, MCP servers, prompts, subagents, hooks, keybindings, skills, sessions, chat, settings) plus durable **usage telemetry** and **pricing**.\n\n## Getting started\n1. Start the server: `mux serve` (it prints the base URL and, on first run, an auto-generated API key). Or `mux serve --no-auth` for keyless local use.\n2. Set the collection variables: **baseUrl** (default `http://127.0.0.1:8710`) and **apiKey** (the printed key; leave blank when using `--no-auth`).\n3. Collection-level auth applies a bearer token from **apiKey** to every request except those in the **Health** folder, which is anonymous.\n\nAll paths are versioned under `/v3.0/api`. Full reference: `docs/REST_API.md`. Loopback uses `127.0.0.1` deliberately (on Windows `localhost` resolves IPv6 `::1` first and stalls).",
+		"description": "Postman collection for the optional local **mux** REST + WebSocket server (`mux serve`).\n\nThe server is opt-in, binds to loopback (`127.0.0.1`) by default, and always requires a local API key sent as a bearer token. It exposes mux's in-process services (endpoints, MCP servers, prompts, subagents, hooks, keybindings, skills, sessions, chat, settings) plus durable **usage telemetry** and **pricing**.\n\n## Getting started\n1. Start the server: `mux serve` (it prints the base URL and, on first run, the auto-generated API key; afterwards the key is `rest.apiKey` in settings.json).\n2. Set the collection variables: **baseUrl** (default `http://127.0.0.1:8710`) and **apiKey** (the server's key).\n3. Collection-level auth applies a bearer token from **apiKey** to every request except those in the **Health** folder, which is anonymous.\n\nAll paths are versioned under `/v3.0/api`. Full reference: `docs/REST_API.md`. Loopback uses `127.0.0.1` deliberately (on Windows `localhost` resolves IPv6 `::1` first and stalls).",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"auth": {
@@ -26,7 +26,7 @@
 			"key": "apiKey",
 			"value": "",
 			"type": "string",
-			"description": "Local bearer API key printed by `mux serve`. Leave blank when the server runs with --no-auth."
+			"description": "Local bearer API key: printed by `mux serve` on first run, and `rest.apiKey` in settings.json."
 		},
 		{
 			"key": "endpointName",

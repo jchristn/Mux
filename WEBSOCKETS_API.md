@@ -19,12 +19,18 @@ This document covers the full message surface. The REST API is in [docs/REST_API
 
 ## 2. Authentication
 
-When an API key is configured (`rest.apiKey`, generated on first `mux serve`), the upgrade must carry it:
+The upgrade must carry exactly one credential (the server always has a key, `rest.apiKey`):
 
 | Carrier | Example | Notes |
 | --- | --- | --- |
 | `Authorization` header | `Authorization: Bearer mux_...` | Native clients, VS Code, the Mux Cloud tunnel forwarder |
-| `apiKey` query parameter | `/v3.0/ws?apiKey=mux_...` | Browsers, which cannot set upgrade headers |
+| `ticket` query parameter | `/v3.0/ws?ticket=...` | Browsers, which cannot set upgrade headers. Get one from `POST /v3.0/api/ws-tickets` (authenticated with the dashboard session cookie or the bearer key); each ticket opens one connection and expires after 30 seconds. |
+
+The key is never accepted in the URL: `?apiKey=` was removed in 3.0, because URLs land in proxy and request logs.
+When an `Authorization` header is present it alone decides. The session cookie does not open a WebSocket. A ticket
+upgrade whose `Origin` is neither the server's own origin nor listed in `rest.allowedOrigins` is refused, and the
+upgrade's `Host` must name the server (see `docs/REST_API.md`, Authentication). Repeated failures from one address
+are refused with HTTP `429` and `Retry-After` before the upgrade.
 
 A failed check sends one frame and ends the session:
 
@@ -32,11 +38,12 @@ A failed check sends one frame and ends the session:
 { "eventType": "error", "code": "unauthorized", "message": "Authentication required." }
 ```
 
-With `--no-auth` (no key configured) every connection is accepted.
+The relayed dashboard behind Mux Cloud also requests a ticket and connects with it; the tunnel forwarder adds the
+machine's bearer key, which decides.
 
 ## 3. Connection lifecycle
 
-1. Connect with the key.
+1. Connect with the key as a bearer header, or with a ticket.
 2. The server sends `server.connected`.
 3. Optionally send `subscribe` with `all: true` to receive conversation-list changes.
 4. Send at most one run or session `subscribe`.
@@ -295,7 +302,8 @@ On the machine side:
 
 ## 10. Minimal client checklist
 
-1. Connect with the key (header or `?apiKey=`) and wait for `server.connected`.
+1. Connect with `Authorization: Bearer <key>` (or, in a browser, `?ticket=` from `POST /v3.0/api/ws-tickets`) and
+   wait for `server.connected`.
 2. Subscribe to a run, a session, or `all`.
 3. Render `assistant_text` deltas. Show `tool_call_proposed` and `tool_call_completed`.
 4. On `approval_requested`, prompt the user and send `approve` with `runId`, `toolCallId`, and `decision`.

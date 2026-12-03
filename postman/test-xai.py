@@ -48,10 +48,12 @@ with tempfile.TemporaryDirectory(prefix='mux-xai-contract-') as directory:
     with socket.socket() as probe:
         probe.bind(('127.0.0.1', 0))
         port = probe.getsockname()[1]
+    server_key = 'mux_xaiSmokeTestKey' + str(port)
+    server_env = dict(env, MUX_REST_APIKEY=server_key)
     with (root / 'server.log').open('w') as log:
         server = subprocess.Popen(['dotnet', str(DLL), 'serve', '--host', '127.0.0.1',
-                                   '--port', str(port), '--no-auth', '--allow-tools'],
-                                  cwd=work, env=env, stdout=log, stderr=log)
+                                   '--port', str(port), '--allow-tools'],
+                                  cwd=work, env=server_env, stdout=log, stderr=log)
         try:
             url = f'http://127.0.0.1:{port}'
             for _ in range(100):
@@ -67,7 +69,7 @@ with tempfile.TemporaryDirectory(prefix='mux-xai-contract-') as directory:
 
             def turn(messages):
                 request = urllib.request.Request(url + '/v3.0/api/chat/stream', method='POST',
-                    headers={'Content-Type': 'application/json'},
+                    headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + server_key},
                     data=json.dumps({'endpoint': 'grok', 'id': 'xai-resume-test',
                                      'workingDirectory': str(work), 'messages': messages}).encode())
                 return urllib.request.urlopen(request, timeout=30).read().decode()

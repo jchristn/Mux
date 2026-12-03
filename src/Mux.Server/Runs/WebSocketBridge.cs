@@ -17,9 +17,10 @@ namespace Mux.Server.Runs
     /// Producers may also publish a run's frames into the hub over the same socket, and clients may answer
     /// tool-approval prompts.
     ///
-    /// <para>The upgrade is authenticated: when an API key is configured it must be supplied via the
-    /// <c>Authorization: Bearer</c> header or an <c>?apiKey=</c> query parameter (browsers cannot set the
-    /// header on a WebSocket).</para>
+    /// <para>The upgrade is authenticated before routing by <see cref="Security.LocalServerSecurity"/>: the API key as
+    /// <c>Authorization: Bearer</c> (native clients, VS Code, the Mux Cloud forwarder) or a single-use
+    /// <c>?ticket=</c> from <c>POST /v3.0/api/ws-tickets</c> (browsers, which cannot set the header). The key is never
+    /// accepted in the URL.</para>
     /// </summary>
     public sealed class WebSocketBridge
     {
@@ -30,7 +31,6 @@ namespace Mux.Server.Runs
             PropertyNameCaseInsensitive = true
         };
 
-        private readonly string? _ApiKey;
         private readonly RunRegistry _Runs;
         private readonly string _Version;
         private readonly Mux.Core.Cloud.CloudRoutePolicy? _Policy;
@@ -42,15 +42,13 @@ namespace Mux.Server.Runs
         /// <summary>
         /// Instantiate.
         /// </summary>
-        /// <param name="apiKey">Configured API key, or null/empty for no-auth mode.</param>
         /// <param name="runs">The server's run registry.</param>
         /// <param name="version">Product version, announced on connect.</param>
         /// <param name="policy">Mux Cloud remote-approval policy; null allows every approval.</param>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="runs"/> is null.</exception>
-        public WebSocketBridge(string? apiKey, RunRegistry runs, string version, Mux.Core.Cloud.CloudRoutePolicy? policy = null)
+        public WebSocketBridge(RunRegistry runs, string version, Mux.Core.Cloud.CloudRoutePolicy? policy = null)
         {
             _Policy = policy;
-            _ApiKey = apiKey;
             _Runs = runs ?? throw new ArgumentNullException(nameof(runs));
             _Version = version ?? string.Empty;
         }
@@ -331,25 +329,10 @@ namespace Mux.Server.Runs
             }
         }
 
-        private bool Authorized(HttpContextBase ctx)
+        private static bool Authorized(HttpContextBase ctx)
         {
-            if (string.IsNullOrEmpty(_ApiKey))
-            {
-                return true;
-            }
-
-            string? auth = ctx.Request.Headers["Authorization"];
-            if (!string.IsNullOrEmpty(auth) && auth.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
-            {
-                string provided = auth.Substring("Bearer ".Length).Trim();
-                if (string.Equals(provided, _ApiKey, StringComparison.Ordinal))
-                {
-                    return true;
-                }
-            }
-
-            string? queryKey = ctx.Request.Query?.Elements?["apiKey"];
-            return !string.IsNullOrEmpty(queryKey) && string.Equals(queryKey, _ApiKey, StringComparison.Ordinal);
+            Security.RequestState? state = Security.LocalServerSecurity.StateOf(ctx);
+            return state != null && state.Authenticated;
         }
 
         private static async Task SafeSendAsync(WebSocketSession session, SemaphoreSlim sendLock, string text, CancellationToken token)

@@ -3,13 +3,13 @@ namespace Mux.Server
     /// <summary>
     /// The self-contained HTML/CSS/JavaScript markup for the single-page dashboard served at
     /// <c>/dashboard</c>, with <c>__MUX_*__</c> placeholders replaced at render time by
-    /// <see cref="DashboardPage.Render(string?, string, string?)"/>. Kept separate so the page logic stays small and
+    /// <see cref="DashboardPage.Render(string, string?)"/>. Kept separate so the page logic stays small and
     /// readable; all assets are inlined so the page has no external dependencies.
     /// </summary>
     internal static class DashboardTemplate
     {
         /// <summary>
-        /// Dashboard page markup. Placeholders: <c>__MUX_API_KEY__</c>, <c>__MUX_BASE_PATH__</c>, <c>__MUX_VERSION__</c>,
+        /// Dashboard page markup. Placeholders: <c>__MUX_AUTH_JS__</c>, <c>__MUX_BASE_PATH__</c>, <c>__MUX_VERSION__</c>,
         /// <c>__LOGO_DARK__</c>, <c>__LOGO_LIGHT__</c>, <c>__LOGO_GREY__</c>, and
         /// <c>__SLASH_COMPLETION_JS__</c>.
         /// </summary>
@@ -814,7 +814,7 @@ td.norows{padding:26px;text-align:center;color:var(--muted)}
           <div class="field"><label>Hostname</label><input type="text" id="s_rest_hostname" title="The address the REST server binds to. 127.0.0.1 keeps it local-only. Restart required."></div>
           <div class="field"><label>Port</label><input type="number" id="s_rest_port" title="The TCP port the REST server listens on (1-65535). Restart required." min="1" max="65535"></div>
           <div class="field"><label>SSL</label><input type="checkbox" id="s_rest_ssl" title="Serve over HTTPS instead of HTTP. Restart required."></div>
-          <div class="field"><label>CORS allow-origin</label><input type="text" id="s_rest_corsAllowOrigin" title="The Access-Control-Allow-Origin value the server returns."></div>
+          <div class="field"><label>CORS allow-origin</label><input type="text" id="s_rest_corsAllowOrigin" title="One more browser origin allowed to call the API cross-origin (CORS is closed by default; '*' is ignored). Prefer rest.allowedOrigins in settings.json."></div>
           <div class="field"><label>API key <span class="sub" id="apiKeyState"></span></label><div class="pwwrap"><input type="password" id="s_rest_apiKey" title="The bearer token required by the API. Never shown; leave blank to keep the current key." placeholder="(unchanged)" autocomplete="off" spellcheck="false"><button type="button" class="pwreveal" data-pw-kind="key"></button></div></div>
         </div>
         <div class="card" id="cloudCard">
@@ -853,9 +853,8 @@ td.norows{padding:26px;text-align:center;color:var(--muted)}
 <script>
 __SLASH_COMPLETION_JS__
 
-var API_KEY="__MUX_API_KEY__";
 var BASE="__MUX_BASE_PATH__";
-function wsUrl(){return (location.protocol==="https:"?"wss":"ws")+"://"+location.host+BASE+"/v3.0/ws"+(API_KEY?("?apiKey="+encodeURIComponent(API_KEY)):"");}
+__MUX_AUTH_JS__
 var I18N={
 en:{
 "cloud.remoteApprovalShort":"Remote tool approval","cloud.remoteApprovalHint":"When off, runs started through Mux Cloud deny tools that edit files or run commands.",
@@ -1175,11 +1174,9 @@ function esc(s){return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replac
 function toast(msg,isErr){var t=el("toast");t.textContent=msg;t.className="toast show"+(isErr?" err":"");setTimeout(function(){t.className="toast";},2600);}
 
 function api(path,method,body){
-  var headers={"Content-Type":"application/json"};
-  if(API_KEY) headers["Authorization"]="Bearer "+API_KEY;
-  return fetch(BASE+path,{method:method||"GET",headers:headers,body:body?JSON.stringify(body):undefined})
+  return MUX_AUTH.then(function(){return fetch(BASE+path,{method:method||"GET",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});})
     .then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null;}catch(e){}
-      if(!r.ok){var m=(j&&j.Message)||(j&&j.message)||("HTTP "+r.status);var err=new Error(m);err.status=r.status;throw err;}return j;});});
+      if(r.status===401)muxSignInAgain();if(!r.ok){var m=(j&&j.Message)||(j&&j.message)||("HTTP "+r.status);var err=new Error(m);err.status=r.status;throw err;}return j;});});
 }
 
 /* minimal, safe markdown. Everything is escaped first; block elements (code fences, headings,
@@ -1438,8 +1435,7 @@ function reconnectWatch(id){ if(id===currentSessionId&&!mirrorDisabled[id]&&!con
 function watchConvo(id){
   stopConvoWatch();
   if(!id||mirrorDisabled[id]||typeof WebSocket==="undefined")return;
-  var url=wsUrl();
-  var ws;try{ws=new WebSocket(url);}catch(e){reconnectWatch(id);return;}
+  var ws=muxSocket();
   convoWatch=ws;
   ws.onopen=function(){try{ws.send(JSON.stringify({action:"subscribe",sessionId:id}));}catch(e){}};
   ws.onerror=function(){};
@@ -1513,8 +1509,7 @@ function deleteConvo(id){
 var sessionsWatch=null;
 function startSessionsWatch(){
   if(typeof WebSocket==="undefined"||sessionsWatch)return;
-  var url=wsUrl();
-  var ws;try{ws=new WebSocket(url);}catch(e){setTimeout(startSessionsWatch,3000);return;}
+  var ws=muxSocket();
   sessionsWatch=ws;
   ws.onopen=function(){try{ws.send(JSON.stringify({action:"subscribe",all:true}));}catch(e){}};
   ws.onerror=function(){};
@@ -1630,8 +1625,7 @@ function mirrorSession(text){
   if(typeof WebSocket==="undefined"){toast("This browser has no WebSocket support",true);return;}
   var id=arg||currentSessionId;
   if(!id){toast("Usage: /mirror <sessionId> (or open a conversation first)",true);return;}
-  var url=wsUrl();
-  var ws;try{ws=new WebSocket(url);}catch(e){toast("Could not open a mirror connection",true);return;}
+  var ws=muxSocket();
   currentMirror=ws;
   var typing={role:"assistant",content:"",typing:true};
   messages.push(typing);renderMessages();busy=true;el("sendBtn").textContent="■";el("sendBtn").title="Stop mirroring";el("sendBtn").style.background="#e5534b";
@@ -1660,12 +1654,10 @@ function dropIncompleteTurn(typing){
 function streamChat(payload,typing){
   var ac=(typeof AbortController!=="undefined")?new AbortController():null;
   currentAbort=ac;
-  var headers={"Content-Type":"application/json","Accept":"text/event-stream"};
-  if(API_KEY) headers["Authorization"]="Bearer "+API_KEY;
-  var opts={method:"POST",headers:headers,body:JSON.stringify(payload)};
+  var opts={method:"POST",headers:{"Content-Type":"application/json","Accept":"text/event-stream"},body:JSON.stringify(payload)};
   if(ac)opts.signal=ac.signal;
-  fetch(BASE+"/v3.0/api/chat/stream",opts).then(function(res){
-    if(!res.ok||!res.body){
+  MUX_AUTH.then(function(){return fetch(BASE+"/v3.0/api/chat/stream",opts);}).then(function(res){
+    if(res.status===401)muxSignInAgain();if(!res.ok||!res.body){
       return res.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null;}catch(e){}throw new Error((j&&(j.Message||j.message))||("HTTP "+res.status));});
     }
     var reader=res.body.getReader();var dec=new TextDecoder();var buf="";

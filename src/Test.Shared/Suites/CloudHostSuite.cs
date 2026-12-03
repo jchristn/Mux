@@ -135,7 +135,6 @@ namespace Test.Shared.Suites
 
                             await cloud.SendAsync(TunnelProtocol.CreateHttpRequest("str_dash", new HttpRequestPayload { Method = "GET", Path = "/dashboard" })).ConfigureAwait(false);
                             string page = await BodyAsync(cloud, "str_dash").ConfigureAwait(false);
-                            MuxAssert.Contains("var API_KEY=\"\";", page, "no local key in the relayed page");
                             MuxAssert.DoesNotContain(Key, page, "key never leaves the machine");
                             MuxAssert.Contains("var BASE=\"/m/" + cloud.MachineId + "\";", page, "page routes through the machine prefix");
 
@@ -143,7 +142,7 @@ namespace Test.Shared.Suites
                             string status = await BodyAsync(cloud, "str_health").ConfigureAwait(false);
                             MuxAssert.Contains("\"StateName\":\"Connected\"", status, "relayed REST call authenticated with the local key");
 
-                            await cloud.SendAsync(TunnelProtocol.CreateWsOpen("chn_hub", new WsOpenPayload { Path = "/v3.0/ws", Query = "apiKey=" })).ConfigureAwait(false);
+                            await cloud.SendAsync(TunnelProtocol.CreateWsOpen("chn_hub", new WsOpenPayload { Path = "/v3.0/ws" })).ConfigureAwait(false);
                             await cloud.NextAsync(e => e.Id == "chn_hub" && e.Type == TunnelMessageTypes.WsOpened, Wait).ConfigureAwait(false);
                             TunnelEnvelope connected = await cloud.NextAsync(e => e.Id == "chn_hub" && e.Type == TunnelMessageTypes.WsFrame, Wait).ConfigureAwait(false);
                             MuxAssert.Contains("server.connected", connected.WsFrame!.Text, "the hub's own WebSocket answers through the tunnel");

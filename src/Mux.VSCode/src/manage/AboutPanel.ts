@@ -22,8 +22,9 @@ export class AboutPanel {
      *
      * @param context The extension context, used for the extension version and the logo path.
      * @param state The current connection state, used for the server version and dashboard URL.
+     * @param dashboardUrl Resolves the dashboard URL to open (signed in with a bootstrap code when possible).
      */
-    public static show(context: vscode.ExtensionContext, state: ConnectionState): void {
+    public static show(context: vscode.ExtensionContext, state: ConnectionState, dashboardUrl?: () => Promise<string>): void {
         if (AboutPanel.current) {
             AboutPanel.current.reveal();
             AboutPanel.current.webview.html = AboutPanel.render(context, state);
@@ -37,6 +38,9 @@ export class AboutPanel {
         panel.webview.onDidReceiveMessage((message: { type: string; url?: string }) => {
             if (message.type === 'open' && message.url) {
                 void vscode.env.openExternal(vscode.Uri.parse(message.url));
+            } else if (message.type === 'dashboard' && message.url) {
+                const fallback = message.url;
+                void (dashboardUrl ? dashboardUrl().catch(() => fallback) : Promise.resolve(fallback)).then((url) => vscode.env.openExternal(vscode.Uri.parse(url || fallback)));
             }
         });
         const paletteSub = PaletteService.subscribe((css) => void panel.webview.postMessage({ type: 'muxPalette', css }));
@@ -59,7 +63,7 @@ export class AboutPanel {
             : vscode.l10n.t('Not connected to a mux server');
 
         const dashboardButton = dashboardUrl
-            ? `<button class="link" data-url="${AboutPanel.escape(dashboardUrl)}">${AboutPanel.escape(vscode.l10n.t('Open the mux dashboard'))}</button>`
+            ? `<button class="link" data-kind="dashboard" data-url="${AboutPanel.escape(dashboardUrl)}">${AboutPanel.escape(vscode.l10n.t('Open the mux dashboard'))}</button>`
             : `<div class="muted">${AboutPanel.escape(vscode.l10n.t('Connect to a server to open its dashboard.'))}</div>`;
 
         return `<!DOCTYPE html>
@@ -98,7 +102,7 @@ ${paletteStyleTag(nonce, PaletteService.css)}
 <script nonce="${nonce}">
 ${PALETTE_UPDATE_SCRIPT}
   const vscode = acquireVsCodeApi();
-  document.querySelectorAll('button.link').forEach((b) => b.addEventListener('click', () => vscode.postMessage({ type: 'open', url: b.getAttribute('data-url') })));
+  document.querySelectorAll('button.link').forEach((b) => b.addEventListener('click', () => vscode.postMessage({ type: b.getAttribute('data-kind') || 'open', url: b.getAttribute('data-url') })));
 </script>
 </body>
 </html>`;

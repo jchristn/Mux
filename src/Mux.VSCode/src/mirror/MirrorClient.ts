@@ -95,7 +95,8 @@ export class MirrorClient {
             return;
         }
 
-        const socket = new WebSocketImpl(this.wsUrl());
+        const target = mirrorSocketTarget(this.baseUrl, this.apiKey);
+        const socket = new WebSocketImpl(target.url, { headers: target.headers });
         this.socket = socket;
 
         socket.on('open', () => {
@@ -160,9 +161,17 @@ export class MirrorClient {
         this.socket = undefined;
     }
 
-    private wsUrl(): string {
-        const base = this.baseUrl.replace(/^http/i, 'ws');
-        const query = this.apiKey ? `?apiKey=${encodeURIComponent(this.apiKey)}` : '';
-        return `${base}/v3.0/ws${query}`;
-    }
+}
+
+/**
+ * The WebSocket URL and upgrade headers for a mux server. The API key travels as `Authorization: Bearer`, never in
+ * the URL, where proxies and request logs would record it.
+ *
+ * @param baseUrl The server base URL (for example `http://127.0.0.1:8710`).
+ * @param apiKey The bearer API key, or null.
+ * @returns The `ws://` (or `wss://`) URL of `/v3.0/ws` and the headers to send.
+ */
+export function mirrorSocketTarget(baseUrl: string, apiKey: string | null): { url: string; headers: Record<string, string> } {
+    const base = baseUrl.replace(/\/+$/, '').replace(/^http/i, 'ws');
+    return { url: `${base}/v3.0/ws`, headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : {} };
 }
