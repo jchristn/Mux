@@ -5,6 +5,7 @@ namespace Mux.Server.Routes
     using System.Linq;
     using System.Text.Json;
     using System.Threading.Tasks;
+    using Mux.Core.Endpoints;
     using Mux.Core.Enums;
     using Mux.Core.Models;
     using Mux.Core.Settings;
@@ -13,9 +14,11 @@ namespace Mux.Server.Routes
 
     /// <summary>
     /// Routes over the configured endpoints: a lightweight summary list for the chat picker, a full detail
-    /// list for the editor (secrets masked), and create/update/delete backed by
-    /// <see cref="SettingsLoader.SaveEndpoints"/>. Secret values (the API key and header values) are never
-    /// sent to the client, and a blank secret on write preserves the stored value.
+    /// list for the editor (secrets masked), and create/update/delete through <see cref="EndpointStore"/> and
+    /// <see cref="EndpointMutations"/>, each a load-modify-save of the file as it is now under the endpoints lock.
+    /// Secret values (the API key and header values) are never
+    /// sent to the client, and a blank secret on write preserves the stored value. A whole-list save is an upsert
+    /// by id (or name): endpoints the client did not send are kept.
     /// </summary>
     public sealed class EndpointRoutes
     {
@@ -95,27 +98,25 @@ namespace Mux.Server.Routes
                     return (object)new ApiError("BadRequest", "An 'items' array of endpoints is required.");
                 }
 
+                foreach (EndpointDto dto in payload.Items)
+                {
+                    if (string.IsNullOrWhiteSpace(dto.Name))
+                    {
+                        req.Http.Response.StatusCode = 400;
+                        return (object)new ApiError("BadRequest", "Every endpoint needs a name.");
+                    }
+                }
+
                 try
                 {
-                    Dictionary<string, EndpointConfig> existing = _EndpointsProvider()
-                        .GroupBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
-                        .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
-
-                    List<EndpointConfig> merged = new List<EndpointConfig>();
-                    foreach (EndpointDto dto in payload.Items)
+                    // The merge runs under the lock against the file as it is now, so a change made meanwhile survives.
+                    List<EndpointConfig> stored = Store().Update(current =>
                     {
-                        if (string.IsNullOrWhiteSpace(dto.Name))
-                        {
-                            req.Http.Response.StatusCode = 400;
-                            return (object)new ApiError("BadRequest", "Every endpoint needs a name.");
-                        }
-
-                        existing.TryGetValue(dto.Name, out EndpointConfig? prior);
-                        merged.Add(FromDto(dto, prior));
-                    }
-
-                    SettingsLoader.SaveEndpoints(merged);
-                    List<EndpointDto> saved = SettingsLoader.LoadEndpoints().Select(ToDto).ToList();
+                        List<EndpointConfig> merged = MergeList(current, payload.Items);
+                        current.Clear();
+                        current.AddRange(merged);
+                    });
+                    List<EndpointDto> saved = stored.Select(ToDto).ToList();
                     req.Http.Response.StatusCode = 200;
                     return await Task.FromResult<object>(new ListResponse<EndpointDto>(saved)).ConfigureAwait(false);
                 }
@@ -139,11 +140,12 @@ namespace Mux.Server.Routes
 
                 try
                 {
-                    List<EndpointConfig> remaining = _EndpointsProvider()
-                        .Where(e => !string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase))
-                        .ToList();
-                    SettingsLoader.SaveEndpoints(remaining);
-                    List<EndpointDto> saved = SettingsLoader.LoadEndpoints().Select(ToDto).ToList();
+                    EndpointStore store = Store();
+                    EndpointConfig? target = store.Load().FirstOrDefault(e => string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase));
+                    List<EndpointConfig> stored = target?.Id == null
+                        ? store.Load()
+                        : DeleteIfPresent(new EndpointMutations(store, EndpointChangeOriginEnum.Rest), target.Id);
+                    List<EndpointDto> saved = stored.Select(ToDto).ToList();
                     req.Http.Response.StatusCode = 200;
                     return await Task.FromResult<object>(new ListResponse<EndpointDto>(saved)).ConfigureAwait(false);
                 }
@@ -218,7 +220,8 @@ namespace Mux.Server.Routes
                 {
                     // Cloning happens here, not in the browser, so the copies keep the source endpoint's stored
                     // API key and headers (the detail listing masks them).
-                    List<EndpointConfig> all = SettingsLoader.LoadEndpoints();
+                    EndpointStore store = Store();
+                    List<EndpointConfig> all = store.Load();
                     EndpointConfig? source = all.FirstOrDefault(e => string.Equals(e.Name, body.Source, StringComparison.OrdinalIgnoreCase));
                     if (source == null)
                     {
@@ -227,11 +230,18 @@ namespace Mux.Server.Routes
                     }
 
                     List<EndpointConfig> created = Mux.Core.Utility.EndpointModelImport.CreateEndpoints(source, body.Models, all);
-                    all.AddRange(created);
-                    SettingsLoader.SaveEndpoints(all);
-                    List<EndpointDto> saved = SettingsLoader.LoadEndpoints().Select(ToDto).ToList();
+                    List<EndpointConfig> stored = created.Count == 0
+                        ? all
+                        : new EndpointMutations(store, EndpointChangeOriginEnum.Rest).Import(created).Endpoints;
+                    List<EndpointDto> saved = stored.Select(ToDto).ToList();
                     req.Http.Response.StatusCode = 200;
                     return await Task.FromResult<object>(new ListResponse<EndpointDto>(saved)).ConfigureAwait(false);
+                }
+                catch (EndpointConflictException ex)
+                {
+                    // Another client added an endpoint with one of the new names meanwhile.
+                    req.Http.Response.StatusCode = 409;
+                    return (object)new ApiError("Conflict", ex.Message);
                 }
                 catch (Exception ex)
                 {
@@ -241,9 +251,79 @@ namespace Mux.Server.Routes
             }, Documentation.EndpointsApiDoc.Import);
         }
 
+        private static EndpointStore Store()
+        {
+            return new EndpointStore(SettingsLoader.GetConfigDirectory());
+        }
+
+        private static List<EndpointConfig> DeleteIfPresent(EndpointMutations mutations, string id)
+        {
+            try
+            {
+                return mutations.Delete(id).Endpoints;
+            }
+            catch (EndpointNotFoundException)
+            {
+                // Deleted meanwhile; the result is the same.
+                return mutations.Store.Load();
+            }
+        }
+
         private object Unauthorized()
         {
             return new ApiError("Unauthorized", "Authentication required.");
+        }
+
+        // Applies a whole-list save as an upsert against the endpoints on disk now, not the list the client loaded:
+        // each item updates the endpoint with its id (or, without one, its name), and an endpoint the client did not
+        // send is kept, so one added elsewhere meanwhile survives. Deleting goes through DELETE. An item that reuses
+        // the id of an endpoint already updated by this request is a copy of it (the dashboard and mobile duplicate
+        // that way): it becomes a new endpoint that inherits the stored secrets.
+        private static List<EndpointConfig> MergeList(List<EndpointConfig> stored, List<EndpointDto> items)
+        {
+            List<EndpointConfig> result = stored.Select(e => e.Clone()).ToList();
+            bool[] claimed = new bool[stored.Count];
+            bool requestSetsDefault = items.Any(d => d.IsDefault);
+            bool[] fromRequest = new bool[stored.Count];
+
+            foreach (EndpointDto dto in items)
+            {
+                int index = -1;
+                if (!string.IsNullOrWhiteSpace(dto.Id))
+                {
+                    index = stored.FindIndex(e => string.Equals(e.Id, dto.Id, StringComparison.Ordinal));
+                }
+
+                if (index < 0)
+                {
+                    index = stored.FindIndex(e => string.Equals(e.Name, dto.Name.Trim(), StringComparison.OrdinalIgnoreCase));
+                }
+
+                EndpointConfig? prior = index >= 0 ? stored[index] : null;
+                EndpointConfig config = FromDto(dto, prior);
+                if (index >= 0 && !claimed[index])
+                {
+                    claimed[index] = true;
+                    fromRequest[index] = true;
+                    config.Id = stored[index].Id;
+                    result[index] = config;
+                }
+                else
+                {
+                    config.Id = null;
+                    result.Add(config);
+                }
+            }
+
+            if (requestSetsDefault)
+            {
+                for (int i = 0; i < stored.Count; i++)
+                {
+                    if (!fromRequest[i]) result[i].IsDefault = false;
+                }
+            }
+
+            return result;
         }
 
         private static EndpointDto ToDto(EndpointConfig e)
@@ -254,6 +334,7 @@ namespace Mux.Server.Routes
 
             EndpointDto dto = new EndpointDto
             {
+                Id = e.Id,
                 Name = e.Name,
                 AdapterType = e.AdapterType.ToKebab(),
                 BaseUrl = e.BaseUrl ?? string.Empty,
@@ -313,9 +394,12 @@ namespace Mux.Server.Routes
                 AuthPlacement = AuthPlacementEnumConverter.Parse(dto.AuthPlacement),
                 AuthParameterName = string.IsNullOrWhiteSpace(dto.AuthParameterName) ? null : dto.AuthParameterName.Trim(),
                 Headers = new Dictionary<string, string>(),
-                // Reasoning effort is not edited from the dashboard yet; preserve whatever was configured.
+                // Reasoning effort, quirks, the sync switch, and fields from newer versions are not edited here;
+                // preserve whatever was configured.
                 ReasoningEffort = prior?.ReasoningEffort?.Clone(),
-                Quirks = prior?.Quirks
+                Quirks = prior?.Quirks,
+                SyncExclude = prior?.SyncExclude ?? false,
+                ExtensionData = prior?.ExtensionData
             };
 
             // API key: a blank incoming value preserves the stored key.

@@ -42,6 +42,12 @@ namespace Test.Automated
         /// <returns>0 if all tests pass; a non-zero value if any test fails.</returns>
         public static async Task<int> Main(string[] args)
         {
+            if (args.Length > 0 && args[0] == EndpointStoreChild.Flag)
+            {
+                // A second process for the endpoint store's cross-process cases, not a test run.
+                return EndpointStoreChild.Run(args);
+            }
+
             string? resultsPath = null;
             HashSet<string> suiteIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 

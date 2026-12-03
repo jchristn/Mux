@@ -31,7 +31,7 @@ namespace Mux.Server.Documentation
         /// <summary>Metadata for <c>PUT /v3.0/api/endpoints</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> Put = m => Sec(Init(m, ApiDocTags.Endpoints,
             "Replace endpoints",
-            "Replaces the endpoint set with the supplied list (full-set upsert). A blank `ApiKey` or blank header value preserves the stored secret for that endpoint/header; a non-blank value replaces it. Exactly one endpoint may be `IsDefault`.",
+            "Upserts the supplied endpoints, matched by `Id`, else by `Name`. Endpoints not sent are kept; delete one with DELETE. A blank `ApiKey` or blank header value preserves the stored secret for that endpoint/header; a non-blank value replaces it. Exactly one endpoint may be `IsDefault`.",
             operationId: "putEndpoints"))
             .WithRequestBody(BodyList("EndpointDto", "The complete desired endpoint set."))
             .WithResponse(200, OkList("EndpointDto"))

@@ -84,6 +84,9 @@ namespace Test.Shared
                     // Settings + non-interactive CLI command unit suites (ported from Test.Xunit).
                     EndpointConfigSuite.Create(),
                     EndpointAuthPlacementSuite.Create(),
+                    EndpointDataLossRegressionSuite.Create(),
+                    EndpointStoreSuite.Create(),
+                    EndpointMutationsSuite.Create(),
                     UsageChartsModalSuite.Create(),
                     UsageChartQueriesSuite.Create(),
                     UsageCsvSuite.Create(),

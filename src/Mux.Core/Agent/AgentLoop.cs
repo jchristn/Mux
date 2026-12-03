@@ -1413,7 +1413,7 @@ namespace Mux.Core.Agent
 
         private async Task<string> RunSidecarPromptAsync(string systemPrompt, string userPrompt, CancellationToken cancellationToken)
         {
-            EndpointConfig sidecarEndpoint = CreateSidecarEndpoint();
+            EndpointConfig sidecarEndpoint = CreateSidecarEndpoint(_Options.Endpoint);
             using LlmClient client = new LlmClient(sidecarEndpoint, _Options.IgnoreCertErrors);
             client.OnRetry = _Options.OnRetry;
 
@@ -1437,55 +1437,19 @@ namespace Mux.Core.Agent
             return response.Content?.Trim() ?? string.Empty;
         }
 
-        private EndpointConfig CreateSidecarEndpoint()
+        internal static EndpointConfig CreateSidecarEndpoint(EndpointConfig endpoint)
         {
-            EndpointConfig sidecarEndpoint = CloneEndpoint(_Options.Endpoint);
+            // A full copy keeps the credentials and provider settings (API key, region, project, API version, auth
+            // placement) the sidecar call needs; only the sampling and tool settings are tuned for summarizing.
+            EndpointConfig sidecarEndpoint = endpoint.Clone();
+            sidecarEndpoint.ReasoningEffort = null;
+            sidecarEndpoint.ShowThinking = false;
             sidecarEndpoint.Quirks ??= Defaults.QuirksForAdapter(sidecarEndpoint.AdapterType);
             sidecarEndpoint.Quirks.SupportsTools = false;
             sidecarEndpoint.Quirks.EnableMalformedToolCallRecovery = false;
             sidecarEndpoint.Temperature = 0.0;
             sidecarEndpoint.MaxTokens = Math.Min(sidecarEndpoint.MaxTokens, 2048);
             return sidecarEndpoint;
-        }
-
-        private static EndpointConfig CloneEndpoint(EndpointConfig endpoint)
-        {
-            return new EndpointConfig
-            {
-                Name = endpoint.Name,
-                AdapterType = endpoint.AdapterType,
-                BaseUrl = endpoint.BaseUrl,
-                Model = endpoint.Model,
-                IsDefault = endpoint.IsDefault,
-                MaxTokens = endpoint.MaxTokens,
-                Temperature = endpoint.Temperature,
-                ContextWindow = endpoint.ContextWindow,
-                TimeoutMs = endpoint.TimeoutMs,
-                Headers = new Dictionary<string, string>(endpoint.Headers),
-                AutoApproveTools = endpoint.AutoApproveTools,
-                ToolAutoApproveSeconds = endpoint.ToolAutoApproveSeconds,
-                MaxAgentIterations = endpoint.MaxAgentIterations,
-                Quirks = CloneBackendQuirks(endpoint.Quirks)
-            };
-        }
-
-        private static BackendQuirks? CloneBackendQuirks(BackendQuirks? quirks)
-        {
-            if (quirks == null)
-            {
-                return null;
-            }
-
-            return new BackendQuirks
-            {
-                AssembleToolCallDeltas = quirks.AssembleToolCallDeltas,
-                SupportsParallelToolCalls = quirks.SupportsParallelToolCalls,
-                SupportsTools = quirks.SupportsTools,
-                EnableMalformedToolCallRecovery = quirks.EnableMalformedToolCallRecovery,
-                RequiresToolResultContentAsString = quirks.RequiresToolResultContentAsString,
-                DefaultFinishReason = quirks.DefaultFinishReason,
-                StripRequestFields = new List<string>(quirks.StripRequestFields)
-            };
         }
 
         private static bool IsSyntheticSummaryMessage(ConversationMessage message)

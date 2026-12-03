@@ -2,6 +2,7 @@ namespace Mux.Core.Models
 {
     using System;
     using System.Collections.Generic;
+    using System.Text.Json;
     using System.Text.Json.Serialization;
     using Mux.Core.Enums;
 
@@ -45,6 +46,8 @@ namespace Mux.Core.Models
         private string? _ApiVersion = null;
         private AuthPlacementEnum _AuthPlacement = AuthPlacementEnum.Bearer;
         private string? _AuthParameterName = null;
+        private string? _Id = null;
+        private bool _SyncExclude = false;
 
         #endregion
 
@@ -60,6 +63,38 @@ namespace Mux.Core.Models
         #endregion
 
         #region Public-Members
+
+        /// <summary>
+        /// Stable identifier of this endpoint: a k-sortable PrettyId with the <c>ep_</c> prefix. Null until the
+        /// endpoint store first saves the endpoint, which mints one; a rename keeps it. A blank value is stored as
+        /// null.
+        /// </summary>
+        [JsonPropertyName("id")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Id
+        {
+            get => _Id;
+            set => _Id = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        }
+
+        /// <summary>
+        /// Whether this endpoint stays on this machine only and is never synchronized through Mux Cloud. Defaults to
+        /// false. Written only when true.
+        /// </summary>
+        [JsonPropertyName("syncExclude")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool SyncExclude
+        {
+            get => _SyncExclude;
+            set => _SyncExclude = value;
+        }
+
+        /// <summary>
+        /// JSON properties this version of mux does not know, kept as read so a save never drops a field written by
+        /// a newer version. Null when there are none.
+        /// </summary>
+        [JsonExtensionData]
+        public Dictionary<string, JsonElement>? ExtensionData { get; set; }
 
         /// <summary>Interactive tool approval countdown in seconds. Zero disables timed approval. Null inherits the global setting. Negative values are clamped to zero.</summary>
         [JsonPropertyName("toolAutoApproveSeconds")]
@@ -334,15 +369,19 @@ namespace Mux.Core.Models
         #region Public-Methods
 
         /// <summary>
-        /// Creates a deep copy of this endpoint, including nested settings (headers, quirks, and reasoning
-        /// effort), via a JSON round trip so no field is missed as new ones are added. The copy is independent:
-        /// mutating it does not affect the original.
+        /// Creates a deep copy of this endpoint, including nested settings (headers, quirks, reasoning effort, and
+        /// unknown properties), via a JSON round trip so no field is missed as new ones are added. The one property
+        /// that is not persisted, <see cref="ContextWindowSource"/>, is copied directly. The copy is independent:
+        /// mutating it does not affect the original. The copy keeps <see cref="Id"/>; a caller making a new endpoint
+        /// from it clears the id so the store mints a new one.
         /// </summary>
         /// <returns>A deep copy of this endpoint.</returns>
         public EndpointConfig Clone()
         {
-            string json = System.Text.Json.JsonSerializer.Serialize(this);
-            return System.Text.Json.JsonSerializer.Deserialize<EndpointConfig>(json) ?? new EndpointConfig();
+            string json = JsonSerializer.Serialize(this);
+            EndpointConfig copy = JsonSerializer.Deserialize<EndpointConfig>(json) ?? new EndpointConfig();
+            copy.ContextWindowSource = ContextWindowSource;
+            return copy;
         }
 
         #endregion
