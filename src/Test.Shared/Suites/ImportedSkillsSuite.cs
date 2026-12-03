@@ -190,7 +190,7 @@ namespace Test.Shared.Suites
                 Write(Path.Combine(source, "zz-first-bundled"), "scripts/tool.py", "print(1)\n");
                 Write(Path.Combine(source, "zz-first-bundled"), "assets/logo.bin", "\u0001\u0002binary");
                 string skills = Path.Combine(dir, "skills");
-                IReadOnlyList<string> first = DefaultSkillLibrary.SeedNewInto(skills, BundledSkillSet.FromDirectory(source));
+                List<string> first = new List<string>(DefaultSkillLibrary.SeedNewInto(skills, BundledSkillSet.FromDirectory(source)));
                 MuxAssert.IsTrue(first.Contains("zz-first-bundled"), "seeded on first run");
                 MuxAssert.IsTrue(File.Exists(Path.Combine(skills, "zz-first-bundled", "assets", "logo.bin")), "binary asset written");
                 if (!OperatingSystem.IsWindows())

@@ -3,6 +3,7 @@ namespace Test.Shared.Suites
     using System;
     using System.Collections.Generic;
     using System.IO;
+    using System.Linq;
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
@@ -447,8 +448,8 @@ namespace Test.Shared.Suites
                 MuxAssert.Throws<ArgumentNullException>(() => new MuxMcpServerHost(null!, new MuxMcpServerOptions()), "null tools");
                 MuxAssert.Throws<ArgumentNullException>(() => new MuxMcpServerHost(tools, null!), "null options");
                 MuxMcpServerHost host = new MuxMcpServerHost(tools, new MuxMcpServerOptions());
-                await MuxAssert.ThrowsAsync<ArgumentOutOfRangeException>(() => host.RunHttpAsync("localhost", 0, null, ct), "port 0").ConfigureAwait(false);
-                await MuxAssert.ThrowsAsync<ArgumentOutOfRangeException>(() => host.RunHttpAsync("localhost", 70000, null, ct), "port 70000").ConfigureAwait(false);
+                await MuxAssert.ThrowsAsync<ArgumentOutOfRangeException>(() => host.RunHttpAsync("127.0.0.1", 0, null, ct), "port 0").ConfigureAwait(false);
+                await MuxAssert.ThrowsAsync<ArgumentOutOfRangeException>(() => host.RunHttpAsync("127.0.0.1", 70000, null, ct), "port 70000").ConfigureAwait(false);
                 MuxAssert.Throws<ArgumentNullException>(() => new MuxMcpTools(new MuxMcpServerOptions(), null!, () => new List<EndpointConfig>(), Store(root), null), "null executor");
                 MuxAssert.Throws<ArgumentNullException>(() => new MuxMcpTools(new MuxMcpServerOptions(), new FakeMcpRunExecutor(), null!, Store(root), null), "null endpoints");
                 MuxAssert.Throws<ArgumentNullException>(() => new MuxMcpTools(new MuxMcpServerOptions(), new FakeMcpRunExecutor(), () => new List<EndpointConfig>(), null!, null), "null sessions");

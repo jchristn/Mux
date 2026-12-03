@@ -3,6 +3,7 @@ namespace Test.Shared
     using System;
     using System.Collections.Generic;
     using System.Net;
+    using System.Net.Http;
     using System.Net.Sockets;
     using System.Threading;
     using System.Threading.Tasks;

@@ -30,7 +30,7 @@ namespace Test.Shared.Suites
             {
                 Case("LoadEndpointsValidJsonParsesCorrectly", "A valid endpoints.json is parsed into the correct endpoint objects", (string dir, CancellationToken ct) =>
                 {
-                    string json = "{\"endpoints\":[{\"name\":\"test-ollama\",\"adapterType\":\"Ollama\",\"baseUrl\":\"http://localhost:11434\",\"model\":\"llama3\",\"isDefault\":true,\"maxTokens\":4096,\"temperature\":0.5,\"maxAgentIterations\":40,\"autoApproveTools\":true},{\"name\":\"test-openai\",\"adapterType\":\"OpenAi\",\"baseUrl\":\"https://api.openai.com/v1\",\"model\":\"gpt-4o\",\"headers\":{\"Authorization\":\"Bearer sk-test\"}}]}";
+                    string json = "{\"endpoints\":[{\"name\":\"test-ollama\",\"adapterType\":\"Ollama\",\"baseUrl\":\"http://127.0.0.1:11434\",\"model\":\"llama3\",\"isDefault\":true,\"maxTokens\":4096,\"temperature\":0.5,\"maxAgentIterations\":40,\"autoApproveTools\":true},{\"name\":\"test-openai\",\"adapterType\":\"OpenAi\",\"baseUrl\":\"https://api.openai.com/v1\",\"model\":\"gpt-4o\",\"headers\":{\"Authorization\":\"Bearer sk-test\"}}]}";
                     File.WriteAllText(Path.Combine(dir, "endpoints.json"), json);
 
                     List<EndpointConfig> endpoints = SettingsLoader.LoadEndpoints();
@@ -38,7 +38,7 @@ namespace Test.Shared.Suites
                     EndpointConfig first = endpoints[0];
                     MuxAssert.AreEqual("test-ollama", first.Name, "first name");
                     MuxAssert.AreEqual(AdapterTypeEnum.Ollama, first.AdapterType, "first adapter");
-                    MuxAssert.AreEqual("http://localhost:11434", first.BaseUrl, "first baseUrl");
+                    MuxAssert.AreEqual("http://127.0.0.1:11434", first.BaseUrl, "first baseUrl");
                     MuxAssert.AreEqual("llama3", first.Model, "first model");
                     MuxAssert.IsTrue(first.IsDefault, "first isDefault");
                     MuxAssert.AreEqual(4096, first.MaxTokens, "first maxTokens");
@@ -159,7 +159,7 @@ namespace Test.Shared.Suites
                     // MUX_CONFIG_DIR / ~/.mux, never from the working directory (cwd).
                     File.WriteAllText(
                         Path.Combine(dir, "mcp-servers.json"),
-                        "{\"servers\":[{\"name\":\"armada\",\"transport\":\"http\",\"url\":\"http://localhost:7891\",\"mcpPath\":\"/mcp\"}]}");
+                        "{\"servers\":[{\"name\":\"armada\",\"transport\":\"http\",\"url\":\"http://127.0.0.1:7891\",\"mcpPath\":\"/mcp\"}]}");
 
                     string originalCwd = Directory.GetCurrentDirectory();
                     string otherDir = Path.Combine(Path.GetTempPath(), "mux_wd_" + Guid.NewGuid().ToString("N"));

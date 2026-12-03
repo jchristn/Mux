@@ -185,7 +185,7 @@ namespace Test.Shared.Suites
             Add("BinderAppendsPromptSection", "The tool binder appends the memory index from an additional provider", (MemoryFixture f) =>
             {
                 f.Store.Save("binder fact", "Visible through the binder", null, MemoryScopeEnum.Project, f.Project, out _);
-                AgentLoopOptions template = new AgentLoopOptions(new EndpointConfig { Name = "e", BaseUrl = "http://localhost", Model = "m" }) { WorkingDirectory = f.Project };
+                AgentLoopOptions template = new AgentLoopOptions(new EndpointConfig { Name = "e", BaseUrl = "http://127.0.0.1", Model = "m" }) { WorkingDirectory = f.Project };
                 MemoryToolProvider provider = new MemoryToolProvider(f.Store, 16384);
                 ExternalToolsBinder.Apply(template, "BASE", "COMPACT", null, null, null, 5, new List<IExternalToolProvider> { provider });
                 MuxAssert.Contains("BASE", template.SystemPrompt, "base kept");

@@ -50,9 +50,12 @@ Follows `~/Code/Agents/requirements/CODE_STYLE.md` and `BACKEND_ARCHITECTURE.md`
 dotnet build src/Mux.sln
 dotnet run --project src/Test.Automated/Test.Automated.csproj --framework net8.0
 dotnet run --project src/Test.Automated/Test.Automated.csproj --framework net10.0
-dotnet test src/Test.Xunit/Test.Xunit.csproj
+dotnet test src/Test.Xunit3/Test.Xunit3.csproj
 dotnet test src/Test.Nunit/Test.Nunit.csproj
 (cd src/Mux.VSCode && npm ci && npm test)
+(cd sdk/python && python3 -m unittest discover -s tests)
+(cd sdk/typescript && npm ci && npm run build && npm test)
+scripts/smoke-serve.sh dotnet src/Mux.Cli/bin/Debug/net10.0/Mux.Cli.dll
 python3 scripts/tests/test-framework.py
 scripts/check-source.sh
 ```

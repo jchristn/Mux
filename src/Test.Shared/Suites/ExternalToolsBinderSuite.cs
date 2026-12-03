@@ -41,7 +41,7 @@ namespace Test.Shared.Suites
                                 skillRuntime.Start();
                                 await skillRuntime.FirstRefreshCompleted.WaitAsync(TimeSpan.FromSeconds(5), ct).ConfigureAwait(false);
 
-                                AgentLoopOptions template = new AgentLoopOptions(new EndpointConfig { Name = "e", BaseUrl = "http://localhost", Model = "m" });
+                                AgentLoopOptions template = new AgentLoopOptions(new EndpointConfig { Name = "e", BaseUrl = "http://127.0.0.1", Model = "m" });
                                 List<ToolDefinition> mcpTools = new List<ToolDefinition>
                                 {
                                     new ToolDefinition { Name = "srv.tool", Description = "[MCP:srv] a tool" }
@@ -65,7 +65,7 @@ namespace Test.Shared.Suites
 
                     Case("NoMcpNoSkillsLeavesBase", "With neither MCP nor skills the prompt is exactly the base", (CancellationToken ct) =>
                     {
-                        AgentLoopOptions template = new AgentLoopOptions(new EndpointConfig { Name = "e", BaseUrl = "http://localhost", Model = "m" });
+                        AgentLoopOptions template = new AgentLoopOptions(new EndpointConfig { Name = "e", BaseUrl = "http://127.0.0.1", Model = "m" });
                         ExternalToolsBinder.Apply(template, "BASE PROMPT.", "COMPACT.", new List<ToolDefinition>(), Executor, null, 5);
 
                         MuxAssert.IsNull(template.AdditionalTools, "no MCP tools");

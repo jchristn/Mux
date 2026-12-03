@@ -124,8 +124,8 @@ Write-Output 'ok'
             Add("LoopUntilDryRun", "loop-until in a dry run prints the command without running it", async (SkillTestContext c) =>
             {
                 Directory.CreateDirectory(c.Project);
-                (await c.Run(true, "loop-until", "run", "4", "10", "curl", "-sf", "http://localhost:8080/health").ConfigureAwait(false))
-                    .Exit(0).Has("up to 4 times, 10s apart").Has("DRYRUN: curl -sf http://localhost:8080/health").Lacks("attempt 1");
+                (await c.Run(true, "loop-until", "run", "4", "10", "curl", "-sf", "http://127.0.0.1:8080/health").ConfigureAwait(false))
+                    .Exit(0).Has("up to 4 times, 10s apart").Has("DRYRUN: curl -sf http://127.0.0.1:8080/health").Lacks("attempt 1");
             });
 
             // --- fix-until-green ---

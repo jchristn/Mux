@@ -33,7 +33,7 @@ namespace Test.Shared.Suites
                             RunId = "run-1",
                             EndpointName = "local",
                             AdapterType = "OpenAiCompatible",
-                            BaseUrl = "http://localhost:1234",
+                            BaseUrl = "http://127.0.0.1:1234",
                             Model = "test-model",
                             CommandName = "print",
                             ApprovalPolicy = "AutoApprove",

@@ -574,7 +574,7 @@ namespace Test.Shared.Suites
             Add("BinderAddsLoopProvider", "The tool binder composes additional providers after skills, without skills too", () =>
             {
                 LoopToolProvider provider = new LoopToolProvider(NewScheduler(out _));
-                AgentLoopOptions template = new AgentLoopOptions(new EndpointConfig { Name = "e", BaseUrl = "http://localhost", Model = "m" });
+                AgentLoopOptions template = new AgentLoopOptions(new EndpointConfig { Name = "e", BaseUrl = "http://127.0.0.1", Model = "m" });
                 ExternalToolsBinder.Apply(template, "BASE", "COMPACT", null, null, null, 5, new List<IExternalToolProvider> { provider });
                 MuxAssert.IsNotNull(template.ExternalToolProviders, "providers set");
                 MuxAssert.AreEqual(1, template.ExternalToolProviders!.Count, "one provider");

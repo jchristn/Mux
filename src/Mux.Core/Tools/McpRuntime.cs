@@ -341,8 +341,6 @@ namespace Mux.Core.Tools
                 // A reconnect attempt just happened; restart the bounded-retry counter.
                 _TicksSinceReconnect = 0;
 
-                _FirstRefresh.TrySetResult(true);
-
                 try
                 {
                     _OnToolsChanged();
@@ -350,6 +348,9 @@ namespace Mux.Core.Tools
                 catch (Exception)
                 {
                 }
+
+                // Signal after the tools-changed callback, so a caller awaiting the first refresh sees its effects.
+                _FirstRefresh.TrySetResult(true);
             }
             finally
             {

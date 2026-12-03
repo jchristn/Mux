@@ -33,8 +33,8 @@ namespace Test.Shared
 
         /// <summary>
         /// The base URL of the mock server, including scheme and port. Uses the literal IPv4 loopback
-        /// (<c>127.0.0.1</c>) rather than the <c>localhost</c> hostname so the client and listener always
-        /// agree on the loopback stack — on CI runners <c>localhost</c> can resolve to IPv6 <c>::1</c>
+        /// (<c>127.0.0.1</c>) rather than a loopback host name so the client and listener always
+        /// agree on the loopback stack: on CI runners the name can resolve to IPv6 <c>::1</c>
         /// first while the listener is bound to IPv4, which refuses the connection.
         /// </summary>
         public string BaseUrl

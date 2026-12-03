@@ -3,6 +3,7 @@ namespace Test.Shared.Suites
     using System;
     using System.Collections.Generic;
     using System.IO;
+    using System.Linq;
     using System.Runtime.CompilerServices;
     using System.Text.Json;
     using System.Threading;
@@ -348,7 +349,7 @@ namespace Test.Shared.Suites
                     MuxAssert.Contains("not inside one", job.FailureMessage, "explains");
                 }
 
-                AgentLoopOptions template = new AgentLoopOptions(new EndpointConfig { Name = "e", BaseUrl = "http://localhost", Model = "m" }) { WorkingDirectory = root };
+                AgentLoopOptions template = new AgentLoopOptions(new EndpointConfig { Name = "e", BaseUrl = "http://127.0.0.1", Model = "m" }) { WorkingDirectory = root };
                 await using (JobManager agentManager = JobManager.CreateForAgentLoop(template))
                 {
                     MuxAssert.AreEqual(root, agentManager.IsolationDirectoryProvider!(), "the agent-loop manager uses the template directory");

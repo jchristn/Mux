@@ -3,6 +3,7 @@
   <PropertyGroup>
     <Version>0.5.0</Version>
     <Description>Shared test infrastructure and Touchstone suite descriptors for MUX</Description>
+    <ImplicitUsings>disable</ImplicitUsings>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 

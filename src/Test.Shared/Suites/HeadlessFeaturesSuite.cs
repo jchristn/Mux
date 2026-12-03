@@ -165,7 +165,7 @@ namespace Test.Shared.Suites
 
                     new TestCaseDescriptor("HeadlessFeatures", "MaxTokenBudgetClampsAndClears", "MaxTokenBudget clamps to >=1 and preserves null", (CancellationToken ct) =>
                     {
-                        AgentLoopOptions options = new AgentLoopOptions(AgentTestHarness.BuildMockEndpoint("http://localhost:1"));
+                        AgentLoopOptions options = new AgentLoopOptions(AgentTestHarness.BuildMockEndpoint("http://127.0.0.1:1"));
                         MuxAssert.IsNull(options.MaxTokenBudget, "MaxTokenBudget defaults to null (off)");
                         options.MaxTokenBudget = 0;
                         MuxAssert.AreEqual(1, options.MaxTokenBudget ?? -1, "zero clamps to 1");

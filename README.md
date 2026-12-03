@@ -1034,6 +1034,16 @@ Main files:
 
 See [CONFIG.md](docs/CONFIG.md) for the full reference.
 
+## AOT support
+
+AOT support: **Not supported** in 3.0. No Mux project sets `PublishAot`, `IsAotCompatible`, or `IsTrimmable`, and
+there is no `Test.Aot` project. The reasons: `Mux.Core` serializes settings, sessions, and wire models with
+reflection-based `System.Text.Json` in about fifty files (no source-generated `JsonSerializerContext`), the web tools
+drive a browser through Microsoft.Playwright, which is not trim-safe, and the desktop app and tray agent are built on
+Avalonia, which would need its own trimming and AOT validation. Each of these is separate rework, and the installers
+already ship self-contained JIT builds that need no .NET runtime, so native AOT buys users nothing today. If a later release takes this on, it starts with `IsAotCompatible` on `Mux.Core`, source-generated
+JSON contexts, and a `Test.Aot` console project run on Linux, macOS, and Windows in CI.
+
 ## Documentation
 
 - [Getting started](docs/GETTING_STARTED.md)

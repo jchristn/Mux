@@ -111,7 +111,7 @@ namespace Test.Shared.Suites
 
                 Case("PrintCommandAskApprovalReturnsUnsupportedOption", "print rejects ask approval in non-interactive mode", (CancellationToken ct) =>
                 {
-                    CliInvocationResult result = InvokeCli(new[] { "print", "--output-format", "jsonl", "--approval-policy", "ask", "--base-url", "http://localhost:65534", "--model", "test-model", "--adapter-type", "openai-compatible", "jsonl print test" });
+                    CliInvocationResult result = InvokeCli(new[] { "print", "--output-format", "jsonl", "--approval-policy", "ask", "--base-url", "http://127.0.0.1:65534", "--model", "test-model", "--adapter-type", "openai-compatible", "jsonl print test" });
                     MuxAssert.AreEqual(1, result.ExitCode, "exit code");
                     MuxAssert.AreEqual(string.Empty, result.StdErr.Trim(), "stderr");
                     JsonDocument json = JsonDocument.Parse(result.StdOut);
@@ -127,7 +127,7 @@ namespace Test.Shared.Suites
 
                 Case("PrintCommandNoMcpReturnsUnsupportedOption", "print rejects MCP flags with a configuration error", (CancellationToken ct) =>
                 {
-                    CliInvocationResult result = InvokeCli(new[] { "print", "--output-format", "jsonl", "--no-mcp", "--base-url", "http://localhost:65534", "--model", "test-model", "--adapter-type", "openai-compatible", "jsonl print test" });
+                    CliInvocationResult result = InvokeCli(new[] { "print", "--output-format", "jsonl", "--no-mcp", "--base-url", "http://127.0.0.1:65534", "--model", "test-model", "--adapter-type", "openai-compatible", "jsonl print test" });
                     MuxAssert.AreEqual(1, result.ExitCode, "exit code");
                     MuxAssert.AreEqual(string.Empty, result.StdErr.Trim(), "stderr");
                     JsonDocument json = JsonDocument.Parse(result.StdOut);
@@ -186,7 +186,7 @@ namespace Test.Shared.Suites
                 {
                     string configDir = CreateTempConfigDirectory(new[]
                     {
-                        new Dictionary<string, object?> { ["name"] = "configured-endpoint", ["adapterType"] = "openai-compatible", ["baseUrl"] = "http://localhost:1234", ["model"] = "test-model", ["isDefault"] = true }
+                        new Dictionary<string, object?> { ["name"] = "configured-endpoint", ["adapterType"] = "openai-compatible", ["baseUrl"] = "http://127.0.0.1:1234", ["model"] = "test-model", ["isDefault"] = true }
                     });
                     string? original = Environment.GetEnvironmentVariable("MUX_CONFIG_DIR");
                     try
@@ -335,7 +335,7 @@ namespace Test.Shared.Suites
                     {
                         new Dictionary<string, object?>
                         {
-                            ["name"] = "chat-only", ["adapterType"] = "openai-compatible", ["baseUrl"] = "http://localhost:1234/v1", ["model"] = "model-a", ["isDefault"] = true, ["autoApproveTools"] = true, ["maxAgentIterations"] = 44,
+                            ["name"] = "chat-only", ["adapterType"] = "openai-compatible", ["baseUrl"] = "http://127.0.0.1:1234/v1", ["model"] = "model-a", ["isDefault"] = true, ["autoApproveTools"] = true, ["maxAgentIterations"] = 44,
                             ["headers"] = new Dictionary<string, string> { ["Authorization"] = "Bearer super-secret" },
                             ["quirks"] = new Dictionary<string, object?> { ["supportsTools"] = false }
                         }
@@ -414,8 +414,8 @@ namespace Test.Shared.Suites
                 {
                     string configDir = CreateTempConfigDirectory(new[]
                     {
-                        new Dictionary<string, object?> { ["name"] = "first-endpoint", ["adapterType"] = "openai-compatible", ["baseUrl"] = "http://localhost:1234/v1", ["model"] = "model-a", ["isDefault"] = true },
-                        new Dictionary<string, object?> { ["name"] = "second-endpoint", ["adapterType"] = "ollama", ["baseUrl"] = "http://localhost:11434/v1", ["model"] = "model-b", ["isDefault"] = false }
+                        new Dictionary<string, object?> { ["name"] = "first-endpoint", ["adapterType"] = "openai-compatible", ["baseUrl"] = "http://127.0.0.1:1234/v1", ["model"] = "model-a", ["isDefault"] = true },
+                        new Dictionary<string, object?> { ["name"] = "second-endpoint", ["adapterType"] = "ollama", ["baseUrl"] = "http://127.0.0.1:11434/v1", ["model"] = "model-b", ["isDefault"] = false }
                     });
                     try
                     {
@@ -442,7 +442,7 @@ namespace Test.Shared.Suites
                 {
                     string configDir = CreateTempConfigDirectory(new[]
                     {
-                        new Dictionary<string, object?> { ["name"] = "only-endpoint", ["adapterType"] = "openai-compatible", ["baseUrl"] = "http://localhost:1234/v1", ["model"] = "model-a", ["isDefault"] = true }
+                        new Dictionary<string, object?> { ["name"] = "only-endpoint", ["adapterType"] = "openai-compatible", ["baseUrl"] = "http://127.0.0.1:1234/v1", ["model"] = "model-a", ["isDefault"] = true }
                     });
                     try
                     {

@@ -17,11 +17,16 @@
     <PackageProjectUrl>https://github.com/jchristn/Mux</PackageProjectUrl>
     <RepositoryUrl>https://github.com/jchristn/Mux</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <!-- The MIT license text ships inside every package (NuGet Package Requirements: license file, not expression). -->
+    <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
   </PropertyGroup>
 
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)..\LICENSE.md" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
 
   <PropertyGroup>
     <!-- Root of a MuxCloud checkout. While MuxCloud.Protocol 3.0.0 is unpublished, Mux.Core references its source

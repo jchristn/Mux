@@ -1,16 +1,15 @@
 name: vscode-extension
 
-# Builds and checks the VS Code extension on every relevant push and pull request. Publishing is manual:
-# run this workflow from the Actions tab with "publish" checked to push the extension to the VS Code
-# Marketplace and Open VSX and attach a checksummed .vsix to the vscode-v<version> GitHub Release. The two
-# marketplace tokens (VSCE_PAT, OVSX_PAT) are the only human-provided inputs.
+# Builds and checks the VS Code extension (typecheck, i18n check, unit and integration tests, VSIX package) on
+# every push to any branch (feature/v3.0.0 included) and every pull request, with no path filters, so the extension
+# is tested in every run. Publishing is manual: run this workflow from the Actions tab with "publish" checked to push
+# the extension to the VS Code Marketplace and Open VSX and attach a checksummed .vsix to the vscode-v<version>
+# GitHub Release. The two marketplace tokens (VSCE_PAT, OVSX_PAT) are the only human-provided inputs.
 
 on:
   push:
-    branches: [main, "feature/v3.0.0"]
-    paths: ['src/Mux.VSCode/**', '.github/workflows/vscode-extension.yml']
+    branches: ["**"]
   pull_request:
-    paths: ['src/Mux.VSCode/**']
   workflow_dispatch:
     inputs:
       publish:

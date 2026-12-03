@@ -1,8 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <OutputType>Exe</OutputType>
     <Version>0.5.0</Version>
-    <Description>xUnit runner for MUX Touchstone suites</Description>
+    <Description>xUnit v3 runner for MUX Touchstone suites</Description>
     <ImplicitUsings>disable</ImplicitUsings>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
@@ -12,7 +13,7 @@
       once doubles loopback/port contention on CI runners and pushes transient connection
       failures past the client's retry budget, flaking network-dependent cases such as the
       probe contract test. The console runner (Test.Automated) already runs the same suites
-      one TFM at a time and stays reliable — this mirrors that behavior for `dotnet test`.
+      one TFM at a time and stays reliable; this mirrors that behavior for `dotnet test`.
     -->
     <TestTfmsInParallel>false</TestTfmsInParallel>
   </PropertyGroup>
@@ -20,9 +21,15 @@
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="10.1.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
-    <PackageReference Include="Touchstone.Xunit2Adapter" Version="1.1.0" />
-    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="Touchstone.Xunit3Adapter" Version="1.1.0" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <PackageReference Include="xunit.v3.mtp-off" Version="4.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- MUX suites mutate process-wide state (environment variables such as MUX_CONFIG_DIR and redirected
+         Console streams used by in-process CLI invocations), so they run sequentially. -->
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

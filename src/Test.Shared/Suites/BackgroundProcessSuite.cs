@@ -61,13 +61,13 @@ namespace Test.Shared.Suites
             {
                 using (BackgroundProcessRegistry registry = new BackgroundProcessRegistry())
                 {
-                    BackgroundProcessInfo started = registry.Start(Ps("Write-Output 'booting'; Start-Sleep -Milliseconds 300; Write-Output 'READY on http://localhost:5173'; Start-Sleep -Seconds 60"), dir, "web");
+                    BackgroundProcessInfo started = registry.Start(Ps("Write-Output 'booting'; Start-Sleep -Milliseconds 300; Write-Output 'READY on http://127.0.0.1:5173'; Start-Sleep -Seconds 60"), dir, "web");
                     MuxAssert.AreEqual("p1", started.Id, "first id");
                     MuxAssert.AreEqual("web", started.Name, "name kept");
                     MuxAssert.IsTrue(started.Running && started.ProcessId > 0, "running with a pid");
                     BackgroundProcessOutput ready = await registry.ReadAsync("P1", @"READY on (\S+)", 30000, ct).ConfigureAwait(false);
                     MuxAssert.IsTrue(ready.Matched == true, "matched: " + ready.Text);
-                    MuxAssert.Contains("http://localhost:5173", ready.MatchText ?? string.Empty, "match text");
+                    MuxAssert.Contains("http://127.0.0.1:5173", ready.MatchText ?? string.Empty, "match text");
                     MuxAssert.Contains("booting", ready.Text, "earlier output included");
                     MuxAssert.IsTrue(ready.Running && !ready.TimedOut, "still running, no timeout");
                     BackgroundProcessOutput again = await registry.ReadAsync("p1", null, 0, ct).ConfigureAwait(false);
@@ -238,14 +238,14 @@ namespace Test.Shared.Suites
                 using (BackgroundProcessRegistry registry = new BackgroundProcessRegistry())
                 {
                     BackgroundProcessToolProvider provider = new BackgroundProcessToolProvider(registry);
-                    string command = Ps("Write-Output (Get-Location).Path; Write-Output 'Local: http://localhost:4321/'; Start-Sleep -Seconds 60");
+                    string command = Ps("Write-Output (Get-Location).Path; Write-Output 'Local: http://127.0.0.1:4321/'; Start-Sleep -Seconds 60");
                     ToolResult start = await provider.ExecuteAsync("process_start", Json(new { command, working_directory = "app", name = "web", wait_for = @"Local:\s+(\S+)", timeout_ms = 30000 }), dir, ct).ConfigureAwait(false);
                     MuxAssert.IsTrue(start.Success, "start succeeded: " + start.Content);
                     using (JsonDocument doc = JsonDocument.Parse(start.Content))
                     {
                         MuxAssert.AreEqual("p1", doc.RootElement.GetProperty("id").GetString(), "id");
                         MuxAssert.IsTrue(doc.RootElement.GetProperty("ready").GetBoolean(), "ready");
-                        MuxAssert.Contains("http://localhost:4321/", doc.RootElement.GetProperty("match").GetString() ?? string.Empty, "match");
+                        MuxAssert.Contains("http://127.0.0.1:4321/", doc.RootElement.GetProperty("match").GetString() ?? string.Empty, "match");
                         MuxAssert.Contains(Path.Combine(dir, "app"), doc.RootElement.GetProperty("output").GetString() ?? string.Empty, "relative directory resolved");
                     }
 

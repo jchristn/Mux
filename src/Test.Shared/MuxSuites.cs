@@ -43,10 +43,6 @@ namespace Test.Shared
                     InputFormatSuite.Create(),
                     CliContractSuite.Create(),
                     RunOutcomeSuite.Create(),
-                    ApprovalPolicySuite.Create(),
-                    MultiEditSuite.Create(),
-                    EndpointSwitchingSuite.Create(),
-                    McpIntegrationSuite.Create(),
 
                     // Mux.Core / Agent unit suites (ported from Test.Xunit/Agent).
                     ContextWindowManagerSuite.Create(),
@@ -365,7 +361,10 @@ namespace Test.Shared
                     VersionConsistencySuite.Create(),
 
                     // Source guardrails: size budget, em-dashes, and loopback by name (scripts/check-source).
-                    SourceGuardrailsSuite.Create()
+                    SourceGuardrailsSuite.Create(),
+
+                    // Every suite class in Test.Shared is registered here, once, with valid identifiers.
+                    SuiteRegistrationSuite.Create()
                 };
             }
         }
