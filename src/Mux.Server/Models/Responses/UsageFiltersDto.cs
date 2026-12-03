@@ -24,25 +24,4 @@ namespace Mux.Server.Models
         /// <summary>The distinct session tags available to filter by.</summary>
         public List<UsageTagDto> Tags { get; set; } = new List<UsageTagDto>();
     }
-
-    /// <summary>
-    /// A key/value session tag exposed to the dashboard filter controls.
-    /// </summary>
-    public class UsageTagDto
-    {
-        /// <summary>The normalized tag key.</summary>
-        public string Key { get; set; } = string.Empty;
-
-        /// <summary>The tag value.</summary>
-        public string Value { get; set; } = string.Empty;
-    }
-
-    /// <summary>
-    /// The result of deleting one or more usage events.
-    /// </summary>
-    public class UsageDeleteResult
-    {
-        /// <summary>The number of rows deleted (0 or 1 for a single-id delete).</summary>
-        public int Deleted { get; set; }
-    }
 }

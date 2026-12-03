@@ -3,68 +3,6 @@ namespace Mux.Server.Models
     using Mux.Core.Models;
 
     /// <summary>
-    /// The REST-server portion of the editable settings, with the API key masked (never returned in
-    /// plaintext).
-    /// </summary>
-    public class RestSettingsDto
-    {
-        /// <summary>Bind host.</summary>
-        public string Hostname { get; set; } = "127.0.0.1";
-
-        /// <summary>Bind port.</summary>
-        public int Port { get; set; } = 8710;
-
-        /// <summary>Bind with SSL.</summary>
-        public bool Ssl { get; set; }
-
-        /// <summary>CORS allow-origin.</summary>
-        public string CorsAllowOrigin { get; set; } = "*";
-
-        /// <summary>Whether an API key is set (read side; the value is never returned).</summary>
-        public bool ApiKeySet { get; set; }
-
-        /// <summary>Write side only: a new API key to set. Ignored on read; ignored on write when blank.</summary>
-        public string? ApiKey { get; set; }
-    }
-
-    /// <summary>
-    /// The Mux Cloud portion of the editable settings. The machine secret is never returned; signing in and out goes
-    /// through <c>POST /v3.0/api/cloud/login</c> and <c>/logout</c>.
-    /// </summary>
-    public class CloudSettingsDto
-    {
-        /// <summary>Whether this machine connects to Mux Cloud (only effective once signed in).</summary>
-        public bool Enabled { get; set; }
-
-        /// <summary>Mux Cloud server URL.</summary>
-        public string ServerUrl { get; set; } = MuxCloud.Protocol.TunnelProtocol.DefaultServerUrl;
-
-        /// <summary>Machine display name, or null for the host name.</summary>
-        public string? MachineName { get; set; }
-
-        /// <summary>Read only: enrolled machine id, or null.</summary>
-        public string? MachineId { get; set; }
-
-        /// <summary>Read only: account email, or null.</summary>
-        public string? AccountEmail { get; set; }
-
-        /// <summary>Read only: whether a machine secret is stored (the value is never returned).</summary>
-        public bool MachineSecretSet { get; set; }
-
-        /// <summary>Whether remote users may approve tools on this machine. Default true.</summary>
-        public bool AllowRemoteToolApproval { get; set; } = true;
-
-        /// <summary>Heartbeat interval in seconds (5-300).</summary>
-        public int HeartbeatSeconds { get; set; } = 20;
-
-        /// <summary>Largest reconnect delay in seconds (5-3600).</summary>
-        public int ReconnectMaxDelaySeconds { get; set; } = 60;
-
-        /// <summary>Accept invalid TLS certificates from a self-hosted server.</summary>
-        public bool AllowInvalidCertificates { get; set; }
-    }
-
-    /// <summary>
     /// The editable subset of <see cref="MuxSettings"/> surfaced to the dashboard settings form. Secrets are
     /// masked; the raw settings model is never returned wholesale.
     /// </summary>
