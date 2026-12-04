@@ -35,8 +35,8 @@ namespace Mux.Cli.App
         private const int ContentWidth = 60;
 
         // Default roots for the local native/OpenAI-compatible APIs; Ollama Cloud uses its fixed public root.
-        private const string OllamaDefaultBaseUrl = "http://localhost:11434";
-        private const string OpenAiDefaultBaseUrl = "http://localhost:11434/v1";
+        private const string OllamaDefaultBaseUrl = "http://127.0.0.1:11434";
+        private const string OpenAiDefaultBaseUrl = "http://127.0.0.1:11434/v1";
 
         // Every adapter, in the order the picker shows them: local runners first, then hosted APIs and clouds.
         private static readonly string[] _Adapters =

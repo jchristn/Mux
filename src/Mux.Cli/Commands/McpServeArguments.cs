@@ -12,8 +12,8 @@ namespace Mux.Cli.Commands
         /// <summary>The HTTP port, or null to serve over stdio.</summary>
         public int? HttpPort { get; set; }
 
-        /// <summary>The HTTP host name. Defaults to <c>localhost</c>.</summary>
-        public string Host { get; set; } = "localhost";
+        /// <summary>The HTTP host name or address to bind. Defaults to <c>127.0.0.1</c> (IPv4 loopback).</summary>
+        public string Host { get; set; } = "127.0.0.1";
 
         /// <summary>The bearer key HTTP clients must send, or null for none (falls back to the <c>mcpServeApiKey</c> setting).</summary>
         public string? ApiKey { get; set; }

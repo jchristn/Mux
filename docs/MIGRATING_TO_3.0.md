@@ -199,7 +199,9 @@ frame carries `kind`.
 ## For MCP clients
 
 `mux mcp serve` keeps its tools, arguments, results, and transports (see [MCP_API.md](../MCP_API.md)). Its HTTP
-bearer key is now compared in constant time.
+bearer key is now compared in constant time. Over HTTP it now binds `127.0.0.1` by default (2.x bound a host name
+that some systems, macOS among them, resolve only to `::1`, which refused IPv4 clients); pass `--host` to bind another
+address.
 
 ## For people who build or embed mux
 

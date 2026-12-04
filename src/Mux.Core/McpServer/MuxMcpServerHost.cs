@@ -94,7 +94,7 @@ namespace Mux.Core.McpServer
         /// <summary>
         /// Serves Streamable HTTP at <c>http://host:port/mcp</c> until the token is cancelled.
         /// </summary>
-        /// <param name="hostname">The host name to bind (for example <c>localhost</c>).</param>
+        /// <param name="hostname">The host name to bind (for example <c>127.0.0.1</c>; null or blank binds <c>127.0.0.1</c>).</param>
         /// <param name="port">The port.</param>
         /// <param name="apiKey">When set, every request must send <c>Authorization: Bearer &lt;key&gt;</c>.</param>
         /// <param name="cancellationToken">Stops the server.</param>
@@ -104,7 +104,7 @@ namespace Mux.Core.McpServer
         {
             if (port < 1 || port > 65535) throw new ArgumentOutOfRangeException(nameof(port), "The port must be from 1 to 65535.");
 
-            using (McpHttpServer server = new McpHttpServer(string.IsNullOrWhiteSpace(hostname) ? "localhost" : hostname, port, includeDiagnosticTools: false, mcpPath: HttpPath))
+            using (McpHttpServer server = new McpHttpServer(string.IsNullOrWhiteSpace(hostname) ? "127.0.0.1" : hostname, port, includeDiagnosticTools: false, mcpPath: HttpPath))
             {
                 server.ServerName = _Options.ServerName;
                 if (!string.IsNullOrEmpty(_Options.ServerVersion)) server.ServerVersion = _Options.ServerVersion;

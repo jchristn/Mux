@@ -88,6 +88,7 @@ namespace Test.Shared.Suites
                 MuxAssert.IsTrue(McpServeCommand.TryParse(new[] { "serve" }, out McpServeArguments? plain, out _), "bare serve");
                 MuxAssert.IsNull(plain!.HttpPort, "stdio by default");
                 MuxAssert.AreEqual(ApprovalPolicyEnum.Deny, plain.MaxApprovalPolicy, "deny by default");
+                MuxAssert.AreEqual("127.0.0.1", plain.Host, "HTTP binds IPv4 loopback by default");
                 MuxAssert.IsTrue(McpServeCommand.TryParse(new[] { "serve", "--http", "8811", "--api-key", "k", "--allow-skills", "--approval-policy", "auto-safe", "-e", "big" }, out McpServeArguments? full, out string fullError), "full: " + fullError);
                 MuxAssert.AreEqual(8811, full!.HttpPort ?? 0, "port");
                 MuxAssert.AreEqual("k", full.ApiKey, "key");
