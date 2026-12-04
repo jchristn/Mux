@@ -26,7 +26,6 @@ import type {
   OverviewDto,
   PaletteActiveDto,
   PaletteDto,
-  PromptCatalogEntryDto,
   PromptProfileDto,
   RequestHistoryEntry,
   RequestHistorySummary,
@@ -125,11 +124,7 @@ export const promptsApi = {
   ...recordApi<PromptProfileDto>('prompts'),
   activate: (client: ApiClient, id: string) =>
     client.post<PromptProfileDto>(API + '/prompts/' + seg(id) + '/activate'),
-  catalog: (client: ApiClient, query?: Query) =>
-    client.get<Page<PromptCatalogEntryDto>>(API + '/prompts/catalog', { query }),
   /** Set an operational prompt override, or clear it with null. */
-  setOverride: (client: ApiClient, key: string, content: string | null) =>
-    client.put<PromptCatalogEntryDto>(API + '/prompts/catalog', { key, content }),
 };
 
 export const subagentsApi = recordApi<SubagentDto>('subagents');

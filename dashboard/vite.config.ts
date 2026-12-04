@@ -14,8 +14,17 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 5174,
     proxy: {
-      '/v3.0': { target, changeOrigin: false, ws: true },
-      '/openapi.json': { target, changeOrigin: false },
+      // The server checks Host and Origin (DNS rebinding and CSRF), so the dev proxy presents the target's own.
+      '/v3.0': {
+        target,
+        changeOrigin: true,
+        ws: true,
+        configure: (proxy) => {
+          proxy.on('proxyReq', (req) => req.setHeader('origin', target));
+          proxy.on('proxyReqWs', (req) => req.setHeader('origin', target));
+        },
+      },
+      '/openapi.json': { target, changeOrigin: true },
     },
   },
   build: {

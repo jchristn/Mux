@@ -33,7 +33,6 @@ export const endpoints = {
     renameTitle: 'Rename {{name}}',
     newName: 'New name',
     renamed: 'Renamed to {{name}}.',
-    duplicated: 'Created {{name}}.',
     duplicateName: '{{name}} copy',
     export: 'Export',
     exportHint: 'Download endpoints.json with every secret masked as set or not set.',
