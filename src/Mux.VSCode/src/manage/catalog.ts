@@ -34,14 +34,14 @@ export const CATALOG_CLICK_COMMANDS: Readonly<Record<string, string>> = {
 export function groupCatalogByKind(entries: PromptCatalogEntry[]): CatalogGroup[] {
     const byKind = new Map<string, PromptCatalogEntry[]>();
     for (const entry of entries) {
-        const list = byKind.get(entry.Kind) ?? [];
+        const list = byKind.get(entry.kind) ?? [];
         list.push(entry);
-        byKind.set(entry.Kind, list);
+        byKind.set(entry.kind, list);
     }
 
     const groups: CatalogGroup[] = [];
     for (const kind of [...byKind.keys()].sort((a, b) => a.localeCompare(b))) {
-        const list = (byKind.get(kind) ?? []).slice().sort((a, b) => a.DisplayName.localeCompare(b.DisplayName));
+        const list = (byKind.get(kind) ?? []).slice().sort((a, b) => a.displayName.localeCompare(b.displayName));
         groups.push({ kind, entries: list });
     }
 

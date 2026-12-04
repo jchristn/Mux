@@ -94,12 +94,12 @@ export function normalizeChartMode(value: unknown): UsageChartModeKey {
 /** One metric of a bucket or row: total tokens, calls, or cost in US dollars (never negative). */
 export function metricValue(m: BucketMetricsLike | undefined, metric: UsageSplitMetricKey): number {
     if (metric === 'calls') {
-        return Math.max(0, m?.Calls ?? 0);
+        return Math.max(0, m?.calls ?? 0);
     }
     if (metric === 'cost') {
-        return Math.max(0, m?.CostUsd ?? 0);
+        return Math.max(0, m?.costUsd ?? 0);
     }
-    return Math.max(0, m?.TotalTokens ?? 0);
+    return Math.max(0, m?.totalTokens ?? 0);
 }
 
 /** The nominal bucket width of a range in milliseconds. */
@@ -188,26 +188,26 @@ export function eventsQuery(window: DrillWindow, endpoint?: string, model?: stri
 
 /** The minimal per-bucket metrics the chart helpers read. */
 export interface BucketMetricsLike {
-    Calls?: number;
-    Errors?: number;
-    InputTokens?: number;
-    CachedTokens?: number;
-    OutputTokens?: number;
-    TotalTokens?: number;
-    CostUsd?: number;
+    calls?: number;
+    errors?: number;
+    inputTokens?: number;
+    cachedTokens?: number;
+    outputTokens?: number;
+    totalTokens?: number;
+    costUsd?: number;
 }
 
 /** The stacked token parts of one bucket or row: uncached input (floored at 0), cached, and output. */
 export function tokenParts(m: BucketMetricsLike | undefined): { input: number; cached: number; output: number } {
-    const input = m?.InputTokens ?? 0;
-    const cached = m?.CachedTokens ?? 0;
-    return { input: Math.max(0, input - cached), cached: Math.max(0, cached), output: Math.max(0, m?.OutputTokens ?? 0) };
+    const input = m?.inputTokens ?? 0;
+    const cached = m?.cachedTokens ?? 0;
+    return { input: Math.max(0, input - cached), cached: Math.max(0, cached), output: Math.max(0, m?.outputTokens ?? 0) };
 }
 
 /** The succeeded/failed split of one bucket. */
 export function callParts(m: BucketMetricsLike | undefined): { ok: number; failed: number; errorRate: number } {
-    const calls = Math.max(0, m?.Calls ?? 0);
-    const failed = Math.min(calls, Math.max(0, m?.Errors ?? 0));
+    const calls = Math.max(0, m?.calls ?? 0);
+    const failed = Math.min(calls, Math.max(0, m?.errors ?? 0));
     return { ok: calls - failed, failed, errorRate: calls > 0 ? failed / calls : 0 };
 }
 
@@ -219,9 +219,9 @@ export function formatPercent(fraction: number): string {
 
 /** One series of the split query on the wire. */
 export interface SplitSeriesLike {
-    Key: string;
-    IsOther: boolean;
-    Buckets: { BucketStartUnixMs: number; Metrics: BucketMetricsLike }[];
+    key: string;
+    isOther: boolean;
+    buckets: { bucketStartUnixMs: number; metrics: BucketMetricsLike }[];
 }
 
 /** A stacked split series ready to draw. `color` is the rank (0..5) or -1 for Other's neutral grey. */
@@ -249,9 +249,9 @@ export function stackSplitSeries(
     let other: StackedSeries | undefined;
     const values = (s: SplitSeriesLike): number[] => {
         const out = new Array<number>(bucketCount).fill(0);
-        (s.Buckets ?? []).forEach((b, i) => {
+        (s.buckets ?? []).forEach((b, i) => {
             if (i < bucketCount) {
-                out[i] = metricValue(b.Metrics, metric);
+                out[i] = metricValue(b.metrics, metric);
             }
         });
         return out;
@@ -266,10 +266,10 @@ export function stackSplitSeries(
 
     for (const s of series ?? []) {
         const vals = values(s);
-        if (s.IsOther || named.length >= top) {
-            foldIntoOther(vals, s.IsOther ? s.Key || 'Other' : 'Other');
+        if (s.isOther || named.length >= top) {
+            foldIntoOther(vals, s.isOther ? s.key || 'Other' : 'Other');
         } else {
-            named.push({ key: s.Key || 'unknown', isOther: false, color: named.length, values: vals });
+            named.push({ key: s.key || 'unknown', isOther: false, color: named.length, values: vals });
         }
     }
     const result = named.filter((s) => s.values.some((v) => v > 0));
@@ -294,8 +294,8 @@ export function stackedMax(series: readonly StackedSeries[], bucketCount: number
 
 /** One error code from the errors query on the wire. */
 export interface ErrorCountLike {
-    ErrorCode?: string | null;
-    Count?: number;
+    errorCode?: string | null;
+    count?: number;
 }
 
 /** A row of the failure-reasons list. */
@@ -312,8 +312,8 @@ export interface FailureReason {
 export function failureReasons(items: readonly ErrorCountLike[]): FailureReason[] {
     const counts = new Map<string, number>();
     for (const item of items ?? []) {
-        const code = (item.ErrorCode ?? '').trim() || 'unknown';
-        const count = Math.max(0, item.Count ?? 0);
+        const code = (item.errorCode ?? '').trim() || 'unknown';
+        const count = Math.max(0, item.count ?? 0);
         if (count > 0) {
             counts.set(code, (counts.get(code) ?? 0) + count);
         }
@@ -326,8 +326,8 @@ export function failureReasons(items: readonly ErrorCountLike[]): FailureReason[
 
 /** One breakdown row on the wire. */
 export interface BreakdownRowLike {
-    Value?: string | null;
-    Metrics?: BucketMetricsLike;
+    value?: string | null;
+    metrics?: BucketMetricsLike;
 }
 
 /** A bar of the "Usage by" chart. */
@@ -353,15 +353,15 @@ export function breakdownBars(rows: readonly BreakdownRowLike[], limit: number =
     const secondary = (b: BreakdownBar): number => (metric === 'tokens' ? b.cost : b.tokens);
     return (rows ?? [])
         .map((r) => {
-            const parts = tokenParts(r.Metrics);
+            const parts = tokenParts(r.metrics);
             return {
-                value: (r.Value ?? '').trim() || 'unknown',
+                value: (r.value ?? '').trim() || 'unknown',
                 ...parts,
                 tokens: parts.input + parts.cached + parts.output,
-                cost: Math.max(0, r.Metrics?.CostUsd ?? 0),
-                calls: Math.max(0, r.Metrics?.Calls ?? 0),
-                failed: Math.max(0, r.Metrics?.Errors ?? 0),
-                totalTokens: Math.max(0, r.Metrics?.TotalTokens ?? 0),
+                cost: Math.max(0, r.metrics?.costUsd ?? 0),
+                calls: Math.max(0, r.metrics?.calls ?? 0),
+                failed: Math.max(0, r.metrics?.errors ?? 0),
+                totalTokens: Math.max(0, r.metrics?.totalTokens ?? 0),
             };
         })
         .filter((b) => b.tokens > 0 || b.cost > 0 || b.calls > 0)
@@ -371,31 +371,31 @@ export function breakdownBars(rows: readonly BreakdownRowLike[], limit: number =
 
 /** The heatmap response fields the panel reads (see `UsageHeatmap` in the API types). */
 export interface HeatmapLike {
-    Layout: {
-        NowUnixMs: number;
-        UtcOffsetMinutes: number;
-        BucketMs: number;
+    layout: {
+        nowUnixMs: number;
+        utcOffsetMinutes: number;
+        bucketMs: number;
         /** The y-axis count. */
-        Rows: number;
+        rows: number;
         /** The x-axis count, oldest first. */
-        Columns: number;
+        columns: number;
         /** Consecutive columns sharing one label (2 for half-days). */
-        ColumnGroup?: number;
-        ColumnKind: string;
-        RowKind: string;
-        ColumnUnit: string;
-        ColumnTimesUnixMs: number[];
-        RowTimesUnixMs: number[];
-        ColumnLabels: string[];
-        RowLabels: string[];
-        ColumnLabelAnchors?: number[];
+        columnGroup?: number;
+        columnKind: string;
+        rowKind: string;
+        columnUnit: string;
+        columnTimesUnixMs: number[];
+        rowTimesUnixMs: number[];
+        columnLabels: string[];
+        rowLabels: string[];
+        columnLabelAnchors?: number[];
         /** Each cell's start in display order (row-major). */
-        CellStartsUnixMs: number[];
+        cellStartsUnixMs: number[];
         /** Whether each cell is outside the window (future, or before the month's or year's window). */
-        OutsideWindow: boolean[];
+        outsideWindow: boolean[];
     };
-    TotalTokens: number[];
-    Calls: number[];
+    totalTokens: number[];
+    calls: number[];
 }
 
 /** One cell of the token heatmap. */
@@ -554,16 +554,16 @@ export function heatmapSizes(width: number, columns: number, rowLabelChars: numb
  * recomputes a cell's time).
  */
 export function heatmapGrid(heatmap: HeatmapLike | undefined | null): HeatmapGrid {
-    if (!heatmap || !heatmap.Layout) {
+    if (!heatmap || !heatmap.layout) {
         return { rows: 0, cols: 0, max: 0, cells: [] };
     }
-    const lay = heatmap.Layout;
-    const rows = lay.Rows;
-    const cols = lay.Columns;
-    const tokens = heatmap.TotalTokens ?? [];
-    const calls = heatmap.Calls ?? [];
-    const starts = lay.CellStartsUnixMs ?? [];
-    const outside = lay.OutsideWindow ?? [];
+    const lay = heatmap.layout;
+    const rows = lay.rows;
+    const cols = lay.columns;
+    const tokens = heatmap.totalTokens ?? [];
+    const calls = heatmap.calls ?? [];
+    const starts = lay.cellStartsUnixMs ?? [];
+    const outside = lay.outsideWindow ?? [];
     const max = tokens.reduce((a, v) => Math.max(a, v || 0), 0);
     const levelOf = heatmapScale(tokens.map((v) => Math.max(0, v || 0)));
     const cells: HeatmapCell[] = [];
@@ -572,7 +572,7 @@ export function heatmapGrid(heatmap: HeatmapLike | undefined | null): HeatmapGri
         const value = Math.max(0, tokens[index] || 0);
         cells.push({
             index, row: Math.floor(index / cols), col: index % cols, tokens: value, calls: Math.max(0, calls[index] || 0),
-            level: levelOf(value), from, to: from + lay.BucketMs - 1, future: from > lay.NowUnixMs, blank: outside[index] === true || starts[index] === undefined,
+            level: levelOf(value), from, to: from + lay.bucketMs - 1, future: from > lay.nowUnixMs, blank: outside[index] === true || starts[index] === undefined,
         });
     }
     return { rows, cols, max, cells };
@@ -586,30 +586,30 @@ function localFormat(unixMs: number, offsetMinutes: number, options: Intl.DateTi
 }
 
 /** A heatmap row's (y) label: a localized weekday or week start date, else the server's label (+2m, :15, 02:00, +2h). */
-export function heatmapRowLabel(layout: HeatmapLike['Layout'], row: number, locale?: string): string {
-    const ms = layout.RowTimesUnixMs?.[row];
-    const off = layout.UtcOffsetMinutes || 0;
-    if (ms !== undefined && layout.RowKind === 'weekday') {
+export function heatmapRowLabel(layout: HeatmapLike['layout'], row: number, locale?: string): string {
+    const ms = layout.rowTimesUnixMs?.[row];
+    const off = layout.utcOffsetMinutes || 0;
+    if (ms !== undefined && layout.rowKind === 'weekday') {
         return localFormat(ms, off, { weekday: 'short' }, locale);
     }
-    if (ms !== undefined && layout.RowKind === 'week') {
+    if (ms !== undefined && layout.rowKind === 'week') {
         return localFormat(ms, off, { year: 'numeric', month: 'short', day: 'numeric' }, locale);
     }
-    return layout.RowLabels?.[row] ?? '';
+    return layout.rowLabels?.[row] ?? '';
 }
 
 /**
  * A heatmap column's (x) label, localized from the instant it describes: weekday and date, weekday (half-days),
  * date, month, date and time, or full date; numeric kinds (:05, 14, 14:30) use the server's label.
  */
-export function heatmapColumnLabel(layout: HeatmapLike['Layout'], col: number, locale?: string): string {
-    const ms = layout.ColumnTimesUnixMs?.[col];
-    const off = layout.UtcOffsetMinutes || 0;
+export function heatmapColumnLabel(layout: HeatmapLike['layout'], col: number, locale?: string): string {
+    const ms = layout.columnTimesUnixMs?.[col];
+    const off = layout.utcOffsetMinutes || 0;
     if (ms === undefined) {
-        return layout.ColumnLabels?.[col] ?? '';
+        return layout.columnLabels?.[col] ?? '';
     }
     const monthDay = (): string => localFormat(ms, off, { month: 'numeric', day: 'numeric' }, locale);
-    switch (layout.ColumnKind) {
+    switch (layout.columnKind) {
         case 'weekdate':
             return `${localFormat(ms, off, { weekday: 'short' }, locale)} ${monthDay()}`;
         case 'halfday':
@@ -623,14 +623,14 @@ export function heatmapColumnLabel(layout: HeatmapLike['Layout'], col: number, l
         case 'fulldate':
             return localFormat(ms, off, { year: 'numeric', month: 'short', day: 'numeric' }, locale);
         default:
-            return layout.ColumnLabels?.[col] ?? '';
+            return layout.columnLabels?.[col] ?? '';
     }
 }
 
 /** A heatmap cell's window in local time: "date HH:mm–HH:mm" for sub-day cells, the date or "date – date" otherwise. */
-export function heatmapCellWindow(layout: HeatmapLike['Layout'], from: number, locale?: string): string {
-    const off = layout.UtcOffsetMinutes || 0;
-    const width = layout.BucketMs;
+export function heatmapCellWindow(layout: HeatmapLike['layout'], from: number, locale?: string): string {
+    const off = layout.utcOffsetMinutes || 0;
+    const width = layout.bucketMs;
     const date: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: 'numeric' };
     const day = 24 * 60 * 60 * 1000;
     if (width >= day) {
@@ -771,31 +771,31 @@ export function usageExportChartName(tab: string, metric: UsageSplitMetricKey, d
 
 /** A bucket the CSV builders read. */
 export interface CsvBucketLike {
-    BucketStartUnixMs: number;
-    Metrics: BucketMetricsLike & {
-        TotalMsDist?: DistributionLike;
-        TtftMsDist?: DistributionLike;
-        StreamMsDist?: DistributionLike;
-        ThroughputDist?: DistributionLike;
+    bucketStartUnixMs: number;
+    metrics: BucketMetricsLike & {
+        totalMsDist?: DistributionLike;
+        ttftMsDist?: DistributionLike;
+        streamMsDist?: DistributionLike;
+        throughputDist?: DistributionLike;
     };
 }
 
 /** A min/avg/p95/p99/max distribution on the wire. */
 export interface DistributionLike {
-    Min?: number;
-    Avg?: number;
-    P95?: number;
-    P99?: number;
-    Max?: number;
-    Count?: number;
+    min?: number;
+    avg?: number;
+    p95?: number;
+    p99?: number;
+    max?: number;
+    count?: number;
 }
 
-const DIST_FIELDS: Record<string, keyof CsvBucketLike['Metrics']> = {
-    latency: 'TotalMsDist',
-    ttft: 'TtftMsDist',
-    streaming: 'StreamMsDist',
-    stream: 'StreamMsDist',
-    throughput: 'ThroughputDist',
+const DIST_FIELDS: Record<string, keyof CsvBucketLike['metrics']> = {
+    latency: 'totalMsDist',
+    ttft: 'ttftMsDist',
+    streaming: 'streamMsDist',
+    stream: 'streamMsDist',
+    throughput: 'throughputDist',
 };
 
 /** What the CSV builders need: the loaded series and the window they cover. */
@@ -828,9 +828,9 @@ export interface UsageCsvInput {
 export function usageCsvTable(tab: string, input: UsageCsvInput): CsvTable | null {
     const time = (ms: number): string => (input.offsetMinutes === undefined ? csvTime(ms) : csvTime(ms, input.offsetMinutes));
     const buckets = input.buckets ?? [];
-    const width = bucketWidthMs(buckets.map((b) => b.BucketStartUnixMs), input.range, input.nowUnixMs ?? Date.now());
-    const span = (b: CsvBucketLike): CsvCell[] => [time(b.BucketStartUnixMs), time(b.BucketStartUnixMs + width)];
-    const anyCalls = buckets.some((b) => (b.Metrics?.Calls ?? 0) > 0);
+    const width = bucketWidthMs(buckets.map((b) => b.bucketStartUnixMs), input.range, input.nowUnixMs ?? Date.now());
+    const span = (b: CsvBucketLike): CsvCell[] => [time(b.bucketStartUnixMs), time(b.bucketStartUnixMs + width)];
+    const anyCalls = buckets.some((b) => (b.metrics?.calls ?? 0) > 0);
 
     if (tab === 'heatmap') {
         const grid = heatmapGrid(input.heatmap ?? null);
@@ -846,8 +846,8 @@ export function usageCsvTable(tab: string, input: UsageCsvInput): CsvTable | nul
         if (bars.length === 0) {
             return null;
         }
-        const from = input.fromUnixMs ?? (buckets[0]?.BucketStartUnixMs ?? 0);
-        const to = input.toUnixMs ?? (buckets.length ? buckets[buckets.length - 1].BucketStartUnixMs + width : from);
+        const from = input.fromUnixMs ?? (buckets[0]?.bucketStartUnixMs ?? 0);
+        const to = input.toUnixMs ?? (buckets.length ? buckets[buckets.length - 1].bucketStartUnixMs + width : from);
         return {
             header: ['bucket_start', 'bucket_end', input.dimension, 'calls', 'failed', 'uncached_input', 'cached_input', 'output', 'total_tokens', 'cost_usd'],
             rows: bars.map((b) => [time(from), time(to), b.value, b.calls, b.failed, b.input, b.cached, b.output, b.totalTokens, b.cost]),
@@ -869,17 +869,17 @@ export function usageCsvTable(tab: string, input: UsageCsvInput): CsvTable | nul
     if (tab === 'calls') {
         return {
             header: ['bucket_start', 'bucket_end', 'succeeded', 'failed'],
-            rows: buckets.map((b) => [...span(b), Math.max(0, (b.Metrics?.Calls ?? 0) - (b.Metrics?.Errors ?? 0)), b.Metrics?.Errors ?? 0]),
+            rows: buckets.map((b) => [...span(b), Math.max(0, (b.metrics?.calls ?? 0) - (b.metrics?.errors ?? 0)), b.metrics?.errors ?? 0]),
         };
     }
     if (tab === 'tokens') {
         return {
             header: ['bucket_start', 'bucket_end', 'uncached_input', 'cached_input', 'output'],
-            rows: buckets.map((b) => { const t = tokenParts(b.Metrics); return [...span(b), t.input, t.cached, t.output]; }),
+            rows: buckets.map((b) => { const t = tokenParts(b.metrics); return [...span(b), t.input, t.cached, t.output]; }),
         };
     }
     if (tab === 'cost') {
-        return { header: ['bucket_start', 'bucket_end', 'cost_usd'], rows: buckets.map((b) => [...span(b), b.Metrics?.CostUsd ?? 0]) };
+        return { header: ['bucket_start', 'bucket_end', 'cost_usd'], rows: buckets.map((b) => [...span(b), b.metrics?.costUsd ?? 0]) };
     }
     const field = DIST_FIELDS[tab];
     if (!field) {
@@ -888,9 +888,9 @@ export function usageCsvTable(tab: string, input: UsageCsvInput): CsvTable | nul
     return {
         header: ['bucket_start', 'bucket_end', 'min', 'avg', 'p95', 'p99', 'max', 'count'],
         rows: buckets.map((b) => {
-            const d = (b.Metrics?.[field] as DistributionLike | undefined) ?? {};
-            const count = Math.max(0, d.Count ?? 0);
-            return count > 0 ? [...span(b), d.Min ?? 0, d.Avg ?? 0, d.P95 ?? 0, d.P99 ?? 0, d.Max ?? 0, count] : [...span(b), '', '', '', '', '', 0];
+            const d = (b.metrics?.[field] as DistributionLike | undefined) ?? {};
+            const count = Math.max(0, d.count ?? 0);
+            return count > 0 ? [...span(b), d.min ?? 0, d.avg ?? 0, d.p95 ?? 0, d.p99 ?? 0, d.max ?? 0, count] : [...span(b), '', '', '', '', '', 0];
         }),
     };
 }

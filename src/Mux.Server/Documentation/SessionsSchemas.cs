@@ -18,6 +18,8 @@ namespace Mux.Server.Documentation
             s["SessionSummary"] = Obj(new Dictionary<string, M>
             {
                 ["id"] = Pstr("Session id."),
+                ["labels"] = Parr(Pstr("A label."), "The session's freeform labels."),
+                ["tags"] = Parr(Ref("SessionTagDto"), "The session's key/value tags."),
                 ["title"] = Pstr("Session title."),
                 ["endpointName"] = Pstr("Endpoint name captured with the session."),
                 ["model"] = Pstr("Model captured with the session."),
@@ -43,6 +45,8 @@ namespace Mux.Server.Documentation
             s["SessionDetailDto"] = Obj(new Dictionary<string, M>
             {
                 ["id"] = Pstr("Session id."),
+                ["labels"] = Parr(Pstr("A label."), "The session's freeform labels."),
+                ["tags"] = Parr(Ref("SessionTagDto"), "The session's key/value tags."),
                 ["title"] = Pstr("Session title."),
                 ["endpointName"] = Pstr("Endpoint name captured with the session."),
                 ["model"] = Pstr("Model captured with the session."),
@@ -57,6 +61,8 @@ namespace Mux.Server.Documentation
             s["SessionSaveRequest"] = Obj(new Dictionary<string, M>
             {
                 ["id"] = PstrNullable("On create only: an id to use instead of a new `ses_` id. Ignored on replace."),
+                ["labels"] = Parr(Pstr("A label."), "Freeform labels (normalized; omitted keeps none)."),
+                ["tags"] = Parr(Ref("SessionTagDto"), "Key/value tags."),
                 ["title"] = PstrNullable("Optional title; blank derives one from the first user message."),
                 ["endpointName"] = Pstr("Endpoint name to record."),
                 ["model"] = Pstr("Model to record."),
@@ -70,6 +76,20 @@ namespace Mux.Server.Documentation
                     new Dictionary<string, object?> { ["role"] = "assistant", ["content"] = "Hi! How can I help?" }
                 }
             }, new List<string> { "endpointName", "model", "messages" }, "A saved conversation to create or replace.");
+
+            s["SessionTagDto"] = Obj(new Dictionary<string, M>
+            {
+                ["key"] = Pstr("The normalized tag key."),
+                ["value"] = Pstr("The tag value.")
+            }, new Dictionary<string, object?> { ["key"] = "ticket", ["value"] = "MUX-42" });
+
+            s["SessionMetadataPatch"] = Obj(new Dictionary<string, M>
+            {
+                ["addLabels"] = Parr(Pstr("A label."), "Labels to add (normalized; deduplicated case-insensitively)."),
+                ["removeLabels"] = Parr(Pstr("A label."), "Labels to remove."),
+                ["setTags"] = Parr(Ref("SessionTagDto"), "Tags to set or replace by key."),
+                ["removeTagKeys"] = Parr(Pstr("A tag key."), "Tag keys to remove.")
+            }, new Dictionary<string, object?> { ["addLabels"] = new object[] { "wip" }, ["setTags"] = new object[] { new Dictionary<string, object?> { ["key"] = "ticket", ["value"] = "MUX-42" } } }, null, "Label and tag edits; adds and sets apply before removals.");
 
             s["SessionDeleteRequest"] = Obj(new Dictionary<string, M>
             {

@@ -17,6 +17,8 @@ namespace Mux.Server.Documentation
         {
             s["SubagentDto"] = Obj(new Dictionary<string, M>
             {
+                ["id"] = PstrNullable("The stable record id (prefixed PrettyId); null on a create body."),
+                ["revision"] = PstrNullable("The record's revision, for `If-Match` (read-only)."),
                 ["name"] = Pstr("Unique subagent name."),
                 ["description"] = Pstr("Short description surfaced to the model."),
                 ["systemPrompt"] = Pstr("System prompt for the isolated child run."),

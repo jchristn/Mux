@@ -153,7 +153,7 @@ namespace Test.Shared.Suites
                         string[] cells = { "plain", "a,b", "say \"hi\"", " lead", "trail\t", "line\nbreak", "cr\r", "", "Other", "=HYPERLINK(1)", "-x", "-", "-3.5", "-.5", "=a,b", "\tx", "+1", "@me", "\rx", "a=b", "-\u0663" };
 
                         JsonSerializerOptions json = new JsonSerializerOptions { NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals };
-                        string fixture = JsonSerializer.Serialize(new { buckets, split, breakdown, heatmap, from, to, numbers, cells }, json);
+                        string fixture = JsonSerializer.Serialize(new { buckets, split, breakdown, heatmap, from, to, numbers, cells }, new JsonSerializerOptions(json) { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
                         MuxAssert.Contains("\n2026-10-31T20:00:00-04:00,2026-11-01T01:00:00-05:00,", expected["calls"], "a daylight-time bucket ending in standard time");
                         MuxAssert.Contains("\n2026-11-01T01:00:00-05:00,2026-11-01T07:00:00-05:00,", expected["calls"], "the next bucket starts in standard time");
                         MuxAssert.Contains("\"gpt-4o, mini\",\" spaced\",\"'=say \"\"hi\"\"\",Other\n", expected["split:tokens"], "quoted and formula-guarded series headers, Other last");

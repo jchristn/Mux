@@ -1,11 +1,12 @@
 /**
- * A WebSocket client that live-mirrors a run happening on a mux server (started by another surface — the
+ * A WebSocket client that live-mirrors a run happening on a mux server (started by another surface: the
  * desktop app's embedded server, the web dashboard, or a `mux serve`) into the editor. It connects to the
- * server's `/v3.0/ws` bridge, subscribes by session id, and translates each canonical envelope frame into a
- * {@link MirrorEvent} via the pure {@link mirrorEventFromEnvelope} mapper. Uses the `ws` package because the
- * VS Code extension host's Node runtime has no stable global WebSocket.
+ * server's `/v3.0/ws` bridge through the SDK's `MuxSocket`, subscribes by session id, and translates each
+ * canonical envelope frame into a {@link MirrorEvent} via the pure {@link mirrorEventFromEnvelope} mapper. Uses
+ * the `ws` package because the VS Code extension host's Node runtime has no stable global WebSocket.
  */
 
+import { MuxHttp, MuxSocket, type SocketEvent, type WebSocketFactory, type WebSocketLike } from '@mux/sdk/rest';
 import type WebSocket from 'ws';
 import { ConfigChangeEvent, configChangeFromFrame } from '../api/configEvents';
 import { MirrorEvent, mirrorEventFromEnvelope } from '../api/mirror';
@@ -37,7 +38,7 @@ export interface MirrorHandlers {
 export class MirrorClient {
     private readonly baseUrl: string;
     private readonly apiKey: string | null;
-    private socket: WebSocket | undefined;
+    private socket: MuxSocket | undefined;
     private stopped = false;
     private sessionId = '';
     private all = false;
@@ -100,65 +101,61 @@ export class MirrorClient {
             return;
         }
 
-        const target = mirrorSocketTarget(this.baseUrl, this.apiKey);
-        const socket = new WebSocketImpl(target.url, { headers: target.headers });
-        this.socket = socket;
+        // The SDK socket authenticates with the key as an upgrade header (never in the URL, where proxies and
+        // request logs would record it) and sends the subscription once open.
+        const factory: WebSocketFactory = (url, headers) => new WebSocketImpl(url, { headers }) as unknown as WebSocketLike;
+        const http = new MuxHttp({ baseUrl: this.baseUrl, apiKey: this.apiKey ?? undefined });
+        MuxSocket.connect(http, { auth: 'bearer', factory, all: this.all, sessionId: this.all ? undefined : this.sessionId })
+            .then((socket) => {
+                if (this.stopped) {
+                    socket.close();
+                    return;
+                }
 
-        socket.on('open', () => {
-            try {
-                socket.send(JSON.stringify(this.all ? { action: 'subscribe', all: true } : { action: 'subscribe', sessionId: this.sessionId }));
-            } catch {
-                // The close handler will reconnect.
-            }
-        });
+                this.socket = socket;
+                socket.on('*', (event) => this.dispatch(event));
+                void socket.closed.then(() => this.reconnectOrClose());
+            })
+            .catch(() => this.reconnectOrClose());
+    }
 
-        socket.on('message', (data: WebSocket.RawData) => {
-            let frame: unknown;
-            try {
-                frame = JSON.parse(data.toString());
-            } catch {
-                return;
-            }
+    private reconnectOrClose(): void {
+        this.socket = undefined;
+        if (this.stopped) {
+            this.handlers?.onClose();
+        } else {
+            // Hub not ready yet, or the socket dropped: retry so the subscription self-heals.
+            setTimeout(() => this.connect(), 2000);
+        }
+    }
 
-            const obj = frame as Record<string, unknown>;
-            if (obj && obj.eventType === 'error') {
-                this.handlers?.onError(typeof obj.message === 'string' ? obj.message : 'The mirror subscription was rejected.');
-                return;
-            }
+    private dispatch(event: SocketEvent): void {
+        const obj = event as Record<string, unknown>;
+        if (obj.eventType === 'error') {
+            this.handlers?.onError(typeof obj.message === 'string' ? obj.message : 'The mirror subscription was rejected.');
+            return;
+        }
 
-            if (obj && obj.eventType === 'sessions_changed') {
-                this.handlers?.onSessionsChanged?.(typeof obj.sessionId === 'string' ? obj.sessionId : '');
-                return;
-            }
+        if (obj.eventType === 'sessions_changed') {
+            this.handlers?.onSessionsChanged?.(typeof obj.sessionId === 'string' ? obj.sessionId : '');
+            return;
+        }
 
-            if (obj && obj.eventType === 'transcript_changed') {
-                this.handlers?.onTranscriptChanged?.();
-                return;
-            }
+        if (obj.eventType === 'transcript_changed') {
+            this.handlers?.onTranscriptChanged?.();
+            return;
+        }
 
-            const configChange = configChangeFromFrame(obj);
-            if (configChange) {
-                this.handlers?.onConfigChanged?.(configChange);
-                return;
-            }
+        const configChange = configChangeFromFrame(obj);
+        if (configChange) {
+            this.handlers?.onConfigChanged?.(configChange);
+            return;
+        }
 
-            const event = mirrorEventFromEnvelope(frame);
-            if (event) {
-                this.handlers?.onEvent(event);
-            }
-        });
-
-        socket.on('error', () => {
-            /* the close handler reconnects */
-        });
-        socket.on('close', () => {
-            if (this.stopped) {
-                this.handlers?.onClose();
-            } else {
-                // Hub not ready yet, or the socket dropped — retry so the subscription self-heals.
-                setTimeout(() => this.connect(), 2000);
-            }
-        });
+        const mirrored = mirrorEventFromEnvelope(event);
+        if (mirrored) {
+            this.handlers?.onEvent(mirrored);
+        }
     }
 
     /** Closes the socket and stops reconnecting. Idempotent. */
@@ -171,18 +168,4 @@ export class MirrorClient {
         }
         this.socket = undefined;
     }
-
-}
-
-/**
- * The WebSocket URL and upgrade headers for a mux server. The API key travels as `Authorization: Bearer`, never in
- * the URL, where proxies and request logs would record it.
- *
- * @param baseUrl The server base URL (for example `http://127.0.0.1:8710`).
- * @param apiKey The bearer API key, or null.
- * @returns The `ws://` (or `wss://`) URL of `/v3.0/ws` and the headers to send.
- */
-export function mirrorSocketTarget(baseUrl: string, apiKey: string | null): { url: string; headers: Record<string, string> } {
-    const base = baseUrl.replace(/\/+$/, '').replace(/^http/i, 'ws');
-    return { url: `${base}/v3.0/ws`, headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : {} };
 }

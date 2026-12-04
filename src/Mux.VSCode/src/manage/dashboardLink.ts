@@ -11,12 +11,12 @@
  * @param mint Mints a bootstrap code (the API client's `createBootstrapCode`).
  * @returns The URL to open.
  */
-export async function signedInDashboardUrl(baseUrl: string, mint: () => Promise<{ DashboardPath: string }>): Promise<string> {
+export async function signedInDashboardUrl(baseUrl: string, mint: () => Promise<{ dashboardPath: string }>): Promise<string> {
     const base = baseUrl.replace(/\/+$/, '');
     try {
         const code = await mint();
-        if (code && typeof code.DashboardPath === 'string' && code.DashboardPath.startsWith('/dashboard#')) {
-            return base + code.DashboardPath;
+        if (code && typeof code.dashboardPath === 'string' && code.dashboardPath.startsWith('/dashboard#')) {
+            return base + code.dashboardPath;
         }
     } catch {
         // Fall through to the sign-in screen.

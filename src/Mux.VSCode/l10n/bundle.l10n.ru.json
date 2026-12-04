@@ -318,5 +318,11 @@
   "Show password": "Показать пароль",
   "Hide password": "Скрыть пароль",
   "Show key": "Показать ключ",
-  "Hide key": "Скрыть ключ"
+  "Hide key": "Скрыть ключ",
+  "Yes": "Да",
+  "No": "Нет",
+  "Other...": "Другое...",
+  "Type your answer": "Введите ответ",
+  "Choose an answer": "Выберите ответ",
+  "Choose one or more answers": "Выберите один или несколько ответов"
 }

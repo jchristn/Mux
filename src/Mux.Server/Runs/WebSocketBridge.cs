@@ -84,6 +84,7 @@ namespace Mux.Server.Runs
             if (!Authorized(ctx))
             {
                 // One ErrorResponse frame, then a policy-violation close (1008), recorded in the audit log.
+                Security.AuthTelemetry.Deny(Mux.Core.Observability.MuxAuthTelemetry.ReasonUnauthenticated);
                 await SafeSendAsync(session, sendLock, ErrorFrame(ErrorCodes.Unauthorized, "Authentication required.", requestId, null), ctx.Token).ConfigureAwait(false);
                 if (_Admin?.Audit != null) await _Admin.Audit.RecordWebSocketDenialAsync(ctx, DenialReason(ctx), ctx.Token).ConfigureAwait(false);
                 try { await session.CloseAsync(WebSocketCloseStatus.PolicyViolation, "Authentication required.", ctx.Token).ConfigureAwait(false); } catch (Exception) { }
@@ -213,6 +214,7 @@ namespace Mux.Server.Runs
                     }
                     else if (action == "approve" && _Policy != null && !_Policy.AllowsApprovalDecision(relayed))
                     {
+                        Security.AuthTelemetry.Deny(Mux.Core.Observability.MuxAuthTelemetry.ReasonRemoteToolApprovalDisabled);
                         await SafeSendAsync(session, sendLock, ErrorFrame(ErrorCodes.Forbidden, "This machine does not accept tool approvals through Mux Cloud (cloud.allowRemoteToolApproval is false).", requestId, "remote_approval_off"), ctx.Token).ConfigureAwait(false);
                     }
                     else if (action == "approve")

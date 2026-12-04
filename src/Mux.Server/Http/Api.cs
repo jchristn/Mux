@@ -83,6 +83,7 @@ namespace Mux.Server.Http
         {
             if (ctx == null) throw new ArgumentNullException(nameof(ctx));
             if (exception == null) throw new ArgumentNullException(nameof(exception));
+            if (exception is AccessDeniedException denied) AuthTelemetry.SetDenialReason(ctx, AuthTelemetry.ReasonFor(denied));
             if (exception.RetryAfterSeconds.HasValue && !ctx.Response.ResponseStarted)
             {
                 ctx.Response.Headers.Add("Retry-After", exception.RetryAfterSeconds.Value.ToString(CultureInfo.InvariantCulture));

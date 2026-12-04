@@ -20,11 +20,11 @@ export function remoteAccessNotice(): string {
  * @returns The state key.
  */
 export function stateKey(status: CloudStatus): string {
-    if (status.StateKey) {
-        return status.StateKey;
+    if (status.stateKey) {
+        return status.stateKey;
     }
 
-    switch (status.StateName) {
+    switch (status.stateName) {
         case 'Connecting':
             return 'connecting';
         case 'Connected':
@@ -36,7 +36,7 @@ export function stateKey(status: CloudStatus): string {
         case 'Revoked':
             return 'removed';
         default:
-            return status.MachineId ? 'off' : 'not_signed_in';
+            return status.machineId ? 'off' : 'not_signed_in';
     }
 }
 
@@ -63,7 +63,7 @@ export function stateLabel(status: CloudStatus): string {
         case 'removed':
             return vscode.l10n.t('Removed');
         default:
-            return status.StateLabel || status.StateName;
+            return status.stateLabel || status.stateName;
     }
 }
 
@@ -119,11 +119,11 @@ export function reasonMessage(code: string | undefined | null): string | undefin
  * @returns The reason line, possibly empty.
  */
 export function reasonText(status: CloudStatus): string {
-    if (stateKey(status) === 'not_signed_in' && (!status.ReasonCode || status.ReasonCode === 'not_signed_in')) {
+    if (stateKey(status) === 'not_signed_in' && (!status.reasonCode || status.reasonCode === 'not_signed_in')) {
         return '';
     }
 
-    return reasonMessage(status.ReasonCode) ?? status.Reason ?? '';
+    return reasonMessage(status.reasonCode) ?? status.reason ?? '';
 }
 
 /**
@@ -133,19 +133,19 @@ export function reasonText(status: CloudStatus): string {
  * @returns The description.
  */
 export function describeStatus(status: CloudStatus): string {
-    switch (status.StateName) {
+    switch (status.stateName) {
         case 'Connected':
-            return vscode.l10n.t('Connected to {0} as {1}', status.ServerUrl, status.MachineName);
+            return vscode.l10n.t('Connected to {0} as {1}', status.serverUrl, status.machineName);
         case 'Connecting':
-            return vscode.l10n.t('Connecting to {0}', status.ServerUrl);
+            return vscode.l10n.t('Connecting to {0}', status.serverUrl);
         case 'Reconnecting':
-            return vscode.l10n.t('Reconnecting to {0}: {1}', status.ServerUrl, reasonMessage(status.ReasonCode) ?? (status.Reason || ''));
+            return vscode.l10n.t('Reconnecting to {0}: {1}', status.serverUrl, reasonMessage(status.reasonCode) ?? (status.reason || ''));
         case 'SignedOut':
-            return reasonMessage(status.ReasonCode) ?? vscode.l10n.t('Signed out of Mux Cloud: {0}', status.Reason || '');
+            return reasonMessage(status.reasonCode) ?? vscode.l10n.t('Signed out of Mux Cloud: {0}', status.reason || '');
         case 'Revoked':
             return vscode.l10n.t('This machine was removed from Mux Cloud. Sign in again to reconnect it.');
         default:
-            return reasonMessage(status.ReasonCode) ?? (status.Reason || vscode.l10n.t('Not connected to Mux Cloud'));
+            return reasonMessage(status.reasonCode) ?? (status.reason || vscode.l10n.t('Not connected to Mux Cloud'));
     }
 }
 
@@ -159,7 +159,7 @@ export function describeStatus(status: CloudStatus): string {
 export function statusSummary(status: CloudStatus): string {
     const head = vscode.l10n.t('Mux Cloud: {0}', stateLabel(status));
     if (stateKey(status) === 'connected') {
-        return `${head} · ${status.MachineName}`;
+        return `${head} · ${status.machineName}`;
     }
 
     const reason = reasonText(status);

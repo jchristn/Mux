@@ -16,25 +16,6 @@ namespace Mux.Server.Documentation
         /// <param name="s">The <c>components.schemas</c> dictionary being built.</param>
         internal static void Register(Dictionary<string, M> s)
         {
-            s["FieldError"] = Obj(new Dictionary<string, M>
-            {
-                ["field"] = Pstr("The field or parameter, for example rest.port."),
-                ["code"] = Pstr("Stable code, for example OutOfRange."),
-                ["message"] = Pstr("English message.")
-            }, new Dictionary<string, object?> { ["field"] = "rest.port", ["code"] = "OutOfRange", ["message"] = "rest.port must be between 1 and 65535." });
-
-            s["ErrorResponse"] = Obj(new Dictionary<string, M>
-            {
-                ["code"] = Pstr("Stable PascalCase code, for example NotFound, ValidationFailed, Unauthorized."),
-                ["message"] = Pstr("English message."),
-                ["requestId"] = PstrNullable("The request id, also in the X-Request-Id header."),
-                ["errors"] = new M { Type = "array", Items = Ref("FieldError"), Description = "Per-field errors, when any.", Nullable = true },
-                ["field"] = PstrNullable("The field the error is about, when there is one."),
-                ["detailCode"] = PstrNullable("A finer-grained stable code."),
-                ["args"] = new M { Type = "object", Description = "Interpolation values for the localized message.", Nullable = true },
-                ["retryAfterSeconds"] = PintNullable("Seconds before retrying (429).")
-            }, new Dictionary<string, object?> { ["code"] = "NotFound", ["message"] = "No audit record has id 'aud_x'.", ["requestId"] = "req_9f2c4b7a1d3e5f60", ["field"] = "id" });
-
             s["DeletedCountResponse"] = Obj(new Dictionary<string, M>
             {
                 ["deletedCount"] = Pint("Records deleted.")

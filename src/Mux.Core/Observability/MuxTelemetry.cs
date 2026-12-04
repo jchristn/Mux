@@ -74,36 +74,6 @@ namespace Mux.Core.Observability
         private static long _ConfigMcpServers = -1;
         private static long _ConfigMaxConcurrency = -1;
 
-        private static readonly string[] _LongHistogramNames = new string[]
-        {
-            MuxTelemetryNames.AgentRunDuration,
-            MuxTelemetryNames.AgentStageDuration,
-            MuxTelemetryNames.SubagentDuration,
-            MuxTelemetryNames.LlmRequestDuration,
-            MuxTelemetryNames.LlmTimeToFirstToken,
-            MuxTelemetryNames.IntegrationDuration,
-            MuxTelemetryNames.JobStageDuration,
-            MuxTelemetryNames.WriteLeaseWaitDuration,
-            MuxTelemetryNames.ToolDuration
-        };
-
-        private static readonly string[] _ShortHistogramNames = new string[]
-        {
-            MuxTelemetryNames.UsageWriteDuration,
-            MuxTelemetryNames.SessionOperationDuration,
-            MuxTelemetryNames.CheckpointDuration
-        };
-
-        private static readonly double[] _LongBuckets = new double[]
-        {
-            0.01, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 20, 30, 60, 120, 300, 600, 1800
-        };
-
-        private static readonly double[] _ShortBuckets = new double[]
-        {
-            0.0005, 0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10
-        };
-
         #endregion
 
         #region Public-Members
@@ -118,13 +88,21 @@ namespace Mux.Core.Observability
         }
 
         /// <summary>
+        /// The mux meter, shared by the per-domain telemetry classes (cloud, auth, MCP server, config writes).
+        /// </summary>
+        internal static Meter Meter
+        {
+            get => _Meter;
+        }
+
+        /// <summary>
         /// Histogram instrument names whose values span milliseconds to tens of minutes (agent runs, model
         /// calls, tools, integrations, job stages). A host should give these the <see cref="LongBuckets"/>
         /// boundaries; the SDK defaults are tuned for milliseconds and would put every observation in one bucket.
         /// </summary>
         public static IReadOnlyList<string> LongHistogramNames
         {
-            get => _LongHistogramNames;
+            get => MuxHistogramCatalog.LongNames;
         }
 
         /// <summary>
@@ -133,7 +111,7 @@ namespace Mux.Core.Observability
         /// </summary>
         public static IReadOnlyList<string> ShortHistogramNames
         {
-            get => _ShortHistogramNames;
+            get => MuxHistogramCatalog.ShortNames;
         }
 
         /// <summary>
@@ -142,7 +120,7 @@ namespace Mux.Core.Observability
         /// </summary>
         public static double[] LongBuckets
         {
-            get => (double[])_LongBuckets.Clone();
+            get => (double[])MuxHistogramCatalog.LongBuckets.Clone();
         }
 
         /// <summary>
@@ -151,7 +129,7 @@ namespace Mux.Core.Observability
         /// </summary>
         public static double[] ShortBuckets
         {
-            get => (double[])_ShortBuckets.Clone();
+            get => (double[])MuxHistogramCatalog.ShortBuckets.Clone();
         }
 
         #endregion

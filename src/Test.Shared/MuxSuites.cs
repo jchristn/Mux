@@ -76,6 +76,9 @@ namespace Test.Shared
                     // OpenTelemetry instrumentation (Mux meter/activity source, Watson wiring, export host).
                     TelemetryCoreSuite.Create(),
                     TelemetryHostSuite.Create(),
+                    TelemetryCloudSuite.Create(),
+                    TelemetryAccessSuite.Create(),
+                    TelemetryLabelsSuite.Create(),
 
                     // Settings + non-interactive CLI command unit suites (ported from Test.Xunit).
                     EndpointConfigSuite.Create(),

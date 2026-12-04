@@ -9,6 +9,7 @@ namespace Mux.Core.Cloud
     using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
+    using Mux.Core.Observability;
     using MuxCloud.Protocol;
 
     /// <summary>
@@ -126,6 +127,8 @@ namespace Mux.Core.Cloud
                 CancellationToken token = _Stop.Token;
                 _Loop = Task.Run(() => RunAsync(token));
             }
+
+            MuxCloudTelemetry.RegisterTunnel(this, () => Status.State);
         }
 
         /// <summary>Stop the connection loop and close the tunnel.</summary>
@@ -152,6 +155,7 @@ namespace Mux.Core.Cloud
             }
 
             UpdateStatus(s => { s.State = CloudStateEnum.Disabled; s.Reason = string.Empty; s.ReasonCode = CloudReasonCodes.TurnedOff; s.ConnectionId = string.Empty; s.ConnectedUtc = null; s.RetryInSeconds = null; });
+            MuxCloudTelemetry.UnregisterTunnel(this);
         }
 
         /// <summary>
@@ -203,7 +207,9 @@ namespace Mux.Core.Cloud
                 string shownCode = reasonCode;
                 UpdateStatus(s => { s.State = retrying ? CloudStateEnum.Reconnecting : CloudStateEnum.Connecting; s.Reason = shownReason; s.ReasonCode = shownCode; s.RetryInSeconds = null; });
 
-                CloudConnectionOutcome outcome = await RunConnectionAsync(stop).ConfigureAwait(false);
+                CloudTunnelAttempt dial = new CloudTunnelAttempt(_Options.ServerUrl);
+                CloudConnectionOutcome outcome = await RunConnectionAsync(dial, stop).ConfigureAwait(false);
+                dial.Finish(outcome, stop.IsCancellationRequested);
                 if (stop.IsCancellationRequested) break;
                 if (outcome.Terminal)
                 {
@@ -237,7 +243,7 @@ namespace Mux.Core.Cloud
             }
         }
 
-        private async Task<CloudConnectionOutcome> RunConnectionAsync(CancellationToken stop)
+        private async Task<CloudConnectionOutcome> RunConnectionAsync(CloudTunnelAttempt dial, CancellationToken stop)
         {
             CloudConnectionOutcome outcome = new CloudConnectionOutcome();
             _RetryAfter = null;
@@ -324,6 +330,7 @@ namespace Mux.Core.Cloud
 
             TunnelWelcomePayload welcome = first.Welcome;
             outcome.Welcomed = true;
+            dial.Welcomed();
             _MaxStreams = Math.Max(1, welcome.MaxConcurrentStreams);
             Interlocked.Exchange(ref _MissedPongs, 0);
             lock (_Sync)
@@ -434,6 +441,7 @@ namespace Mux.Core.Cloud
                     if (envelope.HttpRequest == null || id.Length == 0) break;
                     if (!TryReserveStream())
                     {
+                        MuxCloudTelemetry.RecordRelay(MuxCloudTelemetry.KindHttp, MuxCloudTelemetry.OutcomeRejected, 0);
                         await sender.SendAsync(TunnelProtocol.CreateStreamError(id, TunnelErrorCodes.TooManyStreams, "This machine is already serving its maximum number of concurrent relayed requests.", 503), token).ConfigureAwait(false);
                         break;
                     }
@@ -472,6 +480,7 @@ namespace Mux.Core.Cloud
                     if (envelope.WsOpen == null || id.Length == 0) break;
                     if (!TryReserveStream())
                     {
+                        MuxCloudTelemetry.RecordRelay(MuxCloudTelemetry.KindWebSocket, MuxCloudTelemetry.OutcomeRejected, 0);
                         await sender.SendAsync(TunnelProtocol.CreateStreamError(id, TunnelErrorCodes.TooManyStreams, "This machine is already serving its maximum number of concurrent relayed connections.", 503), token).ConfigureAwait(false);
                         break;
                     }

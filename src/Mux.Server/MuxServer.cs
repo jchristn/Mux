@@ -324,6 +324,7 @@ namespace Mux.Server
             app.Routes.PostRouting = async (HttpContextBase ctx) =>
             {
                 ctx.Timestamp.End = DateTime.UtcNow;
+                AuthTelemetry.RecordResponse(ctx);
                 if (_Logger != null)
                 {
                     // Watson has already stopped the request span here, and a stopped activity cannot be made

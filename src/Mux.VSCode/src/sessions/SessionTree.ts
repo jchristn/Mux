@@ -16,13 +16,13 @@ export class SessionNode extends vscode.TreeItem {
      * @param nowMs The current epoch milliseconds, for the relative-time description.
      */
     public constructor(public readonly session: SessionSummary, locale: string, nowMs: number) {
-        super(session.Title || session.Id, vscode.TreeItemCollapsibleState.None);
-        this.id = session.Id;
+        super(session.title || session.id, vscode.TreeItemCollapsibleState.None);
+        this.id = session.id;
         const meta = SessionNode.metadataSummary(session);
         this.description = meta.length > 0
-            ? `${session.Model} · ${meta} · ${formatRelativeTime(locale, session.UpdatedUtc, nowMs)}`
-            : `${session.Model} · ${formatRelativeTime(locale, session.UpdatedUtc, nowMs)}`;
-        this.tooltip = vscode.l10n.t('{0} — {1} messages', session.Title || session.Id, String(session.MessageCount));
+            ? `${session.model} · ${meta} · ${formatRelativeTime(locale, session.updatedUtc, nowMs)}`
+            : `${session.model} · ${formatRelativeTime(locale, session.updatedUtc, nowMs)}`;
+        this.tooltip = vscode.l10n.t('{0} — {1} messages', session.title || session.id, String(session.messageCount));
         this.contextValue = 'muxSession';
         this.iconPath = new vscode.ThemeIcon('comment-discussion');
         this.command = { command: 'mux.sessions.resume', title: vscode.l10n.t('Resume'), arguments: [this] };
@@ -31,11 +31,11 @@ export class SessionNode extends vscode.TreeItem {
     /** A compact "#label key:value" summary of a session's metadata, or an empty string when it has none. */
     private static metadataSummary(session: SessionSummary): string {
         const parts: string[] = [];
-        for (const label of session.Labels ?? []) {
+        for (const label of session.labels ?? []) {
             parts.push(`#${label}`);
         }
-        for (const tag of session.Tags ?? []) {
-            parts.push(`${tag.Key}:${tag.Value}`);
+        for (const tag of session.tags ?? []) {
+            parts.push(`${tag.key}:${tag.value}`);
         }
         return parts.join(' ');
     }
@@ -88,27 +88,27 @@ export class SessionTreeProvider implements vscode.TreeDataProvider<SessionNode>
 
     /** Loads the selected session into the chat panel. */
     public async resume(node: SessionNode): Promise<void> {
-        await this.onResume(node.session.Id);
+        await this.onResume(node.session.id);
     }
 
     /** Renames a session, pinning the new title. */
     public async rename(node: SessionNode): Promise<void> {
         const title = await vscode.window.showInputBox({
             prompt: vscode.l10n.t('New title'),
-            value: node.session.Title,
+            value: node.session.title,
         });
         if (title === undefined || title.trim().length === 0) {
             return;
         }
 
         await this.withClient(async (client) => {
-            const detail = await client.getSessionDetail(node.session.Id);
-            await client.putSession({
-                Id: node.session.Id,
-                Title: title.trim(),
-                EndpointName: detail.EndpointName,
-                Model: detail.Model,
-                Messages: detail.Messages.map((m) => ({ Role: m.Role, Content: m.Content })),
+            const detail = await client.getSessionDetail(node.session.id);
+            await client.saveSession({
+                id: node.session.id,
+                title: title.trim(),
+                endpointName: detail.endpointName,
+                model: detail.model,
+                messages: detail.messages,
             });
             this.refresh();
         });
@@ -117,13 +117,12 @@ export class SessionTreeProvider implements vscode.TreeDataProvider<SessionNode>
     /** Duplicates a session under a new id with a "(copy)" title. */
     public async duplicate(node: SessionNode): Promise<void> {
         await this.withClient(async (client) => {
-            const detail = await client.getSessionDetail(node.session.Id);
-            await client.putSession({
-                Id: '',
-                Title: `${detail.Title} (copy)`,
-                EndpointName: detail.EndpointName,
-                Model: detail.Model,
-                Messages: detail.Messages.map((m) => ({ Role: m.Role, Content: m.Content })),
+            const detail = await client.getSessionDetail(node.session.id);
+            await client.mux.sessions.createSession({
+                title: `${detail.title} (copy)`,
+                endpointName: detail.endpointName,
+                model: detail.model,
+                messages: detail.messages,
             });
             this.refresh();
         });
@@ -131,7 +130,7 @@ export class SessionTreeProvider implements vscode.TreeDataProvider<SessionNode>
 
     /** Edits a session's labels: prompts for a comma-separated set and reconciles it against the current one. */
     public async label(node: SessionNode): Promise<void> {
-        const existing = (node.session.Labels ?? []).join(', ');
+        const existing = (node.session.labels ?? []).join(', ');
         const entered = await vscode.window.showInputBox({
             prompt: vscode.l10n.t('Labels (comma-separated)'),
             value: existing,
@@ -145,18 +144,18 @@ export class SessionTreeProvider implements vscode.TreeDataProvider<SessionNode>
             .map((s) => s.trim())
             .filter((s) => s.length > 0);
         const desiredLower = new Set(desired.map((s) => s.toLowerCase()));
-        const current = node.session.Labels ?? [];
+        const current = node.session.labels ?? [];
         const removeLabels = current.filter((l) => !desiredLower.has(l.toLowerCase()));
 
         await this.withClient(async (client) => {
-            await client.patchSessionMetadata(node.session.Id, { AddLabels: desired, RemoveLabels: removeLabels });
+            await client.patchSessionMetadata(node.session.id, { addLabels: desired, removeLabels: removeLabels });
             this.refresh();
         });
     }
 
     /** Edits a session's tags: prompts for a comma-separated key:value set and reconciles it. */
     public async tag(node: SessionNode): Promise<void> {
-        const existing = (node.session.Tags ?? []).map((t) => `${t.Key}: ${t.Value}`).join(', ');
+        const existing = (node.session.tags ?? []).map((t) => `${t.key}: ${t.value}`).join(', ');
         const entered = await vscode.window.showInputBox({
             prompt: vscode.l10n.t('Tags (key: value, comma-separated)'),
             value: existing,
@@ -165,7 +164,7 @@ export class SessionTreeProvider implements vscode.TreeDataProvider<SessionNode>
             return;
         }
 
-        const setTags: Array<{ Key: string; Value: string }> = [];
+        const setTags: Array<{ key: string; value: string }> = [];
         for (const part of entered.split(',')) {
             const colon = part.indexOf(':');
             if (colon < 0) {
@@ -174,17 +173,17 @@ export class SessionTreeProvider implements vscode.TreeDataProvider<SessionNode>
             const key = part.slice(0, colon).trim();
             const value = part.slice(colon + 1).trim();
             if (key.length > 0 && value.length > 0) {
-                setTags.push({ Key: key, Value: value });
+                setTags.push({ key, value });
             }
         }
 
-        const keptKeys = new Set(setTags.map((t) => t.Key.toLowerCase().replace(/\s+/g, '-')));
-        const removeTagKeys = (node.session.Tags ?? [])
-            .map((t) => t.Key)
+        const keptKeys = new Set(setTags.map((t) => t.key.toLowerCase().replace(/\s+/g, '-')));
+        const removeTagKeys = (node.session.tags ?? [])
+            .map((t) => t.key)
             .filter((k) => !keptKeys.has(k.toLowerCase()));
 
         await this.withClient(async (client) => {
-            await client.patchSessionMetadata(node.session.Id, { SetTags: setTags, RemoveTagKeys: removeTagKeys });
+            await client.patchSessionMetadata(node.session.id, { setTags: setTags, removeTagKeys: removeTagKeys });
             this.refresh();
         });
     }
@@ -203,7 +202,7 @@ export class SessionTreeProvider implements vscode.TreeDataProvider<SessionNode>
         }
 
         await this.withClient(async (client) => {
-            const rendered = await client.getSessionExport(node.session.Id, picked.format);
+            const rendered = await client.getSessionExport(node.session.id, picked.format);
             const target = await vscode.window.showSaveDialog({ saveLabel: vscode.l10n.t('Export session'), defaultUri: vscode.Uri.file(rendered.filename) });
             if (!target) {
                 return;
@@ -217,7 +216,7 @@ export class SessionTreeProvider implements vscode.TreeDataProvider<SessionNode>
     /** Deletes a session after a modal confirmation. */
     public async delete(node: SessionNode): Promise<void> {
         const confirm = await vscode.window.showWarningMessage(
-            vscode.l10n.t('Delete "{0}"? This cannot be undone.', node.session.Title || node.session.Id),
+            vscode.l10n.t('Delete "{0}"? This cannot be undone.', node.session.title || node.session.id),
             { modal: true },
             vscode.l10n.t('Delete'),
         );
@@ -226,7 +225,7 @@ export class SessionTreeProvider implements vscode.TreeDataProvider<SessionNode>
         }
 
         await this.withClient(async (client) => {
-            await client.deleteSession(node.session.Id);
+            await client.deleteSession(node.session.id);
             this.refresh();
         });
     }

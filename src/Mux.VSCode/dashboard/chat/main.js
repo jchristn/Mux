@@ -153,17 +153,17 @@
 
     function buildStats(stats) {
         const wrap = el('div', 'msg-stats');
-        const totalTokens = stats.TotalTokens || (stats.InputTokens || 0) + (stats.OutputTokens || 0);
+        const totalTokens = stats.totalTokens || (stats.inputTokens || 0) + (stats.outputTokens || 0);
         const summary = el('div', 'stats-summary');
-        summary.textContent = '⚡ ' + fmtMs(stats.TotalMs) + ' · ' + fmtNum(totalTokens) + ' ' + t('stats.tokens');
+        summary.textContent = '⚡ ' + fmtMs(stats.totalMs) + ' · ' + fmtNum(totalTokens) + ' ' + t('stats.tokens');
 
         const detail = el('div', 'stats-detail');
-        detail.appendChild(statRow(t('stats.ttft'), fmtMs(stats.TtftMs)));
-        detail.appendChild(statRow(t('stats.streaming'), fmtMs(stats.StreamingMs)));
-        detail.appendChild(statRow(t('stats.total'), fmtMs(stats.TotalMs)));
+        detail.appendChild(statRow(t('stats.ttft'), fmtMs(stats.ttftMs)));
+        detail.appendChild(statRow(t('stats.streaming'), fmtMs(stats.streamingMs)));
+        detail.appendChild(statRow(t('stats.total'), fmtMs(stats.totalMs)));
         detail.appendChild(statDivider());
-        detail.appendChild(statRow(t('stats.input'), fmtNum(stats.InputTokens || 0)));
-        detail.appendChild(statRow(t('stats.output'), fmtNum(stats.OutputTokens || 0)));
+        detail.appendChild(statRow(t('stats.input'), fmtNum(stats.inputTokens || 0)));
+        detail.appendChild(statRow(t('stats.output'), fmtNum(stats.outputTokens || 0)));
         detail.appendChild(statRow(t('stats.totalTokens'), fmtNum(totalTokens)));
 
         wrap.appendChild(summary);
@@ -198,10 +198,10 @@
 
     function addTool(tool) {
         removeEmpty();
-        let e = transcript.querySelector('[data-tool="' + tool.Id + '"]');
+        let e = transcript.querySelector('[data-tool="' + tool.id + '"]');
         if (!e) {
             e = el('div', 'tool');
-            e.setAttribute('data-tool', tool.Id);
+            e.setAttribute('data-tool', tool.id);
             const glyph = el('span', 'tool-glyph');
             const name = el('span', 'tool-name');
             const time = el('span', 'tool-time');
@@ -210,21 +210,21 @@
             e.appendChild(time);
             transcript.appendChild(e);
         }
-        const state = tool.Status === 'ok' ? 'ok' : tool.Status === 'fail' ? 'fail' : 'running';
+        const state = tool.status === 'ok' ? 'ok' : tool.status === 'fail' ? 'fail' : 'running';
         e.className = 'tool ' + state;
         e.querySelector('.tool-glyph').textContent = state === 'ok' ? '✓' : state === 'fail' ? '✗' : '⟳';
-        e.querySelector('.tool-name').textContent = tool.Name;
-        e.querySelector('.tool-time').textContent = tool.ElapsedMs ? fmtMs(tool.ElapsedMs) : '';
+        e.querySelector('.tool-name').textContent = tool.name;
+        e.querySelector('.tool-time').textContent = tool.elapsedMs ? fmtMs(tool.elapsedMs) : '';
         scrollToEnd();
     }
 
     function addApproval(req) {
         removeEmpty();
         const e = el('div', 'approval');
-        e.appendChild(withText(el('div', 'approval-title'), t('approval.title').replace('{0}', req.Name)));
-        if (req.Arguments) {
+        e.appendChild(withText(el('div', 'approval-title'), t('approval.title').replace('{0}', req.name)));
+        if (req.arguments) {
             const args = el('pre', 'approval-args');
-            args.textContent = req.Arguments;
+            args.textContent = req.arguments;
             e.appendChild(args);
         }
         const row = el('div', 'approval-actions');
@@ -236,14 +236,14 @@
         scrollToEnd();
         const label = el('div', 'approval-countdown');
         e.appendChild(label);
-        let remaining = Math.max(0, req.ToolAutoApproveSeconds || 0) * 1000;
+        let remaining = Math.max(0, req.toolAutoApproveSeconds || 0) * 1000;
         let last = performance.now();
         const tick = () => {
             const now = performance.now(), elapsed = now - last;
             last = now;
             if (!e.isConnected || e.classList.contains('resolved')) { clearInterval(e.approvalTimer); return; }
             if (!busy) { decide(req, 'n', e); return; }
-            if (req.ToolAutoApproveSeconds > 0) {
+            if (req.toolAutoApproveSeconds > 0) {
                 if (!document.hidden) remaining -= elapsed;
                 label.textContent = 'Auto-approve in ' + Math.ceil(Math.max(0, remaining) / 1000) + 's';
                 if (remaining <= 0) decide(req, 'y', e);
@@ -256,7 +256,7 @@
     function decide(req, decision, e) {
         if (e.classList.contains('resolved')) return;
         clearInterval(e.approvalTimer);
-        vscode.postMessage({ type: 'approve', runId: req.RunId, toolCallId: req.ToolCallId, decision: decision });
+        vscode.postMessage({ type: 'approve', runId: req.runId, toolCallId: req.toolCallId, decision: decision });
         e.classList.add('resolved');
         Array.prototype.forEach.call(e.querySelectorAll('button'), function (b) {
             b.disabled = true;

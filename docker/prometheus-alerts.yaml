@@ -95,3 +95,28 @@ groups:
           severity: warning
         annotations:
           summary: 'The mux REST server is returning more than 5% 5xx responses'
+
+      - alert: MuxCloudTunnelSignedOut
+        expr: sum by (job, instance) (mux_cloud_tunnel_state{state=~"signed_out|revoked"}) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'The Mux Cloud tunnel stopped: the credential was rejected or the machine was removed'
+          description: 'Run mux cloud login on the machine to enroll it again. See Mux / Cloud Tunnel.'
+
+      - alert: MuxCloudTunnelFlapping
+        expr: sum by (job, instance) (increase(mux_cloud_tunnel_disconnects_total{reason!="turned_off"}[15m])) > 5
+        labels:
+          severity: warning
+        annotations:
+          summary: 'The Mux Cloud tunnel dropped more than 5 times in 15 minutes'
+          description: 'Check disconnects by reason on Mux / Cloud Tunnel (heartbeat_timeout points at the network, replaced at a second process for the same machine).'
+
+      - alert: MuxAuthDenialsHigh
+        expr: sum by (job, instance) (increase(mux_authz_denials_total{reason=~"unauthenticated|rate_limited"}[15m])) > 50
+        labels:
+          severity: info
+        annotations:
+          summary: 'More than 50 unauthenticated or rate-limited requests in 15 minutes'
+          description: 'Something is calling the local server with a missing or wrong key. See the authentication row on Mux / HTTP and the audit log.'

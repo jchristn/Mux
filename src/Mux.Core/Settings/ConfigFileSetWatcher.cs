@@ -5,6 +5,7 @@ namespace Mux.Core.Settings
     using System.IO;
     using System.Linq;
     using System.Threading;
+    using Mux.Core.Observability;
 
     /// <summary>
     /// Watches a fixed set of file names in one directory and reports which of them changed, by any writer: this
@@ -195,6 +196,7 @@ namespace Mux.Core.Settings
                     foreach (string name in names) _Known[name] = Stamp(name);
                 }
 
+                foreach (string name in names) MuxConfigTelemetry.RecordFileChange(name);
                 try
                 {
                     FilesChanged?.Invoke(names);

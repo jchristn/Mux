@@ -17,8 +17,11 @@ namespace Mux.Server.Documentation
         {
             s["HookDto"] = Obj(new Dictionary<string, M>
             {
+                ["id"] = PstrNullable("The stable record id (prefixed PrettyId); null on a create body."),
+                ["revision"] = PstrNullable("The record's revision, for `If-Match` (read-only)."),
                 ["name"] = Pstr("Optional name."),
                 ["event"] = Pstr("Lifecycle event: `session-start`, `user-prompt-submit`, or `session-end`."),
+                ["matcher"] = Pstr("Tool-name glob for pre-tool-use and post-tool-use hooks (alternatives separated by |); empty matches every tool."),
                 ["command"] = Pstr("Executable to run."),
                 ["args"] = Parr(Pstr("An argument."), "Command arguments."),
                 ["blocking"] = Pbool("Whether a non-zero exit vetoes a vetoable event."),
@@ -27,6 +30,8 @@ namespace Mux.Server.Documentation
 
             s["CustomCommandDto"] = Obj(new Dictionary<string, M>
             {
+                ["id"] = PstrNullable("The stable record id (prefixed PrettyId); null on a create body."),
+                ["revision"] = PstrNullable("The record's revision, for `If-Match` (read-only)."),
                 ["name"] = Pstr("Slash-command name (no leading slash)."),
                 ["description"] = Pstr("Short description."),
                 ["command"] = Pstr("Executable to run."),
