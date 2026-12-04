@@ -369,8 +369,8 @@ namespace Test.Shared.Suites
                             app.ApplyResponsiveLayout();
                             app.RenderOnce();
                             MuxAssert.Contains("working on overflow", app.RenderRegion("pinnedprompt", 80, 1), "shrinking terminal pins hidden prompt");
-                            var conversation = (TUIKit.Content.Pane)typeof(MuxTuiApp).GetField("_Conversation",
-                                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(app)!;
+                            var conversation = ((TuiContext)typeof(MuxTuiApp).GetField("_Context",
+                                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(app)!).Conversation;
                             conversation.ScrollUp(int.MaxValue);
                             app.RenderOnce();
                             MuxAssert.AreEqual(string.Empty, app.RenderRegion("pinnedprompt", 80, 1), "scrolling back to prompt removes header");
