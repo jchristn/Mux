@@ -279,9 +279,14 @@ On the machine side:
 - **Handshake and heartbeat.** The tunnel sends `tunnel.hello` with an HMAC proof of the machine secret. The machine
   counts as online after `tunnel.welcome`. Both sides ping on the welcome's `heartbeatSeconds`, and three missed pongs
   trigger a reconnect.
+- **Capabilities.** The hello advertises an explicit list of what this mux implements (`http.relay`, `http.streaming`,
+  `http.cancel`, `ws.relay`, `machine.status`), never every name the protocol package defines, plus each opt-in
+  capability that is turned on: `endpoints.sync` only while endpoint sync is on. The welcome's `capabilities` is the
+  negotiated set; mux uses a feature only if it is there (for example, `machine.status` pushes are sent only when
+  `machine.status` was negotiated).
 - **Reconnects** use exponential backoff with jitter (2 seconds doubling to 60). A revoked machine (`4403`), an
-  unknown credential (`4401`), or an unsupported protocol version (`4426`) stops reconnecting and shows the reason on
-  every surface.
+  unknown credential (`4401`), or an unsupported protocol version (`4426`, with the cloud's message such as "Update mux to
+  3.0 to reconnect to Mux Cloud") stops reconnecting and shows the reason on every surface.
 - **Forwarding.** Each relayed request is forwarded to `http://127.0.0.1:<rest.port>` with the local API key and two
   headers:
 

@@ -43,7 +43,7 @@ namespace Test.Shared.Suites
                     MuxAssert.AreEqual(cloud.MachineId, hello!.MachineId, "machine id");
                     MuxAssert.AreEqual("test-machine", hello.MachineName, "machine name");
                     MuxAssert.AreEqual("2.0.0-test", hello.MuxVersion, "mux version");
-                    MuxAssert.AreEqual(TunnelCapabilities.All.Count, hello.Capabilities.Count, "advertises every capability");
+                    MuxAssert.AreEqual(string.Join(",", CloudTunnelCapabilities.Implemented), string.Join(",", hello.Capabilities), "advertises the explicit list");
                     MuxAssert.AreEqual("renamed-in-cloud", client.Status.MachineName, "adopts the cloud's name");
                     MuxAssert.IsTrue(client.Status.ConnectionId.StartsWith("mcn_", StringComparison.Ordinal), "connection id");
                 }),
@@ -71,6 +71,19 @@ namespace Test.Shared.Suites
                     MuxAssert.AreEqual(CloudStateKeys.Removed, client.Status.StateKey, "shown as Removed");
                     await Task.Delay(2500, ct).ConfigureAwait(false);
                     MuxAssert.AreEqual(1, cloud.Connections, "no reconnect after revocation");
+                }),
+                new TestCaseDescriptor(Suite, "UpgradeRequiredStops", "A 4426 close shows the cloud's update message, stops, and never reconnects", async (CancellationToken ct) =>
+                {
+                    using FakeCloudServer cloud = new FakeCloudServer { RejectHelloWith = TunnelCloseCodes.UnsupportedVersion, RejectHelloReason = TunnelProtocol.UnsupportedVersionReason };
+                    using LocalHubStub hub = new LocalHubStub();
+                    using CloudTunnelClient client = NewClient(cloud, hub, null);
+                    client.Start();
+                    await WaitUntilAsync(() => client.Status.ReasonCode == CloudReasonCodes.UpgradeRequired).ConfigureAwait(false);
+                    MuxAssert.AreEqual(CloudStateEnum.Disabled, client.Status.State, "stopped");
+                    MuxAssert.AreEqual(CloudReasonCodes.UpgradeRequired, client.Status.ReasonCode, "stable reason code");
+                    MuxAssert.Contains("Update mux to 3.0 to reconnect to Mux Cloud", client.Status.Reason, "shows the cloud's message");
+                    await Task.Delay(2500, ct).ConfigureAwait(false);
+                    MuxAssert.AreEqual(1, cloud.Connections, "no reconnect after 4426");
                 }),
                 new TestCaseDescriptor(Suite, "ClockSkewRetries", "A 4400 close that names the clock is shown as clock skew and the client keeps retrying", async (CancellationToken ct) =>
                 {

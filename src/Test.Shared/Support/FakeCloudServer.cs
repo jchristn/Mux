@@ -59,6 +59,12 @@ namespace Test.Shared.Support
         /// <summary>Welcome's concurrent stream cap. Default 32.</summary>
         public int MaxConcurrentStreams { get; set; } = 32;
 
+        /// <summary>
+        /// Capabilities the fake advertises; the welcome carries their intersection with the hello's. Default
+        /// <see cref="TunnelCapabilities.Base"/>, like Mux Cloud with no opt-in turned on.
+        /// </summary>
+        public IReadOnlyList<string> ServerCapabilities { get; set; } = TunnelCapabilities.Base;
+
         /// <summary>Machine name the welcome returns, or empty to echo the hello's.</summary>
         public string WelcomeMachineName { get; set; } = string.Empty;
 
@@ -241,7 +247,7 @@ namespace Test.Shared.Support
                             ServerVersion = "0.0.0-fake",
                             HeartbeatSeconds = 20,
                             MaxConcurrentStreams = MaxConcurrentStreams,
-                            Capabilities = TunnelProtocol.IntersectCapabilities(TunnelCapabilities.All, hello!.Capabilities),
+                            Capabilities = TunnelProtocol.IntersectCapabilities(ServerCapabilities, hello!.Capabilities),
                             MachineName = string.IsNullOrEmpty(WelcomeMachineName) ? hello.MachineName : WelcomeMachineName
                         };
                         await session.SendTextAsync(TunnelProtocol.Serialize(TunnelProtocol.CreateWelcome(welcome)), _Stop.Token).ConfigureAwait(false);

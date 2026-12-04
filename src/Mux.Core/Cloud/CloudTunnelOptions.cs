@@ -42,6 +42,12 @@ namespace Mux.Core.Cloud
         /// <summary>Whether remote tool approval is allowed, for status display.</summary>
         public bool AllowRemoteToolApproval { get; set; } = true;
 
+        /// <summary>
+        /// Whether endpoint sync is turned on. Default false. When true the hello advertises
+        /// <see cref="TunnelCapabilities.EndpointSync"/>; a change takes effect on the next connection.
+        /// </summary>
+        public bool EndpointSyncEnabled { get; set; } = false;
+
         /// <summary>Accept invalid TLS certificates (self-hosted development).</summary>
         public bool AllowInvalidCertificates { get; set; } = false;
 
