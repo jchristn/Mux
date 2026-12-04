@@ -6,6 +6,7 @@ namespace Mux.Server.Routes
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
+    using Mux.Core.Enums;
     using Mux.Core.Settings;
     using Mux.Core.Telemetry;
     using Mux.Server.Models;
@@ -274,7 +275,7 @@ namespace Mux.Server.Routes
 
                 try
                 {
-                    SettingsLoader.SavePricing(table);
+                    await new PricingMutations(SettingsLoader.GetConfigDirectory(), EndpointChangeOriginEnum.Rest).ReplaceTableAsync(table, req.Http.Token).ConfigureAwait(false);
                     req.Http.Response.StatusCode = 200;
                     return await Task.FromResult<object>(SettingsLoader.LoadPricing()).ConfigureAwait(false);
                 }

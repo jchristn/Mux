@@ -5,6 +5,8 @@ namespace Mux.Server.Routes
     using System.Linq;
     using System.Text.Json;
     using System.Threading.Tasks;
+    using Mux.Core.ConfigRecords;
+    using Mux.Core.Enums;
     using Mux.Core.Models;
     using Mux.Core.Plugins;
     using Mux.Core.Settings;
@@ -14,7 +16,9 @@ namespace Mux.Server.Routes
 
     /// <summary>
     /// GET/PUT collection routes for the secret-free config domains: prompt profiles, subagents, hooks and
-    /// custom commands, and keybindings. Each edits its own <c>~/.mux</c> file through <see cref="SettingsLoader"/>.
+    /// custom commands, and keybindings. Each write is one locked change through the type's mutations service
+    /// (<see cref="PromptProfileMutations"/>, <see cref="SubagentMutations"/>, <see cref="HookMutations"/> and
+    /// <see cref="CustomCommandMutations"/>, <see cref="KeybindingMutations"/>) against the file as it is now.
     /// </summary>
     public sealed class ConfigRoutes
     {
@@ -67,32 +71,37 @@ namespace Mux.Server.Routes
                 ListResponse<PromptProfileDto>? payload = Parse<ListResponse<PromptProfileDto>>(req.Http.Request.DataAsString);
                 if (payload?.Items == null) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "An 'items' array is required."); }
 
+                if (payload.Items.Any(dto => string.IsNullOrWhiteSpace(dto.Name))) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "Every prompt profile needs a name."); }
+
                 try
                 {
-                    Dictionary<string, PromptProfile> existing = SettingsLoader.LoadPrompts()
-                        .GroupBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
-                        .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
-
-                    List<PromptProfile> merged = new List<PromptProfile>();
-                    foreach (PromptProfileDto dto in payload.Items)
+                    // One locked change against the file as it is now; each profile keeps its id (matched by name).
+                    ConfigChangeSet<List<PromptProfile>> changes = await new PromptProfileMutations(SettingsLoader.GetConfigDirectory(), EndpointChangeOriginEnum.Rest).ReplaceAllAsync(current =>
                     {
-                        if (string.IsNullOrWhiteSpace(dto.Name)) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "Every prompt profile needs a name."); }
-                        existing.TryGetValue(dto.Name, out PromptProfile? prior);
-                        merged.Add(new PromptProfile
-                        {
-                            Name = dto.Name.Trim(),
-                            IsActive = dto.IsActive,
-                            SystemPrompt = dto.SystemPrompt ?? string.Empty,
-                            // All three prompt fields are now editable; a null field falls back to the prior
-                            // stored value so a client that omits a field does not clear it.
-                            ToolsDisabledPrompt = dto.ToolsDisabledPrompt ?? prior?.ToolsDisabledPrompt ?? string.Empty,
-                            CompactionPrompt = dto.CompactionPrompt ?? prior?.CompactionPrompt ?? string.Empty
-                        });
-                    }
+                        Dictionary<string, PromptProfile> existing = current
+                            .GroupBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+                            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
-                    SettingsLoader.SavePrompts(merged);
+                        List<PromptProfile> merged = new List<PromptProfile>();
+                        foreach (PromptProfileDto dto in payload.Items)
+                        {
+                            existing.TryGetValue(dto.Name, out PromptProfile? prior);
+                            merged.Add(new PromptProfile
+                            {
+                                Name = dto.Name.Trim(),
+                                IsActive = dto.IsActive,
+                                SystemPrompt = dto.SystemPrompt ?? string.Empty,
+                                // All three prompt fields are now editable; a null field falls back to the prior
+                                // stored value so a client that omits a field does not clear it.
+                                ToolsDisabledPrompt = dto.ToolsDisabledPrompt ?? prior?.ToolsDisabledPrompt ?? string.Empty,
+                                CompactionPrompt = dto.CompactionPrompt ?? prior?.CompactionPrompt ?? string.Empty
+                            });
+                        }
+
+                        return merged;
+                    }, req.Http.Token).ConfigureAwait(false);
                     req.Http.Response.StatusCode = 200;
-                    return await Task.FromResult<object>(new ListResponse<PromptProfileDto>(SettingsLoader.LoadPrompts().Select(ToDto).ToList())).ConfigureAwait(false);
+                    return (object)new ListResponse<PromptProfileDto>((changes.Saved ?? new List<PromptProfile>()).Select(ToDto).ToList());
                 }
                 catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("SaveFailed", ex.Message); }
             }, Documentation.PromptsApiDoc.Put);
@@ -119,16 +128,7 @@ namespace Mux.Server.Routes
             app.Get("/v3.0/api/subagents", async (req) =>
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
-                List<SubagentDto> items = SettingsLoader.LoadSubagents().Select(s => new SubagentDto
-                {
-                    Name = s.Name,
-                    Description = s.Description,
-                    SystemPrompt = s.SystemPrompt,
-                    EndpointName = s.EndpointName,
-                    AllowedTools = new List<string>(s.AllowedTools),
-                    MaxIterations = s.MaxIterations,
-                    Isolation = s.Isolation
-                }).ToList();
+                List<SubagentDto> items = SettingsLoader.LoadSubagents().Select(ToDto).ToList();
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(new ListResponse<SubagentDto>(items)).ConfigureAwait(false);
             }, Documentation.SubagentsApiDoc.Get);
@@ -141,7 +141,7 @@ namespace Mux.Server.Routes
 
                 try
                 {
-                    List<SubagentDefinition> merged = payload.Items.Select(dto => new SubagentDefinition
+                    List<SubagentDefinition> replacement = payload.Items.Select(dto => new SubagentDefinition
                     {
                         Name = (dto.Name ?? string.Empty).Trim(),
                         Description = dto.Description ?? string.Empty,
@@ -152,12 +152,26 @@ namespace Mux.Server.Routes
                         Isolation = dto.Isolation
                     }).ToList();
 
-                    SettingsLoader.SaveSubagents(merged);
+                    ConfigChangeSet<List<SubagentDefinition>> changes = await new SubagentMutations(SettingsLoader.GetConfigDirectory(), EndpointChangeOriginEnum.Rest).ReplaceAllAsync(current => replacement, req.Http.Token).ConfigureAwait(false);
                     req.Http.Response.StatusCode = 200;
-                    return await Task.FromResult<object>(new ListResponse<SubagentDto>(SettingsLoader.LoadSubagents().Select(s => new SubagentDto { Name = s.Name, Description = s.Description, SystemPrompt = s.SystemPrompt, EndpointName = s.EndpointName, AllowedTools = new List<string>(s.AllowedTools), MaxIterations = s.MaxIterations, Isolation = s.Isolation }).ToList())).ConfigureAwait(false);
+                    return (object)new ListResponse<SubagentDto>((changes.Saved ?? new List<SubagentDefinition>()).Select(ToDto).ToList());
                 }
                 catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("SaveFailed", ex.Message); }
             }, Documentation.SubagentsApiDoc.Put);
+        }
+
+        private static SubagentDto ToDto(SubagentDefinition s)
+        {
+            return new SubagentDto
+            {
+                Name = s.Name,
+                Description = s.Description,
+                SystemPrompt = s.SystemPrompt,
+                EndpointName = s.EndpointName,
+                AllowedTools = new List<string>(s.AllowedTools),
+                MaxIterations = s.MaxIterations,
+                Isolation = s.Isolation
+            };
         }
 
         #endregion
@@ -208,7 +222,10 @@ namespace Mux.Server.Routes
                         }).ToList()
                     };
 
-                    SettingsLoader.SavePluginConfig(config);
+                    // Each array is one locked change against hooks.json as it is now; records keep their ids by name.
+                    string configDirectory = SettingsLoader.GetConfigDirectory();
+                    await new HookMutations(configDirectory, EndpointChangeOriginEnum.Rest).ReplaceAllAsync(current => config.Hooks, req.Http.Token).ConfigureAwait(false);
+                    await new CustomCommandMutations(configDirectory, EndpointChangeOriginEnum.Rest).ReplaceAllAsync(current => config.Commands, req.Http.Token).ConfigureAwait(false);
                     req.Http.Response.StatusCode = 200;
                     return await Task.FromResult<object>(ToDto(SettingsLoader.LoadPluginConfig())).ConfigureAwait(false);
                 }
@@ -295,9 +312,9 @@ namespace Mux.Server.Routes
                         map[dto.CommandId.Trim()] = string.IsNullOrWhiteSpace(dto.Chord) ? null : dto.Chord.Trim();
                     }
 
-                    SettingsLoader.SaveKeybindings(map);
+                    ConfigChangeSet<Dictionary<string, string?>> changes = await new KeybindingMutations(SettingsLoader.GetConfigDirectory(), EndpointChangeOriginEnum.Rest).ReplaceAllAsync(map, req.Http.Token).ConfigureAwait(false);
                     req.Http.Response.StatusCode = 200;
-                    return await Task.FromResult<object>(new ListResponse<KeybindingDto>(SettingsLoader.LoadKeybindings().Select(kv => new KeybindingDto { CommandId = kv.Key, Chord = kv.Value }).ToList())).ConfigureAwait(false);
+                    return (object)new ListResponse<KeybindingDto>((changes.Saved ?? new Dictionary<string, string?>()).Select(kv => new KeybindingDto { CommandId = kv.Key, Chord = kv.Value }).ToList());
                 }
                 catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("SaveFailed", ex.Message); }
             }, Documentation.KeybindingsApiDoc.Put);

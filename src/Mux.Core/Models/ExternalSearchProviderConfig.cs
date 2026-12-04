@@ -2,11 +2,12 @@ namespace Mux.Core.Models
 {
     using System;
     using System.Text.Json.Serialization;
+    using Mux.Core.ConfigRecords;
 
     /// <summary>
     /// Configures one external web-search provider instance for mux.
     /// </summary>
-    public class ExternalSearchProviderConfig
+    public class ExternalSearchProviderConfig : IConfigRecord
     {
         private string _Name = string.Empty;
         private string _ProviderType = string.Empty;
@@ -15,6 +16,14 @@ namespace Mux.Core.Models
         private bool _Enabled = true;
         private bool _IsDefault = false;
         private int _TimeoutMs = 60000;
+
+        /// <summary>
+        /// Stable identifier (PrettyId, prefix <see cref="Mux.Core.Constants.SearchProviderIdPrefix"/>), assigned by the store when missing
+        /// and kept across renames. Null until assigned.
+        /// </summary>
+        [JsonPropertyName("id")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Id { get; set; }
 
         /// <summary>
         /// Friendly provider configuration name.

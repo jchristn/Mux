@@ -9,7 +9,7 @@ namespace Mux.Core.Settings
     /// override map (catalog key to override text). An absent key resolves to the coded default, so a missing or
     /// empty map is valid.
     /// </summary>
-    internal sealed class PromptsFile
+    public sealed class PromptsFile
     {
         /// <summary>
         /// The prompt profiles; null when the file has none.

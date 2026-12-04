@@ -6,21 +6,41 @@ namespace Mux.Core.Settings
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
+    using Mux.Core.ConfigRecords;
     using Mux.Core.Telemetry;
 
     /// <summary>
-    /// Reads and writes the model pricing table (<c>pricing.json</c>) used to derive usage cost. When the file is missing or unreadable the curated defaults apply, so cost is always computable.
-    /// <para>Thread safety: see <see cref="ConfigStore"/>.</para>
+    /// Reads and writes the model pricing table (<c>pricing.json</c>) used to derive usage cost, under
+    /// <c>pricing.lock</c>. Each entry is keyed (and identified) by model name, compared case-insensitively. When the
+    /// file is missing or unreadable the curated defaults apply, so cost is always computable; a file that does not
+    /// parse is never overwritten. Change entries through <see cref="PricingMutations"/>.
+    /// <para>Thread safety: see <see cref="ConfigMapStore{TDocument, TValue}"/>.</para>
     /// </summary>
-    public sealed class PricingStore : ConfigStore
+    public sealed class PricingStore : ConfigMapStore<PricingTable, ModelPricing>
     {
         #region Public-Members
 
         /// <summary>The file name inside the configuration directory.</summary>
         public const string FileName = "pricing.json";
 
-        /// <summary>The full path of the file.</summary>
-        public string FilePath => PathOf(FileName);
+        /// <inheritdoc/>
+        public override string EntryKind => "model price";
+
+        /// <inheritdoc/>
+        public override StringComparer KeyComparer => StringComparer.OrdinalIgnoreCase;
+
+        #endregion
+
+        #region Protected-Members
+
+        /// <inheritdoc/>
+        protected override string DocumentFileName => FileName;
+
+        /// <inheritdoc/>
+        protected override string ChangeDescription => "the pricing change";
+
+        /// <inheritdoc/>
+        protected override bool TolerateUnreadableFile => true;
 
         #endregion
 
@@ -47,7 +67,7 @@ namespace Mux.Core.Settings
         {
             try
             {
-                return Convert(ConfigJson.ReadFile<PricingTable>(FilePath));
+                return Complete(ReadDocument());
             }
             catch (Exception ex) when (ex is JsonException || ex is IOException)
             {
@@ -65,7 +85,7 @@ namespace Mux.Core.Settings
         {
             try
             {
-                return Convert(await ConfigJson.ReadFileAsync<PricingTable>(FilePath, token).ConfigureAwait(false));
+                return Complete(await ReadDocumentAsync(token).ConfigureAwait(false));
             }
             catch (Exception ex) when (ex is JsonException || ex is IOException)
             {
@@ -74,41 +94,64 @@ namespace Mux.Core.Settings
         }
 
         /// <summary>
-        /// Save the pricing table.
+        /// Replace the pricing table (version and every model) under the lock.
         /// </summary>
         /// <param name="table">The table to persist.</param>
         /// <exception cref="ArgumentNullException"><paramref name="table"/> is null.</exception>
+        /// <exception cref="ConfigFileJsonException">The file on disk does not parse; it is left untouched.</exception>
         /// <exception cref="IOException">The file could not be written.</exception>
         public void Save(PricingTable table)
         {
             if (table == null) throw new ArgumentNullException(nameof(table));
-            EnsureSeeded();
-            ConfigJson.WriteFile(FilePath, table);
+            new PricingMutations(this, Enums.EndpointChangeOriginEnum.Local).ReplaceTable(table);
         }
 
         /// <summary>
-        /// Save the pricing table.
+        /// Replace the pricing table (see <see cref="Save"/>).
         /// </summary>
         /// <param name="table">The table to persist.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>A task that completes when the file is written.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="table"/> is null.</exception>
+        /// <exception cref="ConfigFileJsonException">The file on disk does not parse; it is left untouched.</exception>
         /// <exception cref="IOException">The file could not be written.</exception>
         /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
         public Task SaveAsync(PricingTable table, CancellationToken token)
         {
             if (table == null) throw new ArgumentNullException(nameof(table));
-            EnsureSeeded();
-            return ConfigJson.WriteFileAsync(FilePath, table, token);
+            return new PricingMutations(this, Enums.EndpointChangeOriginEnum.Local).ReplaceTableAsync(table, token);
+        }
+
+        #endregion
+
+        #region Protected-Methods
+
+        /// <inheritdoc/>
+        protected override PricingTable CreateDocument()
+        {
+            return DefaultPricing.Build();
+        }
+
+        /// <inheritdoc/>
+        protected override Dictionary<string, ModelPricing>? GetEntries(PricingTable document)
+        {
+            return document.Models;
+        }
+
+        /// <inheritdoc/>
+        protected override void SetEntries(PricingTable document, Dictionary<string, ModelPricing> entries)
+        {
+            document.Models = entries;
         }
 
         #endregion
 
         #region Private-Methods
 
-        private static PricingTable Convert(PricingTable? table)
+        private PricingTable Complete(PricingTable table)
         {
-            return table ?? DefaultPricing.Build();
+            table.Models = EntriesOf(table);
+            return table;
         }
 
         #endregion

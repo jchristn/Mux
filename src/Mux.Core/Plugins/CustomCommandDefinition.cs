@@ -3,6 +3,7 @@ namespace Mux.Core.Plugins
     using System;
     using System.Collections.Generic;
     using System.Text.Json.Serialization;
+    using Mux.Core.ConfigRecords;
 
     /// <summary>
     /// A user-authored slash command backed by an external process. Registered onto the interactive command
@@ -10,7 +11,7 @@ namespace Mux.Core.Plugins
     /// and surfaces its output into the transcript. This is the plugin system's command side — it adds
     /// operator-facing commands without any in-process code.
     /// </summary>
-    public sealed class CustomCommandDefinition
+    public sealed class CustomCommandDefinition : IConfigRecord
     {
         #region Private-Members
 
@@ -22,6 +23,14 @@ namespace Mux.Core.Plugins
         #endregion
 
         #region Public-Members
+
+        /// <summary>
+        /// Stable identifier (PrettyId, prefix <see cref="Mux.Core.Constants.CustomCommandIdPrefix"/>), assigned by the store when missing
+        /// and kept across renames. Null until assigned.
+        /// </summary>
+        [JsonPropertyName("id")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Id { get; set; }
 
         /// <summary>
         /// The slash-command name (without the leading slash), for example <c>"deploy"</c>. Never null; an

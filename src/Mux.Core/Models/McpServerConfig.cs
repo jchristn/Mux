@@ -3,12 +3,13 @@ namespace Mux.Core.Models
     using System;
     using System.Collections.Generic;
     using System.Text.Json.Serialization;
+    using Mux.Core.ConfigRecords;
     using Mux.Core.Enums;
 
     /// <summary>
     /// Defines an MCP (Model Context Protocol) server configuration.
     /// </summary>
-    public class McpServerConfig
+    public class McpServerConfig : IConfigRecord
     {
         #region Private-Members
 
@@ -35,6 +36,14 @@ namespace Mux.Core.Models
         #endregion
 
         #region Public-Members
+
+        /// <summary>
+        /// Stable identifier (PrettyId, prefix <see cref="Mux.Core.Constants.McpServerIdPrefix"/>), assigned by the store when missing
+        /// and kept across renames. Null until assigned.
+        /// </summary>
+        [JsonPropertyName("id")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Id { get; set; }
 
         /// <summary>
         /// The unique name of this MCP server.

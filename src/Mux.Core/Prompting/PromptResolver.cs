@@ -169,9 +169,9 @@ namespace Mux.Core.Prompting
                 throw new ArgumentException("Override for '" + key + "' is missing required placeholder(s): " + string.Join(", ", missing), nameof(content));
             }
 
-            Dictionary<string, string> overrides = SettingsLoader.LoadOperationalPrompts();
-            overrides[key] = content;
-            SettingsLoader.SaveOperationalPrompts(overrides);
+            // One key against the file as it is now, under prompts.lock, so a concurrent change to another key or to the
+            // profiles is never overwritten.
+            new PromptStore(SettingsLoader.GetConfigDirectory()).SetOperational(key, content);
             Invalidate();
         }
 
@@ -185,10 +185,8 @@ namespace Mux.Core.Prompting
         {
             if (string.IsNullOrWhiteSpace(key)) throw new ArgumentException("Key may not be null or whitespace.", nameof(key));
 
-            Dictionary<string, string> overrides = SettingsLoader.LoadOperationalPrompts();
-            if (overrides.Remove(key))
+            if (new PromptStore(SettingsLoader.GetConfigDirectory()).SetOperational(key, null))
             {
-                SettingsLoader.SaveOperationalPrompts(overrides);
                 Invalidate();
             }
         }

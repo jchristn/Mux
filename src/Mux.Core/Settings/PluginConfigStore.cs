@@ -3,14 +3,17 @@ namespace Mux.Core.Settings
     using System;
     using System.Collections.Generic;
     using System.IO;
-    using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
     using Mux.Core.Plugins;
 
     /// <summary>
-    /// Reads and writes the plugin configuration (<c>hooks.json</c>): event hooks and custom commands.
-    /// <para>Thread safety: see <see cref="ConfigStore"/>.</para>
+    /// Reads and writes the whole plugin configuration (<c>hooks.json</c>): event hooks and custom commands, through
+    /// <see cref="HookStore"/> and <see cref="CustomCommandStore"/>, so every write holds <c>hooks.lock</c> and every
+    /// record keeps its id. Change single hooks or commands through <see cref="HookMutations"/> and
+    /// <see cref="CustomCommandMutations"/>.
+    /// <para>Thread safety: safe to use concurrently. A whole-configuration save writes the hooks and then the
+    /// commands, each under the lock.</para>
     /// </summary>
     public sealed class PluginConfigStore : ConfigStore
     {
@@ -21,6 +24,12 @@ namespace Mux.Core.Settings
 
         /// <summary>The full path of the file.</summary>
         public string FilePath => PathOf(FileName);
+
+        /// <summary>The store for the hooks array.</summary>
+        public HookStore Hooks { get; }
+
+        /// <summary>The store for the commands array.</summary>
+        public CustomCommandStore Commands { get; }
 
         #endregion
 
@@ -33,6 +42,8 @@ namespace Mux.Core.Settings
         /// <exception cref="ArgumentException"><paramref name="configDirectory"/> is blank.</exception>
         public PluginConfigStore(string configDirectory) : base(configDirectory)
         {
+            Hooks = new HookStore(configDirectory);
+            Commands = new CustomCommandStore(configDirectory);
         }
 
         #endregion
@@ -45,14 +56,7 @@ namespace Mux.Core.Settings
         /// <returns>The configuration; empty when the file is missing, unreadable, or not valid JSON.</returns>
         public PluginConfig Load()
         {
-            try
-            {
-                return Convert(ConfigJson.ReadFile<PluginConfig>(FilePath));
-            }
-            catch (Exception ex) when (ex is JsonException || ex is IOException)
-            {
-                return new PluginConfig();
-            }
+            return new PluginConfig { Hooks = Hooks.Load(), Commands = Commands.Load() };
         }
 
         /// <summary>
@@ -63,52 +67,42 @@ namespace Mux.Core.Settings
         /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
         public async Task<PluginConfig> LoadAsync(CancellationToken token)
         {
-            try
-            {
-                return Convert(await ConfigJson.ReadFileAsync<PluginConfig>(FilePath, token).ConfigureAwait(false));
-            }
-            catch (Exception ex) when (ex is JsonException || ex is IOException)
-            {
-                return new PluginConfig();
-            }
+            List<HookDefinition> hooks = await Hooks.LoadAsync(token).ConfigureAwait(false);
+            List<CustomCommandDefinition> commands = await Commands.LoadAsync(token).ConfigureAwait(false);
+            return new PluginConfig { Hooks = hooks, Commands = commands };
         }
 
         /// <summary>
-        /// Save the plugin configuration.
+        /// Replace the plugin configuration. Records without ids keep the ids their names have on disk.
         /// </summary>
         /// <param name="config">The configuration to persist.</param>
         /// <exception cref="ArgumentNullException"><paramref name="config"/> is null.</exception>
+        /// <exception cref="ConfigFileJsonException">The file on disk does not parse; it is left untouched.</exception>
+        /// <exception cref="TimeoutException">The lock stayed busy.</exception>
         /// <exception cref="IOException">The file could not be written.</exception>
         public void Save(PluginConfig config)
         {
             if (config == null) throw new ArgumentNullException(nameof(config));
-            EnsureSeeded();
-            ConfigJson.WriteFile(FilePath, config);
+            Hooks.Save(config.Hooks);
+            Commands.Save(config.Commands);
         }
 
         /// <summary>
-        /// Save the plugin configuration.
+        /// Replace the plugin configuration (see <see cref="Save"/>).
         /// </summary>
         /// <param name="config">The configuration to persist.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>A task that completes when the file is written.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="config"/> is null.</exception>
+        /// <exception cref="ConfigFileJsonException">The file on disk does not parse; it is left untouched.</exception>
+        /// <exception cref="TimeoutException">The lock stayed busy.</exception>
         /// <exception cref="IOException">The file could not be written.</exception>
         /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-        public Task SaveAsync(PluginConfig config, CancellationToken token)
+        public async Task SaveAsync(PluginConfig config, CancellationToken token)
         {
             if (config == null) throw new ArgumentNullException(nameof(config));
-            EnsureSeeded();
-            return ConfigJson.WriteFileAsync(FilePath, config, token);
-        }
-
-        #endregion
-
-        #region Private-Methods
-
-        private static PluginConfig Convert(PluginConfig? file)
-        {
-            return file ?? new PluginConfig();
+            await Hooks.SaveAsync(config.Hooks, token).ConfigureAwait(false);
+            await Commands.SaveAsync(config.Commands, token).ConfigureAwait(false);
         }
 
         #endregion
