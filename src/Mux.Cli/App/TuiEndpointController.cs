@@ -106,8 +106,6 @@ namespace Mux.Cli.App
         internal void SwitchEndpoint(EndpointConfig endpoint)
         {
             bool changed = !string.Equals(_Context.EndpointName, endpoint.Name, StringComparison.OrdinalIgnoreCase);
-            _Context.OnEndpointSelected?.Invoke(endpoint);
-            Active.NoteApplied(endpoint);
             lock (_Shell.Sync)
             {
                 _Context.EndpointName = endpoint.Name;
@@ -115,6 +113,11 @@ namespace Mux.Cli.App
                 _Context.EffortLabel = TuiPresentation.EffortLabelFor(endpoint);
                 _Context.ThinkingLabel = endpoint.ShowThinking ? Loc.T("tui.model.thinkingOn") : Loc.T("tui.model.thinkingOff");
             }
+
+            // Record the switch before telling listeners, so a listener (or a caller waiting on it) never sees the
+            // previous endpoint as active.
+            Active.NoteApplied(endpoint);
+            _Context.OnEndpointSelected?.Invoke(endpoint);
 
             if (changed)
             {
