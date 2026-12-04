@@ -236,6 +236,13 @@ namespace Mux.Desktop.Services
 
                     server.Start();
 
+                    // POST /v3.0/api/restart: stop and start again with the saved settings (raised off the request thread).
+                    server.Admin.RestartRequested += (sender, e) =>
+                    {
+                        Stop();
+                        Start();
+                    };
+
                     // When the desktop app's embedded server owns the hub port, it also runs the Mux Cloud tunnel
                     // (the config-directory lock keeps it to one tunnel per machine).
                     try

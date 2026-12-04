@@ -117,8 +117,8 @@ namespace Mux.Server.Administration
                 Flag("context.summaryCacheEnabled", Live, s => s.Context.SummaryCacheEnabled, (s, v) => s.Context.SummaryCacheEnabled = v, "Cache large-file summaries.", null),
                 Int("context.summaryCacheRetentionDays", Live, 1, 365, s => s.Context.SummaryCacheRetentionDays, (s, v) => s.Context.SummaryCacheRetentionDays = v, "Days a cached summary is kept."),
 
-                Text("rest.hostname", Restart, s => s.Rest.Hostname, (s, v) => s.Rest.Hostname = v.Trim(), "Bind address; 127.0.0.1 keeps the server on this machine.", SettingsTextFormatEnum.Hostname, null),
-                Int("rest.port", Restart, 1, 65535, s => s.Rest.Port, (s, v) => s.Rest.Port = v, "Listener port."),
+                Text("rest.hostname", Restart, s => s.Rest.Hostname, (s, v) => s.Rest.Hostname = v.Trim(), "Bind address; 127.0.0.1 keeps the server on this machine.", SettingsTextFormatEnum.Hostname, "MUX_REST_HOST"),
+                new SettingsField("rest.port", SettingsFieldTypeEnum.Integer, Restart, s => (long)s.Rest.Port, (s, v) => s.Rest.Port = (int)Convert.ToInt64(v, System.Globalization.CultureInfo.InvariantCulture), "Listener port.", minimum: 1, maximum: 65535, environmentVariable: "MUX_REST_PORT"),
                 Flag("rest.ssl", Restart, s => s.Rest.Ssl, (s, v) => s.Rest.Ssl = v, "Whether the listener uses TLS.", null),
                 new SettingsField("rest.apiKey", SettingsFieldTypeEnum.String, Restart, s => s.Rest.ApiKey ?? String.Empty, (s, v) => s.Rest.ApiKey = ((string?)v ?? String.Empty).Trim(), "The local API key. Changing it signs out every client that uses the old key.", secret: true, format: SettingsTextFormatEnum.Key, environmentVariable: "MUX_REST_APIKEY"),
                 new SettingsField("rest.allowedOrigins", SettingsFieldTypeEnum.StringList, Restart, s => new List<string>(s.Rest.AllowedOrigins), (s, v) => s.Rest.AllowedOrigins = new List<string>((List<string>)v!), "Browser origins allowed to call the API cross-origin.", format: SettingsTextFormatEnum.Url),

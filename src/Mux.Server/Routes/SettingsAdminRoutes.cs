@@ -218,9 +218,18 @@ namespace Mux.Server.Routes
             }
         }
 
+        // The listener settings in effect are the running server's (command-line and MUX_REST_* overrides included)
+        // until a saved change waits for a restart; then the saved value is shown with pendingRestart set.
         private void Fill(SettingsFieldsResponse response, MuxSettings effective)
         {
             response.PendingRestart = new List<string>(_Admin.PendingRestart);
+            MuxSettings running = new MuxSettings { Rest = _Admin.Running };
+            foreach (SettingsField field in SettingsCatalog.All)
+            {
+                if (!field.Path.StartsWith("rest.", StringComparison.Ordinal) || response.PendingRestart.Contains(field.Path)) continue;
+                field.Write(effective, field.Read(running));
+            }
+
             response.RestartAvailable = _Admin.RestartAvailable;
             response.Fields = DescribeFields(effective, response.PendingRestart);
         }
