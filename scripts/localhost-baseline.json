@@ -14,7 +14,6 @@
     "sdk/python/tests/fake_mux.py": 1,
     "sdk/typescript/test/fake-mux.mjs": 1,
     "src/Mux.Cli/App/EndpointFormModal.cs": 2,
-    "src/Mux.Cli/App/MuxTuiApp.cs": 1,
     "src/Mux.Cli/Commands/McpServeArguments.cs": 2,
     "src/Mux.Cli/Commands/McpServeCommand.cs": 2,
     "src/Mux.Cli/Program.cs": 1,
