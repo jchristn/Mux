@@ -3,7 +3,7 @@
 import type { MuxHttp, RequestBody, RequestOptions } from "../../http.ts";
 import type { Page } from "../../page.ts";
 import type { DeletedCountResponse } from "../models/audit.ts";
-import type { ModelPricingDto, UsageBreakdownRow, UsageBucket, UsageErrorCount, UsageEvent, UsageFiltersDto, UsageHeatmap, UsageSeries, UsageSummary } from "../models/usage.ts";
+import type { ModelPricingDto, UsageBreakdownRow, UsageBucket, UsageErrorCount, UsageEventRow, UsageFiltersDto, UsageHeatmap, UsageSeries, UsageSummary } from "../models/usage.ts";
 
 /** Query parameters of `getUsageSummary` (`GET /v3.0/api/usage/summary`). */
 export interface GetUsageSummaryQuery {
@@ -323,8 +323,8 @@ export class UsageApi {
    *
    * `GET /v3.0/api/usage/events` (operation `listUsageEvents`).
    */
-  listUsageEvents(query?: ListUsageEventsQuery, options?: RequestOptions): Promise<Page<UsageEvent>> {
-    return this.http.request<Page<UsageEvent>>({ method: "GET", path: "/v3.0/api/usage/events", query }, options);
+  listUsageEvents(query?: ListUsageEventsQuery, options?: RequestOptions): Promise<Page<UsageEventRow>> {
+    return this.http.request<Page<UsageEventRow>>({ method: "GET", path: "/v3.0/api/usage/events", query }, options);
   }
 
   /**

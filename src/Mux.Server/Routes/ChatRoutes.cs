@@ -131,7 +131,7 @@ namespace Mux.Server.Routes
                     if (errorMessage != null && content.Length == 0) throw new UpstreamException(ErrorCodes.UpstreamError, "The model backend failed: " + errorMessage);
 
                     LlmUsage? usage = client.LastUsage;
-                    RecordChatUsage(endpoint, client, ttftMs, totalMs, errorMessage == null);
+                    RecordChatUsage(endpoint, client, request.Id, ttftMs, totalMs, errorMessage == null);
                     reply = new ChatReply
                     {
                         Role = "assistant",
@@ -166,8 +166,9 @@ namespace Mux.Server.Routes
             await Api.OkAsync(ctx, reply).ConfigureAwait(false);
         }
 
-        // Records durable usage telemetry for a buffered server chat call (best-effort).
-        private void RecordChatUsage(EndpointConfig endpoint, LlmClient client, long ttftMs, long totalMs, bool success)
+        // Records durable usage telemetry for a buffered server chat call (best-effort). The event carries the request's
+        // conversation id; the recorder drops an event without one, so a call that names no conversation is not recorded.
+        private void RecordChatUsage(EndpointConfig endpoint, LlmClient client, string? sessionId, long ttftMs, long totalMs, bool success)
         {
             if (_UsageRecorder == null)
             {
@@ -176,6 +177,7 @@ namespace Mux.Server.Routes
 
             UsageEvent usageEvent = UsageEvent.FromCall(
                 endpoint, client.LastCall, client.LastUsage, UsageCallKindEnum.Chat, "serve", success, ttftMs, totalMs);
+            usageEvent.SessionId = String.IsNullOrWhiteSpace(sessionId) ? null : sessionId.Trim();
             _UsageRecorder.Record(usageEvent);
         }
 

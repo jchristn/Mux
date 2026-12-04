@@ -21,7 +21,7 @@ export interface MemoryDto {
 /** MemorySaveRequestDto (schema `MemorySaveRequestDto`). */
 export interface MemorySaveRequestDto {
   /** The name (required). */
-  name: string;
+  name?: string | null;
   /** One-line description. Defaults to the first line of Content. */
   description?: string | null;
   /** The full text. Defaults to Description. */

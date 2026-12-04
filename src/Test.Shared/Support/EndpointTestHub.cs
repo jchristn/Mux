@@ -11,6 +11,7 @@ namespace Test.Shared.Support
     using Mux.Core.Models;
     using Mux.Core.Sessions;
     using Mux.Core.Settings;
+    using Mux.Core.Telemetry;
     using Mux.Server;
 
     /// <summary>
@@ -29,6 +30,7 @@ namespace Test.Shared.Support
         private readonly IDisposable _Override;
         private readonly MuxServer _Server;
         private readonly HttpClient _Http;
+        private readonly UsageTelemetry? _Usage;
         private bool _Disposed;
 
         #endregion
@@ -64,10 +66,20 @@ namespace Test.Shared.Support
         #region Constructors-and-Factories
 
         /// <summary>
-        /// Create the config directory and start the hub.
+        /// Create the config directory and start the hub without usage telemetry (the usage routes answer empty).
         /// </summary>
         /// <exception cref="InvalidOperationException">No loopback port could be bound.</exception>
-        public EndpointTestHub()
+        public EndpointTestHub() : this(false)
+        {
+        }
+
+        /// <summary>
+        /// Create the config directory and start the hub.
+        /// </summary>
+        /// <param name="usageTelemetry">True to open a usage store in the config directory and wire its query service and
+        /// recorder the way <c>mux serve</c> does, so the usage routes read and the server's chat calls are recorded.</param>
+        /// <exception cref="InvalidOperationException">No loopback port could be bound.</exception>
+        public EndpointTestHub(bool usageTelemetry)
         {
             ConfigDirectory = Path.Combine(Path.GetTempPath(), "mux_ephub_" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(ConfigDirectory);
@@ -75,13 +87,20 @@ namespace Test.Shared.Support
             Environment.SetEnvironmentVariable("MUX_CONFIG_DIR", ConfigDirectory);
             _Override = SettingsLoader.PushConfigDirectoryOverride(ConfigDirectory);
 
+            UsageQueryService? usageQuery = null;
+            if (usageTelemetry)
+            {
+                _Usage = UsageTelemetry.Create(SettingsLoader.LoadSettings(), ConfigDirectory, null);
+                usageQuery = _Usage.CreateQueryService(() => SettingsLoader.LoadPricing());
+            }
+
             MuxServer? server = null;
             int port = 0;
             for (int attempt = 0; attempt < 10 && server == null; attempt++)
             {
                 port = FreePort();
                 RestServerSettings settings = new RestServerSettings { Hostname = "127.0.0.1", ApiKey = _ApiKey, Port = port };
-                MuxServer candidate = new MuxServer(settings, "9.9.9-test", new SessionStore(Path.Combine(ConfigDirectory, "sessions")), () => SettingsLoader.LoadEndpoints(), null);
+                MuxServer candidate = new MuxServer(settings, "9.9.9-test", new SessionStore(Path.Combine(ConfigDirectory, "sessions")), () => SettingsLoader.LoadEndpoints(), null, usageQuery, _Usage?.Recorder);
                 try
                 {
                     candidate.Start();
@@ -96,6 +115,7 @@ namespace Test.Shared.Support
 
             if (server == null)
             {
+                _Usage?.Dispose();
                 Restore();
                 throw new InvalidOperationException("The endpoint test hub could not bind a loopback port.");
             }
@@ -155,6 +175,7 @@ namespace Test.Shared.Support
             _Disposed = true;
             _Http.Dispose();
             _Server.Dispose();
+            _Usage?.Dispose();
             Restore();
             try
             {

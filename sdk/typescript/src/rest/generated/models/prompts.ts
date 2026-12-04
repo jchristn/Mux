@@ -26,8 +26,8 @@ export interface PromptCatalogEntryDto {
 
 /** PromptOverrideDto (schema `PromptOverrideDto`). */
 export interface PromptOverrideDto {
-  /** The override text. To restore the default, delete the override. */
-  content: string;
+  /** The override text (required). To restore the default, delete the override. */
+  content?: string | null;
 }
 
 /** PromptProfileDto (schema `PromptProfileDto`). */

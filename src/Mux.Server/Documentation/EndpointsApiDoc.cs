@@ -42,7 +42,7 @@ namespace Mux.Server.Documentation
             "Export endpoints.json (masked)",
             "Returns the whole `endpoints.json` document as a download, in the file's own field names, with every secret value replaced by `set` or `not set` (D21).",
             operationId: "exportEndpoints"))
-            .WithResponse(200, RespJson("The `endpoints.json` document.", Obj(new Dictionary<string, M> { ["endpoints"] = Parr(new M { Type = "object" }, "The endpoints as stored.") })))
+            .WithResponse(200, RespJson("The `endpoints.json` document.", Obj(new Dictionary<string, M> { ["endpoints"] = Parr(AnyObject("One endpoint as stored."), "The endpoints as stored.") })))
             .WithResponse(401, Unauthorized());
 
         /// <summary>Metadata for <c>POST /v3.0/api/endpoints/export/unmasked</c>.</summary>
@@ -50,7 +50,7 @@ namespace Mux.Server.Documentation
             "Export endpoints.json with raw secrets",
             "Returns the whole `endpoints.json` document with raw API keys and header values. Audited, sent with `Cache-Control: no-store`, never captured in request history, and limited to 5 calls a minute (429). Through the Mux Cloud relay the raw values pass through the relay's memory without being stored (D21, D29).",
             operationId: "exportEndpointsUnmasked"))
-            .WithResponse(200, RespJson("The `endpoints.json` document.", Obj(new Dictionary<string, M> { ["endpoints"] = Parr(new M { Type = "object" }, "The endpoints as stored.") })))
+            .WithResponse(200, RespJson("The `endpoints.json` document.", Obj(new Dictionary<string, M> { ["endpoints"] = Parr(AnyObject("One endpoint as stored."), "The endpoints as stored.") })))
             .WithResponse(401, Unauthorized())
             .WithResponse(429, TooMany());
 
@@ -136,8 +136,9 @@ namespace Mux.Server.Documentation
             "Copies one endpoint, stored secrets included, under a new id. A blank `name` picks a free copy name.",
             operationId: "duplicateEndpoint"))
             .WithParameter(PathParam("id", IdText))
-            .WithRequestBody(Body("EndpointNameRequest", "Optional name for the copy."))
+            .WithRequestBody(OptionalBody("EndpointNameRequest", "Optional name for the copy."))
             .WithResponse(201, Created("EndpointDto"))
+            .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound())
             .WithResponse(409, Conflict());

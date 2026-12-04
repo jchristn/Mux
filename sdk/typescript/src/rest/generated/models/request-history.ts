@@ -42,10 +42,10 @@ export interface RequestHistoryEntry {
   authScheme: string;
   /** Whether the call came through Mux Cloud. */
   isRelayed: boolean;
-  /** Request headers, credentials redacted. Omitted in lists. */
-  requestHeaders?: Record<string, unknown> | null;
-  /** Response headers, credentials redacted. Omitted in lists. */
-  responseHeaders?: Record<string, unknown> | null;
+  /** Request headers by name, credentials redacted. Omitted in lists. */
+  requestHeaders?: Record<string, string> | null;
+  /** Response headers by name, credentials redacted. Omitted in lists. */
+  responseHeaders?: Record<string, string> | null;
   /** Request body, truncated. Omitted in lists. */
   requestBody?: string | null;
   /** Response body, truncated. Omitted in lists. */

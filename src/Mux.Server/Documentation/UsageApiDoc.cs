@@ -140,7 +140,7 @@ namespace Mux.Server.Documentation
             .WithParameter(Query("success", "`true` or `false`.", false, M.Boolean()))
             .WithParameter(Query("pageNumber", "1-based page number (default 1).", false, M.Integer()))
             .WithParameter(Query("pageSize", "Rows per page, 1 to 500 (default 25).", false, M.Integer()))
-            .WithResponse(200, OkList("UsageEvent"))
+            .WithResponse(200, OkList("UsageEventRow"))
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
@@ -149,8 +149,9 @@ namespace Mux.Server.Documentation
             "Delete a usage event",
             "Deletes one usage event.",
             operationId: "deleteUsageEvent"))
-            .WithParameter(PathParam("id", "The numeric usage event id."))
+            .WithParameter(PathParam("id", "The numeric usage event id; a value that is not an integer answers 400.", M.Integer("int64")))
             .WithResponse(200, Ok("DeletedCountResponse"))
+            .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
 

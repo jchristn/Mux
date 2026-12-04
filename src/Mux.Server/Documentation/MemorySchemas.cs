@@ -41,7 +41,7 @@ namespace Mux.Server.Documentation
 
             s["MemorySaveRequestDto"] = Obj(new Dictionary<string, M>
             {
-                ["name"] = Pstr("The name (required)."),
+                ["name"] = PstrNullable("The name (required)."),
                 ["description"] = PstrNullable("One-line description. Defaults to the first line of Content."),
                 ["content"] = PstrNullable("The full text. Defaults to Description."),
                 ["scope"] = PstrNullable("`project` (default) or `global`."),

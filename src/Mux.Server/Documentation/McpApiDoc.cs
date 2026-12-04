@@ -32,8 +32,9 @@ namespace Mux.Server.Documentation
             "Connects to a saved MCP server, runs the MCP handshake, and lists its tools. Answers like the unsaved form: 200 with `connected`, and on failure a one-line `error` with diagnostic `details`.",
             operationId: "validateSavedMcpServer"))
             .WithParameter(PathParam("id", "The MCP server id; a name is accepted too."))
-            .WithRequestBody(Body("McpValidateRequestDto", "Optional `timeoutSeconds` (1 to 120, default 30)."))
+            .WithRequestBody(OptionalBody("McpValidateRequestDto", "Optional `timeoutSeconds` (1 to 120, default 30)."))
             .WithResponse(200, Ok("McpValidateResponseDto"))
+            .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
     }

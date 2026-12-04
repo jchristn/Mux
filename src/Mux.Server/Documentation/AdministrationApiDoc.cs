@@ -122,7 +122,7 @@ namespace Mux.Server.Documentation
             "Change settings",
             "A partial `settings.json`-shaped object (for example `{ \"rest\": { \"requestHistory\": { \"retentionDays\": 14 } } }`). Only the named fields change. Every field is validated first; when any is invalid nothing is saved and the answer is 400 with one `errors` entry per field (`UnknownSetting`, `InvalidType`, `OutOfRange`, `InvalidValue`, `Required`, `EnvironmentOverridden`, `ReadOnly`). A secret sent as `(set)`, `(not set)`, or null is left unchanged. Each change is audited (`settings.update`, and `auth.key_changed` for `rest.apiKey`) with the paths, never the values.",
             operationId: "patchSettings"))
-            .WithRequestBody(new OpenApiRequestBodyMetadata { Description = "The fields to change.", Required = true, Content = new Dictionary<string, OpenApiMediaTypeMetadata> { ["application/json"] = new OpenApiMediaTypeMetadata { Schema = new M { Type = "object", Description = "A partial settings.json object." } } } })
+            .WithRequestBody(new OpenApiRequestBodyMetadata { Description = "The fields to change.", Required = true, Content = new Dictionary<string, OpenApiMediaTypeMetadata> { ["application/json"] = new OpenApiMediaTypeMetadata { Schema = AnyObject("A partial settings.json object.") } } })
             .WithResponse(200, Ok("SettingsUpdateResponse"))
             .WithResponse(400, Error("One or more fields are invalid; see errors."))
             .WithResponse(401, Error("Authentication required."))

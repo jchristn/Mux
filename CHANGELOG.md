@@ -78,6 +78,18 @@ released goes under `## [Unreleased]`.
   `turn_completed`, `run_canceled`, and `error` (an `ErrorResponse`). The 2.x `run`, `token`, `thinking`, `tool`,
   `compacted`, `approval`, `attachments`, `plan`, `done`, and `canceled` events are gone; the dashboard and the VS Code
   extension are updated.
+- **The OpenAPI document describes what the server sends.** Nullable properties are marked `nullable`, string-keyed
+  maps (palette colors, request-history headers, error `args`) are `additionalProperties` maps, optional bodies are
+  marked optional, and every operation that takes a body documents its `400`. The usage-event list schema is
+  `UsageEventRow` (it was `UsageEvent`, which described a different type); the TypeScript SDK type is renamed to match.
+  Per-route contract tests generated from the route table now hold every operation to its documented statuses and
+  schemas.
+- **`DELETE /v3.0/api/usage/events/{id}` answers `400` for an id that is not an integer** (it answered `404`).
+
+### Fixed
+
+- **`POST /v3.0/api/chat` never recorded usage.** The recorder drops events without a conversation, and the route never
+  passed the request's `id`; a call that sends `id` is now recorded under it.
 
 ### Removed
 

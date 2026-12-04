@@ -6,7 +6,7 @@ export interface ChatAnswerRequest {
   runId: string;
   /** The question id from the `ask_user` event. */
   questionId: string;
-  /** The selected choice labels. */
+  /** The selected choice labels, verbatim from the question's options (`Yes` or `No` for a `confirm` question; never localized). */
   answers: string[];
   /** A free-text answer. */
   other?: string | null;
@@ -76,7 +76,7 @@ export interface ChatReply {
 export interface ChatRequest {
   /** Configured endpoint name to run against. */
   endpoint: string;
-  /** Optional conversation/session id, used to tag usage telemetry. */
+  /** Optional conversation/session id. `POST /v3.0/api/chat` records usage telemetry for the call under it, and records none without it. */
   id?: string | null;
   /** Optional working directory the run's tools resolve paths against. Must exist when set. */
   workingDirectory?: string | null;

@@ -17,8 +17,10 @@ namespace Mux.Server.Documentation
             "Compact a saved conversation",
             "Summarizes the older turns of a saved conversation with the model (the `/compact` command) and saves the shorter history. The body is optional; `Endpoint` picks the model, else the session's endpoint, else the default. Returns 409 while a run for the session is in progress.",
             operationId: "compactSession"))
-            .WithRequestBody(Body("SessionCompactRequest", "Optional: the endpoint that writes the summary."))
+            .WithParameter(PathParam("id", "The session id."))
+            .WithRequestBody(OptionalBody("SessionCompactRequest", "Optional: the endpoint that writes the summary."))
             .WithResponse(200, Ok("SessionCompactResult"))
+            .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound())
             .WithResponse(409, RespJson("A run for the session is in progress.", Ref("ErrorResponse")))

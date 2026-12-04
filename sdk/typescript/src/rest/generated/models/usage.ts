@@ -53,7 +53,7 @@ export interface UsageErrorCount {
 }
 
 /** One raw usage event. */
-export interface UsageEvent {
+export interface UsageEventRow {
   /** Event id (the path id of `DELETE /v3.0/api/usage/events/{id}`). */
   id: number;
   /** When the call completed (Unix ms, UTC). */
@@ -102,7 +102,7 @@ export interface UsageEvent {
   success: boolean;
   /** The error code when the call failed, or null. */
   errorCode?: string | null;
-  /** Estimated cost in USD. */
+  /** Estimated cost in USD, computed at read time from the pricing table. */
   costUsd: number;
 }
 

@@ -30,7 +30,7 @@ namespace Mux.Server.Documentation
                 ["reasoning"] = PstrNullable("The assistant's reasoning (\"thinking\") for this message, or null. Persisted with the conversation so every surface can show it; never sent back to the model."),
                 ["toolCalls"] = new M { Type = "array", Items = Ref("ChatToolCallDto"), Nullable = true, Description = "Tool calls requested by the assistant, or null." },
                 ["toolCallId"] = PstrNullable("The id of the tool call this message answers, or null."),
-                ["providerState"] = new M { Type = "object", Nullable = true, Description = "Opaque provider continuation state, retained for resumed tool conversations; send it back unchanged." },
+                ["providerState"] = AnyObject("Opaque provider continuation state, retained for resumed tool conversations; send it back unchanged.", true),
                 ["displayOnly"] = Pbool("A transcript-only notice, never included in model context."),
                 ["model"] = PstrNullable("The model that produced this message, when known."),
                 ["stats"] = Ref("ChatStats")
@@ -48,7 +48,7 @@ namespace Mux.Server.Documentation
             s["ChatRequest"] = Obj(new Dictionary<string, M>
             {
                 ["endpoint"] = Pstr("Configured endpoint name to run against."),
-                ["id"] = PstrNullable("Optional conversation/session id, used to tag usage telemetry."),
+                ["id"] = PstrNullable("Optional conversation/session id. `POST /v3.0/api/chat` records usage telemetry for the call under it, and records none without it."),
                 ["workingDirectory"] = PstrNullable("Optional working directory the run's tools resolve paths against. Must exist when set."),
                 ["messages"] = Parr(Ref("ChatMessageDto"), "The conversation so far, including the new user turn."),
                 ["planMode"] = Pbool("Run the turn in plan mode (read-only tools, ending with a plan)."),

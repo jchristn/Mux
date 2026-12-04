@@ -73,6 +73,10 @@ namespace Mux.Server.Documentation
         internal static OpenApiParameterMetadata PathParam(string name, string description)
             => OpenApiParameterMetadata.Path(name, description);
 
+        /// <summary>A path parameter with a typed schema, for example an integer id; a value that does not parse answers 400.</summary>
+        internal static OpenApiParameterMetadata PathParam(string name, string description, M schema)
+            => OpenApiParameterMetadata.Path(name, description, schema);
+
         internal static OpenApiParameterMetadata IfMatch()
             => OpenApiParameterMetadata.Header("If-Match", "The record revision last read; a stale revision answers 412.", false);
 
@@ -97,6 +101,14 @@ namespace Mux.Server.Documentation
             }
         };
 
+        /// <summary>A JSON body the operation accepts but does not require; an empty body means all defaults.</summary>
+        internal static OpenApiRequestBodyMetadata OptionalBody(string schemaName, string description)
+        {
+            OpenApiRequestBodyMetadata body = Body(schemaName, description);
+            body.Required = false;
+            return body;
+        }
+
         internal static OpenApiRequestBodyMetadata BodyList(string itemSchemaName, string description) => new OpenApiRequestBodyMetadata
         {
             Description = description,
@@ -110,7 +122,23 @@ namespace Mux.Server.Documentation
         internal static OpenApiParameterMetadata Query(string name, string description, bool required, M? schema = null)
             => OpenApiParameterMetadata.Query(name, description, required, schema ?? M.String());
 
+        /// <summary>
+        /// A string-keyed map (<c>Dictionary&lt;string, T&gt;</c>) whose values follow <paramref name="valueSchema"/>.
+        /// Watson's schema model has no <c>additionalProperties</c>, so the map carries its value schema in
+        /// <c>items</c> beside <c>type: object</c>, a pairing OpenAPI gives no meaning, and
+        /// <see cref="OpenApiDocumentWriter"/> rewrites it to <c>additionalProperties</c> when the document is served.
+        /// </summary>
+        internal static M Map(M valueSchema, string desc, bool nullable = false) => new M { Type = "object", Items = valueSchema, Description = desc, Nullable = nullable };
 
+        /// <summary>A free-form JSON object whose keys and values are not described (<c>additionalProperties: {}</c>).</summary>
+        internal static M AnyObject(string desc, bool nullable = false) => Map(new M(), desc, nullable);
+
+        /// <summary>Marks a schema nullable and returns it, for a nullable reference property built by another helper.</summary>
+        internal static M Nullable(M schema)
+        {
+            schema.Nullable = true;
+            return schema;
+        }
 
         internal static M Pstr(string desc) => new M { Type = "string", Description = desc };
         internal static M Pstr(string desc, string format) => new M { Type = "string", Description = desc, Format = format };
@@ -120,6 +148,10 @@ namespace Mux.Server.Documentation
         internal static M Pbool(string desc) => new M { Type = "boolean", Description = desc };
         internal static M Pnum(string desc) => new M { Type = "number", Description = desc };
         internal static M Parr(M items, string desc) => new M { Type = "array", Items = items, Description = desc };
+        internal static M ParrNullable(M items, string desc) => new M { Type = "array", Items = items, Description = desc, Nullable = true };
+        internal static M PboolNullable(string desc) => new M { Type = "boolean", Description = desc, Nullable = true };
+        internal static M PnumNullable(string desc) => new M { Type = "number", Description = desc, Nullable = true };
+        internal static M PstrNullable(string desc, string format) => new M { Type = "string", Description = desc, Format = format, Nullable = true };
 
         internal static M Obj(Dictionary<string, M> props, object? example = null, List<string>? required = null, string? description = null) => new M
         {

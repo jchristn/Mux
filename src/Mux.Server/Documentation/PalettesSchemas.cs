@@ -15,7 +15,7 @@ namespace Mux.Server.Documentation
         /// <param name="s">The <c>components.schemas</c> dictionary being built.</param>
         internal static void Register(Dictionary<string, M> s)
         {
-            M colorMap = new M { Type = "object", Description = "Role name (background, surface, surfaceAlt, border, text, muted, accent, accentText, cursor, selection, success, warning, error, info) to a `#rrggbb` color." };
+            M colorMap = Map(PstrNullable("A `#rrggbb` color."), "Role name (background, surface, surfaceAlt, border, text, muted, accent, accentText, cursor, selection, success, warning, error, info) to a `#rrggbb` color.");
             s["PaletteDto"] = Obj(new Dictionary<string, M>
             {
                 ["id"] = Pstr("Palette id (kebab-case)."),
@@ -35,7 +35,7 @@ namespace Mux.Server.Documentation
 
             s["PaletteActiveRequest"] = Obj(new Dictionary<string, M>
             {
-                ["id"] = Pstr("A palette id or `system`.")
+                ["id"] = PstrNullable("A palette id or `system` (required).")
             }, new Dictionary<string, object?> { ["id"] = "ocean" }, new List<string> { "id" });
         }
     }

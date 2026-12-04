@@ -66,14 +66,14 @@ export interface SkillDto {
 
 /** Enable or disable a skill. */
 export interface SkillEnabledRequest {
-  /** Desired enabled state. */
-  enabled: boolean;
+  /** Desired enabled state (required). */
+  enabled?: boolean | null;
 }
 
 /** SkillExpandRequestDto (schema `SkillExpandRequestDto`). */
 export interface SkillExpandRequestDto {
-  /** The typed slash text, for example `/code-review main`. */
-  input: string;
+  /** The typed slash text, for example `/code-review main` (required). */
+  input?: string | null;
   /** The working directory whose project skills apply. Null uses the server's current directory. */
   workingDirectory?: string | null;
 }
@@ -111,7 +111,7 @@ export interface SkillPackDto {
   /** How many of them are installed. */
   installedCount: number;
   /** The pack's skills (single-pack route only). */
-  skills: SkillPackSkillDto[];
+  skills?: SkillPackSkillDto[] | null;
 }
 
 /** SkillPackRequestDto (schema `SkillPackRequestDto`). */

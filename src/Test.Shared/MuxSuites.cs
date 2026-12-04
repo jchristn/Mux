@@ -105,6 +105,8 @@ namespace Test.Shared
                     WebSocketV3Suite.Create(),
                     MuxServerRouteSuite.Create(),
                     RestV3ContractSuite.Create(),
+                    OpenApiAccuracySuite.Create(),
+                    RestRouteContractSuite.Create(),
                     RestDashboardFixesSuite.Create(),
                     RestRecordRoutesSuite.Create(),
                     V1UpgradeRequiredSuite.Create(),
