@@ -10,6 +10,7 @@ import { ManageActions } from './manage/actions';
 import { ManageNode, ManageTreeProvider } from './manage/ManageTree';
 import { UsagePanel } from './manage/UsagePanel';
 import { showConnectionHelp, showMuxNotInstalled } from './server/help';
+import { ConfigReloader } from './api/configEvents';
 import { MirrorClient } from './mirror/MirrorClient';
 import { MuxServerLifecycle } from './server/lifecycle';
 import { SetupWizard } from './setup/SetupWizard';
@@ -65,6 +66,7 @@ export function activate(context: vscode.ExtensionContext): void {
                 onError: () => {},
                 onClose: () => {},
                 onSessionsChanged: () => void vscode.commands.executeCommand('mux.sessions.refresh'),
+                onConfigChanged: (event) => configReloader.handle(event),
             });
             context.subscriptions.push({ dispose: () => watcher.stop() });
         } catch {
@@ -82,6 +84,15 @@ export function activate(context: vscode.ExtensionContext): void {
 
     const manage = new ManageTreeProvider(lifecycle);
     context.subscriptions.push(vscode.window.registerTreeDataProvider('mux.manage', manage));
+
+    // endpoints_changed / config_changed from the hub (any writer, hand edits included) reload what shows that
+    // configuration, once per burst. Fed by the global watch above.
+    const configReloader = new ConfigReloader({
+        endpointPicker: () => endpointPicker.refresh(),
+        manageTree: () => manage.refresh(),
+        palette: () => void palettes.refresh(),
+    });
+    context.subscriptions.push({ dispose: () => configReloader.dispose() });
     const manageActions = new ManageActions(lifecycle, () => manage.refresh());
     const setupWizard = new SetupWizard(lifecycle, manageActions);
     context.subscriptions.push(

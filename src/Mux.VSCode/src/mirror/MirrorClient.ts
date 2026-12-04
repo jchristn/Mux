@@ -7,6 +7,7 @@
  */
 
 import type WebSocket from 'ws';
+import { ConfigChangeEvent, configChangeFromFrame } from '../api/configEvents';
 import { MirrorEvent, mirrorEventFromEnvelope } from '../api/mirror';
 
 /** Callbacks for a mirror session. */
@@ -26,6 +27,10 @@ export interface MirrorHandlers {
     /** The subscribed session's persisted transcript changed (a turn was appended by any surface, including
      * one that did not stream a run through this hub). Reload the open transcript. */
     onTranscriptChanged?: () => void;
+
+    /** The hub reported a configuration change (`endpoints_changed` or `config_changed`; only in `all` mode).
+     * Reload what shows that configuration. */
+    onConfigChanged?: (event: ConfigChangeEvent) => void;
 }
 
 /** Live-mirrors a session's run over the mux WebSocket bridge. */
@@ -69,7 +74,7 @@ export class MirrorClient {
      * Subscribes to global conversation-list changes (reconnecting like {@link start}). `handlers.onSessionsChanged`
      * fires whenever the hub reports a list change so the caller can refresh its session list.
      *
-     * @param handlers Callbacks; only `onSessionsChanged` is used in this mode.
+     * @param handlers Callbacks; only `onSessionsChanged` and `onConfigChanged` are used in this mode.
      */
     public startAll(handlers: MirrorHandlers): void {
         this.stopped = false;
@@ -128,6 +133,12 @@ export class MirrorClient {
 
             if (obj && obj.eventType === 'transcript_changed') {
                 this.handlers?.onTranscriptChanged?.();
+                return;
+            }
+
+            const configChange = configChangeFromFrame(obj);
+            if (configChange) {
+                this.handlers?.onConfigChanged?.(configChange);
                 return;
             }
 
