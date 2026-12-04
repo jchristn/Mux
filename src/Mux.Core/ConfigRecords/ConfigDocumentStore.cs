@@ -1,12 +1,14 @@
 namespace Mux.Core.ConfigRecords
 {
     using System;
+    using System.Diagnostics;
     using System.IO;
     using System.Security.Cryptography;
     using System.Text;
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
+    using Mux.Core.Observability;
     using Mux.Core.Settings;
 
     /// <summary>
@@ -83,13 +85,28 @@ namespace Mux.Core.ConfigRecords
         internal ConfigWriteResult<TDocument> Apply(Action<TDocument> change)
         {
             if (change == null) throw new ArgumentNullException(nameof(change));
-            using (ConfigFileLock held = AcquireLock())
+            long started = Stopwatch.GetTimestamp();
+            Activity? span = MuxConfigTelemetry.StartWrite(DocumentFileName);
+            bool exists;
+            ConfigWriteResult<TDocument> result;
+            try
             {
-                EnsureSeeded();
-                bool exists = File.Exists(FilePath);
-                TDocument document = exists ? ParseDocument(AtomicFile.ReadAllTextShared(FilePath)) : CreateDocument();
-                return ApplyLocked(document, exists, change);
+                using (ConfigFileLock held = AcquireLock())
+                {
+                    EnsureSeeded();
+                    exists = File.Exists(FilePath);
+                    TDocument document = exists ? ParseDocument(AtomicFile.ReadAllTextShared(FilePath)) : CreateDocument();
+                    result = ApplyLocked(document, exists, change);
+                }
             }
+            catch (Exception e)
+            {
+                MuxConfigTelemetry.RecordWrite(span, DocumentFileName, MuxConfigTelemetry.OutcomeOf(e), started);
+                throw;
+            }
+
+            MuxConfigTelemetry.RecordWrite(span, DocumentFileName, WriteOutcome(exists, result), started);
+            return result;
         }
 
         /// <summary>
@@ -101,13 +118,28 @@ namespace Mux.Core.ConfigRecords
         internal async Task<ConfigWriteResult<TDocument>> ApplyAsync(Action<TDocument> change, CancellationToken token)
         {
             if (change == null) throw new ArgumentNullException(nameof(change));
-            using (ConfigFileLock held = await AcquireLockAsync(token).ConfigureAwait(false))
+            long started = Stopwatch.GetTimestamp();
+            Activity? span = MuxConfigTelemetry.StartWrite(DocumentFileName);
+            bool exists;
+            ConfigWriteResult<TDocument> result;
+            try
             {
-                EnsureSeeded();
-                bool exists = File.Exists(FilePath);
-                TDocument document = exists ? ParseDocument(await AtomicFile.ReadAllTextSharedAsync(FilePath, token).ConfigureAwait(false)) : CreateDocument();
-                return ApplyLocked(document, exists, change);
+                using (ConfigFileLock held = await AcquireLockAsync(token).ConfigureAwait(false))
+                {
+                    EnsureSeeded();
+                    exists = File.Exists(FilePath);
+                    TDocument document = exists ? ParseDocument(await AtomicFile.ReadAllTextSharedAsync(FilePath, token).ConfigureAwait(false)) : CreateDocument();
+                    result = ApplyLocked(document, exists, change);
+                }
             }
+            catch (Exception e)
+            {
+                MuxConfigTelemetry.RecordWrite(span, DocumentFileName, MuxConfigTelemetry.OutcomeOf(e), started);
+                throw;
+            }
+
+            MuxConfigTelemetry.RecordWrite(span, DocumentFileName, WriteOutcome(exists, result), started);
+            return result;
         }
 
         /// <summary>
@@ -214,6 +246,12 @@ namespace Mux.Core.ConfigRecords
         #endregion
 
         #region Private-Methods
+
+        private static string WriteOutcome(bool existed, ConfigWriteResult<TDocument> result)
+        {
+            bool written = !existed || !string.Equals(result.BeforeHash, result.AfterHash, StringComparison.Ordinal);
+            return written ? MuxConfigTelemetry.OutcomeWritten : MuxConfigTelemetry.OutcomeUnchanged;
+        }
 
         private ConfigWriteResult<TDocument> ApplyLocked(TDocument document, bool exists, Action<TDocument> change)
         {

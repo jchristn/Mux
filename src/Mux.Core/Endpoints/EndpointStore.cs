@@ -2,6 +2,7 @@ namespace Mux.Core.Endpoints
 {
     using System;
     using System.Collections.Generic;
+    using System.Diagnostics;
     using System.IO;
     using System.Linq;
     using System.Text.Json;
@@ -10,6 +11,7 @@ namespace Mux.Core.Endpoints
     using System.Threading.Tasks;
     using Mux.Core.Helpers;
     using Mux.Core.Models;
+    using Mux.Core.Observability;
     using Mux.Core.Settings;
 
     /// <summary>
@@ -229,12 +231,27 @@ namespace Mux.Core.Endpoints
         public List<EndpointConfig> Update(Action<List<EndpointConfig>> change, bool suppressFileEvents)
         {
             if (change == null) throw new ArgumentNullException(nameof(change));
-            using (EndpointsFileLock held = EndpointsFileLock.Acquire(ConfigDirectory, LockTimeout))
+            long started = Stopwatch.GetTimestamp();
+            Activity? span = MuxConfigTelemetry.StartWrite(FileName);
+            bool written;
+            List<EndpointConfig> saved;
+            try
             {
-                EnsureSeeded();
-                EndpointsFile file = ReadFile();
-                return ApplyLocked(file, change, suppressFileEvents);
+                using (EndpointsFileLock held = EndpointsFileLock.Acquire(ConfigDirectory, LockTimeout))
+                {
+                    EnsureSeeded();
+                    EndpointsFile file = ReadFile();
+                    saved = ApplyLocked(file, change, suppressFileEvents, out written);
+                }
             }
+            catch (Exception e)
+            {
+                MuxConfigTelemetry.RecordWrite(span, FileName, MuxConfigTelemetry.OutcomeOf(e), started);
+                throw;
+            }
+
+            MuxConfigTelemetry.RecordWrite(span, FileName, written ? MuxConfigTelemetry.OutcomeWritten : MuxConfigTelemetry.OutcomeUnchanged, started);
+            return saved;
         }
 
         /// <summary>
@@ -269,12 +286,27 @@ namespace Mux.Core.Endpoints
         public async Task<List<EndpointConfig>> UpdateAsync(Action<List<EndpointConfig>> change, bool suppressFileEvents, CancellationToken token)
         {
             if (change == null) throw new ArgumentNullException(nameof(change));
-            using (EndpointsFileLock held = await EndpointsFileLock.AcquireAsync(ConfigDirectory, LockTimeout, token).ConfigureAwait(false))
+            long started = Stopwatch.GetTimestamp();
+            Activity? span = MuxConfigTelemetry.StartWrite(FileName);
+            bool written;
+            List<EndpointConfig> saved;
+            try
             {
-                EnsureSeeded();
-                EndpointsFile file = await ReadFileAsync(token).ConfigureAwait(false);
-                return ApplyLocked(file, change, suppressFileEvents);
+                using (EndpointsFileLock held = await EndpointsFileLock.AcquireAsync(ConfigDirectory, LockTimeout, token).ConfigureAwait(false))
+                {
+                    EnsureSeeded();
+                    EndpointsFile file = await ReadFileAsync(token).ConfigureAwait(false);
+                    saved = ApplyLocked(file, change, suppressFileEvents, out written);
+                }
             }
+            catch (Exception e)
+            {
+                MuxConfigTelemetry.RecordWrite(span, FileName, MuxConfigTelemetry.OutcomeOf(e), started);
+                throw;
+            }
+
+            MuxConfigTelemetry.RecordWrite(span, FileName, written ? MuxConfigTelemetry.OutcomeWritten : MuxConfigTelemetry.OutcomeUnchanged, started);
+            return saved;
         }
 
         /// <summary>
@@ -331,8 +363,9 @@ namespace Mux.Core.Endpoints
 
         #region Private-Methods
 
-        private List<EndpointConfig> ApplyLocked(EndpointsFile file, Action<List<EndpointConfig>> change, bool suppressFileEvents)
+        private List<EndpointConfig> ApplyLocked(EndpointsFile file, Action<List<EndpointConfig>> change, bool suppressFileEvents, out bool written)
         {
+            written = false;
             List<EndpointConfig> current = file.Endpoints ?? new List<EndpointConfig>();
             AssignIds(current, ReadIndex());
             string before = ConfigJson.Serialize(current);
@@ -347,6 +380,7 @@ namespace Mux.Core.Endpoints
             // Registered before the write, so a watcher can never read the file before it knows to stay quiet.
             if (suppressFileEvents) EndpointWriteSuppression.Register(FilePath, EndpointFields.ListHash(normalized));
             WriteLocked(file, normalized);
+            written = true;
             return normalized;
         }
 

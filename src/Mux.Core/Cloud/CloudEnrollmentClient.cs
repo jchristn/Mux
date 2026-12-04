@@ -1,11 +1,13 @@
 namespace Mux.Core.Cloud
 {
     using System;
+    using System.Diagnostics;
     using System.Net.Http;
     using System.Text;
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
+    using Mux.Core.Observability;
     using MuxCloud.Protocol;
 
     /// <summary>
@@ -64,6 +66,79 @@ namespace Mux.Core.Cloud
             if (request == null) throw new ArgumentNullException(nameof(request));
             if (string.IsNullOrWhiteSpace(request.Email)) throw new ArgumentException("An email address is required to sign in to Mux Cloud.", nameof(request));
             if (string.IsNullOrEmpty(request.Password)) throw new ArgumentException("A password is required to sign in to Mux Cloud.", nameof(request));
+            long started = Stopwatch.GetTimestamp();
+            Activity? span = MuxTelemetry.StartActivity("mux_cloud enroll", ActivityKind.Client);
+            string outcome = MuxTelemetryNames.OutcomeError;
+            try
+            {
+                CloudEnrollmentResponse response = await EnrollCoreAsync(serverUrl, request, allowInvalidCertificates, token).ConfigureAwait(false);
+                outcome = MuxTelemetryNames.OutcomeSuccess;
+                MuxTelemetry.SetOk(span);
+                return response;
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                outcome = MuxTelemetryNames.OutcomeCancelled;
+                MuxTelemetry.SetError(span, outcome);
+                throw;
+            }
+            catch (CloudEnrollmentException e)
+            {
+                // A status means Mux Cloud answered and refused; no status means it could not be reached.
+                outcome = e.StatusCode > 0 ? MuxTelemetryNames.OutcomeFailure : MuxTelemetryNames.OutcomeError;
+                MuxTelemetry.SetTag(span, MuxTelemetryNames.AttrHttpStatusCode, e.StatusCode);
+                MuxTelemetry.SetError(span, outcome, e.Message);
+                throw;
+            }
+            catch (Exception e)
+            {
+                MuxTelemetry.RecordException(span, e);
+                throw;
+            }
+            finally
+            {
+                MuxTelemetry.RecordIntegration(MuxTelemetryNames.ServiceMuxCloud, "enroll", outcome, MuxTelemetry.SecondsSince(started));
+                MuxTelemetry.Stop(span);
+            }
+        }
+
+        /// <summary>
+        /// Tell Mux Cloud this machine is signing out (<c>POST /v3.0/api/machines/sign-out</c>), so the cloud revokes it
+        /// instead of listing it as offline. Authenticated by a sign-out proof over the machine secret; no password or
+        /// token is sent. Best effort: never throws for network or server failures.
+        /// </summary>
+        /// <param name="serverUrl">Mux Cloud server URL; blank uses <see cref="TunnelProtocol.DefaultServerUrl"/>.</param>
+        /// <param name="machineId">Machine identifier.</param>
+        /// <param name="machineSecret">Machine secret.</param>
+        /// <param name="allowInvalidCertificates">Accept invalid TLS certificates (self-hosted development).</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True when the cloud confirmed (204), or no longer recognizes the machine (401, already revoked or removed).</returns>
+        public async Task<bool> SignOutAsync(string? serverUrl, string machineId, string machineSecret, bool allowInvalidCertificates, CancellationToken token)
+        {
+            long started = Stopwatch.GetTimestamp();
+            Activity? span = MuxTelemetry.StartActivity("mux_cloud sign_out", ActivityKind.Client);
+            string outcome = MuxTelemetryNames.OutcomeCancelled;
+            try
+            {
+                bool confirmed = await SignOutCoreAsync(serverUrl, machineId, machineSecret, allowInvalidCertificates, token).ConfigureAwait(false);
+                outcome = confirmed ? MuxTelemetryNames.OutcomeSuccess : MuxTelemetryNames.OutcomeFailure;
+                if (confirmed) MuxTelemetry.SetOk(span);
+                else MuxTelemetry.SetError(span, outcome);
+                return confirmed;
+            }
+            finally
+            {
+                MuxTelemetry.RecordIntegration(MuxTelemetryNames.ServiceMuxCloud, "sign_out", outcome, MuxTelemetry.SecondsSince(started));
+                MuxTelemetry.Stop(span);
+            }
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private async Task<CloudEnrollmentResponse> EnrollCoreAsync(string? serverUrl, CloudEnrollmentRequest request, bool allowInvalidCertificates, CancellationToken token)
+        {
             Uri uri = TunnelProtocol.ToHttpUri(serverUrl, TunnelProtocol.EnrollPath);
 
             HttpMessageHandler handler = _Handler ?? CreateHandler(allowInvalidCertificates);
@@ -129,18 +204,7 @@ namespace Mux.Core.Cloud
             }
         }
 
-        /// <summary>
-        /// Tell Mux Cloud this machine is signing out (<c>POST /v3.0/api/machines/sign-out</c>), so the cloud revokes it
-        /// instead of listing it as offline. Authenticated by a sign-out proof over the machine secret; no password or
-        /// token is sent. Best effort: never throws for network or server failures.
-        /// </summary>
-        /// <param name="serverUrl">Mux Cloud server URL; blank uses <see cref="TunnelProtocol.DefaultServerUrl"/>.</param>
-        /// <param name="machineId">Machine identifier.</param>
-        /// <param name="machineSecret">Machine secret.</param>
-        /// <param name="allowInvalidCertificates">Accept invalid TLS certificates (self-hosted development).</param>
-        /// <param name="token">Cancellation token.</param>
-        /// <returns>True when the cloud confirmed (204), or no longer recognizes the machine (401, already revoked or removed).</returns>
-        public async Task<bool> SignOutAsync(string? serverUrl, string machineId, string machineSecret, bool allowInvalidCertificates, CancellationToken token)
+        private async Task<bool> SignOutCoreAsync(string? serverUrl, string machineId, string machineSecret, bool allowInvalidCertificates, CancellationToken token)
         {
             if (string.IsNullOrWhiteSpace(machineId) || string.IsNullOrWhiteSpace(machineSecret)) return false;
             try
@@ -163,10 +227,6 @@ namespace Mux.Core.Cloud
                 return false;
             }
         }
-
-        #endregion
-
-        #region Private-Methods
 
         private static HttpMessageHandler CreateHandler(bool allowInvalidCertificates)
         {

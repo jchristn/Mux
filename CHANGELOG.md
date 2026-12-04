@@ -47,6 +47,15 @@ released goes under `## [Unreleased]`.
   restarting their server.
 - **`config_changed` names records.** For `mcp-servers.json`, `prompts.json`, `subagents.json`, and `hooks.json` the
   frame carries `recordIds`.
+- **Telemetry for the cloud tunnel, auth, the MCP server, and configuration writes.** New `Mux` meter instruments:
+  `mux.cloud.tunnel.*` (state, connects, handshake time, disconnects, connection lifetime), `mux.cloud.relay.*` and
+  `mux.cloud.ws_channels.active`, `mux.auth.requests{scheme, result}` and `mux.authz.denials{reason}`,
+  `mux.mcp_server.calls` and `.call.duration`, and `mux.config.writes`, `.write.duration`, and `.file_changes`; spans
+  `cloud tunnel connect`, `cloud relay http` (continuing a relayed `traceparent` into the local API), `cloud relay
+  websocket`, `mux_cloud enroll`, `mcp_server tools/call`, and `config write`; enrollment counts as the `mux_cloud`
+  integration. New Grafana dashboard Mux / Cloud Tunnel (`assets/grafana/mux-cloud.json`), new rows on Mux / HTTP
+  (authentication), Mux / Integrations (inbound MCP), and Mux / Jobs & Background (configuration), and three alerts.
+  See TELEMETRY.md.
 
 ### Changed
 

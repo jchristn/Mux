@@ -1,10 +1,12 @@
 namespace Mux.Core.McpServer
 {
     using System;
+    using System.Diagnostics;
     using System.IO;
     using System.Net;
     using System.Threading;
     using System.Threading.Tasks;
+    using Mux.Core.Observability;
     using Voltaic.Core;
     using Voltaic.Mcp;
 
@@ -75,7 +77,7 @@ namespace Mux.Core.McpServer
                     server.ServerInstructions = Instructions;
                     server.IncludeToolExceptionMessages = false;
                     _Tools.RegisterAll((string name, string description, object schema, Func<RpcParameters?, CancellationToken, Task<object>> handler) =>
-                        server.RegisterTool(name, description, schema, handler));
+                        server.RegisterTool(name, description, schema, Instrument(name, MuxMcpServerTelemetry.TransportStdio, handler)));
                     await server.RunAsync(cancellationToken).ConfigureAwait(false);
                 }
             }
@@ -115,7 +117,7 @@ namespace Mux.Core.McpServer
                 }
 
                 _Tools.RegisterAll((string name, string description, object schema, Func<RpcParameters?, CancellationToken, Task<object>> handler) =>
-                    server.RegisterTool(name, description, schema, handler));
+                    server.RegisterTool(name, description, schema, Instrument(name, MuxMcpServerTelemetry.TransportHttp, handler)));
                 using (cancellationToken.Register(() => { try { server.Stop(); } catch (Exception) { } }))
                 {
                     try
@@ -157,6 +159,55 @@ namespace Mux.Core.McpServer
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// Wrap a tool handler so every inbound call is counted, timed, and traced (<see cref="MuxMcpServerTelemetry"/>).
+        /// The handler's result and exceptions pass through unchanged.
+        /// </summary>
+        /// <param name="tool">The tool name.</param>
+        /// <param name="transport"><see cref="MuxMcpServerTelemetry.TransportStdio"/> or <see cref="MuxMcpServerTelemetry.TransportHttp"/>.</param>
+        /// <param name="handler">The tool handler.</param>
+        /// <returns>The instrumented handler.</returns>
+        /// <exception cref="ArgumentNullException">handler is null.</exception>
+        public static Func<RpcParameters?, CancellationToken, Task<object>> Instrument(string tool, string transport, Func<RpcParameters?, CancellationToken, Task<object>> handler)
+        {
+            if (handler == null) throw new ArgumentNullException(nameof(handler));
+            return async (RpcParameters? args, CancellationToken token) =>
+            {
+                long started = Stopwatch.GetTimestamp();
+                Activity? span = MuxMcpServerTelemetry.StartCall(tool, transport);
+                string outcome = MuxTelemetryNames.OutcomeError;
+                try
+                {
+                    object result = await handler(args, token).ConfigureAwait(false);
+                    outcome = MuxTelemetryNames.OutcomeSuccess;
+                    MuxTelemetry.SetOk(span);
+                    return result;
+                }
+                catch (McpToolException e)
+                {
+                    outcome = MuxTelemetryNames.OutcomeFailure;
+                    MuxTelemetry.SetError(span, "tool_error", e.Message);
+                    throw;
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
+                {
+                    outcome = MuxTelemetryNames.OutcomeCancelled;
+                    MuxTelemetry.SetError(span, outcome);
+                    throw;
+                }
+                catch (Exception e)
+                {
+                    MuxTelemetry.RecordException(span, e);
+                    throw;
+                }
+                finally
+                {
+                    MuxMcpServerTelemetry.RecordCall(tool, transport, outcome, MuxTelemetry.SecondsSince(started));
+                    MuxTelemetry.Stop(span);
+                }
+            };
         }
 
         #endregion
