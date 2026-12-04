@@ -29,6 +29,11 @@ released goes under `## [Unreleased]`.
 
 ### Added
 
+- **`ask_user` yes/no questions.** The tool gains `kind`: `choice` (the default, 2 to 4 options) or `confirm` (a yes/no
+  question with the options `Yes` and `No`, never multi-select; `confirm` with options or `multi_select` is
+  `invalid_arguments`). The result of a `confirm` question adds `confirmed: true|false`. The `ask_user` WebSocket frame
+  and SSE event carry `kind`, and `GET /v3.0/api/runs` and `GET /v3.0/api/runs/{runId}` list `PendingQuestions` with
+  their kind. The terminal answers a yes/no question with `y` or `n`; the desktop shows Yes and No buttons.
 - **Configuration changes reach every surface live.** `EndpointsFileWatcher` and `ConfigFileWatcher` (native file
   events, a one-second poll fallback, a 150 ms debounce) notice any change to `endpoints.json` and the other
   configuration files, including hand edits and other processes. The local server sends `endpoints_changed` and

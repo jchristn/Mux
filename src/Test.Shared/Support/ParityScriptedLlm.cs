@@ -12,7 +12,7 @@ namespace Test.Shared.Support
 
     /// <summary>
     /// A local OpenAI-compatible model scripted by the prompt, for the hub's mobile-parity routes and events:
-    /// a prompt containing <c>ASK_USER</c> calls <c>ask_user</c>; <c>READ_FILE:&lt;path&gt;</c> calls <c>read_file</c>;
+    /// a prompt containing <c>ASK_USER</c> calls <c>ask_user</c> (<c>ASK_CONFIRM</c>, a yes/no one); <c>READ_FILE:&lt;path&gt;</c> calls <c>read_file</c>;
     /// any other turn answers with a long reply (long enough to cross the AI-title threshold). After a tool result it
     /// answers <c>TOOL_RESULT: &lt;result&gt;</c>. Requests without tools (title and compaction calls) get a title when the
     /// system prompt mentions a title, else a summary. Streaming and non-streaming requests are both served.
@@ -164,6 +164,11 @@ namespace Test.Shared.Support
                 {
                     string excerpt = lastContent.Length > 200 ? lastContent.Substring(0, 200) : lastContent;
                     text = "TOOL_RESULT: " + excerpt;
+                }
+                else if (lastUser.Contains("ASK_CONFIRM", StringComparison.Ordinal))
+                {
+                    toolName = "ask_user";
+                    toolArguments = "{\"question\":\"Delete the build cache?\",\"kind\":\"confirm\"}";
                 }
                 else if (lastUser.Contains("ASK_USER", StringComparison.Ordinal))
                 {

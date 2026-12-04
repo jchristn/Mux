@@ -189,6 +189,7 @@ namespace Mux.Server.Routes
             Dictionary<string, object?> frame = RunFrame("ask_user", handle);
             frame["questionId"] = questionId;
             frame["question"] = question.Question;
+            frame["kind"] = question.KindName;
             List<Dictionary<string, string>> options = new List<Dictionary<string, string>>();
             foreach (AskUserOption option in question.Options) options.Add(new Dictionary<string, string> { ["label"] = option.Label, ["description"] = option.Description });
             frame["options"] = options;

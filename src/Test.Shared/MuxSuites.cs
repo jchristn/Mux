@@ -281,6 +281,7 @@ namespace Test.Shared
                     McpServerSuite.Create(),
                     PlanModeSuite.Create(),
                     AskUserSuite.Create(),
+                    AskUserConfirmSuite.Create(),
                     WorktreeIsolationSuite.Create(),
                     MemorySuite.Create(),
                     RenameSuite.Create(),
