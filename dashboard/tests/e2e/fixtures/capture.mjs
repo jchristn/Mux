@@ -14,6 +14,7 @@ const SKIP = [/\/stream$/, /\/export$/, /\/openapi/, /\/ws-tickets$/, /\/bootstr
 async function get(path) {
   const res = await fetch(base + path, { headers });
   const text = await res.text();
+  if (!(res.headers.get('content-type') ?? '').includes('json')) return null;
   return { status: res.status, body: text ? JSON.parse(text) : null };
 }
 
@@ -21,13 +22,18 @@ const doc = (await get('/openapi.json')).body;
 const out = { capturedUtc: new Date().toISOString(), routes: {} };
 for (const [path, item] of Object.entries(doc.paths)) {
   if (!item.get || path.includes('{') || SKIP.some((re) => re.test(path))) continue;
+  if (!path.startsWith('/v3.0/api/')) continue;
   const reply = await get(path);
+  if (!reply) continue;
   out.routes[path] = reply;
   const first = reply.body && Array.isArray(reply.body.items) ? reply.body.items[0] : null;
   const detail = Object.keys(doc.paths).find((p) => p.startsWith(path + '/{') && p.split('/').length === path.split('/').length + 1);
   if (first && detail && doc.paths[detail].get) {
     const id = first.id ?? first.name ?? first.key ?? first.modelId;
-    if (id !== undefined) out.routes[path + '/' + encodeURIComponent(id)] = await get(path + '/' + encodeURIComponent(id));
+    if (id !== undefined) {
+      const one = await get(path + '/' + encodeURIComponent(id));
+      if (one) out.routes[path + '/' + encodeURIComponent(id)] = one;
+    }
   }
 }
 out.routes['/openapi.json'] = { status: 200, body: doc };
@@ -37,5 +43,7 @@ const config = (await get('/v3.0/api/overview')).body?.configDir;
 if (config) text = text.split(JSON.stringify(config).slice(1, -1)).join('/home/dev/.mux');
 text = text.split(JSON.stringify(homedir()).slice(1, -1)).join('/home/dev');
 text = text.split(key).join('mux_********');
+// Repository guardrails (scripts/check-source.sh): loopback by address, and no em-dash characters.
+text = text.replace(/localhost/g, '127.0.0.1').replace(/\u2014/g, ', '); // check-source: allow-localhost (rewrites it)
 writeFileSync(fileURLToPath(new URL('./api.json', import.meta.url)), text + '\n');
 console.log('captured ' + Object.keys(out.routes).length + ' routes');

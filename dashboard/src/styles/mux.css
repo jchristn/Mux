@@ -193,3 +193,14 @@
     grid-template-columns: minmax(0, 1fr) auto;
   }
 }
+
+/* Phones: the relay chip and the live status keep their icon and tooltip and drop their label, so the page title
+   stays readable. */
+@media (max-width: 479px) {
+  .topbar [data-testid='relay-chip'],
+  .topbar [data-testid='live-status'] {
+    font-size: 0;
+    gap: 0;
+    padding-inline: 6px;
+  }
+}
