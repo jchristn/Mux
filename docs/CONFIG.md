@@ -552,7 +552,8 @@ turn that off. `mux serve` runs the server without the agent. Configure the serv
     "port": 8710,
     "ssl": false,
     "apiKey": null,
-    "allowedOrigins": []
+    "allowedOrigins": [],
+    "requestHistory": { "enabled": true, "retentionDays": 7, "maxBodyBytes": 65536, "maxEntries": 10000 }
   }
 }
 ```
@@ -565,9 +566,14 @@ turn that off. `mux serve` runs the server without the agent. Configure the serv
 | `apiKey` | string or null | Local API key; auto-generated on first `mux serve` when blank. Literal or `${VAR}`. |
 | `allowedOrigins` | string array | Browser origins allowed to call the API cross-origin. Default empty: CORS is closed. `*` is ignored. |
 | `corsAllowOrigin` | string | Deprecated single allowed origin, read as one more `allowedOrigins` entry. Default empty; the old default `*` is ignored. |
+| `requestHistory.enabled` | bool | Record calls to the local API in `requests.db` (credentials redacted). Default true. Applies at once. |
+| `requestHistory.retentionDays` | int | Days recorded requests are kept, 1-3650. Default 7. |
+| `requestHistory.maxBodyBytes` | int | Most bytes kept of each request and response body, 0-1048576. Default 65536. |
+| `requestHistory.maxEntries` | int | Most recorded requests kept, 100-1000000. Default 10000. |
 
 Environment overrides: `MUX_REST_HOST`, `MUX_REST_PORT`, `MUX_REST_APIKEY`. The server is **opt-in** and never
-starts from a plain `mux`/`mux print` run. Full reference: [REST_API.md](REST_API.md).
+starts from a plain `mux`/`mux print` run. `GET /v3.0/api/settings/fields` lists every setting the server can change
+with `PATCH /v3.0/api/settings`, and which ones need `POST /v3.0/api/restart`. Full reference: [REST_API.md](REST_API.md).
 
 ## Mux Cloud (`settings.json` `cloud`)
 

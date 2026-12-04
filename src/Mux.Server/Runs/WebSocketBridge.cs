@@ -22,7 +22,9 @@ namespace Mux.Server.Runs
     /// <para>The upgrade is authenticated before routing by <see cref="Security.LocalServerSecurity"/>: the API key as
     /// <c>Authorization: Bearer</c> (native clients, VS Code, the Mux Cloud forwarder) or a single-use
     /// <c>?ticket=</c> from <c>POST /v3.0/api/ws-tickets</c> (browsers, which cannot set the header). The key is never
-    /// accepted in the URL.</para>
+    /// accepted in the URL. A refused upgrade gets one <c>error</c> frame (<c>Unauthorized</c>), is recorded in the
+    /// audit log, and is closed with 1008 (policy violation). Error frames are <c>ErrorResponse</c> bodies with
+    /// <c>eventType: "error"</c>.</para>
     /// </summary>
     public sealed class WebSocketBridge
     {
