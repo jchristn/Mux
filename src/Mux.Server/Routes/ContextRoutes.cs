@@ -101,7 +101,7 @@ namespace Mux.Server.Routes
                     OutlineEntryCount = result.OutlineEntryCount,
                     FromCache = result.FromCache
                 };
-            }, Documentation.ContextApiDoc.FilePost);
+            }, Documentation.ContextApiDoc.FilePost, true);
 
             // The project instruction files (MUX.md, AGENTS.md, CLAUDE.md) a run in a working directory would
             // load, so a client can show what the agent was told. ?workingDirectory= defaults to the server's cwd.
@@ -132,7 +132,7 @@ namespace Mux.Server.Routes
                     Truncated = instructions.Truncated,
                     Text = instructions.Text
                 }).ConfigureAwait(false);
-            }, Documentation.ContextApiDoc.InstructionsGet);
+            }, Documentation.ContextApiDoc.InstructionsGet, true);
 
             // Completion for @path mentions: project paths matching ?prefix= (best first), relative to
             // ?workingDirectory= (default: the server's cwd). Dependency and build folders are never offered.
@@ -167,7 +167,7 @@ namespace Mux.Server.Routes
                     Paths = paths,
                     Mentions = paths.ConvertAll(FileMentionResolver.FormatMention)
                 }).ConfigureAwait(false);
-            }, Documentation.ContextApiDoc.FilesCompleteGet);
+            }, Documentation.ContextApiDoc.FilesCompleteGet, true);
         }
 
         // Query values arrive percent-encoded; decode them (a '+' is a space in a query string).

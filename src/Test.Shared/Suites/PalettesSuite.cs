@@ -466,9 +466,9 @@ namespace Test.Shared.Suites
                                     MuxAssert.AreEqual(200, (int)(await http.DeleteAsync(api + "/palettes?id=team").ConfigureAwait(false)).StatusCode, "custom deleted");
                                     MuxAssert.AreEqual(404, (int)(await http.DeleteAsync(api + "/palettes?id=team").ConfigureAwait(false)).StatusCode, "already gone");
 
-                                    MuxAssert.AreEqual(404, (int)(await http.GetAsync(api + "/endpoints/models?name=nope").ConfigureAwait(false)).StatusCode, "unknown endpoint");
+                                    MuxAssert.AreEqual(404, (int)(await http.GetAsync(api + "/endpoints/nope/models").ConfigureAwait(false)).StatusCode, "unknown endpoint");
                                     HttpResponseMessage imported = await http.PostAsync(api + "/endpoints/import", Json(new { Source = "src", Models = new[] { "claude-a", "claude-b" } })).ConfigureAwait(false);
-                                    MuxAssert.AreEqual(200, (int)imported.StatusCode, "imported");
+                                    MuxAssert.AreEqual(201, (int)imported.StatusCode, "imported");
                                     List<EndpointConfig> after = SettingsLoader.LoadEndpoints();
                                     EndpointConfig copy = after.Single(e => e.Model == "claude-b");
                                     MuxAssert.AreEqual("sk-secret", copy.ApiKey, "the stored key carried over server-side");

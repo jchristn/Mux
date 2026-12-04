@@ -345,7 +345,7 @@ namespace Mux.Server.Runs
 
         private static bool Authorized(HttpContextBase ctx)
         {
-            Security.RequestState? state = Security.LocalServerSecurity.StateOf(ctx);
+            Security.RequestContext? state = Security.LocalServerSecurity.StateOf(ctx);
             return state != null && state.Authenticated;
         }
 

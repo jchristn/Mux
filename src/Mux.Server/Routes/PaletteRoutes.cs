@@ -57,7 +57,7 @@ namespace Mux.Server.Routes
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(BuildList(SettingsLoader.LoadSettings())).ConfigureAwait(false);
-            }, Documentation.PalettesApiDoc.Get);
+            }, Documentation.PalettesApiDoc.Get, true);
 
             app.Put("/v3.0/api/palettes/active", async (req) =>
             {
@@ -81,7 +81,7 @@ namespace Mux.Server.Routes
 
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(BuildList(SettingsLoader.LoadSettings())).ConfigureAwait(false);
-            }, Documentation.PalettesApiDoc.SetActive);
+            }, Documentation.PalettesApiDoc.SetActive, true);
 
             app.Put("/v3.0/api/palettes", async (req) =>
             {
@@ -105,7 +105,7 @@ namespace Mux.Server.Routes
 
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(BuildList(SettingsLoader.LoadSettings())).ConfigureAwait(false);
-            }, Documentation.PalettesApiDoc.Put);
+            }, Documentation.PalettesApiDoc.Put, true);
 
             app.Delete("/v3.0/api/palettes", async (req) =>
             {
@@ -131,7 +131,7 @@ namespace Mux.Server.Routes
 
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(BuildList(SettingsLoader.LoadSettings())).ConfigureAwait(false);
-            }, Documentation.PalettesApiDoc.Delete);
+            }, Documentation.PalettesApiDoc.Delete, true);
         }
 
         /// <summary>

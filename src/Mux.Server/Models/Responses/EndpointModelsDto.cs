@@ -12,6 +12,9 @@ namespace Mux.Server.Models
         /// </summary>
         public string Name { get; set; } = string.Empty;
 
+        /// <summary>The endpoint id, or null for an endpoint without one.</summary>
+        public string? Id { get; set; }
+
         /// <summary>
         /// The endpoint's adapter (kebab-case).
         /// </summary>

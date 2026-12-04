@@ -93,6 +93,15 @@ namespace Mux.Server.Documentation
             }, new Dictionary<string, object?> { ["RunId"] = "run_7", ["ToolCallId"] = "call_1", ["Decision"] = "y" },
                new List<string> { "RunId", "ToolCallId", "Decision" }, "A decision answering a tool-approval prompt.");
 
+            s["RunPromptReply"] = Obj(new Dictionary<string, M>
+            {
+                ["RunId"] = Pstr("The run id."),
+                ["QuestionId"] = PstrNullable("The question id, for an answer."),
+                ["ToolCallId"] = PstrNullable("The tool call id, for an approval."),
+                ["Decision"] = PstrNullable("The recorded decision for an approval: `y`, `n`, or `always`."),
+                ["Accepted"] = Pbool("Always true; an unknown prompt answers 404.")
+            }, new Dictionary<string, object?> { ["RunId"] = "run_9c2f", ["ToolCallId"] = "call_1", ["Decision"] = "y", ["Accepted"] = true });
+
             s["ModelLoadReply"] = Obj(new Dictionary<string, M>
             {
                 ["Ok"] = Pbool("Whether the model responded to the warm probe."),

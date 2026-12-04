@@ -93,10 +93,10 @@ namespace Test.Shared.Suites
                     await WithHubAsync(llm, async (MuxServer server, int port, string workDir) =>
                     {
                         using HttpClient http = Client();
-                        using HttpResponseMessage response = await PostJsonAsync(http, port, "/v3.0/api/chat/answer", "{\"RunId\":\"nope\",\"QuestionId\":\"q_x\",\"Answers\":[\"a\"]}", ct).ConfigureAwait(false);
+                        using HttpResponseMessage response = await PostJsonAsync(http, port, "/v3.0/api/runs/nope/questions/q_x/answer", "{\"answers\":[\"a\"]}", ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(404, (int)response.StatusCode, "unknown question");
-                        using HttpResponseMessage bad = await PostJsonAsync(http, port, "/v3.0/api/chat/answer", "{\"RunId\":\"\"}", ct).ConfigureAwait(false);
-                        MuxAssert.AreEqual(400, (int)bad.StatusCode, "missing ids");
+                        using HttpResponseMessage bad = await PostJsonAsync(http, port, "/v3.0/api/runs/nope/questions/q_x/answer", "{not json", ct).ConfigureAwait(false);
+                        MuxAssert.AreEqual(400, (int)bad.StatusCode, "malformed body");
                     }).ConfigureAwait(false);
                 }),
                 new TestCaseDescriptor(Suite, "AskUserWebSocketAnswer", "A WebSocket answer frame resolves a pending question and the replay carries the ask_user frame", async (CancellationToken ct) =>
@@ -389,7 +389,7 @@ namespace Test.Shared.Suites
                         MuxAssert.AreEqual(201, (int)remember.StatusCode, "relayed memory save (created): " + await remember.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
                         using HttpResponseMessage undo = await PostJsonAsync(http, port, "/v3.0/api/checkpoints/undo", JsonSerializer.Serialize(new Dictionary<string, string> { ["WorkingDirectory"] = workDir }), ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(200, (int)undo.StatusCode, "relayed undo (not a repository: nothing restored)");
-                        using HttpResponseMessage load = await PostJsonAsync(http, port, "/v3.0/api/model/load", "{\"Endpoint\":\"scripted\",\"Messages\":[]}", ct).ConfigureAwait(false);
+                        using HttpResponseMessage load = await PostJsonAsync(http, port, "/v3.0/api/endpoints/scripted/load", "{}", ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(200, (int)load.StatusCode, "relayed model load");
                     }).ConfigureAwait(false);
                 }),
@@ -516,12 +516,12 @@ namespace Test.Shared.Suites
                             {
                                 string body = JsonSerializer.Serialize(new Dictionary<string, object?>
                                 {
-                                    ["RunId"] = question.RootElement.GetProperty("RunId").GetString(),
-                                    ["QuestionId"] = question.RootElement.GetProperty("QuestionId").GetString(),
-                                    ["Answers"] = answer.Labels,
-                                    ["Skip"] = answer.Skip
+                                    ["answers"] = answer.Labels,
+                                    ["skip"] = answer.Skip
                                 });
-                                using HttpRequestMessage post = new HttpRequestMessage(HttpMethod.Post, "http://127.0.0.1:" + port + "/v3.0/api/chat/answer")
+                                string answerPath = "/v3.0/api/runs/" + Uri.EscapeDataString(question.RootElement.GetProperty("RunId").GetString() ?? string.Empty)
+                                    + "/questions/" + Uri.EscapeDataString(question.RootElement.GetProperty("QuestionId").GetString() ?? string.Empty) + "/answer";
+                                using HttpRequestMessage post = new HttpRequestMessage(HttpMethod.Post, "http://127.0.0.1:" + port + answerPath)
                                 {
                                     Content = new StringContent(body, Encoding.UTF8, "application/json")
                                 };

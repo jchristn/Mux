@@ -63,7 +63,7 @@ namespace Mux.Server.Routes
                 List<PromptProfileDto> items = SettingsLoader.LoadPrompts().Select(ToDto).ToList();
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(new ListResponse<PromptProfileDto>(items)).ConfigureAwait(false);
-            }, Documentation.PromptsApiDoc.Get);
+            }, Documentation.PromptsApiDoc.Get, true);
 
             app.Put("/v3.0/api/prompts", async (req) =>
             {
@@ -104,7 +104,7 @@ namespace Mux.Server.Routes
                     return (object)new ListResponse<PromptProfileDto>((changes.Saved ?? new List<PromptProfile>()).Select(ToDto).ToList());
                 }
                 catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("SaveFailed", ex.Message); }
-            }, Documentation.PromptsApiDoc.Put);
+            }, Documentation.PromptsApiDoc.Put, true);
         }
 
         private static PromptProfileDto ToDto(PromptProfile profile)
@@ -131,7 +131,7 @@ namespace Mux.Server.Routes
                 List<SubagentDto> items = SettingsLoader.LoadSubagents().Select(ToDto).ToList();
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(new ListResponse<SubagentDto>(items)).ConfigureAwait(false);
-            }, Documentation.SubagentsApiDoc.Get);
+            }, Documentation.SubagentsApiDoc.Get, true);
 
             app.Put("/v3.0/api/subagents", async (req) =>
             {
@@ -157,7 +157,7 @@ namespace Mux.Server.Routes
                     return (object)new ListResponse<SubagentDto>((changes.Saved ?? new List<SubagentDefinition>()).Select(ToDto).ToList());
                 }
                 catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("SaveFailed", ex.Message); }
-            }, Documentation.SubagentsApiDoc.Put);
+            }, Documentation.SubagentsApiDoc.Put, true);
         }
 
         private static SubagentDto ToDto(SubagentDefinition s)
@@ -186,7 +186,7 @@ namespace Mux.Server.Routes
                 PluginConfig config = SettingsLoader.LoadPluginConfig();
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(ToDto(config)).ConfigureAwait(false);
-            }, Documentation.PluginsApiDoc.HooksGet);
+            }, Documentation.PluginsApiDoc.HooksGet, true);
 
             app.Put("/v3.0/api/hooks", async (req) =>
             {
@@ -230,7 +230,7 @@ namespace Mux.Server.Routes
                     return await Task.FromResult<object>(ToDto(SettingsLoader.LoadPluginConfig())).ConfigureAwait(false);
                 }
                 catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("SaveFailed", ex.Message); }
-            }, Documentation.PluginsApiDoc.HooksPut);
+            }, Documentation.PluginsApiDoc.HooksPut, true);
         }
 
         private static PluginConfigDto ToDto(PluginConfig config)
@@ -270,7 +270,7 @@ namespace Mux.Server.Routes
                 List<KeybindingDto> items = SettingsLoader.LoadKeybindings().Select(kv => new KeybindingDto { CommandId = kv.Key, Chord = kv.Value }).ToList();
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(new ListResponse<KeybindingDto>(items)).ConfigureAwait(false);
-            }, Documentation.KeybindingsApiDoc.Get);
+            }, Documentation.KeybindingsApiDoc.Get, true);
 
             // Every bindable command with its default and effective chord, so a client can list commands that have no
             // override, show defaults, unbind, and reset (an override equal to the default is dropped on save).
@@ -295,7 +295,7 @@ namespace Mux.Server.Routes
 
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(new ListResponse<KeybindingCommandDto>(items)).ConfigureAwait(false);
-            }, Documentation.KeybindingsApiDoc.KeybindingCommandsGet);
+            }, Documentation.KeybindingsApiDoc.KeybindingCommandsGet, true);
 
             app.Put("/v3.0/api/keybindings", async (req) =>
             {
@@ -317,7 +317,7 @@ namespace Mux.Server.Routes
                     return (object)new ListResponse<KeybindingDto>((changes.Saved ?? new Dictionary<string, string?>()).Select(kv => new KeybindingDto { CommandId = kv.Key, Chord = kv.Value }).ToList());
                 }
                 catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("SaveFailed", ex.Message); }
-            }, Documentation.KeybindingsApiDoc.Put);
+            }, Documentation.KeybindingsApiDoc.Put, true);
         }
 
         #endregion

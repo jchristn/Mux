@@ -96,7 +96,7 @@ namespace Test.Shared.Support
         /// Send a request and return the response body, failing the case on a non-success status.
         /// </summary>
         /// <param name="method">HTTP method.</param>
-        /// <param name="path">Path below <see cref="ApiRoot"/>, for example <c>/endpoints/detail</c>.</param>
+        /// <param name="path">Path below <see cref="ApiRoot"/>, for example <c>/endpoints</c>.</param>
         /// <param name="json">JSON body, or null for none.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>The response body.</returns>

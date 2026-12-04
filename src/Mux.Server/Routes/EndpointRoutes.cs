@@ -3,252 +3,257 @@ namespace Mux.Server.Routes
     using System;
     using System.Collections.Generic;
     using System.Linq;
-    using System.Text.Json;
+    using System.Threading;
     using System.Threading.Tasks;
     using Mux.Core.Endpoints;
     using Mux.Core.Enums;
+    using Mux.Core.Llm;
     using Mux.Core.Models;
     using Mux.Core.Settings;
+    using Mux.Core.Utility;
+    using Mux.Server.Exceptions;
+    using Mux.Server.Http;
     using Mux.Server.Models;
-    using WatsonWebserver;
+    using Mux.Server.Security;
+    using WatsonWebserver.Core;
 
     /// <summary>
-    /// Routes over the configured endpoints: a lightweight summary list for the chat picker, a full detail
-    /// list for the editor (secrets masked), and create/update/delete through <see cref="EndpointStore"/> and
-    /// <see cref="EndpointMutations"/>, each a load-modify-save of the file as it is now under the endpoints lock.
-    /// Secret values (the API key and header values) are never
-    /// sent to the client, and a blank secret on write preserves the stored value. A whole-list save is an upsert
-    /// by id (or name): endpoints the client did not send are kept.
+    /// The endpoint routes: a paged masked list, one record, per-record create, patch (with <c>If-Match</c>), delete,
+    /// rename, make-default, duplicate, model warm-up and model listing, import, and the whole-file export (masked by
+    /// default, raw on a separate audited route, D21). Every write is one locked change through
+    /// <see cref="EndpointMutations"/> against the file as it is now, so concurrent writers never lose each other's
+    /// changes (D7). Reads use the server's endpoint provider; a path <c>{id}</c> matches an endpoint id, else a name.
     /// </summary>
     public sealed class EndpointRoutes
     {
-        private static readonly JsonSerializerOptions _JsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        #region Private-Members
 
-        private readonly string? _ApiKey;
+        private const string Base = "/v3.0/api/endpoints";
         private readonly Func<List<EndpointConfig>> _EndpointsProvider;
+        private readonly Action<string>? _Logger;
+        private readonly FailedAuthLimiter _ExportLimiter = new FailedAuthLimiter(5, TimeSpan.FromMinutes(1));
+        private readonly ListPager<EndpointDto> _Pager = new ListPager<EndpointDto>()
+            .Sort("name", e => e.Name)
+            .Sort("adapterType", e => e.AdapterType)
+            .Sort("model", e => e.Model)
+            .Search(e => e.Name)
+            .Search(e => e.Model)
+            .Search(e => e.BaseUrl);
+
+        #endregion
+
+        #region Constructors-and-Factories
 
         /// <summary>
         /// Instantiate.
         /// </summary>
-        /// <param name="apiKey">Configured API key, or null for no-auth.</param>
         /// <param name="endpointsProvider">Callback returning the configured endpoints.</param>
-        public EndpointRoutes(string? apiKey, Func<List<EndpointConfig>> endpointsProvider)
+        /// <param name="logger">Optional log sink; the unmasked export writes an audit line to it.</param>
+        /// <exception cref="ArgumentNullException">endpointsProvider is null.</exception>
+        public EndpointRoutes(Func<List<EndpointConfig>> endpointsProvider, Action<string>? logger = null)
         {
-            _ApiKey = apiKey;
             _EndpointsProvider = endpointsProvider ?? throw new ArgumentNullException(nameof(endpointsProvider));
+            _Logger = logger;
         }
+
+        #endregion
+
+        #region Public-Methods
 
         /// <summary>
         /// Register routes.
         /// </summary>
-        /// <param name="app">Watson webserver.</param>
-        public void Register(Webserver app)
+        /// <param name="routes">The route builder.</param>
+        /// <exception cref="ArgumentNullException">routes is null.</exception>
+        public void Register(RouteBuilder routes)
         {
-            if (app == null) throw new ArgumentNullException(nameof(app));
+            if (routes == null) throw new ArgumentNullException(nameof(routes));
+            routes.Add(HttpMethod.GET, Base, RouteOperationEnum.Read, Documentation.EndpointsApiDoc.List, ListAsync);
+            routes.Add(HttpMethod.POST, Base, RouteOperationEnum.Write, Documentation.EndpointsApiDoc.Create, CreateAsync);
+            routes.Add(HttpMethod.GET, Base + "/export", RouteOperationEnum.Read, Documentation.EndpointsApiDoc.Export, ExportAsync);
+            routes.Add(HttpMethod.POST, Base + "/export/unmasked", RouteOperationEnum.Admin, Documentation.EndpointsApiDoc.ExportUnmasked, ExportUnmaskedAsync);
+            routes.Add(HttpMethod.POST, Base + "/import", RouteOperationEnum.Write, Documentation.EndpointsApiDoc.Import, ImportAsync);
+            routes.Add(HttpMethod.GET, Base + "/{id}", RouteOperationEnum.Read, Documentation.EndpointsApiDoc.Get, GetAsync);
+            routes.Add(HttpMethod.PATCH, Base + "/{id}", RouteOperationEnum.Write, Documentation.EndpointsApiDoc.Patch, PatchAsync);
+            routes.Add(HttpMethod.DELETE, Base + "/{id}", RouteOperationEnum.Write, Documentation.EndpointsApiDoc.Delete, DeleteAsync);
+            routes.Add(HttpMethod.POST, Base + "/{id}/rename", RouteOperationEnum.Write, Documentation.EndpointsApiDoc.Rename, RenameAsync);
+            routes.Add(HttpMethod.POST, Base + "/{id}/default", RouteOperationEnum.Write, Documentation.EndpointsApiDoc.SetDefault, SetDefaultAsync);
+            routes.Add(HttpMethod.POST, Base + "/{id}/duplicate", RouteOperationEnum.Write, Documentation.EndpointsApiDoc.Duplicate, DuplicateAsync);
+            routes.Add(HttpMethod.POST, Base + "/{id}/load", RouteOperationEnum.Execute, Documentation.EndpointsApiDoc.Load, LoadAsync);
+            routes.Add(HttpMethod.GET, Base + "/{id}/models", RouteOperationEnum.Read, Documentation.EndpointsApiDoc.Models, ModelsAsync);
+        }
 
-            app.Get("/v3.0/api/endpoints", async (req) =>
+        #endregion
+
+        #region Private-Methods
+
+        private Task ListAsync(HttpContextBase ctx)
+        {
+            string? name = Api.Query(ctx, "name");
+            string? adapterType = Api.Query(ctx, "adapterType");
+            bool? isDefault = ListQueryParser.Bool(ctx, "isDefault");
+            IEnumerable<EndpointDto> items = _EndpointsProvider().Select(EndpointDtoMapper.ToDto);
+            if (name != null) items = items.Where(e => string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (adapterType != null) items = items.Where(e => string.Equals(e.AdapterType, adapterType, StringComparison.OrdinalIgnoreCase));
+            if (isDefault.HasValue) items = items.Where(e => e.IsDefault == isDefault.Value);
+            return Api.OkAsync(ctx, _Pager.Page(ctx, items));
+        }
+
+        private Task GetAsync(HttpContextBase ctx)
+        {
+            EndpointConfig endpoint = Find(_EndpointsProvider(), Api.Path(ctx, "id"));
+            EndpointDto dto = EndpointDtoMapper.ToDto(endpoint);
+            if (dto.Revision != null) ctx.Response.Headers.Add("ETag", "\"" + dto.Revision + "\"");
+            return Api.OkAsync(ctx, dto);
+        }
+
+        private async Task CreateAsync(HttpContextBase ctx)
+        {
+            EndpointConfig config = EndpointDtoMapper.FromCreate(Api.ReadJson<EndpointDto>(ctx));
+            EndpointChangeSet changes = await Mutations(ctx).AddAsync(config, ctx.Token).ConfigureAwait(false);
+            await Api.CreatedAsync(ctx, Saved(changes, changes.EndpointIds.FirstOrDefault())).ConfigureAwait(false);
+        }
+
+        private async Task PatchAsync(HttpContextBase ctx)
+        {
+            EndpointPatchRequest request = Api.ReadJson<EndpointPatchRequest>(ctx);
+            EndpointMutations mutations = Mutations(ctx);
+            EndpointConfig prior = Find(mutations.Store.Load(), Api.Path(ctx, "id"));
+            EndpointPatch patch = EndpointDtoMapper.ToPatch(request, prior);
+            EndpointChangeSet changes = await mutations.PatchAsync(prior.Id!, patch, Api.IfMatch(ctx), ctx.Token).ConfigureAwait(false);
+            await Api.OkAsync(ctx, Saved(changes, prior.Id)).ConfigureAwait(false);
+        }
+
+        private async Task DeleteAsync(HttpContextBase ctx)
+        {
+            string? scope = Api.Query(ctx, "scope");
+            if (scope != null && !scope.Equals("here", StringComparison.OrdinalIgnoreCase) && !scope.Equals("everywhere", StringComparison.OrdinalIgnoreCase))
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
+                throw InvalidInputException.ForField("scope", "Invalid", "scope must be 'here' or 'everywhere'.");
+            }
 
-                List<EndpointSummary> items = new List<EndpointSummary>();
-                foreach (EndpointConfig endpoint in _EndpointsProvider())
+            EndpointMutations mutations = Mutations(ctx);
+            EndpointConfig prior = Find(mutations.Store.Load(), Api.Path(ctx, "id"));
+            await mutations.DeleteAsync(prior.Id!, Api.IfMatch(ctx), ctx.Token).ConfigureAwait(false);
+            await Api.OkAsync(ctx, EndpointDtoMapper.ToDto(prior)).ConfigureAwait(false);
+        }
+
+        private Task RenameAsync(HttpContextBase ctx)
+        {
+            EndpointNameRequest body = Api.ReadJson<EndpointNameRequest>(ctx);
+            if (String.IsNullOrWhiteSpace(body.Name)) throw InvalidInputException.Required("name");
+            EndpointMutations mutations = Mutations(ctx);
+            EndpointConfig prior = Find(mutations.Store.Load(), Api.Path(ctx, "id"));
+            EndpointChangeSet changes = mutations.Rename(prior.Id!, body.Name.Trim(), Api.IfMatch(ctx));
+            return Api.OkAsync(ctx, Saved(changes, prior.Id));
+        }
+
+        private Task SetDefaultAsync(HttpContextBase ctx)
+        {
+            EndpointMutations mutations = Mutations(ctx);
+            EndpointConfig prior = Find(mutations.Store.Load(), Api.Path(ctx, "id"));
+            EndpointChangeSet changes = mutations.SetDefault(prior.Id!);
+            return Api.OkAsync(ctx, Saved(changes, prior.Id));
+        }
+
+        private Task DuplicateAsync(HttpContextBase ctx)
+        {
+            EndpointNameRequest body = Api.ReadJson<EndpointNameRequest>(ctx);
+            EndpointMutations mutations = Mutations(ctx);
+            EndpointConfig prior = Find(mutations.Store.Load(), Api.Path(ctx, "id"));
+            EndpointChangeSet changes = mutations.Duplicate(prior.Id!, String.IsNullOrWhiteSpace(body.Name) ? null : body.Name.Trim());
+            string? created = changes.EndpointIds.FirstOrDefault(id => !String.Equals(id, prior.Id, StringComparison.Ordinal));
+            return Api.CreatedAsync(ctx, Saved(changes, created));
+        }
+
+        private async Task ImportAsync(HttpContextBase ctx)
+        {
+            EndpointImportRequest body = Api.ReadJson<EndpointImportRequest>(ctx);
+            if (String.IsNullOrWhiteSpace(body.Source)) throw InvalidInputException.Required("source");
+            if (body.Models == null || body.Models.Count == 0) throw InvalidInputException.Required("models");
+
+            // Cloning happens here, not in the client, so the copies keep the source's stored key and headers.
+            EndpointMutations mutations = Mutations(ctx);
+            List<EndpointConfig> all = await mutations.Store.LoadAsync(ctx.Token).ConfigureAwait(false);
+            EndpointConfig source = Find(all, body.Source);
+            List<EndpointConfig> created = EndpointModelImport.CreateEndpoints(source, body.Models, all);
+            List<EndpointDto> items = new List<EndpointDto>();
+            if (created.Count > 0)
+            {
+                EndpointChangeSet changes = mutations.Import(created);
+                HashSet<string> ids = new HashSet<string>(changes.EndpointIds, StringComparer.Ordinal);
+                items = changes.Endpoints.Where(e => e.Id != null && ids.Contains(e.Id)).Select(EndpointDtoMapper.ToDto).ToList();
+            }
+
+            await Api.CreatedAsync(ctx, new PagedResult<EndpointDto> { Items = items, PageNumber = 1, PageSize = Math.Max(1, items.Count), TotalCount = items.Count }).ConfigureAwait(false);
+        }
+
+        private async Task LoadAsync(HttpContextBase ctx)
+        {
+            EndpointConfig endpoint = Find(_EndpointsProvider(), Api.Path(ctx, "id"));
+            bool ignoreCert = false;
+            try { ignoreCert = SettingsLoader.LoadSettings().IgnoreCertErrors; } catch (Exception) { }
+            ModelLoadResult result = await LlmClient.LoadModelAsync(endpoint, ignoreCert, ctx.Token).ConfigureAwait(false);
+            if (!result.Success && !result.Reachable) throw new UpstreamException(ErrorCodes.UpstreamError, "The endpoint could not be reached: " + (result.Error ?? "no response") + ".");
+            await Api.OkAsync(ctx, new ModelLoadReply { Ok = result.Success, Reachable = result.Reachable, Error = result.Error }).ConfigureAwait(false);
+        }
+
+        private async Task ModelsAsync(HttpContextBase ctx)
+        {
+            EndpointConfig endpoint = Find(_EndpointsProvider(), Api.Path(ctx, "id"));
+            bool ignoreCert = false;
+            try { ignoreCert = SettingsLoader.LoadSettings().IgnoreCertErrors; } catch (Exception) { }
+
+            // Asks the endpoint's backend which models its credentials can use; Vertex has no listing API and reports
+            // models_not_supported, which is answered like any other upstream failure.
+            using (CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(ctx.Token))
+            {
+                cts.CancelAfter(TimeSpan.FromSeconds(30));
+                EndpointModelListResult result = await EndpointModelLister.ListModelsAsync(endpoint, ignoreCert, cts.Token).ConfigureAwait(false);
+                if (!result.Success)
                 {
-                    items.Add(new EndpointSummary
+                    throw new UpstreamException(ErrorCodes.UpstreamError, String.IsNullOrEmpty(result.ErrorMessage) ? "The endpoint could not list its models." : result.ErrorMessage)
                     {
-                        Name = endpoint.Name,
-                        AdapterType = endpoint.AdapterType.ToKebab(),
-                        BaseUrl = string.IsNullOrWhiteSpace(endpoint.BaseUrl) ? null : endpoint.BaseUrl,
-                        Model = endpoint.Model,
-                        IsDefault = endpoint.IsDefault
-                    });
+                        DetailCode = String.IsNullOrEmpty(result.ErrorCode) ? null : result.ErrorCode
+                    };
                 }
 
-                req.Http.Response.StatusCode = 200;
-                return await Task.FromResult<object>(new ListResponse<EndpointSummary>(items)).ConfigureAwait(false);
-            }, Documentation.EndpointsApiDoc.List);
-
-            app.Get("/v3.0/api/endpoints/detail", async (req) =>
-            {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
-
-                List<EndpointDto> items = _EndpointsProvider().Select(ToDto).ToList();
-                req.Http.Response.StatusCode = 200;
-                return await Task.FromResult<object>(new ListResponse<EndpointDto>(items)).ConfigureAwait(false);
-            }, Documentation.EndpointsApiDoc.Detail);
-
-            // Save the whole endpoint collection (add/edit/remove client-side, then PUT the full list).
-            app.Put("/v3.0/api/endpoints", async (req) =>
-            {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
-
-                ListResponse<EndpointDto>? payload;
-                try
+                await Api.OkAsync(ctx, new EndpointModelsDto
                 {
-                    payload = JsonSerializer.Deserialize<ListResponse<EndpointDto>>(req.Http.Request.DataAsString ?? string.Empty, _JsonOptions);
-                }
-                catch (Exception)
-                {
-                    req.Http.Response.StatusCode = 400;
-                    return (object)new ApiError("BadRequest", "Request body is not valid JSON.");
-                }
-
-                if (payload?.Items == null)
-                {
-                    req.Http.Response.StatusCode = 400;
-                    return (object)new ApiError("BadRequest", "An 'items' array of endpoints is required.");
-                }
-
-                foreach (EndpointDto dto in payload.Items)
-                {
-                    if (string.IsNullOrWhiteSpace(dto.Name))
-                    {
-                        req.Http.Response.StatusCode = 400;
-                        return (object)new ApiError("BadRequest", "Every endpoint needs a name.");
-                    }
-                }
-
-                try
-                {
-                    // The merge runs under the lock against the file as it is now, so a change made meanwhile survives.
-                    List<EndpointConfig> stored = Store().Update(current =>
-                    {
-                        List<EndpointConfig> merged = MergeList(current, payload.Items);
-                        current.Clear();
-                        current.AddRange(merged);
-                    });
-                    List<EndpointDto> saved = stored.Select(ToDto).ToList();
-                    req.Http.Response.StatusCode = 200;
-                    return await Task.FromResult<object>(new ListResponse<EndpointDto>(saved)).ConfigureAwait(false);
-                }
-                catch (Exception ex)
-                {
-                    req.Http.Response.StatusCode = 500;
-                    return (object)new ApiError("SaveFailed", "Failed to save endpoints: " + ex.Message);
-                }
-            }, Documentation.EndpointsApiDoc.Put);
-
-            app.Delete("/v3.0/api/endpoints", async (req) =>
-            {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
-
-                string? name = req.Http.Request.Query.Elements["name"];
-                if (string.IsNullOrWhiteSpace(name))
-                {
-                    req.Http.Response.StatusCode = 400;
-                    return (object)new ApiError("BadRequest", "A 'name' query parameter is required.");
-                }
-
-                try
-                {
-                    EndpointStore store = Store();
-                    EndpointConfig? target = store.Load().FirstOrDefault(e => string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase));
-                    List<EndpointConfig> stored = target?.Id == null
-                        ? store.Load()
-                        : DeleteIfPresent(new EndpointMutations(store, EndpointChangeOriginEnum.Rest), target.Id);
-                    List<EndpointDto> saved = stored.Select(ToDto).ToList();
-                    req.Http.Response.StatusCode = 200;
-                    return await Task.FromResult<object>(new ListResponse<EndpointDto>(saved)).ConfigureAwait(false);
-                }
-                catch (Exception ex)
-                {
-                    req.Http.Response.StatusCode = 500;
-                    return (object)new ApiError("DeleteFailed", "Failed to delete endpoint: " + ex.Message);
-                }
-            }, Documentation.EndpointsApiDoc.Delete);
-
-            app.Get("/v3.0/api/endpoints/models", async (req) =>
-            {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
-
-                string? name = req.Http.Request.Query.Elements["name"];
-                if (string.IsNullOrWhiteSpace(name))
-                {
-                    req.Http.Response.StatusCode = 400;
-                    return (object)new ApiError("BadRequest", "A 'name' query parameter is required.");
-                }
-
-                EndpointConfig? endpoint = _EndpointsProvider()
-                    .FirstOrDefault(e => string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase));
-                if (endpoint == null)
-                {
-                    req.Http.Response.StatusCode = 404;
-                    return (object)new ApiError("NotFound", "No endpoint named '" + name + "'.");
-                }
-
-                // Asks the endpoint's backend which models its credentials can use (OpenAI, Anthropic, Gemini,
-                // Bedrock, Azure OpenAI, xAI, Ollama, Ollama Cloud, and OpenAI-compatible model lists; Vertex has
-                // no listing API and reports models_not_supported).
-                using System.Threading.CancellationTokenSource cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(30));
-                Mux.Core.Utility.EndpointModelListResult result = await Mux.Core.Utility.EndpointModelLister
-                    .ListModelsAsync(endpoint, SettingsLoader.LoadSettings().IgnoreCertErrors, cts.Token)
-                    .ConfigureAwait(false);
-
-                req.Http.Response.StatusCode = 200;
-                return new EndpointModelsDto
-                {
+                    Id = endpoint.Id,
                     Name = endpoint.Name,
                     AdapterType = endpoint.AdapterType.ToKebab(),
                     ConfiguredModel = endpoint.Model,
-                    Success = result.Success,
-                    Models = result.Models,
-                    ErrorCode = string.IsNullOrEmpty(result.ErrorCode) ? null : result.ErrorCode,
-                    ErrorMessage = string.IsNullOrEmpty(result.ErrorMessage) ? null : result.ErrorMessage
-                };
-            }, Documentation.EndpointsApiDoc.Models);
+                    Success = true,
+                    Models = result.Models
+                }).ConfigureAwait(false);
+            }
+        }
 
-            app.Post("/v3.0/api/endpoints/import", async (req) =>
-            {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
+        private async Task ExportAsync(HttpContextBase ctx)
+        {
+            List<EndpointConfig> endpoints = await Store().LoadAsync(ctx.Token).ConfigureAwait(false);
+            await SendFileAsync(ctx, EndpointDtoMapper.ToExport(endpoints, true)).ConfigureAwait(false);
+        }
 
-                EndpointImportRequest? body;
-                try
-                {
-                    body = JsonSerializer.Deserialize<EndpointImportRequest>(req.Http.Request.DataAsString ?? string.Empty, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-                }
-                catch (Exception)
-                {
-                    body = null;
-                }
+        private async Task ExportUnmaskedAsync(HttpContextBase ctx)
+        {
+            RequestContext rc = Api.Context(ctx);
+            int retry = _ExportLimiter.RetryAfterSeconds(rc.SourceAddress);
+            if (retry > 0) throw new RateLimitedException(retry, "The unmasked export is limited to 5 calls a minute. Retry after " + retry + " seconds.");
+            _ExportLimiter.RecordFailure(rc.SourceAddress);
+            List<EndpointConfig> endpoints = await Store().LoadAsync(ctx.Token).ConfigureAwait(false);
+            _Logger?.Invoke("[MuxServer] audit: endpoints exported unmasked (" + endpoints.Count + " endpoints) by " + rc.Principal + " from " + rc.SourceAddress + (rc.IsRelayed ? " through Mux Cloud" : string.Empty) + ", request " + rc.RequestId);
+            await SendFileAsync(ctx, EndpointDtoMapper.ToExport(endpoints, false)).ConfigureAwait(false);
+        }
 
-                if (body == null || string.IsNullOrWhiteSpace(body.Source) || body.Models == null || body.Models.Count == 0)
-                {
-                    req.Http.Response.StatusCode = 400;
-                    return (object)new ApiError("BadRequest", "'Source' (an endpoint name) and a non-empty 'Models' list are required.");
-                }
-
-                try
-                {
-                    // Cloning happens here, not in the browser, so the copies keep the source endpoint's stored
-                    // API key and headers (the detail listing masks them).
-                    EndpointStore store = Store();
-                    List<EndpointConfig> all = store.Load();
-                    EndpointConfig? source = all.FirstOrDefault(e => string.Equals(e.Name, body.Source, StringComparison.OrdinalIgnoreCase));
-                    if (source == null)
-                    {
-                        req.Http.Response.StatusCode = 404;
-                        return (object)new ApiError("NotFound", "No endpoint named '" + body.Source + "'.");
-                    }
-
-                    List<EndpointConfig> created = Mux.Core.Utility.EndpointModelImport.CreateEndpoints(source, body.Models, all);
-                    List<EndpointConfig> stored = created.Count == 0
-                        ? all
-                        : new EndpointMutations(store, EndpointChangeOriginEnum.Rest).Import(created).Endpoints;
-                    List<EndpointDto> saved = stored.Select(ToDto).ToList();
-                    req.Http.Response.StatusCode = 200;
-                    return await Task.FromResult<object>(new ListResponse<EndpointDto>(saved)).ConfigureAwait(false);
-                }
-                catch (EndpointConflictException ex)
-                {
-                    // Another client added an endpoint with one of the new names meanwhile.
-                    req.Http.Response.StatusCode = 409;
-                    return (object)new ApiError("Conflict", ex.Message);
-                }
-                catch (Exception ex)
-                {
-                    req.Http.Response.StatusCode = 500;
-                    return (object)new ApiError("SaveFailed", "Failed to import models: " + ex.Message);
-                }
-            }, Documentation.EndpointsApiDoc.Import);
+        private static async Task SendFileAsync(HttpContextBase ctx, string json)
+        {
+            ctx.Response.StatusCode = 200;
+            ctx.Response.ContentType = "application/json; charset=utf-8";
+            ctx.Response.Headers.Add("Cache-Control", "no-store");
+            ctx.Response.Headers.Add("Content-Disposition", "attachment; filename=\"" + EndpointStore.FileName + "\"");
+            await ctx.Response.Send(json, ctx.Token).ConfigureAwait(false);
         }
 
         private static EndpointStore Store()
@@ -256,180 +261,27 @@ namespace Mux.Server.Routes
             return new EndpointStore(SettingsLoader.GetConfigDirectory());
         }
 
-        private static List<EndpointConfig> DeleteIfPresent(EndpointMutations mutations, string id)
+        private static EndpointMutations Mutations(HttpContextBase ctx)
         {
-            try
-            {
-                return mutations.Delete(id).Endpoints;
-            }
-            catch (EndpointNotFoundException)
-            {
-                // Deleted meanwhile; the result is the same.
-                return mutations.Store.Load();
-            }
+            EndpointChangeOriginEnum origin = Api.Context(ctx).IsRelayed ? EndpointChangeOriginEnum.Relay : EndpointChangeOriginEnum.Rest;
+            return new EndpointMutations(Store(), origin);
         }
 
-        private object Unauthorized()
+        private static EndpointConfig Find(List<EndpointConfig> endpoints, string idOrName)
         {
-            return new ApiError("Unauthorized", "Authentication required.");
+            EndpointConfig? match = endpoints.FirstOrDefault(e => string.Equals(e.Id, idOrName, StringComparison.Ordinal))
+                ?? endpoints.FirstOrDefault(e => string.Equals(e.Name, idOrName, StringComparison.OrdinalIgnoreCase));
+            if (match == null) throw new ResourceNotFoundException("No endpoint has the id or name '" + idOrName + "'.");
+            return match;
         }
 
-        // Applies a whole-list save as an upsert against the endpoints on disk now, not the list the client loaded:
-        // each item updates the endpoint with its id (or, without one, its name), and an endpoint the client did not
-        // send is kept, so one added elsewhere meanwhile survives. Deleting goes through DELETE. An item that reuses
-        // the id of an endpoint already updated by this request is a copy of it (the dashboard and mobile duplicate
-        // that way): it becomes a new endpoint that inherits the stored secrets.
-        private static List<EndpointConfig> MergeList(List<EndpointConfig> stored, List<EndpointDto> items)
+        private static EndpointDto Saved(EndpointChangeSet changes, string? id)
         {
-            List<EndpointConfig> result = stored.Select(e => e.Clone()).ToList();
-            bool[] claimed = new bool[stored.Count];
-            bool requestSetsDefault = items.Any(d => d.IsDefault);
-            bool[] fromRequest = new bool[stored.Count];
-
-            foreach (EndpointDto dto in items)
-            {
-                int index = -1;
-                if (!string.IsNullOrWhiteSpace(dto.Id))
-                {
-                    index = stored.FindIndex(e => string.Equals(e.Id, dto.Id, StringComparison.Ordinal));
-                }
-
-                if (index < 0)
-                {
-                    index = stored.FindIndex(e => string.Equals(e.Name, dto.Name.Trim(), StringComparison.OrdinalIgnoreCase));
-                }
-
-                EndpointConfig? prior = index >= 0 ? stored[index] : null;
-                EndpointConfig config = FromDto(dto, prior);
-                if (index >= 0 && !claimed[index])
-                {
-                    claimed[index] = true;
-                    fromRequest[index] = true;
-                    config.Id = stored[index].Id;
-                    result[index] = config;
-                }
-                else
-                {
-                    config.Id = null;
-                    result.Add(config);
-                }
-            }
-
-            if (requestSetsDefault)
-            {
-                for (int i = 0; i < stored.Count; i++)
-                {
-                    if (!fromRequest[i]) result[i].IsDefault = false;
-                }
-            }
-
-            return result;
+            EndpointConfig? saved = changes.Endpoints.FirstOrDefault(e => string.Equals(e.Id, id, StringComparison.Ordinal));
+            if (saved == null) throw new ResourceNotFoundException("The endpoint was removed by another writer before the change could be read back.");
+            return EndpointDtoMapper.ToDto(saved);
         }
 
-        private static EndpointDto ToDto(EndpointConfig e)
-        {
-            // Guard every dereference so the nullable analyzer never flags the chain (a bare ToString()
-            // chain trips CS8602 under pack, where the project's NoWarn is not applied).
-            string? effortLevel = e.ReasoningEffort?.Level.ToString()?.ToLowerInvariant();
-
-            EndpointDto dto = new EndpointDto
-            {
-                Id = e.Id,
-                Name = e.Name,
-                AdapterType = e.AdapterType.ToKebab(),
-                BaseUrl = e.BaseUrl ?? string.Empty,
-                Model = e.Model ?? string.Empty,
-                IsDefault = e.IsDefault,
-                MaxTokens = e.MaxTokens,
-                Temperature = e.Temperature,
-                ContextWindow = e.ContextWindow,
-                TimeoutMs = e.TimeoutMs,
-                AutoApproveTools = e.AutoApproveTools,
-                ToolAutoApproveSeconds = e.ToolAutoApproveSeconds,
-                MaxAgentIterations = e.MaxAgentIterations,
-                ShowThinking = e.ShowThinking,
-                ReasoningEffort = effortLevel,
-                ApiKeySet = !string.IsNullOrWhiteSpace(e.ApiKey),
-                ApiKey = null,
-                Region = e.Region,
-                Project = e.Project,
-                ApiVersion = e.ApiVersion,
-                AuthPlacement = AuthPlacementEnumConverter.ToWire(e.AuthPlacement),
-                AuthParameterName = e.AuthParameterName
-            };
-
-            if (e.Headers != null)
-            {
-                foreach (KeyValuePair<string, string> header in e.Headers)
-                {
-                    dto.Headers.Add(new HeaderDto { Key = header.Key, Value = string.Empty, ValueSet = !string.IsNullOrEmpty(header.Value) });
-                }
-            }
-
-            return dto;
-        }
-
-        private static EndpointConfig FromDto(EndpointDto dto, EndpointConfig? prior)
-        {
-            AdapterTypeEnumConverter.TryParse(dto.AdapterType, out AdapterTypeEnum adapter);
-
-            EndpointConfig config = new EndpointConfig
-            {
-                Name = dto.Name.Trim(),
-                AdapterType = adapter,
-                BaseUrl = dto.BaseUrl ?? string.Empty,
-                Model = dto.Model ?? string.Empty,
-                IsDefault = dto.IsDefault,
-                MaxTokens = dto.MaxTokens,
-                Temperature = dto.Temperature,
-                ContextWindow = dto.ContextWindow,
-                TimeoutMs = dto.TimeoutMs,
-                AutoApproveTools = dto.AutoApproveTools,
-                ToolAutoApproveSeconds = dto.ToolAutoApproveSeconds,
-                MaxAgentIterations = dto.MaxAgentIterations,
-                ShowThinking = dto.ShowThinking,
-                Region = string.IsNullOrWhiteSpace(dto.Region) ? null : dto.Region,
-                Project = string.IsNullOrWhiteSpace(dto.Project) ? null : dto.Project,
-                ApiVersion = string.IsNullOrWhiteSpace(dto.ApiVersion) ? null : dto.ApiVersion,
-                AuthPlacement = AuthPlacementEnumConverter.Parse(dto.AuthPlacement),
-                AuthParameterName = string.IsNullOrWhiteSpace(dto.AuthParameterName) ? null : dto.AuthParameterName.Trim(),
-                Headers = new Dictionary<string, string>(),
-                // Reasoning effort, quirks, the sync switch, and fields from newer versions are not edited here;
-                // preserve whatever was configured.
-                ReasoningEffort = prior?.ReasoningEffort?.Clone(),
-                Quirks = prior?.Quirks,
-                SyncExclude = prior?.SyncExclude ?? false,
-                ExtensionData = prior?.ExtensionData
-            };
-
-            // API key: a blank incoming value preserves the stored key.
-            config.ApiKey = string.IsNullOrWhiteSpace(dto.ApiKey) ? prior?.ApiKey : dto.ApiKey;
-
-            // Headers: a blank value preserves the prior value for that key; a set value overwrites.
-            foreach (HeaderDto header in dto.Headers)
-            {
-                if (string.IsNullOrWhiteSpace(header.Key))
-                {
-                    continue;
-                }
-
-                string key = header.Key.Trim();
-                if (!string.IsNullOrEmpty(header.Value))
-                {
-                    config.Headers[key] = header.Value;
-                }
-                else if (prior?.Headers != null && prior.Headers.TryGetValue(key, out string? priorValue))
-                {
-                    config.Headers[key] = priorValue;
-                }
-                else
-                {
-                    config.Headers[key] = string.Empty;
-                }
-            }
-
-            return config;
-        }
-
+        #endregion
     }
 }

@@ -65,12 +65,12 @@ namespace Test.Shared.Suites
             MuxAssert.Contains("var BASE=\"/m/" + machineId + "\";", page, "the relayed page routes through the machine prefix");
 
             List<KeyValuePair<DateTime, TunnelEnvelope>> who = await RequestAsync(cloud, "str_who", new HttpRequestPayload { Method = "GET", Path = "/v3.0/api/session" }).ConfigureAwait(false);
-            MuxAssert.Contains("\"Scheme\":\"bearer\"", Body(who), "the relayed page needs no sign-in");
+            MuxAssert.Contains("\"scheme\":\"bearer\"", Body(who), "the relayed page needs no sign-in");
 
             List<KeyValuePair<DateTime, TunnelEnvelope>> ticket = await RequestAsync(cloud, "str_ticket", new HttpRequestPayload { Method = "POST", Path = "/v3.0/api/ws-tickets" }).ConfigureAwait(false);
             MuxAssert.AreEqual(201, ticket[0].Value.HttpResponseStart!.StatusCode, "the relayed dashboard can get a ticket");
             using JsonDocument doc = JsonDocument.Parse(Body(ticket));
-            string value = doc.RootElement.GetProperty("Ticket").GetString()!;
+            string value = doc.RootElement.GetProperty("ticket").GetString()!;
 
             await cloud.SendAsync(TunnelProtocol.CreateWsOpen("chn_sec", new WsOpenPayload { Path = "/v3.0/ws", Query = "ticket=" + value })).ConfigureAwait(false);
             await cloud.NextAsync(e => e.Id == "chn_sec" && e.Type == TunnelMessageTypes.WsOpened, Wait).ConfigureAwait(false);

@@ -15,19 +15,6 @@ namespace Mux.Server.Documentation
         /// <param name="s">The <c>components.schemas</c> dictionary being built.</param>
         internal static void Register(Dictionary<string, M> s)
         {
-            s["EndpointSummary"] = Obj(new Dictionary<string, M>
-            {
-                ["Name"] = Pstr("Endpoint name."),
-                ["AdapterType"] = Pstr("Adapter type (kebab-case)."),
-                ["BaseUrl"] = PstrNullable("Base URL, if set."),
-                ["Model"] = Pstr("Model identifier."),
-                ["IsDefault"] = Pbool("Whether this endpoint is the configured default.")
-            }, new Dictionary<string, object?>
-            {
-                ["Name"] = "local-ollama", ["AdapterType"] = "ollama", ["BaseUrl"] = "http://127.0.0.1:11434",
-                ["Model"] = "qwen2.5-coder:7b", ["IsDefault"] = true
-            });
-
             s["HeaderDto"] = Obj(new Dictionary<string, M>
             {
                 ["Key"] = Pstr("Header name."),
@@ -37,6 +24,9 @@ namespace Mux.Server.Documentation
 
             s["EndpointDto"] = Obj(new Dictionary<string, M>
             {
+                ["Id"] = PstrNullable("Stable endpoint id (`ep_...`); null on create (the server mints one)."),
+                ["Revision"] = PstrNullable("The record's revision, for `If-Match` (read-only)."),
+                ["SyncExclude"] = Pbool("Keep this endpoint on this machine only when endpoint sync is on."),
                 ["Name"] = Pstr("Unique endpoint name."),
                 ["AdapterType"] = Pstr("Adapter type (kebab-case): `ollama`, `ollama-cloud`, `xai` (Grok), `openai`, `azure-openai`, `anthropic`, `vertex`, `bedrock`, …"),
                 ["BaseUrl"] = Pstr("Base URL."),
@@ -56,10 +46,12 @@ namespace Mux.Server.Documentation
                 ["Region"] = PstrNullable("Cloud region (vertex/bedrock)."),
                 ["Project"] = PstrNullable("Google Cloud project id (vertex)."),
                 ["ApiVersion"] = PstrNullable("Ignored since mux 1.8: Azure OpenAI uses the v1 API. Accepted and stored for compatibility."),
+                ["AuthPlacement"] = Pstr("Where the key goes: `bearer`, `header`, or `query`."),
+                ["AuthParameterName"] = PstrNullable("Header or query parameter carrying the key for header or query placement."),
                 ["Headers"] = Parr(Ref("HeaderDto"), "Custom header entries.")
             }, new Dictionary<string, object?>
             {
-                ["Name"] = "openai-gpt4o", ["AdapterType"] = "openai", ["BaseUrl"] = "https://api.openai.com/v1",
+                ["Id"] = "ep_2Xk9fQ", ["Name"] = "openai-gpt4o", ["AdapterType"] = "openai", ["BaseUrl"] = "https://api.openai.com/v1",
                 ["Model"] = "gpt-4o", ["IsDefault"] = false, ["MaxTokens"] = 4096, ["Temperature"] = 0.2,
                 ["ContextWindow"] = 128000, ["TimeoutMs"] = 120000, ["AutoApproveTools"] = false,
                 ["ShowThinking"] = false, ["ApiKeySet"] = true, ["ApiKey"] = "", ["Headers"] = new object[0]
@@ -67,12 +59,44 @@ namespace Mux.Server.Documentation
 
             s["EndpointImportRequest"] = Obj(new Dictionary<string, M>
             {
-                ["Source"] = Pstr("The endpoint whose settings the new endpoints copy."),
+                ["Source"] = Pstr("The id (or name) of the endpoint whose settings the new endpoints copy."),
                 ["Models"] = Parr(Pstr("Model id."), "Model ids to add, one endpoint each.")
             }, new Dictionary<string, object?> { ["Source"] = "anthropic", ["Models"] = new[] { "claude-sonnet-5-5" } }, new List<string> { "Source", "Models" });
 
+            s["EndpointPatchRequest"] = Obj(new Dictionary<string, M>
+            {
+                ["Name"] = PstrNullable("New name."),
+                ["AdapterType"] = PstrNullable("Adapter type."),
+                ["BaseUrl"] = PstrNullable("Base URL."),
+                ["Model"] = PstrNullable("Model."),
+                ["IsDefault"] = new M { Type = "boolean", Nullable = true, Description = "True makes it the default and demotes the others." },
+                ["MaxTokens"] = PintNullable("Max output tokens."),
+                ["Temperature"] = new M { Type = "number", Nullable = true, Description = "Sampling temperature." },
+                ["ContextWindow"] = PintNullable("Context window."),
+                ["TimeoutMs"] = PintNullable("HTTP timeout in milliseconds."),
+                ["AutoApproveTools"] = new M { Type = "boolean", Nullable = true, Description = "Auto-approve tool calls." },
+                ["ToolAutoApproveSeconds"] = PintNullable("Approval countdown; 0 or less clears it."),
+                ["MaxAgentIterations"] = PintNullable("Iteration override; 0 or less clears it."),
+                ["ShowThinking"] = new M { Type = "boolean", Nullable = true, Description = "Show reasoning." },
+                ["ReasoningEffort"] = PstrNullable("Effort level; empty or `none` clears it."),
+                ["ApiKey"] = PstrNullable("New key; blank keeps the stored key."),
+                ["Region"] = PstrNullable("Region; empty clears it."),
+                ["Project"] = PstrNullable("Project; empty clears it."),
+                ["ApiVersion"] = PstrNullable("Azure api-version; empty clears it."),
+                ["AuthPlacement"] = PstrNullable("`bearer`, `header`, or `query`."),
+                ["AuthParameterName"] = PstrNullable("Key parameter name; empty clears it."),
+                ["Headers"] = Parr(Ref("HeaderDto"), "The complete header list; a blank value keeps that header's stored value."),
+                ["SyncExclude"] = new M { Type = "boolean", Nullable = true, Description = "Keep on this machine only when sync is on." }
+            }, new Dictionary<string, object?> { ["Model"] = "gpt-4.1", ["Temperature"] = 0.1 }, description: "Only the fields present change.");
+
+            s["EndpointNameRequest"] = Obj(new Dictionary<string, M>
+            {
+                ["Name"] = Pstr("The name (required to rename; optional to duplicate).")
+            }, new Dictionary<string, object?> { ["Name"] = "openai-gpt4o-copy" });
+
             s["EndpointModelsDto"] = Obj(new Dictionary<string, M>
             {
+                ["Id"] = PstrNullable("Endpoint id."),
                 ["Name"] = Pstr("Endpoint name."),
                 ["AdapterType"] = Pstr("Adapter (kebab-case)."),
                 ["ConfiguredModel"] = Pstr("The endpoint's configured model."),

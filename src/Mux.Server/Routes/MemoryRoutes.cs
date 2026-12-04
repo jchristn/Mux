@@ -79,7 +79,7 @@ namespace Mux.Server.Routes
                 };
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(result).ConfigureAwait(false);
-            }, Documentation.MemoryApiDoc.Get);
+            }, Documentation.MemoryApiDoc.Get, true);
 
             app.Post("/v3.0/api/memory", async (req) =>
             {
@@ -120,7 +120,7 @@ namespace Mux.Server.Routes
                     req.Http.Response.StatusCode = 400;
                     return new ApiError("BadRequest", ex.Message);
                 }
-            }, Documentation.MemoryApiDoc.Post);
+            }, Documentation.MemoryApiDoc.Post, true);
 
             app.Delete("/v3.0/api/memory", async (req) =>
             {
@@ -156,7 +156,7 @@ namespace Mux.Server.Routes
 
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(ToDto(deleted)).ConfigureAwait(false);
-            }, Documentation.MemoryApiDoc.Delete);
+            }, Documentation.MemoryApiDoc.Delete, true);
         }
 
         #endregion

@@ -76,7 +76,7 @@ namespace Test.Shared.Suites
                     return Task.CompletedTask;
                 }),
 
-                new TestCaseDescriptor(SuiteId, "WholeListSaveKeepsConcurrentAdds", "A whole-list PUT built from a stale read keeps an endpoint added elsewhere meanwhile", async (CancellationToken ct) =>
+                new TestCaseDescriptor(SuiteId, "PatchKeepsConcurrentAdds", "A field edit built from a stale read keeps an endpoint added elsewhere meanwhile", async (CancellationToken ct) =>
                 {
                     using EndpointTestHub hub = new EndpointTestHub();
                     SettingsLoader.SaveEndpoints(new List<EndpointConfig>
@@ -85,16 +85,16 @@ namespace Test.Shared.Suites
                         new EndpointConfig { Name = "beta", AdapterType = AdapterTypeEnum.Ollama, Model = "b" }
                     });
 
-                    JsonArray items = await DetailAsync(hub, ct).ConfigureAwait(false);
+                    JsonArray items = await ListAsync(hub, ct).ConfigureAwait(false);
 
                     // Another surface (the TUI, a phone through the relay, sync) adds an endpoint after the page loaded.
                     List<EndpointConfig> current = SettingsLoader.LoadEndpoints();
                     current.Add(new EndpointConfig { Name = "gamma", AdapterType = AdapterTypeEnum.Ollama, Model = "g" });
                     SettingsLoader.SaveEndpoints(current);
 
-                    // The dashboard edits alpha and saves the list it loaded.
-                    items[0]!["Model"] = "a2";
-                    await hub.SendAsync(HttpMethod.Put, "/endpoints", new JsonObject { ["Items"] = items.DeepClone() }.ToJsonString(), ct).ConfigureAwait(false);
+                    // The client edits alpha from the list it loaded: one record, one field.
+                    string alphaId = items.First(i => i!["name"]!.GetValue<string>() == "alpha")!["id"]!.GetValue<string>();
+                    await hub.SendAsync(HttpMethod.Patch, "/endpoints/" + alphaId, "{\"model\":\"a2\"}", ct).ConfigureAwait(false);
 
                     List<EndpointConfig> after = SettingsLoader.LoadEndpoints();
                     MuxAssert.IsTrue(after.Any(e => e.Name == "gamma"), "the endpoint added meanwhile is kept");
@@ -102,7 +102,7 @@ namespace Test.Shared.Suites
                     MuxAssert.AreEqual(3, after.Count, "nothing else appears or disappears");
                 }),
 
-                new TestCaseDescriptor(SuiteId, "VsCodeRenameKeepsApiKey", "Renaming an endpoint from VS Code keeps its stored API key and header values", async (CancellationToken ct) =>
+                new TestCaseDescriptor(SuiteId, "RenameKeepsApiKey", "Renaming an endpoint keeps its stored API key and header values", async (CancellationToken ct) =>
                 {
                     using EndpointTestHub hub = new EndpointTestHub();
                     SettingsLoader.SaveEndpoints(new List<EndpointConfig>
@@ -111,23 +111,30 @@ namespace Test.Shared.Suites
                         new EndpointConfig { Name = "other", AdapterType = AdapterTypeEnum.Ollama, Model = "o" }
                     });
 
-                    JsonArray all = await DetailAsync(hub, ct).ConfigureAwait(false);
-                    JsonObject existing = (JsonObject)all[0]!;
+                    JsonArray all = await ListAsync(hub, ct).ConfigureAwait(false);
+                    JsonObject existing = (JsonObject)all.First(i => i!["name"]!.GetValue<string>() == "claude")!;
+                    MuxAssert.IsFalse(existing.ToJsonString().Contains("sk-stored", StringComparison.Ordinal), "the list is masked");
+                    MuxAssert.IsFalse(existing.ToJsonString().Contains("secret-team", StringComparison.Ordinal), "header values are masked");
+
+                    // An edit form posts every field with blank secrets: the stored values are kept.
                     JsonObject edited = (JsonObject)existing.DeepClone();
-                    edited["Name"] = "claude-renamed";
-                    edited["ApiKey"] = string.Empty;
-                    JsonArray next = VsCodeSaveList(all, existing, edited);
-                    await hub.SendAsync(HttpMethod.Put, "/endpoints", new JsonObject { ["Items"] = next.DeepClone() }.ToJsonString(), ct).ConfigureAwait(false);
+                    edited.Remove("id");
+                    edited.Remove("revision");
+                    edited.Remove("apiKeySet");
+                    edited["name"] = "claude-renamed";
+                    edited["apiKey"] = string.Empty;
+                    await hub.SendAsync(HttpMethod.Patch, "/endpoints/" + existing["id"]!.GetValue<string>(), edited.ToJsonString(), ct).ConfigureAwait(false);
 
                     List<EndpointConfig> after = SettingsLoader.LoadEndpoints();
                     EndpointConfig renamed = after.Single(e => e.Name == "claude-renamed");
                     MuxAssert.AreEqual("sk-stored", renamed.ApiKey, "the stored key survives the rename");
                     MuxAssert.AreEqual("secret-team", renamed.Headers["X-Team"], "the stored header value survives the rename");
+                    MuxAssert.AreEqual(existing["id"]!.GetValue<string>(), renamed.Id, "the id survives the rename");
                     MuxAssert.IsFalse(after.Any(e => e.Name == "claude"), "the old name is gone");
                     MuxAssert.AreEqual(2, after.Count, "the rename neither adds nor drops an endpoint");
                 }),
 
-                new TestCaseDescriptor(SuiteId, "DashboardDuplicateKeepsApiKey", "Duplicating an endpoint in the dashboard keeps the stored API key and header values", async (CancellationToken ct) =>
+                new TestCaseDescriptor(SuiteId, "DuplicateKeepsApiKey", "Duplicating an endpoint keeps the stored API key and header values", async (CancellationToken ct) =>
                 {
                     using EndpointTestHub hub = new EndpointTestHub();
                     SettingsLoader.SaveEndpoints(new List<EndpointConfig>
@@ -135,9 +142,10 @@ namespace Test.Shared.Suites
                         new EndpointConfig { Name = "gpt", AdapterType = AdapterTypeEnum.OpenAiCompatible, Model = "g", ApiKey = "sk-stored", Headers = new Dictionary<string, string> { ["X-Org"] = "org-secret" }, IsDefault = true }
                     });
 
-                    JsonArray all = await DetailAsync(hub, ct).ConfigureAwait(false);
-                    JsonArray list = DashboardDuplicateList(all, 0, "gpt-copy");
-                    await hub.SendAsync(HttpMethod.Put, "/endpoints", new JsonObject { ["Items"] = list.DeepClone() }.ToJsonString(), ct).ConfigureAwait(false);
+                    JsonArray all = await ListAsync(hub, ct).ConfigureAwait(false);
+                    string id = all[0]!["id"]!.GetValue<string>();
+                    string created = await hub.SendAsync(HttpMethod.Post, "/endpoints/" + id + "/duplicate", "{\"name\":\"gpt-copy\"}", ct).ConfigureAwait(false);
+                    MuxAssert.DoesNotContain("sk-stored", created, "the reply is masked");
 
                     List<EndpointConfig> after = SettingsLoader.LoadEndpoints();
                     EndpointConfig source = after.Single(e => e.Name == "gpt");
@@ -148,6 +156,7 @@ namespace Test.Shared.Suites
                     MuxAssert.IsTrue(source.IsDefault && !copy.IsDefault, "the duplicate is not the default");
                     MuxAssert.IsFalse(string.IsNullOrEmpty(copy.Id), "the duplicate has an id");
                     MuxAssert.AreNotEqual(source.Id, copy.Id, "the duplicate has its own id");
+                    MuxAssert.Contains("\"id\":\"" + copy.Id + "\"", created, "the reply carries the new id");
                 }),
 
                 InConfig("DesktopImportKeepsHeadersRegionProject", "Importing models in the desktop Endpoints window copies headers, region, project, and auth", (string dir, CancellationToken ct) =>
@@ -265,64 +274,10 @@ namespace Test.Shared.Suites
             });
         }
 
-        private static async Task<JsonArray> DetailAsync(EndpointTestHub hub, CancellationToken ct)
+        private static async Task<JsonArray> ListAsync(EndpointTestHub hub, CancellationToken ct)
         {
-            string body = await hub.SendAsync(HttpMethod.Get, "/endpoints/detail", null, ct).ConfigureAwait(false);
-            return (JsonArray)JsonNode.Parse(body)!["Items"]!;
-        }
-
-        private static JsonArray VsCodeSaveList(JsonArray all, JsonObject existing, JsonObject edited)
-        {
-            string script = "import { buildEndpointSaveList } from " + JsonSerializer.Serialize(new Uri(RepositoryRoot.Combine("src/Mux.VSCode/src/manage/endpointSaveList.ts")).AbsoluteUri) + ";\n"
-                + "const all = " + all.ToJsonString() + ";\n"
-                + "console.log(JSON.stringify(buildEndpointSaveList(all, all[0], " + edited.ToJsonString() + ")));\n";
-            string? output = NodeScripts.RunModule(script, minimumMajor: 23);
-            if (output != null) return (JsonArray)JsonNode.Parse(output)!;
-
-            // Without a node that runs TypeScript, mirror src/Mux.VSCode/src/manage/endpointSaveList.ts.
-            JsonArray next = new JsonArray();
-            foreach (JsonNode? item in all)
-            {
-                if (item != null && !SameEndpoint(item, existing)) next.Add(item.DeepClone());
-            }
-
-            if (existing["Id"] != null) edited["Id"] = existing["Id"]!.DeepClone();
-            next.Add(edited.DeepClone());
-            return next;
-        }
-
-        private static JsonArray DashboardDuplicateList(JsonArray all, int index, string newName)
-        {
-            if (NodeScripts.IsAvailable())
-            {
-                // The form returns only its fields (collectForm), so v carries no id of its own.
-                string html = DashboardPage.Render("9.9.9-test");
-                string script = NodeScripts.Line(html, "function dupOf(") + "\n" + NodeScripts.Line(html, "function epSaveList(") + "\n"
-                    + "var ep = " + all.ToJsonString() + ";\n"
-                    + "var e = dupOf(ep[" + index + "], 'Name');\n"
-                    + "var v = {}; Object.keys(e).forEach(function (k) { if (k !== 'Id' && k !== 'Headers') v[k] = e[k]; });\n"
-                    + "v.Name = " + JsonSerializer.Serialize(newName) + "; v.ApiKey = ''; v.Headers = (e.Headers || []).map(function (h) { return { Key: h.Key, Value: '' }; });\n"
-                    + "console.log(JSON.stringify(epSaveList(ep, -1, e, v)));\n";
-                return (JsonArray)JsonNode.Parse(NodeScripts.RunScript(script)!)!;
-            }
-
-            // Without node, mirror dupOf and epSaveList from DashboardTemplate.cs.
-            JsonObject copy = (JsonObject)all[index]!.DeepClone();
-            copy["Name"] = newName;
-            copy["IsDefault"] = false;
-            copy["ApiKey"] = string.Empty;
-            copy.Remove("ApiKeySet");
-            JsonArray list = (JsonArray)all.DeepClone();
-            list.Add(copy);
-            return list;
-        }
-
-        private static bool SameEndpoint(JsonNode item, JsonObject existing)
-        {
-            string? itemId = item["Id"]?.GetValue<string>();
-            string? existingId = existing["Id"]?.GetValue<string>();
-            if (!string.IsNullOrEmpty(itemId) && !string.IsNullOrEmpty(existingId)) return itemId == existingId;
-            return item["Name"]?.GetValue<string>() == existing["Name"]?.GetValue<string>();
+            string body = await hub.SendAsync(HttpMethod.Get, "/endpoints?pageSize=1000", null, ct).ConfigureAwait(false);
+            return (JsonArray)JsonNode.Parse(body)!["items"]!;
         }
     }
 }

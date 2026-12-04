@@ -62,7 +62,7 @@ namespace Mux.Server.Routes
 
                 req.Http.Response.StatusCode = 200;
                 return System.Threading.Tasks.Task.FromResult((object)new ListResponse<RunSummaryDto>(items));
-            }, Documentation.RunsApiDoc.List);
+            }, Documentation.RunsApiDoc.List, true);
 
             app.Get("/v3.0/api/runs/{runId}", (req) =>
             {
@@ -77,7 +77,7 @@ namespace Mux.Server.Routes
 
                 req.Http.Response.StatusCode = 404;
                 return System.Threading.Tasks.Task.FromResult((object)new ApiError("NotFound", "No run with id " + runId + "."));
-            }, Documentation.RunsApiDoc.Get);
+            }, Documentation.RunsApiDoc.Get, true);
 
             app.Post("/v3.0/api/runs/{runId}/cancel", (req) =>
             {
@@ -92,7 +92,7 @@ namespace Mux.Server.Routes
 
                 req.Http.Response.StatusCode = 404;
                 return System.Threading.Tasks.Task.FromResult((object)new ApiError("NotFound", "No active run with id " + runId + " to cancel."));
-            }, Documentation.RunsApiDoc.Cancel);
+            }, Documentation.RunsApiDoc.Cancel, true);
         }
 
         #endregion

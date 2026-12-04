@@ -45,7 +45,7 @@ namespace Mux.Server.Routes
                 List<McpServerDto> items = SettingsLoader.LoadMcpServers().Select(ToDto).ToList();
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(new ListResponse<McpServerDto>(items)).ConfigureAwait(false);
-            }, Documentation.McpApiDoc.Get);
+            }, Documentation.McpApiDoc.Get, true);
 
             app.Put("/v3.0/api/mcp-servers", async (req) =>
             {
@@ -88,7 +88,7 @@ namespace Mux.Server.Routes
                     return (object)new ListResponse<McpServerDto>((changes.Saved ?? new List<McpServerConfig>()).Select(ToDto).ToList());
                 }
                 catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("SaveFailed", "Failed to save MCP servers: " + ex.Message); }
-            }, Documentation.McpApiDoc.Put);
+            }, Documentation.McpApiDoc.Put, true);
 
             app.Delete("/v3.0/api/mcp-servers", async (req) =>
             {
@@ -116,7 +116,7 @@ namespace Mux.Server.Routes
                     return (object)new ListResponse<McpServerDto>((await mutations.Store.LoadAsync(req.Http.Token).ConfigureAwait(false)).Select(ToDto).ToList());
                 }
                 catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("DeleteFailed", "Failed to delete MCP server: " + ex.Message); }
-            }, Documentation.McpApiDoc.Delete);
+            }, Documentation.McpApiDoc.Delete, true);
 
             app.Post("/v3.0/api/mcp-servers/validate", async (req) =>
             {
@@ -150,7 +150,7 @@ namespace Mux.Server.Routes
                 McpValidateResponseDto response = await ValidateAsync(config, TimeSpan.FromSeconds(timeoutSeconds), req.Http.Token).ConfigureAwait(false);
                 req.Http.Response.StatusCode = 200;
                 return (object)response;
-            }, Documentation.McpApiDoc.Validate);
+            }, Documentation.McpApiDoc.Validate, true);
         }
 
         /// <summary>

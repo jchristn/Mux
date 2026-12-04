@@ -58,10 +58,10 @@ namespace Mux.Server.Routes
                     CanUndo = manager?.CanUndo ?? false,
                     CanRedo = manager?.CanRedo ?? false,
                 };
-            }, Documentation.CheckpointsApiDoc.Get);
+            }, Documentation.CheckpointsApiDoc.Get, true);
 
-            app.Post("/v3.0/api/checkpoints/undo", async (req) => await ActAsync(req.Http, undo: true).ConfigureAwait(false), Documentation.CheckpointsApiDoc.Undo);
-            app.Post("/v3.0/api/checkpoints/redo", async (req) => await ActAsync(req.Http, undo: false).ConfigureAwait(false), Documentation.CheckpointsApiDoc.Redo);
+            app.Post("/v3.0/api/checkpoints/undo", async (req) => await ActAsync(req.Http, undo: true).ConfigureAwait(false), Documentation.CheckpointsApiDoc.Undo, true);
+            app.Post("/v3.0/api/checkpoints/redo", async (req) => await ActAsync(req.Http, undo: false).ConfigureAwait(false), Documentation.CheckpointsApiDoc.Redo, true);
         }
 
         private async Task<object> ActAsync(WatsonWebserver.Core.HttpContextBase ctx, bool undo)

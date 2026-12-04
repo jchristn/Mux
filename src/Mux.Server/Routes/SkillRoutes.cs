@@ -41,7 +41,7 @@ namespace Mux.Server.Routes
                 List<SkillDto> items = LoadSkills(includeBody: false);
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(new ListResponse<SkillDto>(items)).ConfigureAwait(false);
-            }, Documentation.SkillsApiDoc.List);
+            }, Documentation.SkillsApiDoc.List, true);
 
             app.Get("/v3.0/api/skills/detail", async (req) =>
             {
@@ -53,7 +53,7 @@ namespace Mux.Server.Routes
                 if (found == null) { req.Http.Response.StatusCode = 404; return (object)new ApiError("NotFound", "No skill named " + id + "."); }
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(found).ConfigureAwait(false);
-            }, Documentation.SkillsApiDoc.Detail);
+            }, Documentation.SkillsApiDoc.Detail, true);
 
             // Expand "/<skill> args" into the message that runs the skill, as every surface does. Body
             // { "input": "/code-review main", "workingDirectory": "..." }; an unmatched input returns Matched=false.
@@ -89,7 +89,7 @@ namespace Mux.Server.Routes
 
                 req.Http.Response.StatusCode = 200;
                 return (object)response;
-            }, Documentation.SkillsApiDoc.Expand);
+            }, Documentation.SkillsApiDoc.Expand, true);
 
             // Toggle enablement: body { "id": "...", "enabled": true }.
             app.Put("/v3.0/api/skills/enabled", async (req) =>
@@ -107,7 +107,7 @@ namespace Mux.Server.Routes
                     return await Task.FromResult<object>(new ListResponse<SkillDto>(LoadSkills(includeBody: false))).ConfigureAwait(false);
                 }
                 catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("SaveFailed", ex.Message); }
-            }, Documentation.SkillsApiDoc.Enabled);
+            }, Documentation.SkillsApiDoc.Enabled, true);
 
             // Set or clear a skill's category override: body { "id": "...", "category": "review" }; a null or blank
             // category clears it. SKILL.md is never rewritten.
@@ -135,7 +135,7 @@ namespace Mux.Server.Routes
                     return await Task.FromResult<object>(updated!).ConfigureAwait(false);
                 }
                 catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("SaveFailed", ex.Message); }
-            }, Documentation.SkillsApiDoc.Category);
+            }, Documentation.SkillsApiDoc.Category, true);
 
             app.Get("/v3.0/api/skills/categories", async (req) =>
             {
@@ -146,7 +146,7 @@ namespace Mux.Server.Routes
                 List<SkillCategoryCount> counts = SkillCategories.Count(skills);
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(new SkillCategoriesDto { Items = counts, Count = counts.Count, Known = new List<string>(SkillCategories.Known) }).ConfigureAwait(false);
-            }, Documentation.SkillsApiDoc.Categories);
+            }, Documentation.SkillsApiDoc.Categories, true);
 
             app.Delete("/v3.0/api/skills", async (req) =>
             {
@@ -161,7 +161,7 @@ namespace Mux.Server.Routes
                     return await Task.FromResult<object>(new ListResponse<SkillDto>(LoadSkills(includeBody: false))).ConfigureAwait(false);
                 }
                 catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("DeleteFailed", ex.Message); }
-            }, Documentation.SkillsApiDoc.Delete);
+            }, Documentation.SkillsApiDoc.Delete, true);
 
             // Create a new skill: body { "name": "...", "body": "<SKILL.md text>" }.
             app.Post("/v3.0/api/skills", async (req) =>
@@ -187,7 +187,7 @@ namespace Mux.Server.Routes
                     return await Task.FromResult<object>(new ListResponse<SkillDto>(LoadSkills(includeBody: false))).ConfigureAwait(false);
                 }
                 catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("CreateFailed", ex.Message); }
-            }, Documentation.SkillsApiDoc.Create);
+            }, Documentation.SkillsApiDoc.Create, true);
 
             // Overwrite a skill's SKILL.md: body { "id": "...", "body": "..." }.
             app.Put("/v3.0/api/skills/body", async (req) =>
@@ -208,7 +208,7 @@ namespace Mux.Server.Routes
                     return await Task.FromResult<object>(new ListResponse<SkillDto>(LoadSkills(includeBody: false))).ConfigureAwait(false);
                 }
                 catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("SaveFailed", ex.Message); }
-            }, Documentation.SkillsApiDoc.BodyPut);
+            }, Documentation.SkillsApiDoc.BodyPut, true);
         }
 
         private object Unauthorized() => new ApiError("Unauthorized", "Authentication required.");

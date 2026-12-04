@@ -64,6 +64,14 @@ namespace Mux.Server.Documentation
             .WithResponse(201, OpenApiResponseMetadata.Json("Issued.", Obj(new Dictionary<string, M> { ["Ticket"] = Str("The ticket."), ["ExpiresUtc"] = Str("Expiry, UTC.", "date-time") })))
             .WithResponse(401, Error("Not authenticated."));
 
+        /// <summary>Metadata for <c>GET /v3.0/api/auth/context</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> ContextGet = m => Sec(Init(m,
+            "Read the caller's principal and remote policy",
+            "Returns who the caller is (`localKey` or `cloudRelay`), the scheme, whether the request was relayed by Mux Cloud, and whether this caller may answer tool approvals (`cloud.allowRemoteToolApproval` for relayed callers). Dashboards use it to gate UI; the server enforces the same rules.",
+            "getAuthContext"))
+            .WithResponse(200, OpenApiResponseMetadata.Json("The caller's context.", M.CreateRef("AuthContextDto")))
+            .WithResponse(401, Error("Not authenticated."));
+
         #endregion
 
         #region Private-Methods
@@ -83,7 +91,7 @@ namespace Mux.Server.Documentation
             return m;
         }
 
-        private static OpenApiResponseMetadata Error(string description) => OpenApiResponseMetadata.Json(description, M.CreateRef("ApiError"));
+        private static OpenApiResponseMetadata Error(string description) => OpenApiResponseMetadata.Json(description, M.CreateRef("ErrorResponse"));
 
         private static M SessionSchema() => Obj(new Dictionary<string, M>
         {

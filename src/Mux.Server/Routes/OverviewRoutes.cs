@@ -89,7 +89,7 @@ namespace Mux.Server.Routes
 
                 req.Http.Response.StatusCode = 200;
                 return (object)dto;
-            }, Documentation.OverviewApiDoc.Get);
+            }, Documentation.OverviewApiDoc.Get, true);
         }
 
         /// <summary>

@@ -51,6 +51,7 @@ namespace Mux.Server
         private readonly ConfigEventBroadcaster _ConfigEvents = new ConfigEventBroadcaster();
         private Mux.Core.Settings.ConfigChangeSubscription? _ConfigWatch;
         private readonly LocalServerSecurity _Security;
+        private readonly Http.RouteOperationMap _Operations = new Http.RouteOperationMap();
 
         #endregion
 
@@ -83,6 +84,11 @@ namespace Mux.Server
         /// <see cref="LocalServerSecurity.IssueBootstrapCode"/> to open the dashboard signed in.
         /// </summary>
         public LocalServerSecurity Security => _Security;
+
+        /// <summary>
+        /// Every REST route this server registered, with its operation class (AUTH-10). Filled by <see cref="Start"/>.
+        /// </summary>
+        public Http.RouteOperationMap Operations => _Operations;
 
         /// <summary>
         /// The REST settings the server was started with (port, key, SSL). The key is always set: when the settings
@@ -194,7 +200,9 @@ namespace Mux.Server
             ConfigureServer(_App);
             RegisterRoutes(_App);
             WebSocketBridge bridge = new WebSocketBridge(_Runs, _Version, _CloudPolicy, _ConfigEvents);
-            _App.WebSocket("/v3.0/ws", bridge.HandleAsync);
+            // PostAuthentication, so the AuthenticateRequest hook resolves the ticket or bearer first; it never answers a
+            // WebSocket upgrade itself, and the bridge closes an unauthenticated socket with an error frame.
+            _App.WebSocket("/v3.0/ws", bridge.HandleAsync, true);
 
             _App.Start(_TokenSource.Token);
 
@@ -313,7 +321,7 @@ namespace Mux.Server
                     Activity? standIn = null;
                     try
                     {
-                        RequestState? state = LocalServerSecurity.StateOf(ctx);
+                        RequestContext? state = LocalServerSecurity.StateOf(ctx);
                         if (state?.Activity is Activity requestActivity)
                         {
                             standIn = new Activity("mux.request.log");
@@ -340,6 +348,8 @@ namespace Mux.Server
                 await Task.CompletedTask.ConfigureAwait(false);
             };
 
+            app.Routes.AuthenticateRequest = (HttpContextBase ctx) => _Security.AuthenticateRequest(ctx, app.Routes.PostAuthentication);
+
             app.Routes.Preflight = (HttpContextBase ctx) => _Security.Preflight(ctx);
 
             // Publish the OpenAPI 3.0 document at /openapi.json and the Swagger UI at /swagger. Both are
@@ -353,13 +363,14 @@ namespace Mux.Server
         private void RegisterRoutes(Webserver app)
         {
             string? apiKey = _Settings.ApiKey;
-            new HealthRoutes(_Version, _StartUtc).Register(app);
-            new AuthRoutes(_Security).Register(app);
-            new EndpointRoutes(apiKey, _EndpointsProvider).Register(app);
+            Http.RouteBuilder routes = new Http.RouteBuilder(app, _Operations, _Logger);
+            new HealthRoutes(_Version, _StartUtc).Register(routes);
+            new AuthRoutes(_Security, _CloudPolicy).Register(routes);
+            new EndpointRoutes(_EndpointsProvider, _Logger).Register(routes);
             new SessionRoutes(apiKey, _SessionStore, _Runs).Register(app);
             new WorkspaceRoutes(apiKey, _SessionStore).Register(app);
             ChatRoutes chat = new ChatRoutes(apiKey, _EndpointsProvider, _UsageRecorder, _SessionStore, _AllowInteractiveTools, _Checkpoints, _Runs, _Processes, _CloudPolicy);
-            chat.Register(app);
+            chat.Register(routes);
             new SessionCompactRoutes(apiKey, _SessionStore, _Runs, _EndpointsProvider).Register(app);
             new ProcessRoutes(apiKey, _Processes).Register(app);
             new TrustRoutes(apiKey, () => chat.SkillsRuntime).Register(app);
@@ -400,7 +411,7 @@ namespace Mux.Server
                 return;
             }
 
-            await LocalServerSecurity.SendErrorAsync(ctx, 404, "NotFound", "No matching route.").ConfigureAwait(false);
+            await LocalServerSecurity.SendErrorAsync(ctx, 404, Exceptions.ErrorCodes.NotFound, "No route matches " + ctx.Request.Method + " " + path + ".").ConfigureAwait(false);
         }
 
         #endregion

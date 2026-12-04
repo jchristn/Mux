@@ -19,7 +19,7 @@ namespace Mux.Server.Routes
         /// <returns>True when authorized.</returns>
         public static bool Authorize(HttpContextBase ctx, string? apiKey)
         {
-            RequestState? state = LocalServerSecurity.StateOf(ctx);
+            RequestContext? state = LocalServerSecurity.StateOf(ctx);
             bool ok = state != null ? state.Authenticated : SecretComparer.Equal(LocalServerSecurity.BearerOf(ctx), apiKey);
             if (ok) return true;
             ctx.Response.StatusCode = 401;

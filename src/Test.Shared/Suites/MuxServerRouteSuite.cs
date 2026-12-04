@@ -100,7 +100,7 @@ namespace Test.Shared.Suites
                             MuxAssert.AreEqual(200, healthStatus, "HealthStatus");
                             MuxAssert.Contains("healthy", healthBody, "HealthBody");
                             MuxAssert.Contains("9.9.9-test", healthBody, "HealthVersion");
-                            MuxAssert.Contains("ContractVersion", healthBody, "HealthContractVersion");
+                            MuxAssert.Contains("\"apiVersion\":3", healthBody, "HealthApiVersion");
 
                             // Endpoints without a key -> 401.
                             HttpResponseMessage noKey = http.GetAsync(baseUrl + "/v3.0/api/endpoints").GetAwaiter().GetResult();
@@ -312,7 +312,7 @@ namespace Test.Shared.Suites
                             // Component schemas and the bearer security scheme are present, and schemas carry examples.
                             System.Text.Json.JsonElement components = root.GetProperty("components");
                             System.Text.Json.JsonElement schemas = components.GetProperty("schemas");
-                            foreach (string schema in new[] { "ChatRequest", "EndpointDto", "SessionSaveRequest", "ApiError", "SettingsDto", "RunStateReply", "RunSummaryDto", "PromptCatalogEntryDto", "PromptOverrideDto" })
+                            foreach (string schema in new[] { "ChatRequest", "EndpointDto", "SessionSaveRequest", "ErrorResponse", "SettingsDto", "RunStateReply", "RunSummaryDto", "PromptCatalogEntryDto", "PromptOverrideDto" })
                             {
                                 MuxAssert.IsTrue(schemas.TryGetProperty(schema, out _), "component schema present: " + schema);
                             }

@@ -51,7 +51,7 @@ namespace Mux.Server.Routes
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return (object)new ApiError("Unauthorized", "Authentication required.");
                 req.Http.Response.StatusCode = 200;
                 return await System.Threading.Tasks.Task.FromResult<object>(CurrentStatus()).ConfigureAwait(false);
-            }, Documentation.SettingsApiDoc.CloudStatusGet);
+            }, Documentation.SettingsApiDoc.CloudStatusGet, true);
 
             app.Post("/v3.0/api/cloud/login", async (req) =>
             {
@@ -105,7 +105,7 @@ namespace Mux.Server.Routes
                 _Server.CloudHost?.Refresh();
                 req.Http.Response.StatusCode = 200;
                 return (object)CurrentStatus();
-            }, Documentation.SettingsApiDoc.CloudLogin);
+            }, Documentation.SettingsApiDoc.CloudLogin, true);
 
             app.Post("/v3.0/api/cloud/logout", async (req) =>
             {
@@ -114,7 +114,7 @@ namespace Mux.Server.Routes
                 _Server.CloudHost?.Refresh();
                 req.Http.Response.StatusCode = 200;
                 return (object)CurrentStatus();
-            }, Documentation.SettingsApiDoc.CloudLogout);
+            }, Documentation.SettingsApiDoc.CloudLogout, true);
         }
 
         #endregion

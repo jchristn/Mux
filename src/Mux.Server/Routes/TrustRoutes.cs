@@ -66,7 +66,7 @@ namespace Mux.Server.Routes
                 ProjectTrustLevelEnum level = new ProjectTrustStore(SettingsLoader.GetTrustedProjectsPath()).GetLevel(root);
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(new ProjectTrustDto { WorkingDirectory = directory, ProjectRoot = root, Level = ProjectTrustStore.ToWireName(level) }).ConfigureAwait(false);
-            }, Documentation.SkillsApiDoc.TrustGet);
+            }, Documentation.SkillsApiDoc.TrustGet, true);
 
             app.Put("/v3.0/api/trust", async (req) =>
             {
@@ -116,7 +116,7 @@ namespace Mux.Server.Routes
                     req.Http.Response.StatusCode = 500;
                     return new ApiError("SaveFailed", "Could not record trust: " + ex.Message);
                 }
-            }, Documentation.SkillsApiDoc.TrustPut);
+            }, Documentation.SkillsApiDoc.TrustPut, true);
         }
 
         #endregion

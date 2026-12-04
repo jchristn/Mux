@@ -199,13 +199,16 @@ namespace Test.Shared.Suites
                             RunHandle run = server.Runs.GetOrCreate("appr-run", "appr-sess", "ep", "m");
                             TaskCompletionSource<string> pending = run.RegisterApproval("call-x", "write_file", "{}", 0);
                             using HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
-                            string body = "{\"RunId\":\"appr-run\",\"ToolCallId\":\"call-x\",\"Decision\":\"y\"}";
+                            string body = "{\"decision\":\"y\"}";
 
-                            using (HttpRequestMessage relayed = Post(port, "/v3.0/api/chat/approve", body))
+                            using (HttpRequestMessage relayed = Post(port, "/v3.0/api/runs/appr-run/approvals/call-x", body))
                             {
                                 relayed.Headers.Add(TunnelProtocol.RelayHeader, TunnelProtocol.RelayHeaderValue);
                                 HttpResponseMessage res = await http.SendAsync(relayed, ct).ConfigureAwait(false);
                                 MuxAssert.AreEqual(403, (int)res.StatusCode, "relayed approval refused");
+                                string denial = await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+                                MuxAssert.Contains("\"reason\":\"remote_tool_approval_disabled\"", denial, "AUTH-9 reason");
+                                MuxAssert.Contains("\"requiredPermission\":\"cloud.allowRemoteToolApproval\"", denial, "AUTH-9 permission");
                             }
 
                             using (ClientWebSocket ws = new ClientWebSocket())
@@ -219,7 +222,7 @@ namespace Test.Shared.Suites
                             }
 
                             MuxAssert.IsFalse(pending.Task.IsCompleted, "still pending");
-                            using (HttpRequestMessage local = Post(port, "/v3.0/api/chat/approve", body))
+                            using (HttpRequestMessage local = Post(port, "/v3.0/api/runs/appr-run/approvals/call-x", body))
                             {
                                 HttpResponseMessage res = await http.SendAsync(local, ct).ConfigureAwait(false);
                                 MuxAssert.AreEqual(200, (int)res.StatusCode, "local approval accepted");

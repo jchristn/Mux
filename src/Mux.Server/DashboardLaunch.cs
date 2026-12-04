@@ -73,7 +73,7 @@ namespace Mux.Server
                 if (!response.IsSuccessStatusCode) return plain;
                 string json = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
                 using JsonDocument doc = JsonDocument.Parse(json);
-                if (!doc.RootElement.TryGetProperty("Code", out JsonElement code) || code.ValueKind != JsonValueKind.String) return plain;
+                if (!doc.RootElement.TryGetProperty("code", out JsonElement code) || code.ValueKind != JsonValueKind.String) return plain;
                 return BuildUrl(baseUrl, code.GetString() ?? string.Empty, view);
             }
             catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException || e is JsonException || e is InvalidOperationException || e is UriFormatException)

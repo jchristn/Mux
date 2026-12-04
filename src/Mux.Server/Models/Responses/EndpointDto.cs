@@ -14,6 +14,17 @@ namespace Mux.Server.Models
         /// <summary>Stable endpoint id (<c>ep_</c> prefix). Null on a new endpoint; the server mints one when it saves.</summary>
         public string? Id { get; set; }
 
+        /// <summary>
+        /// The record's revision. Send it as <c>If-Match</c> on <c>PATCH</c> or <c>DELETE</c> to refuse the write with
+        /// <c>412</c> when the endpoint changed meanwhile. Output only.
+        /// </summary>
+        public string? Revision { get; set; }
+
+        /// <summary>
+        /// Whether this endpoint stays on this machine when endpoint sync is on.
+        /// </summary>
+        public bool SyncExclude { get; set; }
+
         /// <summary>Unique endpoint name.</summary>
         public string Name { get; set; } = string.Empty;
 
