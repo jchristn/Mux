@@ -122,6 +122,14 @@ in [MCP_API.md](MCP_API.md).
 
 ### Fixed
 
+- **`POST /v3.0/api/restart` under `mux serve` exited instead of restarting.** The server cancelled the listener's
+  token before stopping it, which left Watson's socket open, so the new server failed with "Address already in use"
+  and `mux serve` exited. The listener now stops first and the restarted server binds the same port; this also
+  applies to the tray agent and the desktop app. `mux serve` also subscribes to restart requests before it starts
+  listening, so a request sent as soon as the server answers no longer gets `409 RestartUnavailable`.
+- **`mux mcp serve --http` binds `127.0.0.1` by default.** The default was `localhost`, which macOS binds only on
+  `::1`, so clients connecting to `127.0.0.1` were refused. New endpoints created in the terminal UI and the desktop
+  app also default to `http://127.0.0.1:11434` for Ollama.
 - **`POST /v3.0/api/chat` never recorded usage.** The recorder drops events without a conversation, and the route never
   passed the request's `id`; a call that sends `id` is now recorded under it.
 

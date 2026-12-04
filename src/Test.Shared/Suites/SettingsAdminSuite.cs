@@ -2,6 +2,7 @@ namespace Test.Shared.Suites
 {
     using System;
     using System.Collections.Generic;
+    using System.Diagnostics;
     using System.IO;
     using System.Linq;
     using System.Net.Http;
@@ -44,6 +45,7 @@ namespace Test.Shared.Suites
                 new TestCaseDescriptor(Suite, "EnvironmentOverridden", "A field set by an environment variable is reported and cannot be changed", EnvironmentOverriddenAsync),
                 new TestCaseDescriptor(Suite, "LiveChangeApplies", "A live change is saved and applies to the running server at once", LiveChangeAppliesAsync),
                 new TestCaseDescriptor(Suite, "RestartRequired", "Restart fields are saved, listed as pending, and restart answers 409 or 202", RestartRequiredAsync),
+                new TestCaseDescriptor(Suite, "ServeRestartRebinds", "mux serve restarts on POST /v3.0/api/restart, binds the same port again, and answers", ServeRestartRebindsAsync, skipReason: MuxCliLocator.FindCliDll() == null ? "Mux.Cli.dll was not found next to the test build" : null),
                 new TestCaseDescriptor(Suite, "CatalogIntegrity", "Every catalog path is unique, has a description, and round-trips through settings.json", CatalogIntegrityAsync)
             });
         }
@@ -193,6 +195,109 @@ namespace Test.Shared.Suites
             while (Volatile.Read(ref raised) == 0 && DateTime.UtcNow < deadline) await Task.Delay(25, ct).ConfigureAwait(false);
             await Task.Delay(400, ct).ConfigureAwait(false);
             MuxAssert.AreEqual(1, Volatile.Read(ref raised), "the host is asked once");
+        }
+
+        // Runs a real mux serve process on a free port with its own home and config directory, restarts it through the
+        // API, and requires the new server to answer on the same port with mux serve still running. Before the fix the
+        // stopped listener kept its socket, so the restart failed with "Address already in use" and mux serve exited.
+        private static async Task ServeRestartRebindsAsync(CancellationToken ct)
+        {
+            string root = Path.Combine(Path.GetTempPath(), "mux-restart-" + Guid.NewGuid().ToString("N"));
+            string config = Path.Combine(root, "config");
+            Directory.CreateDirectory(config);
+            string keyFile = Path.Combine(root, "key.txt");
+            File.WriteAllText(keyFile, Key);
+            int port = LocalServerFixture.FreeLoopbackPort();
+            string baseUrl = "http://127.0.0.1:" + port;
+            ProcessStartInfo info = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+            foreach (string argument in new[] { MuxCliLocator.FindCliDll()!, "serve", "--host", "127.0.0.1", "--port", port.ToString(System.Globalization.CultureInfo.InvariantCulture), "--api-key-file", keyFile })
+            {
+                info.ArgumentList.Add(argument);
+            }
+
+            info.Environment["MUX_CONFIG_DIR"] = config;
+            info.Environment["HOME"] = root;
+            info.Environment["USERPROFILE"] = root;
+            foreach (string name in new[] { "MUX_REST_HOST", "MUX_REST_PORT", "MUX_REST_APIKEY" }) info.Environment.Remove(name);
+            System.Text.StringBuilder output = new System.Text.StringBuilder();
+            using HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+            using Process process = new Process { StartInfo = info };
+            process.OutputDataReceived += (object sender, DataReceivedEventArgs e) => { lock (output) output.AppendLine(e.Data); };
+            process.ErrorDataReceived += (object sender, DataReceivedEventArgs e) => { lock (output) output.AppendLine(e.Data); };
+            try
+            {
+                process.Start();
+                process.BeginOutputReadLine();
+                process.BeginErrorReadLine();
+
+                string? first = await WaitForStartAsync(http, baseUrl, null, process, ct).ConfigureAwait(false);
+                MuxAssert.IsNotNull(first, "the server answers before the restart: " + Captured(output));
+
+                using (HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, baseUrl + "/v3.0/api/restart"))
+                {
+                    request.Headers.TryAddWithoutValidation("Authorization", "Bearer " + Key);
+                    using HttpResponseMessage accepted = await http.SendAsync(request, ct).ConfigureAwait(false);
+                    MuxAssert.AreEqual(202, (int)accepted.StatusCode, "restart accepted: " + await accepted.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
+                }
+
+                string? second = await WaitForStartAsync(http, baseUrl, first, process, ct).ConfigureAwait(false);
+                MuxAssert.IsNotNull(second, "the restarted server answers on the same port: " + Captured(output));
+                MuxAssert.IsFalse(process.HasExited, "mux serve is still running: " + Captured(output));
+            }
+            finally
+            {
+                try
+                {
+                    if (!process.HasExited)
+                    {
+                        process.Kill(true);
+                        process.WaitForExit(10000);
+                    }
+                }
+                catch (Exception)
+                {
+                    // Already gone.
+                }
+
+                try { Directory.Delete(root, true); } catch (Exception) { }
+            }
+        }
+
+        private static string Captured(System.Text.StringBuilder output)
+        {
+            lock (output) return output.ToString();
+        }
+
+        // Polls the health route until a server answers whose startedUtc differs from the previous one, and returns it,
+        // or null when mux serve exits or nothing new answers within 30 seconds.
+        private static async Task<string?> WaitForStartAsync(HttpClient http, string baseUrl, string? previous, Process process, CancellationToken ct)
+        {
+            DateTime deadline = DateTime.UtcNow.AddSeconds(30);
+            while (DateTime.UtcNow < deadline && !process.HasExited)
+            {
+                try
+                {
+                    using HttpResponseMessage response = await http.GetAsync(baseUrl + "/v3.0/api/health", ct).ConfigureAwait(false);
+                    if (response.IsSuccessStatusCode)
+                    {
+                        using JsonDocument health = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
+                        string started = AdminApi.Str(health.RootElement, "startedUtc");
+                        if (started.Length > 0 && started != previous) return started;
+                    }
+                }
+                catch (HttpRequestException)
+                {
+                    // Not listening yet, or between the stop and the new start.
+                }
+                catch (TaskCanceledException) when (!ct.IsCancellationRequested)
+                {
+                    // A request timed out during the restart.
+                }
+
+                await Task.Delay(100, ct).ConfigureAwait(false);
+            }
+
+            return null;
         }
 
         private static Task CatalogIntegrityAsync(CancellationToken ct)
