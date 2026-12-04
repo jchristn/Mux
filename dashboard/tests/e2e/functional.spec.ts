@@ -99,3 +99,19 @@ test('creates an endpoint with POST and edits it with PATCH and If-Match', async
   await page.getByTestId('endpoint-form-submit').click();
   await expect.poll(() => ifMatch).not.toBeNull();
 });
+
+test('opens a saved session in chat from /chat?session=', async ({ page }) => {
+  const sessions = fixture('/v3.0/api/sessions')!.body as { items: { id: string; title: string }[] };
+  const first = sessions.items[0];
+  const mock = await mockServer(page);
+  await page.goto(at('/chat') + '?session=' + encodeURIComponent(first.id));
+  await expect.poll(() => mock.requests.some((r) => r.startsWith('GET /v3.0/api/sessions/' + first.id))).toBe(true);
+  expect(mock.unmocked).toEqual([]);
+});
+
+test('the Home page shows the external services card', async ({ page }) => {
+  await mockServer(page);
+  await page.goto(at('/'));
+  await expect(page.getByTestId('home-external')).toBeVisible();
+  await expect(page.getByTestId('home-kpis')).toBeVisible();
+});
