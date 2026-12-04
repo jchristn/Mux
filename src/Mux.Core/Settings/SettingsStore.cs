@@ -78,6 +78,17 @@ namespace Mux.Core.Settings
         }
 
         /// <summary>
+        /// Load <c>settings.json</c> as persisted: normalized, without environment overrides and without writing. A
+        /// missing or unreadable file yields the defaults (also without environment overrides). Settings administration
+        /// edits this copy so a value set by an environment variable is never written to the file.
+        /// </summary>
+        /// <returns>The persisted settings; never null.</returns>
+        public MuxSettings LoadPersisted()
+        {
+            return TryLoadPersisted() ?? SettingsNormalizer.Normalize(new MuxSettings());
+        }
+
+        /// <summary>
         /// Save the settings. The Mux Cloud credential and connect switch keep their values on disk, so a surface saving
         /// a stale in-memory copy never signs the machine out or back in.
         /// </summary>

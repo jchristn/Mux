@@ -8,6 +8,7 @@ namespace Mux.Server
     using Mux.Core.Models;
     using Mux.Core.Runs;
     using Mux.Core.Sessions;
+    using Mux.Server.Administration;
     using Mux.Server.Models;
     using Mux.Server.Routes;
     using Mux.Server.Runs;
@@ -51,6 +52,7 @@ namespace Mux.Server
         private readonly ConfigEventBroadcaster _ConfigEvents = new ConfigEventBroadcaster();
         private Mux.Core.Settings.ConfigChangeSubscription? _ConfigWatch;
         private readonly LocalServerSecurity _Security;
+        private readonly ServerAdministration _Admin;
 
         #endregion
 
@@ -83,6 +85,12 @@ namespace Mux.Server
         /// <see cref="LocalServerSecurity.IssueBootstrapCode"/> to open the dashboard signed in.
         /// </summary>
         public LocalServerSecurity Security => _Security;
+
+        /// <summary>
+        /// Request history, the audit log, settings administration state, and the restart request (subscribe to
+        /// <see cref="ServerAdministration.RestartRequested"/> to honor <c>POST /v3.0/api/restart</c>).
+        /// </summary>
+        public ServerAdministration Admin => _Admin;
 
         /// <summary>
         /// The REST settings the server was started with (port, key, SSL). The key is always set: when the settings
@@ -155,6 +163,7 @@ namespace Mux.Server
             _Runs = runs ?? new RunRegistry();
             _OwnsRuns = runs == null;
             _Security = new LocalServerSecurity(_Settings, logger);
+            _Admin = new ServerAdministration(_Settings, logger);
         }
 
         #endregion
@@ -191,6 +200,7 @@ namespace Mux.Server
             _App = new Webserver(wsSettings, DefaultRouteAsync);
             if (_Logger != null) _App.Events.Logger = _Logger;
 
+            _Admin.Open(Mux.Core.Settings.SettingsLoader.GetConfigDirectory());
             ConfigureServer(_App);
             RegisterRoutes(_App);
             WebSocketBridge bridge = new WebSocketBridge(_Runs, _Version, _CloudPolicy, _ConfigEvents);
@@ -270,6 +280,7 @@ namespace Mux.Server
             try { _SummaryCacheTimer?.Dispose(); } catch (Exception) { }
             try { _StoreWatcher?.Dispose(); } catch (Exception) { }
             try { _ConfigWatch?.Dispose(); } catch (Exception) { }
+            try { _Admin.Dispose(); } catch (Exception) { }
             try { _App?.Dispose(); } catch (Exception) { }
             if (_OwnsRuns) { try { _Runs.Dispose(); } catch (Exception) { } }
             try { _TokenSource.Dispose(); } catch (Exception) { }
@@ -337,7 +348,7 @@ namespace Mux.Server
                     }
                 }
 
-                await Task.CompletedTask.ConfigureAwait(false);
+                await _Admin.CompleteRequestAsync(ctx, CancellationToken.None).ConfigureAwait(false);
             };
 
             app.Routes.Preflight = (HttpContextBase ctx) => _Security.Preflight(ctx);
@@ -379,6 +390,9 @@ namespace Mux.Server
             new OverviewRoutes(apiKey, _EndpointsProvider, _SessionStore, _Version, _StartUtc).Register(app);
             new UsageRoutes(apiKey, _UsageQuery).Register(app);
             new RunRoutes(apiKey, _Runs).Register(app);
+            new RequestHistoryRoutes(_Admin).Register(app);
+            new AuditRoutes(_Admin).Register(app);
+            new SettingsAdminRoutes(_Admin).Register(app);
         }
 
         private async Task DefaultRouteAsync(HttpContextBase ctx)

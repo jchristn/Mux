@@ -147,7 +147,14 @@ namespace Mux.Core.Settings
                 Ssl = settings.Ssl,
                 ApiKey = settings.ApiKey,
                 CorsAllowOrigin = settings.CorsAllowOrigin,
-                AllowedOrigins = new List<string>(settings.AllowedOrigins)
+                AllowedOrigins = new List<string>(settings.AllowedOrigins),
+                RequestHistory = new RequestHistorySettings
+                {
+                    Enabled = settings.RequestHistory.Enabled,
+                    RetentionDays = settings.RequestHistory.RetentionDays,
+                    MaxBodyBytes = settings.RequestHistory.MaxBodyBytes,
+                    MaxEntries = settings.RequestHistory.MaxEntries
+                }
             };
         }
 
