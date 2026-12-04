@@ -4,6 +4,7 @@ namespace Mux.Server.Routes
     using System.Text.Json;
     using System.Threading.Tasks;
     using Mux.Core.Checkpoints;
+    using Mux.Server.Http;
     using Mux.Server.Models;
     using WatsonWebserver;
 
@@ -37,15 +38,13 @@ namespace Mux.Server.Routes
         /// <summary>
         /// Register routes.
         /// </summary>
-        /// <param name="app">Watson webserver.</param>
-        public void Register(Webserver app)
+        /// <param name="routes">The route builder.</param>
+        public void Register(RouteBuilder routes)
         {
-            if (app == null) throw new ArgumentNullException(nameof(app));
+            if (routes == null) throw new ArgumentNullException(nameof(routes));
 
-            app.Get("/v3.0/api/checkpoints", async (req) =>
+            routes.Get("/v3.0/api/checkpoints", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return (object)new ApiError("Unauthorized", "Authentication required.");
-
                 string? dir = req.Http.Request.Query.Elements["workingDirectory"];
                 if (string.IsNullOrWhiteSpace(dir)) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "A 'workingDirectory' query parameter is required."); }
 
@@ -60,14 +59,12 @@ namespace Mux.Server.Routes
                 };
             }, Documentation.CheckpointsApiDoc.Get);
 
-            app.Post("/v3.0/api/checkpoints/undo", async (req) => await ActAsync(req.Http, undo: true).ConfigureAwait(false), Documentation.CheckpointsApiDoc.Undo);
-            app.Post("/v3.0/api/checkpoints/redo", async (req) => await ActAsync(req.Http, undo: false).ConfigureAwait(false), Documentation.CheckpointsApiDoc.Redo);
+            routes.Post("/v3.0/api/checkpoints/undo", async (req) => await ActAsync(req.Http, undo: true).ConfigureAwait(false), Documentation.CheckpointsApiDoc.Undo);
+            routes.Post("/v3.0/api/checkpoints/redo", async (req) => await ActAsync(req.Http, undo: false).ConfigureAwait(false), Documentation.CheckpointsApiDoc.Redo);
         }
 
         private async Task<object> ActAsync(WatsonWebserver.Core.HttpContextBase ctx, bool undo)
         {
-            if (!ApiAuth.Authorize(ctx, _ApiKey)) return new ApiError("Unauthorized", "Authentication required.");
-
             CheckpointActionRequest? request;
             try
             {

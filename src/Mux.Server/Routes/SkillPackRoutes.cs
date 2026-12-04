@@ -8,6 +8,7 @@ namespace Mux.Server.Routes
     using Mux.Core.Models;
     using Mux.Core.Settings;
     using Mux.Core.Skills.Packaging;
+    using Mux.Server.Http;
     using Mux.Server.Models;
     using WatsonWebserver;
     using WatsonWebserver.Core;
@@ -55,15 +56,14 @@ namespace Mux.Server.Routes
         #region Public-Methods
 
         /// <summary>Register routes.</summary>
-        /// <param name="app">Watson webserver.</param>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="app"/> is null.</exception>
-        public void Register(Webserver app)
+        /// <param name="routes">The route builder.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="routes"/> is null.</exception>
+        public void Register(RouteBuilder routes)
         {
-            if (app == null) throw new ArgumentNullException(nameof(app));
+            if (routes == null) throw new ArgumentNullException(nameof(routes));
 
-            app.Get("/v3.0/api/skills/packs", async (req) =>
+            routes.Get("/v3.0/api/skills/packs", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 SkillPackInstaller installer = NewInstaller();
                 List<SkillPackDto> packs = new List<SkillPackDto>();
                 foreach (SkillPack pack in installer.Catalog.Packs)
@@ -75,9 +75,8 @@ namespace Mux.Server.Routes
                 return await Task.FromResult<object>(new ListResponse<SkillPackDto>(packs)).ConfigureAwait(false);
             }, Documentation.SkillsApiDoc.SkillPacksList);
 
-            app.Get("/v3.0/api/skills/packs/{id}", async (req) =>
+            routes.Get("/v3.0/api/skills/packs/{id}", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 string id = Uri.UnescapeDataString(req.Parameters?["id"] ?? string.Empty);
                 SkillPackInstaller installer = NewInstaller();
                 SkillPack? pack = installer.Catalog.Find(id);
@@ -91,8 +90,8 @@ namespace Mux.Server.Routes
                 return await Task.FromResult<object>(ToDto(pack, installer, includeSkills: true)).ConfigureAwait(false);
             }, Documentation.SkillsApiDoc.SkillPackGet);
 
-            app.Post("/v3.0/api/skills/packs/install", async (req) => await ChangeAsync(req.Http, install: true).ConfigureAwait(false), Documentation.SkillsApiDoc.SkillPackInstall);
-            app.Post("/v3.0/api/skills/packs/remove", async (req) => await ChangeAsync(req.Http, install: false).ConfigureAwait(false), Documentation.SkillsApiDoc.SkillPackRemove);
+            routes.Post("/v3.0/api/skills/packs/install", async (req) => await ChangeAsync(req.Http, install: true).ConfigureAwait(false), Documentation.SkillsApiDoc.SkillPackInstall);
+            routes.Post("/v3.0/api/skills/packs/remove", async (req) => await ChangeAsync(req.Http, install: false).ConfigureAwait(false), Documentation.SkillsApiDoc.SkillPackRemove);
         }
 
         #endregion
@@ -101,7 +100,6 @@ namespace Mux.Server.Routes
 
         private async Task<object> ChangeAsync(HttpContextBase ctx, bool install)
         {
-            if (!ApiAuth.Authorize(ctx, _ApiKey)) return Unauthorized(ctx);
             SkillPackRequestDto? body;
             try
             {

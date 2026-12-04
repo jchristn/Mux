@@ -8,6 +8,7 @@ namespace Mux.Server
     using Mux.Core.Models;
     using Mux.Core.Runs;
     using Mux.Core.Sessions;
+    using Mux.Server.Administration;
     using Mux.Server.Models;
     using Mux.Server.Routes;
     using Mux.Server.Runs;
@@ -51,6 +52,8 @@ namespace Mux.Server
         private readonly ConfigEventBroadcaster _ConfigEvents = new ConfigEventBroadcaster();
         private Mux.Core.Settings.ConfigChangeSubscription? _ConfigWatch;
         private readonly LocalServerSecurity _Security;
+        private readonly Http.RouteOperationMap _Operations = new Http.RouteOperationMap();
+        private readonly ServerAdministration _Admin;
 
         #endregion
 
@@ -83,6 +86,17 @@ namespace Mux.Server
         /// <see cref="LocalServerSecurity.IssueBootstrapCode"/> to open the dashboard signed in.
         /// </summary>
         public LocalServerSecurity Security => _Security;
+
+        /// <summary>
+        /// Every REST route this server registered, with its operation class (AUTH-10). Filled by <see cref="Start"/>.
+        /// </summary>
+        public Http.RouteOperationMap Operations => _Operations;
+
+        /// <summary>
+        /// Request history, the audit log, settings administration state, and the restart request (subscribe to
+        /// <see cref="ServerAdministration.RestartRequested"/> to honor <c>POST /v3.0/api/restart</c>).
+        /// </summary>
+        public ServerAdministration Admin => _Admin;
 
         /// <summary>
         /// The REST settings the server was started with (port, key, SSL). The key is always set: when the settings
@@ -155,6 +169,7 @@ namespace Mux.Server
             _Runs = runs ?? new RunRegistry();
             _OwnsRuns = runs == null;
             _Security = new LocalServerSecurity(_Settings, logger);
+            _Admin = new ServerAdministration(_Settings, logger);
         }
 
         #endregion
@@ -191,10 +206,13 @@ namespace Mux.Server
             _App = new Webserver(wsSettings, DefaultRouteAsync);
             if (_Logger != null) _App.Events.Logger = _Logger;
 
+            _Admin.Open(Mux.Core.Settings.SettingsLoader.GetConfigDirectory());
             ConfigureServer(_App);
             RegisterRoutes(_App);
-            WebSocketBridge bridge = new WebSocketBridge(_Runs, _Version, _CloudPolicy, _ConfigEvents);
-            _App.WebSocket("/v3.0/ws", bridge.HandleAsync);
+            WebSocketBridge bridge = new WebSocketBridge(_Runs, _Version, _CloudPolicy, _ConfigEvents, _Admin);
+            // PostAuthentication, so the AuthenticateRequest hook resolves the ticket or bearer first; it never answers a
+            // WebSocket upgrade itself, and the bridge closes an unauthenticated socket with an error frame.
+            _App.WebSocket("/v3.0/ws", bridge.HandleAsync, true);
 
             _App.Start(_TokenSource.Token);
 
@@ -270,6 +288,7 @@ namespace Mux.Server
             try { _SummaryCacheTimer?.Dispose(); } catch (Exception) { }
             try { _StoreWatcher?.Dispose(); } catch (Exception) { }
             try { _ConfigWatch?.Dispose(); } catch (Exception) { }
+            try { _Admin.Dispose(); } catch (Exception) { }
             try { _App?.Dispose(); } catch (Exception) { }
             if (_OwnsRuns) { try { _Runs.Dispose(); } catch (Exception) { } }
             try { _TokenSource.Dispose(); } catch (Exception) { }
@@ -313,7 +332,7 @@ namespace Mux.Server
                     Activity? standIn = null;
                     try
                     {
-                        RequestState? state = LocalServerSecurity.StateOf(ctx);
+                        RequestContext? state = LocalServerSecurity.StateOf(ctx);
                         if (state?.Activity is Activity requestActivity)
                         {
                             standIn = new Activity("mux.request.log");
@@ -337,8 +356,10 @@ namespace Mux.Server
                     }
                 }
 
-                await Task.CompletedTask.ConfigureAwait(false);
+                await _Admin.CompleteRequestAsync(ctx, CancellationToken.None).ConfigureAwait(false);
             };
+
+            app.Routes.AuthenticateRequest = (HttpContextBase ctx) => _Security.AuthenticateRequest(ctx, app.Routes.PostAuthentication);
 
             app.Routes.Preflight = (HttpContextBase ctx) => _Security.Preflight(ctx);
 
@@ -353,32 +374,36 @@ namespace Mux.Server
         private void RegisterRoutes(Webserver app)
         {
             string? apiKey = _Settings.ApiKey;
-            new HealthRoutes(_Version, _StartUtc).Register(app);
-            new AuthRoutes(_Security).Register(app);
-            new EndpointRoutes(apiKey, _EndpointsProvider).Register(app);
-            new SessionRoutes(apiKey, _SessionStore, _Runs).Register(app);
-            new WorkspaceRoutes(apiKey, _SessionStore).Register(app);
+            Http.RouteBuilder routes = new Http.RouteBuilder(app, _Operations, _Logger);
+            new HealthRoutes(_Version, _StartUtc).Register(routes);
+            new AuthRoutes(_Security, _CloudPolicy).Register(routes);
+            new EndpointRoutes(_EndpointsProvider, _Logger, _Admin).Register(routes);
+            new SessionRoutes(apiKey, _SessionStore, _Runs).Register(routes);
+            new WorkspaceRoutes(apiKey, _SessionStore).Register(routes);
             ChatRoutes chat = new ChatRoutes(apiKey, _EndpointsProvider, _UsageRecorder, _SessionStore, _AllowInteractiveTools, _Checkpoints, _Runs, _Processes, _CloudPolicy);
-            chat.Register(app);
-            new SessionCompactRoutes(apiKey, _SessionStore, _Runs, _EndpointsProvider).Register(app);
-            new ProcessRoutes(apiKey, _Processes).Register(app);
-            new TrustRoutes(apiKey, () => chat.SkillsRuntime).Register(app);
-            new SearchProviderRoutes(apiKey).Register(app);
-            new CloudRoutes(apiKey, this).Register(app);
-            new CheckpointRoutes(apiKey, _Checkpoints).Register(app);
-            new SettingsRoutes(apiKey).Register(app);
-            new PaletteRoutes(apiKey).Register(app);
-            new McpRoutes(apiKey).Register(app);
-            new ConfigRoutes(apiKey).Register(app);
-            new PromptCatalogRoutes(apiKey).Register(app);
-            new ContextRoutes(apiKey, _EndpointsProvider).Register(app);
-            new MemoryRoutes(apiKey).Register(app);
-            new WorktreeRoutes(apiKey).Register(app);
-            new SkillPackRoutes(apiKey).Register(app);
-            new SkillRoutes(apiKey).Register(app);
-            new OverviewRoutes(apiKey, _EndpointsProvider, _SessionStore, _Version, _StartUtc).Register(app);
-            new UsageRoutes(apiKey, _UsageQuery).Register(app);
-            new RunRoutes(apiKey, _Runs).Register(app);
+            chat.Register(routes);
+            new SessionCompactRoutes(apiKey, _SessionStore, _Runs, _EndpointsProvider).Register(routes);
+            new ProcessRoutes(apiKey, _Processes).Register(routes);
+            new TrustRoutes(apiKey, () => chat.SkillsRuntime).Register(routes);
+            new SearchProviderRoutes().Register(routes);
+            new CloudRoutes(apiKey, this).Register(routes);
+            new CheckpointRoutes(apiKey, _Checkpoints).Register(routes);
+            new SettingsRoutes(apiKey, _Admin).Register(routes);
+            new PaletteRoutes().Register(routes);
+            new McpRoutes().Register(routes);
+            new ConfigRoutes().Register(routes);
+            new PromptCatalogRoutes(apiKey).Register(routes);
+            new ContextRoutes(apiKey, _EndpointsProvider).Register(routes);
+            new MemoryRoutes(apiKey).Register(routes);
+            new WorktreeRoutes(apiKey).Register(routes);
+            new SkillPackRoutes(apiKey).Register(routes);
+            new SkillRoutes(apiKey).Register(routes);
+            new OverviewRoutes(apiKey, _EndpointsProvider, _SessionStore, _Version, _StartUtc).Register(routes);
+            new UsageRoutes(apiKey, _UsageQuery).Register(routes);
+            new RunRoutes(apiKey, _Runs).Register(routes);
+            new RequestHistoryRoutes(_Admin).Register(routes);
+            new AuditRoutes(_Admin).Register(routes);
+            new SettingsAdminRoutes(_Admin).Register(routes);
         }
 
         private async Task DefaultRouteAsync(HttpContextBase ctx)
@@ -400,7 +425,7 @@ namespace Mux.Server
                 return;
             }
 
-            await LocalServerSecurity.SendErrorAsync(ctx, 404, "NotFound", "No matching route.").ConfigureAwait(false);
+            await LocalServerSecurity.SendErrorAsync(ctx, 404, Exceptions.ErrorCodes.NotFound, "No route matches " + ctx.Request.Method + " " + path + ".").ConfigureAwait(false);
         }
 
         #endregion

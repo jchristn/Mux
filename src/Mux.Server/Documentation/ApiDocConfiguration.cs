@@ -101,7 +101,9 @@ namespace Mux.Server.Documentation
                 new OpenApiTag { Name = ApiDocTags.Runs, Description = "List active and recently-finished runs, inspect a run's state and task plan, and cancel a run." },
                 new OpenApiTag { Name = ApiDocTags.Context, Description = "Build a model-context block (map, summary, or truncation) from a large file." },
                 new OpenApiTag { Name = ApiDocTags.Memory, Description = "List, save, and delete the persistent memories the agent reads at the start of every turn." },
-                new OpenApiTag { Name = ApiDocTags.Worktrees, Description = "List, prune, and remove the isolated git worktrees mux keeps for subagents and jobs." }
+                new OpenApiTag { Name = ApiDocTags.Worktrees, Description = "List, prune, and remove the isolated git worktrees mux keeps for subagents and jobs." },
+                new OpenApiTag { Name = AdministrationApiDoc.RequestHistoryTag, Description = "List, read, summarize, and delete the calls this server recorded (credentials redacted)." },
+                new OpenApiTag { Name = AdministrationApiDoc.AuditTag, Description = "List, read, and delete the security-relevant events this server recorded." }
             };
 
             CommonSchemas.Register(settings.Schemas);
@@ -124,6 +126,7 @@ namespace Mux.Server.Documentation
             UsageSchemas.Register(settings.Schemas);
             RunsSchemas.Register(settings.Schemas);
             PalettesSchemas.Register(settings.Schemas);
+            AdministrationSchemas.Register(settings.Schemas);
 
             app.UseOpenApi(settings);
         }

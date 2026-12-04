@@ -4,10 +4,16 @@ namespace Mux.Server.Models
     using System.Collections.Generic;
 
     /// <summary>An MCP server projected for editing. The auth secret is blanked on read and preserved-on-blank on write.</summary>
-    public sealed class McpServerDto
+    public sealed class McpServerDto : IRecordDto
     {
         /// <summary>Unique server name.</summary>
         public string Name { get; set; } = string.Empty;
+
+        /// <summary>The stable record id; null on a create body.</summary>
+        public string? Id { get; set; }
+
+        /// <summary>The record's revision for <c>If-Match</c> (read-only).</summary>
+        public string? Revision { get; set; }
 
         /// <summary>Transport: stdio or http.</summary>
         public string Transport { get; set; } = "stdio";

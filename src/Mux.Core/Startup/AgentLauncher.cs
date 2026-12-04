@@ -167,7 +167,7 @@ namespace Mux.Core.Startup
 
                 string body = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
                 using JsonDocument doc = JsonDocument.Parse(body);
-                return doc.RootElement.TryGetProperty("Version", out JsonElement v) ? v.GetString() : null;
+                return doc.RootElement.TryGetProperty("version", out JsonElement v) ? v.GetString() : null;
             }
             catch (Exception)
             {

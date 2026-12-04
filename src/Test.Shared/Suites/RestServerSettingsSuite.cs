@@ -70,7 +70,7 @@ namespace Test.Shared.Suites
                         MuxSettings? loaded = JsonSerializer.Deserialize<MuxSettings>(legacy);
                         MuxAssert.IsNotNull(loaded, "loaded");
                         MuxAssert.AreEqual(9124, loaded!.Rest.Port, "other rest fields still read");
-                        MuxAssert.IsFalse(JsonSerializer.Serialize(loaded.Rest).Contains("enabled", StringComparison.OrdinalIgnoreCase), "rest.enabled is not written back");
+                        MuxAssert.IsFalse(JsonDocument.Parse(JsonSerializer.Serialize(loaded.Rest)).RootElement.TryGetProperty("enabled", out JsonElement _), "rest.enabled is not written back (rest.requestHistory.enabled is a different field)");
                         return Task.CompletedTask;
                     }),
 

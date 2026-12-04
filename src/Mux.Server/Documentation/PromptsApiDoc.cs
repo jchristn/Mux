@@ -12,23 +12,19 @@ namespace Mux.Server.Documentation
     /// </summary>
     public static class PromptsApiDoc
     {
-        /// <summary>Metadata for <c>GET /v3.0/api/prompts</c>.</summary>
-        public static readonly Action<OpenApiRouteMetadata> Get = m => Sec(Init(m, ApiDocTags.Prompts,
-            "List prompt profiles",
-            "Returns all prompt profiles and which one is active.",
-            operationId: "listPrompts"))
-            .WithResponse(200, OkList("PromptProfileDto"))
-            .WithResponse(401, Unauthorized());
+        /// <summary>Metadata for the per-record prompt profile routes under <c>/v3.0/api/prompts</c>.</summary>
+        internal static readonly RecordRouteDocs Records = RecordRouteDocs.For(ApiDocTags.Prompts, "prompt profile", "PromptProfileDto", "PromptProfile", "name",
+            "A blank `systemPrompt` inherits the built-in default; an omitted prompt field keeps its stored value. Use `POST /prompts/{id}/activate` to switch the active profile.");
 
-        /// <summary>Metadata for <c>PUT /v3.0/api/prompts</c>.</summary>
-        public static readonly Action<OpenApiRouteMetadata> Put = m => Sec(Init(m, ApiDocTags.Prompts,
-            "Replace prompt profiles",
-            "Replaces the prompt-profile set with the supplied list. At most one profile should be `IsActive`; a blank `SystemPrompt` inherits the built-in default.",
-            operationId: "putPrompts"))
-            .WithRequestBody(BodyList("PromptProfileDto", "The complete desired prompt-profile set."))
-            .WithResponse(200, OkList("PromptProfileDto"))
-            .WithResponse(400, BadRequest())
-            .WithResponse(401, Unauthorized());
+        /// <summary>Metadata for <c>POST /v3.0/api/prompts/{id}/activate</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> Activate = m => Sec(Init(m, ApiDocTags.Prompts,
+            "Activate a prompt profile",
+            "Makes one prompt profile active and deactivates the others.",
+            operationId: "activatePromptProfile"))
+            .WithParameter(PathParam("id", "The prompt profile id; a name is accepted too."))
+            .WithResponse(200, Ok("PromptProfileDto"))
+            .WithResponse(401, Unauthorized())
+            .WithResponse(404, NotFound());
 
         /// <summary>Metadata for <c>GET /v3.0/api/prompts/catalog</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> PromptCatalogGet = m => Sec(Init(m, ApiDocTags.Prompts,

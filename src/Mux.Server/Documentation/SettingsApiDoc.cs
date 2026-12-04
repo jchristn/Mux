@@ -12,30 +12,35 @@ namespace Mux.Server.Documentation
     /// </summary>
     public static class SettingsApiDoc
     {
-        /// <summary>Metadata for <c>GET /v3.0/api/search</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/search/settings</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SearchGet = m => Sec(Init(m, ApiDocTags.Settings,
             "Read web search settings",
-            "Whether web search is on, whether providers fall back, and the providers. API keys are never returned; `ApiKeySet` reports whether one is stored.",
-            operationId: "getSearch"))
+            "Whether web search is on, whether providers fall back, the known provider types, and the providers (read-only here; write them through `/search/providers`). API keys are never returned; `apiKeySet` reports whether one is stored.",
+            operationId: "getSearchSettings"))
             .WithResponse(200, Ok("SearchSettingsDto"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>PUT /v3.0/api/search</c>.</summary>
+        /// <summary>Metadata for <c>PUT /v3.0/api/search/settings</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SearchPut = m => Sec(Init(m, ApiDocTags.Settings,
-            "Replace web search settings",
-            "Saves the whole search configuration. Providers left out are removed; a provider sent with a blank `ApiKey` keeps the key stored under the same name. The first enabled provider becomes the default when none is marked.",
-            operationId: "putSearch"))
-            .WithRequestBody(Body("SearchSettingsDto", "The search settings."))
+            "Change web search switches",
+            "Sets `enabled` and `allowFallback`. Providers in the body are ignored; they change only through their own routes.",
+            operationId: "putSearchSettings"))
+            .WithRequestBody(Body("SearchSettingsDto", "The switches."))
             .WithResponse(200, Ok("SearchSettingsDto"))
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>DELETE /v3.0/api/search/providers/{name}</c>.</summary>
-        public static readonly Action<OpenApiRouteMetadata> SearchProviderDelete = m => Sec(Init(m, ApiDocTags.Settings,
-            "Delete a web search provider",
-            "Removes the named provider and returns the updated settings.",
-            operationId: "deleteSearchProvider"))
-            .WithResponse(200, Ok("SearchSettingsDto"))
+        /// <summary>Metadata for the per-record search provider routes under <c>/v3.0/api/search/providers</c>.</summary>
+        internal static readonly RecordRouteDocs SearchProviderRecords = RecordRouteDocs.For(ApiDocTags.Settings, "search provider", "SearchProviderDto", "SearchProvider", "name, providerType",
+            "`providerType` is `tavily` or `you`. A blank `apiKey` keeps the stored key.");
+
+        /// <summary>Metadata for <c>POST /v3.0/api/search/providers/{id}/default</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> SearchProviderDefault = m => Sec(Init(m, ApiDocTags.Settings,
+            "Make a search provider the default",
+            "Makes one provider the default and clears the flag on the others.",
+            operationId: "setDefaultSearchProvider"))
+            .WithParameter(PathParam("id", "The search provider id; a name is accepted too."))
+            .WithResponse(200, Ok("SearchProviderDto"))
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
 

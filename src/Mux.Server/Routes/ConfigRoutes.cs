@@ -3,7 +3,6 @@ namespace Mux.Server.Routes
     using System;
     using System.Collections.Generic;
     using System.Linq;
-    using System.Text.Json;
     using System.Threading.Tasks;
     using Mux.Core.ConfigRecords;
     using Mux.Core.Enums;
@@ -11,100 +10,144 @@ namespace Mux.Server.Routes
     using Mux.Core.Plugins;
     using Mux.Core.Settings;
     using Mux.Core.Subagents;
+    using Mux.Server.Exceptions;
+    using Mux.Server.Http;
     using Mux.Server.Models;
-    using WatsonWebserver;
+    using WatsonWebserver.Core;
 
     /// <summary>
-    /// GET/PUT collection routes for the secret-free config domains: prompt profiles, subagents, hooks and
-    /// custom commands, and keybindings. Each write is one locked change through the type's mutations service
-    /// (<see cref="PromptProfileMutations"/>, <see cref="SubagentMutations"/>, <see cref="HookMutations"/> and
-    /// <see cref="CustomCommandMutations"/>, <see cref="KeybindingMutations"/>) against the file as it is now.
+    /// Per-record routes for the secret-free config domains: prompt profiles (<c>/prompts</c>), subagents
+    /// (<c>/subagents</c>), hooks (<c>/hooks</c>), custom commands (<c>/commands</c>), and keybinding overrides
+    /// (<c>/keybindings/{commandId}</c>). Each write is one locked change through the type's mutations service against
+    /// the file as it is now, so a client never overwrites records it did not send.
+    /// <para>Thread safety: safe to call concurrently.</para>
     /// </summary>
     public sealed class ConfigRoutes
     {
-        private static readonly JsonSerializerOptions _JsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        #region Private-Members
 
-        private readonly string? _ApiKey;
+        private const string Base = "/v3.0/api";
 
-        /// <summary>Instantiate.</summary>
-        /// <param name="apiKey">Configured API key, or null for no-auth.</param>
-        public ConfigRoutes(string? apiKey)
-        {
-            _ApiKey = apiKey;
-        }
+        private readonly ConfigRecordRoutes<PromptsFile, PromptProfile, PromptProfileDto> _Prompts = new ConfigRecordRoutes<PromptsFile, PromptProfile, PromptProfileDto>(
+            Base + "/prompts", "prompt profile",
+            origin => new PromptProfileMutations(SettingsLoader.GetConfigDirectory(), origin),
+            ToDto, FromDto,
+            new ListPager<PromptProfileDto>().Sort("name", p => p.Name).Search(p => p.Name),
+            Documentation.PromptsApiDoc.Records);
+
+        private readonly ConfigRecordRoutes<SubagentsFile, SubagentDefinition, SubagentDto> _Subagents = new ConfigRecordRoutes<SubagentsFile, SubagentDefinition, SubagentDto>(
+            Base + "/subagents", "subagent",
+            origin => new SubagentMutations(SettingsLoader.GetConfigDirectory(), origin),
+            ToDto, FromDto,
+            new ListPager<SubagentDto>().Sort("name", s => s.Name).Search(s => s.Name).Search(s => s.Description),
+            Documentation.SubagentsApiDoc.Records);
+
+        private readonly ConfigRecordRoutes<PluginConfig, HookDefinition, HookDto> _Hooks = new ConfigRecordRoutes<PluginConfig, HookDefinition, HookDto>(
+            Base + "/hooks", "hook",
+            origin => new HookMutations(SettingsLoader.GetConfigDirectory(), origin),
+            ToDto, FromDto,
+            new ListPager<HookDto>().Sort("name", h => h.Name).Sort("event", h => h.Event).Search(h => h.Name).Search(h => h.Command),
+            Documentation.PluginsApiDoc.HookRecords);
+
+        private readonly ConfigRecordRoutes<PluginConfig, CustomCommandDefinition, CustomCommandDto> _Commands = new ConfigRecordRoutes<PluginConfig, CustomCommandDefinition, CustomCommandDto>(
+            Base + "/commands", "custom command",
+            origin => new CustomCommandMutations(SettingsLoader.GetConfigDirectory(), origin),
+            ToDto, FromDto,
+            new ListPager<CustomCommandDto>().Sort("name", c => c.Name).Search(c => c.Name).Search(c => c.Description),
+            Documentation.PluginsApiDoc.CommandRecords);
+
+        private readonly ListPager<KeybindingDto> _KeybindingPager = new ListPager<KeybindingDto>().Sort("commandId", k => k.CommandId).Search(k => k.CommandId);
+        private readonly ListPager<KeybindingCommandDto> _CommandPager = new ListPager<KeybindingCommandDto>()
+            .Sort("commandId", k => k.CommandId).Sort("title", k => k.Title).Sort("category", k => k.Category)
+            .Search(k => k.CommandId).Search(k => k.Title);
+
+        #endregion
+
+        #region Public-Methods
 
         /// <summary>Register routes.</summary>
-        /// <param name="app">Watson webserver.</param>
-        public void Register(Webserver app)
+        /// <param name="routes">The route builder.</param>
+        /// <exception cref="ArgumentNullException">routes is null.</exception>
+        public void Register(RouteBuilder routes)
         {
-            if (app == null) throw new ArgumentNullException(nameof(app));
-
-            RegisterPrompts(app);
-            RegisterSubagents(app);
-            RegisterHooks(app);
-            RegisterKeybindings(app);
+            if (routes == null) throw new ArgumentNullException(nameof(routes));
+            _Prompts.Register(routes);
+            routes.Add(HttpMethod.POST, Base + "/prompts/{id}/activate", RouteOperationEnum.Write, Documentation.PromptsApiDoc.Activate, ActivatePromptAsync);
+            _Subagents.Register(routes);
+            _Hooks.Register(routes);
+            _Commands.Register(routes);
+            routes.Add(HttpMethod.GET, Base + "/keybindings", RouteOperationEnum.Read, Documentation.KeybindingsApiDoc.Get, ListKeybindingsAsync);
+            routes.Add(HttpMethod.GET, Base + "/keybindings/commands", RouteOperationEnum.Read, Documentation.KeybindingsApiDoc.KeybindingCommandsGet, ListKeybindingCommandsAsync);
+            routes.Add(HttpMethod.PUT, Base + "/keybindings/{commandId}", RouteOperationEnum.Write, Documentation.KeybindingsApiDoc.Put, SetKeybindingAsync);
+            routes.Add(HttpMethod.DELETE, Base + "/keybindings/{commandId}", RouteOperationEnum.Write, Documentation.KeybindingsApiDoc.Delete, ResetKeybindingAsync);
         }
 
-        private object Unauthorized() => new ApiError("Unauthorized", "Authentication required.");
+        #endregion
 
-        private T? Parse<T>(string body) where T : class
+        #region Private-Methods
+
+        private Task ActivatePromptAsync(HttpContextBase ctx)
         {
-            try { return JsonSerializer.Deserialize<T>(body ?? string.Empty, _JsonOptions); }
-            catch (Exception) { return null; }
+            PromptProfileMutations mutations = new PromptProfileMutations(SettingsLoader.GetConfigDirectory(), Origin(ctx));
+            string idOrName = Api.Path(ctx, "id");
+            PromptProfile? prior = mutations.Store.Load().FirstOrDefault(p => String.Equals(p.Id, idOrName, StringComparison.Ordinal))
+                ?? mutations.Store.Load().FirstOrDefault(p => String.Equals(p.Name, idOrName, StringComparison.OrdinalIgnoreCase));
+            if (prior == null || prior.Id == null) throw new ResourceNotFoundException("No prompt profile has the id or name '" + idOrName + "'.");
+            ConfigChangeSet<List<PromptProfile>> changes = mutations.SetActive(prior.Id);
+            PromptProfile saved = (changes.Saved ?? new List<PromptProfile>()).First(p => String.Equals(p.Id, prior.Id, StringComparison.Ordinal));
+            return Api.OkAsync(ctx, _Prompts.Dto(saved));
         }
 
-        #region Prompts
-
-        private void RegisterPrompts(Webserver app)
+        private Task ListKeybindingsAsync(HttpContextBase ctx)
         {
-            app.Get("/v3.0/api/prompts", async (req) =>
+            IEnumerable<KeybindingDto> items = SettingsLoader.LoadKeybindings().Select(kv => new KeybindingDto { CommandId = kv.Key, Chord = kv.Value });
+            return Api.OkAsync(ctx, _KeybindingPager.Page(ctx, items));
+        }
+
+        // Every bindable command with its default and effective chord, so a client can list commands that have no
+        // override, show defaults, unbind, and reset.
+        private Task ListKeybindingCommandsAsync(HttpContextBase ctx)
+        {
+            IReadOnlyDictionary<string, string?> overrides = SettingsLoader.LoadKeybindings();
+            List<KeybindingCommandDto> items = new List<KeybindingCommandDto>();
+            foreach (Mux.Core.Keybindings.KeybindingCommand command in Mux.Core.Keybindings.KeybindingCatalog.Commands)
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
-                List<PromptProfileDto> items = SettingsLoader.LoadPrompts().Select(ToDto).ToList();
-                req.Http.Response.StatusCode = 200;
-                return await Task.FromResult<object>(new ListResponse<PromptProfileDto>(items)).ConfigureAwait(false);
-            }, Documentation.PromptsApiDoc.Get);
-
-            app.Put("/v3.0/api/prompts", async (req) =>
-            {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
-                ListResponse<PromptProfileDto>? payload = Parse<ListResponse<PromptProfileDto>>(req.Http.Request.DataAsString);
-                if (payload?.Items == null) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "An 'items' array is required."); }
-
-                if (payload.Items.Any(dto => string.IsNullOrWhiteSpace(dto.Name))) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "Every prompt profile needs a name."); }
-
-                try
+                bool overridden = overrides.TryGetValue(command.Id, out string? chord);
+                items.Add(new KeybindingCommandDto
                 {
-                    // One locked change against the file as it is now; each profile keeps its id (matched by name).
-                    ConfigChangeSet<List<PromptProfile>> changes = await new PromptProfileMutations(SettingsLoader.GetConfigDirectory(), EndpointChangeOriginEnum.Rest).ReplaceAllAsync(current =>
-                    {
-                        Dictionary<string, PromptProfile> existing = current
-                            .GroupBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
-                            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+                    CommandId = command.Id,
+                    Title = command.Title,
+                    Category = command.Category,
+                    DefaultChord = command.DefaultChord,
+                    EffectiveChord = overridden ? chord : command.DefaultChord,
+                    Overridden = overridden
+                });
+            }
 
-                        List<PromptProfile> merged = new List<PromptProfile>();
-                        foreach (PromptProfileDto dto in payload.Items)
-                        {
-                            existing.TryGetValue(dto.Name, out PromptProfile? prior);
-                            merged.Add(new PromptProfile
-                            {
-                                Name = dto.Name.Trim(),
-                                IsActive = dto.IsActive,
-                                SystemPrompt = dto.SystemPrompt ?? string.Empty,
-                                // All three prompt fields are now editable; a null field falls back to the prior
-                                // stored value so a client that omits a field does not clear it.
-                                ToolsDisabledPrompt = dto.ToolsDisabledPrompt ?? prior?.ToolsDisabledPrompt ?? string.Empty,
-                                CompactionPrompt = dto.CompactionPrompt ?? prior?.CompactionPrompt ?? string.Empty
-                            });
-                        }
+            return Api.OkAsync(ctx, _CommandPager.Page(ctx, items));
+        }
 
-                        return merged;
-                    }, req.Http.Token).ConfigureAwait(false);
-                    req.Http.Response.StatusCode = 200;
-                    return (object)new ListResponse<PromptProfileDto>((changes.Saved ?? new List<PromptProfile>()).Select(ToDto).ToList());
-                }
-                catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("SaveFailed", ex.Message); }
-            }, Documentation.PromptsApiDoc.Put);
+        // A blank chord unbinds the command (an override to nothing); DELETE resets it to the shipped default.
+        private async Task SetKeybindingAsync(HttpContextBase ctx)
+        {
+            string commandId = Api.Path(ctx, "commandId").Trim();
+            KeybindingDto body = Api.ReadJson<KeybindingDto>(ctx);
+            string? chord = String.IsNullOrWhiteSpace(body.Chord) ? null : body.Chord.Trim();
+            await new KeybindingMutations(SettingsLoader.GetConfigDirectory(), Origin(ctx)).SetAsync(commandId, chord, ctx.Token).ConfigureAwait(false);
+            await Api.OkAsync(ctx, new KeybindingDto { CommandId = commandId, Chord = chord }).ConfigureAwait(false);
+        }
+
+        private async Task ResetKeybindingAsync(HttpContextBase ctx)
+        {
+            string commandId = Api.Path(ctx, "commandId").Trim();
+            if (!SettingsLoader.LoadKeybindings().TryGetValue(commandId, out string? chord)) throw new ResourceNotFoundException("No keybinding override for '" + commandId + "'.");
+            await new KeybindingMutations(SettingsLoader.GetConfigDirectory(), Origin(ctx)).RemoveAsync(commandId, ctx.Token).ConfigureAwait(false);
+            await Api.OkAsync(ctx, new KeybindingDto { CommandId = commandId, Chord = chord }).ConfigureAwait(false);
+        }
+
+        private static EndpointChangeOriginEnum Origin(HttpContextBase ctx)
+        {
+            return Api.Context(ctx).IsRelayed ? EndpointChangeOriginEnum.Relay : EndpointChangeOriginEnum.Rest;
         }
 
         private static PromptProfileDto ToDto(PromptProfile profile)
@@ -119,45 +162,17 @@ namespace Mux.Server.Routes
             };
         }
 
-        #endregion
-
-        #region Subagents
-
-        private void RegisterSubagents(Webserver app)
+        // A null prompt field keeps the stored value so a client that omits a field does not clear it.
+        private static PromptProfile FromDto(PromptProfileDto dto, PromptProfile? prior)
         {
-            app.Get("/v3.0/api/subagents", async (req) =>
+            return new PromptProfile
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
-                List<SubagentDto> items = SettingsLoader.LoadSubagents().Select(ToDto).ToList();
-                req.Http.Response.StatusCode = 200;
-                return await Task.FromResult<object>(new ListResponse<SubagentDto>(items)).ConfigureAwait(false);
-            }, Documentation.SubagentsApiDoc.Get);
-
-            app.Put("/v3.0/api/subagents", async (req) =>
-            {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
-                ListResponse<SubagentDto>? payload = Parse<ListResponse<SubagentDto>>(req.Http.Request.DataAsString);
-                if (payload?.Items == null) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "An 'items' array is required."); }
-
-                try
-                {
-                    List<SubagentDefinition> replacement = payload.Items.Select(dto => new SubagentDefinition
-                    {
-                        Name = (dto.Name ?? string.Empty).Trim(),
-                        Description = dto.Description ?? string.Empty,
-                        SystemPrompt = dto.SystemPrompt ?? string.Empty,
-                        EndpointName = string.IsNullOrWhiteSpace(dto.EndpointName) ? null : dto.EndpointName,
-                        AllowedTools = dto.AllowedTools ?? new List<string>(),
-                        MaxIterations = dto.MaxIterations,
-                        Isolation = dto.Isolation
-                    }).ToList();
-
-                    ConfigChangeSet<List<SubagentDefinition>> changes = await new SubagentMutations(SettingsLoader.GetConfigDirectory(), EndpointChangeOriginEnum.Rest).ReplaceAllAsync(current => replacement, req.Http.Token).ConfigureAwait(false);
-                    req.Http.Response.StatusCode = 200;
-                    return (object)new ListResponse<SubagentDto>((changes.Saved ?? new List<SubagentDefinition>()).Select(ToDto).ToList());
-                }
-                catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("SaveFailed", ex.Message); }
-            }, Documentation.SubagentsApiDoc.Put);
+                Name = (dto.Name ?? string.Empty).Trim(),
+                IsActive = dto.IsActive,
+                SystemPrompt = dto.SystemPrompt ?? prior?.SystemPrompt ?? string.Empty,
+                ToolsDisabledPrompt = dto.ToolsDisabledPrompt ?? prior?.ToolsDisabledPrompt ?? string.Empty,
+                CompactionPrompt = dto.CompactionPrompt ?? prior?.CompactionPrompt ?? string.Empty
+            };
         }
 
         private static SubagentDto ToDto(SubagentDefinition s)
@@ -174,150 +189,75 @@ namespace Mux.Server.Routes
             };
         }
 
-        #endregion
-
-        #region Hooks
-
-        private void RegisterHooks(Webserver app)
+        private static SubagentDefinition FromDto(SubagentDto dto, SubagentDefinition? prior)
         {
-            app.Get("/v3.0/api/hooks", async (req) =>
+            return new SubagentDefinition
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
-                PluginConfig config = SettingsLoader.LoadPluginConfig();
-                req.Http.Response.StatusCode = 200;
-                return await Task.FromResult<object>(ToDto(config)).ConfigureAwait(false);
-            }, Documentation.PluginsApiDoc.HooksGet);
-
-            app.Put("/v3.0/api/hooks", async (req) =>
-            {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
-                PluginConfigDto? dto = Parse<PluginConfigDto>(req.Http.Request.DataAsString);
-                if (dto == null) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "A plugin config object is required."); }
-
-                try
-                {
-                    PluginConfig config = new PluginConfig
-                    {
-                        Hooks = (dto.Hooks ?? new List<HookDto>()).Select(h =>
-                        {
-                            HookEventEnumConverter.TryParse(h.Event, out HookEventEnum ev);
-                            return new HookDefinition
-                            {
-                                Name = h.Name ?? string.Empty,
-                                Event = ev,
-                                Matcher = h.Matcher ?? string.Empty,
-                                Command = h.Command ?? string.Empty,
-                                Args = h.Args ?? new List<string>(),
-                                Blocking = h.Blocking,
-                                TimeoutMs = h.TimeoutMs
-                            };
-                        }).ToList(),
-                        Commands = (dto.Commands ?? new List<CustomCommandDto>()).Select(c => new CustomCommandDefinition
-                        {
-                            Name = c.Name ?? string.Empty,
-                            Description = c.Description ?? string.Empty,
-                            Command = c.Command ?? string.Empty,
-                            Args = c.Args ?? new List<string>(),
-                            TimeoutMs = c.TimeoutMs
-                        }).ToList()
-                    };
-
-                    // Each array is one locked change against hooks.json as it is now; records keep their ids by name.
-                    string configDirectory = SettingsLoader.GetConfigDirectory();
-                    await new HookMutations(configDirectory, EndpointChangeOriginEnum.Rest).ReplaceAllAsync(current => config.Hooks, req.Http.Token).ConfigureAwait(false);
-                    await new CustomCommandMutations(configDirectory, EndpointChangeOriginEnum.Rest).ReplaceAllAsync(current => config.Commands, req.Http.Token).ConfigureAwait(false);
-                    req.Http.Response.StatusCode = 200;
-                    return await Task.FromResult<object>(ToDto(SettingsLoader.LoadPluginConfig())).ConfigureAwait(false);
-                }
-                catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("SaveFailed", ex.Message); }
-            }, Documentation.PluginsApiDoc.HooksPut);
-        }
-
-        private static PluginConfigDto ToDto(PluginConfig config)
-        {
-            return new PluginConfigDto
-            {
-                Hooks = config.Hooks.Select(h => new HookDto
-                {
-                    Name = h.Name,
-                    Event = HookEventEnumConverter.ToWireName(h.Event),
-                    Matcher = h.Matcher,
-                    Command = h.Command,
-                    Args = new List<string>(h.Args),
-                    Blocking = h.Blocking,
-                    TimeoutMs = h.TimeoutMs
-                }).ToList(),
-                Commands = config.Commands.Select(c => new CustomCommandDto
-                {
-                    Name = c.Name,
-                    Description = c.Description,
-                    Command = c.Command,
-                    Args = new List<string>(c.Args),
-                    TimeoutMs = c.TimeoutMs
-                }).ToList()
+                Name = (dto.Name ?? string.Empty).Trim(),
+                Description = dto.Description ?? string.Empty,
+                SystemPrompt = dto.SystemPrompt ?? string.Empty,
+                EndpointName = String.IsNullOrWhiteSpace(dto.EndpointName) ? null : dto.EndpointName,
+                AllowedTools = dto.AllowedTools ?? new List<string>(),
+                MaxIterations = dto.MaxIterations,
+                Isolation = dto.Isolation
             };
         }
 
-        #endregion
-
-        #region Keybindings
-
-        private void RegisterKeybindings(Webserver app)
+        private static HookDto ToDto(HookDefinition h)
         {
-            app.Get("/v3.0/api/keybindings", async (req) =>
+            return new HookDto
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
-                List<KeybindingDto> items = SettingsLoader.LoadKeybindings().Select(kv => new KeybindingDto { CommandId = kv.Key, Chord = kv.Value }).ToList();
-                req.Http.Response.StatusCode = 200;
-                return await Task.FromResult<object>(new ListResponse<KeybindingDto>(items)).ConfigureAwait(false);
-            }, Documentation.KeybindingsApiDoc.Get);
+                Name = h.Name,
+                Event = HookEventEnumConverter.ToWireName(h.Event),
+                Matcher = h.Matcher,
+                Command = h.Command,
+                Args = new List<string>(h.Args),
+                Blocking = h.Blocking,
+                TimeoutMs = h.TimeoutMs
+            };
+        }
 
-            // Every bindable command with its default and effective chord, so a client can list commands that have no
-            // override, show defaults, unbind, and reset (an override equal to the default is dropped on save).
-            app.Get("/v3.0/api/keybindings/commands", async (req) =>
+        private static HookDefinition FromDto(HookDto dto, HookDefinition? prior)
+        {
+            if (!HookEventEnumConverter.TryParse(dto.Event, out HookEventEnum ev))
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
-                IReadOnlyDictionary<string, string?> overrides = SettingsLoader.LoadKeybindings();
-                List<KeybindingCommandDto> items = new List<KeybindingCommandDto>();
-                foreach (Mux.Core.Keybindings.KeybindingCommand command in Mux.Core.Keybindings.KeybindingCatalog.Commands)
-                {
-                    bool overridden = overrides.TryGetValue(command.Id, out string? chord);
-                    items.Add(new KeybindingCommandDto
-                    {
-                        CommandId = command.Id,
-                        Title = command.Title,
-                        Category = command.Category,
-                        DefaultChord = command.DefaultChord,
-                        EffectiveChord = overridden ? chord : command.DefaultChord,
-                        Overridden = overridden
-                    });
-                }
+                throw InvalidInputException.ForField("event", "Invalid", "Unknown hook event '" + dto.Event + "'.");
+            }
 
-                req.Http.Response.StatusCode = 200;
-                return await Task.FromResult<object>(new ListResponse<KeybindingCommandDto>(items)).ConfigureAwait(false);
-            }, Documentation.KeybindingsApiDoc.KeybindingCommandsGet);
-
-            app.Put("/v3.0/api/keybindings", async (req) =>
+            return new HookDefinition
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
-                ListResponse<KeybindingDto>? payload = Parse<ListResponse<KeybindingDto>>(req.Http.Request.DataAsString);
-                if (payload?.Items == null) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "An 'items' array is required."); }
+                Name = dto.Name ?? string.Empty,
+                Event = ev,
+                Matcher = dto.Matcher ?? string.Empty,
+                Command = dto.Command ?? string.Empty,
+                Args = dto.Args ?? new List<string>(),
+                Blocking = dto.Blocking,
+                TimeoutMs = dto.TimeoutMs
+            };
+        }
 
-                try
-                {
-                    Dictionary<string, string?> map = new Dictionary<string, string?>(StringComparer.Ordinal);
-                    foreach (KeybindingDto dto in payload.Items)
-                    {
-                        if (string.IsNullOrWhiteSpace(dto.CommandId)) continue;
-                        map[dto.CommandId.Trim()] = string.IsNullOrWhiteSpace(dto.Chord) ? null : dto.Chord.Trim();
-                    }
+        private static CustomCommandDto ToDto(CustomCommandDefinition c)
+        {
+            return new CustomCommandDto
+            {
+                Name = c.Name,
+                Description = c.Description,
+                Command = c.Command,
+                Args = new List<string>(c.Args),
+                TimeoutMs = c.TimeoutMs
+            };
+        }
 
-                    ConfigChangeSet<Dictionary<string, string?>> changes = await new KeybindingMutations(SettingsLoader.GetConfigDirectory(), EndpointChangeOriginEnum.Rest).ReplaceAllAsync(map, req.Http.Token).ConfigureAwait(false);
-                    req.Http.Response.StatusCode = 200;
-                    return (object)new ListResponse<KeybindingDto>((changes.Saved ?? new Dictionary<string, string?>()).Select(kv => new KeybindingDto { CommandId = kv.Key, Chord = kv.Value }).ToList());
-                }
-                catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("SaveFailed", ex.Message); }
-            }, Documentation.KeybindingsApiDoc.Put);
+        private static CustomCommandDefinition FromDto(CustomCommandDto dto, CustomCommandDefinition? prior)
+        {
+            return new CustomCommandDefinition
+            {
+                Name = dto.Name ?? string.Empty,
+                Description = dto.Description ?? string.Empty,
+                Command = dto.Command ?? string.Empty,
+                Args = dto.Args ?? new List<string>(),
+                TimeoutMs = dto.TimeoutMs
+            };
         }
 
         #endregion

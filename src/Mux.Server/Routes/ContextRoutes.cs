@@ -11,6 +11,7 @@ namespace Mux.Server.Routes
     using Mux.Core.Llm;
     using Mux.Core.Models;
     using Mux.Core.Settings;
+    using Mux.Server.Http;
     using Mux.Server.Models;
     using WatsonWebserver;
 
@@ -38,16 +39,14 @@ namespace Mux.Server.Routes
         }
 
         /// <summary>Register routes.</summary>
-        /// <param name="app">Watson webserver.</param>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="app"/> is null.</exception>
-        public void Register(Webserver app)
+        /// <param name="routes">The route builder.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="routes"/> is null.</exception>
+        public void Register(RouteBuilder routes)
         {
-            if (app == null) throw new ArgumentNullException(nameof(app));
+            if (routes == null) throw new ArgumentNullException(nameof(routes));
 
-            app.Post("/v3.0/api/context/file", async (req) =>
+            routes.Post("/v3.0/api/context/file", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return new ApiError("Unauthorized", "Authentication required.");
-
                 FileContextRequestDto? payload = Parse<FileContextRequestDto>(req.Http.Request.DataAsString);
                 if (payload == null || payload.Content == null)
                 {
@@ -105,10 +104,8 @@ namespace Mux.Server.Routes
 
             // The project instruction files (MUX.md, AGENTS.md, CLAUDE.md) a run in a working directory would
             // load, so a client can show what the agent was told. ?workingDirectory= defaults to the server's cwd.
-            app.Get("/v3.0/api/context/instructions", async (req) =>
+            routes.Get("/v3.0/api/context/instructions", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return new ApiError("Unauthorized", "Authentication required.");
-
                 string? requested = DecodeQuery(req.Http.Request.Query.Elements["workingDirectory"]);
                 string workingDirectory = string.IsNullOrWhiteSpace(requested) ? System.IO.Directory.GetCurrentDirectory() : requested!;
                 if (!System.IO.Directory.Exists(workingDirectory))
@@ -136,10 +133,8 @@ namespace Mux.Server.Routes
 
             // Completion for @path mentions: project paths matching ?prefix= (best first), relative to
             // ?workingDirectory= (default: the server's cwd). Dependency and build folders are never offered.
-            app.Get("/v3.0/api/files/complete", async (req) =>
+            routes.Get("/v3.0/api/files/complete", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return new ApiError("Unauthorized", "Authentication required.");
-
                 string? requested = DecodeQuery(req.Http.Request.Query.Elements["workingDirectory"]);
                 string workingDirectory = string.IsNullOrWhiteSpace(requested) ? System.IO.Directory.GetCurrentDirectory() : requested!;
                 if (!System.IO.Directory.Exists(workingDirectory))

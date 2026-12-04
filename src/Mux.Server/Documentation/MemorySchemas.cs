@@ -17,30 +17,30 @@ namespace Mux.Server.Documentation
         {
             s["MemoryDto"] = Obj(new Dictionary<string, M>
             {
-                ["Name"] = Pstr("The memory's name (its slug)."),
-                ["Scope"] = Pstr("`project` or `global`."),
-                ["Description"] = Pstr("The one-line description shown in the prompt index."),
-                ["Content"] = Pstr("The full text."),
-                ["CreatedUtc"] = Pstr("When it was created (UTC)."),
-                ["UpdatedUtc"] = Pstr("When it was last changed (UTC).")
-            }, new Dictionary<string, object?> { ["Name"] = "test-command", ["Scope"] = "project", ["Description"] = "Run tests with dotnet test src/Mux.sln", ["Content"] = "Run tests with dotnet test src/Mux.sln", ["CreatedUtc"] = "2026-10-08T12:00:00Z", ["UpdatedUtc"] = "2026-10-08T12:00:00Z" });
+                ["name"] = Pstr("The memory's name (its slug)."),
+                ["scope"] = Pstr("`project` or `global`."),
+                ["description"] = Pstr("The one-line description shown in the prompt index."),
+                ["content"] = Pstr("The full text."),
+                ["createdUtc"] = Pstr("When it was created (UTC)."),
+                ["updatedUtc"] = Pstr("When it was last changed (UTC).")
+            }, new Dictionary<string, object?> { ["name"] = "test-command", ["scope"] = "project", ["description"] = "Run tests with dotnet test src/Mux.sln", ["content"] = "Run tests with dotnet test src/Mux.sln", ["createdUtc"] = "2026-10-08T12:00:00Z", ["updatedUtc"] = "2026-10-08T12:00:00Z" });
 
             s["MemoryListDto"] = Obj(new Dictionary<string, M>
             {
-                ["WorkingDirectory"] = Pstr("The working directory the project scope was resolved for."),
-                ["ProjectKey"] = Pstr("The project scope's folder key."),
-                ["Enabled"] = Pbool("Whether memory is enabled in settings."),
-                ["Memories"] = Parr(Ref("MemoryDto"), "Project memories first, then global, newest first within each.")
-            }, new Dictionary<string, object?> { ["WorkingDirectory"] = "/src/app", ["ProjectKey"] = "app-1a2b3c4d5e6f", ["Enabled"] = true, ["Memories"] = new object[0] });
+                ["workingDirectory"] = Pstr("The working directory the project scope was resolved for."),
+                ["projectKey"] = Pstr("The project scope's folder key."),
+                ["enabled"] = Pbool("Whether memory is enabled in settings."),
+                ["memories"] = Parr(Ref("MemoryDto"), "Project memories first, then global, newest first within each.")
+            }, new Dictionary<string, object?> { ["workingDirectory"] = "/src/app", ["projectKey"] = "app-1a2b3c4d5e6f", ["enabled"] = true, ["memories"] = new object[0] });
 
             s["MemorySaveRequestDto"] = Obj(new Dictionary<string, M>
             {
-                ["Name"] = Pstr("The name (required)."),
-                ["Description"] = PstrNullable("One-line description. Defaults to the first line of Content."),
-                ["Content"] = PstrNullable("The full text. Defaults to Description."),
-                ["Scope"] = PstrNullable("`project` (default) or `global`."),
-                ["WorkingDirectory"] = PstrNullable("Selects the project scope. Defaults to the server's current directory.")
-            }, new Dictionary<string, object?> { ["Name"] = "test-command", ["Description"] = "Run tests with dotnet test src/Mux.sln", ["Content"] = null, ["Scope"] = "project", ["WorkingDirectory"] = "/src/app" });
+                ["name"] = Pstr("The name (required)."),
+                ["description"] = PstrNullable("One-line description. Defaults to the first line of Content."),
+                ["content"] = PstrNullable("The full text. Defaults to Description."),
+                ["scope"] = PstrNullable("`project` (default) or `global`."),
+                ["workingDirectory"] = PstrNullable("Selects the project scope. Defaults to the server's current directory.")
+            }, new Dictionary<string, object?> { ["name"] = "test-command", ["description"] = "Run tests with dotnet test src/Mux.sln", ["content"] = null, ["scope"] = "project", ["workingDirectory"] = "/src/app" });
         }
     }
 }

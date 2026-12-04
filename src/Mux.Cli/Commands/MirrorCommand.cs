@@ -204,7 +204,7 @@ namespace Mux.Cli.Commands
             string eventType = root.TryGetProperty("eventType", out JsonElement typeElement) ? (typeElement.GetString() ?? string.Empty) : string.Empty;
             switch (eventType)
             {
-                case "server.connected":
+                case "server_connected":
                     Console.WriteLine("· connected (mux " + GetString(root, "version") + ")");
                     return false;
                 case "error":

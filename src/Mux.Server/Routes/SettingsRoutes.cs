@@ -8,6 +8,7 @@ namespace Mux.Server.Routes
     using System.Threading.Tasks;
     using Mux.Core.Models;
     using Mux.Core.Settings;
+    using Mux.Server.Http;
     using Mux.Server.Models;
     using WatsonWebserver;
 
@@ -23,43 +24,36 @@ namespace Mux.Server.Routes
         };
 
         private readonly string? _ApiKey;
+        private readonly Administration.ServerAdministration? _Admin;
 
         /// <summary>
         /// Instantiate.
         /// </summary>
         /// <param name="apiKey">Configured API key, or null for no-auth.</param>
-        public SettingsRoutes(string? apiKey)
+        /// <param name="admin">The server's administration state; a save is recorded in its audit log. Null records none.</param>
+        public SettingsRoutes(string? apiKey, Administration.ServerAdministration? admin = null)
         {
             _ApiKey = apiKey;
+            _Admin = admin;
         }
 
         /// <summary>
         /// Register routes.
         /// </summary>
-        /// <param name="app">Watson webserver.</param>
-        public void Register(Webserver app)
+        /// <param name="routes">The route builder.</param>
+        public void Register(RouteBuilder routes)
         {
-            if (app == null) throw new ArgumentNullException(nameof(app));
+            if (routes == null) throw new ArgumentNullException(nameof(routes));
 
-            app.Get("/v3.0/api/settings", async (req) =>
+            routes.Get("/v3.0/api/settings", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey))
-                {
-                    return (object)new ApiError("Unauthorized", "Authentication required.");
-                }
-
                 MuxSettings settings = SettingsLoader.LoadSettings();
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(SettingsDto.FromSettings(settings)).ConfigureAwait(false);
             }, Documentation.SettingsApiDoc.Get);
 
-            app.Put("/v3.0/api/settings", async (req) =>
+            routes.Put("/v3.0/api/settings", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey))
-                {
-                    return (object)new ApiError("Unauthorized", "Authentication required.");
-                }
-
                 // A partial body changes only the fields it names: it is merged onto the current settings before the
                 // DTO is applied, so a client that sends a subset never resets the rest to defaults.
                 SettingsDto? dto;
@@ -94,8 +88,14 @@ namespace Mux.Server.Routes
                         settings.Cloud.Enabled = SettingsLoader.UpdateCloud(c => c.Enabled = enabled).Enabled;
                     }
 
+                    if (_Admin?.Audit != null)
+                    {
+                        await _Admin.Audit.RecordAsync(Administration.AuditEventTypes.SettingsUpdated, Administration.AuditRecorder.Success, req.Http, "settings", "PUT /v3.0/api/settings", null, req.Http.Token).ConfigureAwait(false);
+                        if (!String.IsNullOrWhiteSpace(dto.Rest?.ApiKey)) await _Admin.Audit.RecordAsync(Administration.AuditEventTypes.KeyChanged, Administration.AuditRecorder.Success, req.Http, "rest.apiKey", null, null, req.Http.Token).ConfigureAwait(false);
+                    }
+
                     req.Http.Response.StatusCode = 200;
-                    return await Task.FromResult<object>(SettingsDto.FromSettings(settings)).ConfigureAwait(false);
+                    return SettingsDto.FromSettings(settings);
                 }
                 catch (Exception ex)
                 {

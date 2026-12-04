@@ -67,19 +67,20 @@ namespace Test.Shared.Support
         /// </summary>
         /// <param name="key">The API key.</param>
         /// <param name="configure">Optional settings tweak before start.</param>
+        /// <param name="endpoints">The endpoints the server serves; null serves none.</param>
         /// <returns>The fixture.</returns>
-        public static LocalServerFixture Start(string key, Action<RestServerSettings>? configure = null)
+        public static LocalServerFixture Start(string key, Action<RestServerSettings>? configure = null, List<EndpointConfig>? endpoints = null)
         {
             string root = Path.Combine(Path.GetTempPath(), "mux-lss-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(Path.Combine(root, "config"));
             string? original = Environment.GetEnvironmentVariable("MUX_CONFIG_DIR");
             Environment.SetEnvironmentVariable("MUX_CONFIG_DIR", Path.Combine(root, "config"));
-            List<EndpointConfig> endpoints = new List<EndpointConfig>();
+            List<EndpointConfig> served = endpoints ?? new List<EndpointConfig>();
             for (int attempt = 0; attempt < 10; attempt++)
             {
                 RestServerSettings rest = new RestServerSettings { Hostname = "127.0.0.1", ApiKey = key, Port = FreeLoopbackPort() };
                 configure?.Invoke(rest);
-                MuxServer candidate = new MuxServer(rest, "9.9.9-test", new SessionStore(Path.Combine(root, "sessions")), () => endpoints);
+                MuxServer candidate = new MuxServer(rest, "9.9.9-test", new SessionStore(Path.Combine(root, "sessions")), () => served);
                 try
                 {
                     candidate.Start();

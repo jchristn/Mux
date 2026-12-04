@@ -15,7 +15,7 @@ namespace Mux.Server.Documentation
         /// <summary>Metadata for <c>GET /v3.0/api/health</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> Get = m => Init(m, ApiDocTags.Health,
             "Health and readiness",
-            "Returns liveness, product and API-contract versions, process id, and uptime. Unauthenticated so a supervisor can probe readiness. Clients negotiate compatibility on `ContractVersion`.",
+            "Returns liveness, product and API versions, features, process id, and uptime. Unauthenticated so a supervisor can probe readiness. Clients check `apiVersion` (3) and look for optional capabilities in `features`.",
             operationId: "getHealth")
             .WithResponse(200, Ok("HealthResponse"));
     }

@@ -372,21 +372,21 @@ namespace Test.Shared.Suites
 
                         http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "catkey");
                         string list = await http.GetStringAsync(baseUrl, ct).ConfigureAwait(false);
-                        MuxAssert.Contains("\"Category\":\"review\"", list, "list carries the category");
-                        MuxAssert.Contains("\"Category\":\"kubernetes\"", list, "inferred category listed");
-                        MuxAssert.Contains("\"FileCategory\":\"review\"", list, "file category listed");
+                        MuxAssert.Contains("\"category\":\"review\"", list, "list carries the category");
+                        MuxAssert.Contains("\"category\":\"kubernetes\"", list, "inferred category listed");
+                        MuxAssert.Contains("\"fileCategory\":\"review\"", list, "file category listed");
 
                         using (HttpResponseMessage set = await http.PutAsync(baseUrl + "/category", Json(new { Id = "alpha", Category = "Code Review" }), ct).ConfigureAwait(false))
                         {
                             string body = await set.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
                             MuxAssert.AreEqual(200, (int)set.StatusCode, "set: " + body);
-                            MuxAssert.Contains("\"Category\":\"code-review\"", body, "normalized and returned");
-                            MuxAssert.Contains("\"CategoryOverridden\":true", body, "flagged");
+                            MuxAssert.Contains("\"category\":\"code-review\"", body, "normalized and returned");
+                            MuxAssert.Contains("\"categoryOverridden\":true", body, "flagged");
                         }
 
                         string categories = await http.GetStringAsync(baseUrl + "/categories", ct).ConfigureAwait(false);
-                        MuxAssert.Contains("\"Category\":\"code-review\"", categories, "counts include the override");
-                        MuxAssert.Contains("\"Known\":[\"git\"", categories, "canonical list included");
+                        MuxAssert.Contains("\"category\":\"code-review\"", categories, "counts include the override");
+                        MuxAssert.Contains("\"known\":[\"git\"", categories, "canonical list included");
 
                         using (HttpResponseMessage malformed = await http.PutAsync(baseUrl + "/category", Json(new { Id = "alpha", Category = "bad!" }), ct).ConfigureAwait(false))
                         {
@@ -417,8 +417,8 @@ namespace Test.Shared.Suites
                         {
                             string body = await clear.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
                             MuxAssert.AreEqual(200, (int)clear.StatusCode, "clear");
-                            MuxAssert.Contains("\"Category\":\"review\"", body, "back to SKILL.md");
-                            MuxAssert.Contains("\"CategoryOverridden\":false", body, "no longer overridden");
+                            MuxAssert.Contains("\"category\":\"review\"", body, "back to SKILL.md");
+                            MuxAssert.Contains("\"categoryOverridden\":false", body, "no longer overridden");
                         }
                     }
                 }

@@ -8,6 +8,7 @@ namespace Mux.Server.Routes
     using Mux.Core.Memory;
     using Mux.Core.Models;
     using Mux.Core.Settings;
+    using Mux.Server.Http;
     using Mux.Server.Models;
     using WatsonWebserver;
     using WatsonWebserver.Core;
@@ -39,15 +40,14 @@ namespace Mux.Server.Routes
         #region Public-Methods
 
         /// <summary>Register routes.</summary>
-        /// <param name="app">Watson webserver.</param>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="app"/> is null.</exception>
-        public void Register(Webserver app)
+        /// <param name="routes">The route builder.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="routes"/> is null.</exception>
+        public void Register(RouteBuilder routes)
         {
-            if (app == null) throw new ArgumentNullException(nameof(app));
+            if (routes == null) throw new ArgumentNullException(nameof(routes));
 
-            app.Get("/v3.0/api/memory", async (req) =>
+            routes.Get("/v3.0/api/memory", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 string? directory = ResolveDirectory(req.Http, req.Http.Request.Query.Elements["workingDirectory"], out object? error);
                 if (directory == null) return error!;
                 string? query = Decode(req.Http.Request.Query.Elements["query"]);
@@ -81,9 +81,8 @@ namespace Mux.Server.Routes
                 return await Task.FromResult<object>(result).ConfigureAwait(false);
             }, Documentation.MemoryApiDoc.Get);
 
-            app.Post("/v3.0/api/memory", async (req) =>
+            routes.Post("/v3.0/api/memory", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 MemorySaveRequestDto? payload;
                 try
                 {
@@ -122,9 +121,8 @@ namespace Mux.Server.Routes
                 }
             }, Documentation.MemoryApiDoc.Post);
 
-            app.Delete("/v3.0/api/memory", async (req) =>
+            routes.Delete("/v3.0/api/memory", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 string? name = Decode(req.Http.Request.Query.Elements["name"]);
                 if (string.IsNullOrWhiteSpace(name))
                 {

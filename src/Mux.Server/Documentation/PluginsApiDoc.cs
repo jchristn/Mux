@@ -12,22 +12,12 @@ namespace Mux.Server.Documentation
     /// </summary>
     public static class PluginsApiDoc
     {
-        /// <summary>Metadata for <c>GET /v3.0/api/hooks</c>.</summary>
-        public static readonly Action<OpenApiRouteMetadata> HooksGet = m => Sec(Init(m, ApiDocTags.Plugins,
-            "Read plugin configuration",
-            "Returns the event hooks and custom commands.",
-            operationId: "getPlugins"))
-            .WithResponse(200, Ok("PluginConfigDto"))
-            .WithResponse(401, Unauthorized());
+        /// <summary>Metadata for the per-record hook routes under <c>/v3.0/api/hooks</c>.</summary>
+        internal static readonly RecordRouteDocs HookRecords = RecordRouteDocs.For(ApiDocTags.Plugins, "hook", "HookDto", "Hook", "name, event",
+            "`event` is one of the hook event wire names, for example `session-start` or `pre-tool-use`; an unknown event is refused with 400.");
 
-        /// <summary>Metadata for <c>PUT /v3.0/api/hooks</c>.</summary>
-        public static readonly Action<OpenApiRouteMetadata> HooksPut = m => Sec(Init(m, ApiDocTags.Plugins,
-            "Replace plugin configuration",
-            "Replaces the event hooks and custom commands. Hook events are `session-start`, `user-prompt-submit`, and `session-end`; a `Blocking` hook can veto a vetoable event by exiting non-zero.",
-            operationId: "putPlugins"))
-            .WithRequestBody(Body("PluginConfigDto", "The complete desired hooks and commands."))
-            .WithResponse(200, Ok("PluginConfigDto"))
-            .WithResponse(400, BadRequest())
-            .WithResponse(401, Unauthorized());
+        /// <summary>Metadata for the per-record custom command routes under <c>/v3.0/api/commands</c>.</summary>
+        internal static readonly RecordRouteDocs CommandRecords = RecordRouteDocs.For(ApiDocTags.Plugins, "custom command", "CustomCommandDto", "CustomCommand", "name",
+            "Custom commands are stored in `hooks.json` beside the hooks.");
     }
 }

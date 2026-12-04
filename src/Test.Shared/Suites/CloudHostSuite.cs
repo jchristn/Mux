@@ -140,12 +140,12 @@ namespace Test.Shared.Suites
 
                             await cloud.SendAsync(TunnelProtocol.CreateHttpRequest("str_health", new HttpRequestPayload { Method = "GET", Path = "/v3.0/api/cloud/status" })).ConfigureAwait(false);
                             string status = await BodyAsync(cloud, "str_health").ConfigureAwait(false);
-                            MuxAssert.Contains("\"StateName\":\"Connected\"", status, "relayed REST call authenticated with the local key");
+                            MuxAssert.Contains("\"stateName\":\"Connected\"", status, "relayed REST call authenticated with the local key");
 
                             await cloud.SendAsync(TunnelProtocol.CreateWsOpen("chn_hub", new WsOpenPayload { Path = "/v3.0/ws" })).ConfigureAwait(false);
                             await cloud.NextAsync(e => e.Id == "chn_hub" && e.Type == TunnelMessageTypes.WsOpened, Wait).ConfigureAwait(false);
                             TunnelEnvelope connected = await cloud.NextAsync(e => e.Id == "chn_hub" && e.Type == TunnelMessageTypes.WsFrame, Wait).ConfigureAwait(false);
-                            MuxAssert.Contains("server.connected", connected.WsFrame!.Text, "the hub's own WebSocket answers through the tunnel");
+                            MuxAssert.Contains("server_connected", connected.WsFrame!.Text, "the hub's own WebSocket answers through the tunnel");
                         }).ConfigureAwait(false);
                     }).ConfigureAwait(false);
                 }),
@@ -199,13 +199,16 @@ namespace Test.Shared.Suites
                             RunHandle run = server.Runs.GetOrCreate("appr-run", "appr-sess", "ep", "m");
                             TaskCompletionSource<string> pending = run.RegisterApproval("call-x", "write_file", "{}", 0);
                             using HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
-                            string body = "{\"RunId\":\"appr-run\",\"ToolCallId\":\"call-x\",\"Decision\":\"y\"}";
+                            string body = "{\"decision\":\"y\"}";
 
-                            using (HttpRequestMessage relayed = Post(port, "/v3.0/api/chat/approve", body))
+                            using (HttpRequestMessage relayed = Post(port, "/v3.0/api/runs/appr-run/approvals/call-x", body))
                             {
                                 relayed.Headers.Add(TunnelProtocol.RelayHeader, TunnelProtocol.RelayHeaderValue);
                                 HttpResponseMessage res = await http.SendAsync(relayed, ct).ConfigureAwait(false);
                                 MuxAssert.AreEqual(403, (int)res.StatusCode, "relayed approval refused");
+                                string denial = await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+                                MuxAssert.Contains("\"reason\":\"remote_tool_approval_disabled\"", denial, "AUTH-9 reason");
+                                MuxAssert.Contains("\"requiredPermission\":\"cloud.allowRemoteToolApproval\"", denial, "AUTH-9 permission");
                             }
 
                             using (ClientWebSocket ws = new ClientWebSocket())
@@ -215,11 +218,11 @@ namespace Test.Shared.Suites
                                 await ws.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
                                 await ReceiveAsync(ws, ct).ConfigureAwait(false);
                                 await SendAsync(ws, "{\"action\":\"approve\",\"runId\":\"appr-run\",\"toolCallId\":\"call-x\",\"decision\":\"y\"}", ct).ConfigureAwait(false);
-                                MuxAssert.Contains("forbidden", await ReceiveAsync(ws, ct).ConfigureAwait(false), "relayed WebSocket approval refused");
+                                MuxAssert.Contains("\"code\":\"Forbidden\"", await ReceiveAsync(ws, ct).ConfigureAwait(false), "relayed WebSocket approval refused");
                             }
 
                             MuxAssert.IsFalse(pending.Task.IsCompleted, "still pending");
-                            using (HttpRequestMessage local = Post(port, "/v3.0/api/chat/approve", body))
+                            using (HttpRequestMessage local = Post(port, "/v3.0/api/runs/appr-run/approvals/call-x", body))
                             {
                                 HttpResponseMessage res = await http.SendAsync(local, ct).ConfigureAwait(false);
                                 MuxAssert.AreEqual(200, (int)res.StatusCode, "local approval accepted");
@@ -238,7 +241,7 @@ namespace Test.Shared.Suites
                         {
                             MuxAssert.AreEqual(CloudStateEnum.Disabled, host.Status.State, "starts signed out");
                             using HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-                            using (HttpRequestMessage login = Post(port, "/v3.0/api/cloud/login", "{\"Email\":\"dev@example.test\",\"Password\":\"pw\",\"ServerUrl\":\"" + cloud.Url + "\"}"))
+                            using (HttpRequestMessage login = Post(port, "/v3.0/api/cloud/login", "{\"email\":\"dev@example.test\",\"password\":\"pw\",\"serverUrl\":\"" + cloud.Url + "\"}"))
                             {
                                 HttpResponseMessage res = await http.SendAsync(login, ct).ConfigureAwait(false);
                                 string text = await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
@@ -257,7 +260,7 @@ namespace Test.Shared.Suites
                                 get.Headers.Add("Authorization", "Bearer " + Key);
                                 string settingsJson = await (await http.SendAsync(get, ct).ConfigureAwait(false)).Content.ReadAsStringAsync(ct).ConfigureAwait(false);
                                 MuxAssert.DoesNotContain(cloud.MachineSecret, settingsJson, "settings route masks the machine secret");
-                                MuxAssert.Contains("\"MachineSecretSet\":true", settingsJson, "reports the secret is set");
+                                MuxAssert.Contains("\"machineSecretSet\":true", settingsJson, "reports the secret is set");
                             }
 
                             RunHandle run = server.Runs.GetOrCreate("push-run", "push-sess", "ep", "m");

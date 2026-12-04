@@ -147,7 +147,7 @@ namespace Mux.Core.Runs
 
             try
             {
-                string frame = "{\"action\":\"notify-transcript\",\"sessionId\":" + JsonSerializer.Serialize(sessionId) + "}";
+                string frame = "{\"action\":\"notify_transcript\",\"sessionId\":" + JsonSerializer.Serialize(sessionId) + "}";
                 await socket.SendAsync(Encoding.UTF8.GetBytes(frame), WebSocketMessageType.Text, true, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception)

@@ -5,6 +5,7 @@ namespace Mux.Server.Routes
     using System.IO;
     using System.Threading.Tasks;
     using Mux.Core.Worktrees;
+    using Mux.Server.Http;
     using Mux.Server.Models;
     using WatsonWebserver;
     using WatsonWebserver.Core;
@@ -37,15 +38,14 @@ namespace Mux.Server.Routes
         #region Public-Methods
 
         /// <summary>Register routes.</summary>
-        /// <param name="app">Watson webserver.</param>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="app"/> is null.</exception>
-        public void Register(Webserver app)
+        /// <param name="routes">The route builder.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="routes"/> is null.</exception>
+        public void Register(RouteBuilder routes)
         {
-            if (app == null) throw new ArgumentNullException(nameof(app));
+            if (routes == null) throw new ArgumentNullException(nameof(routes));
 
-            app.Get("/v3.0/api/worktrees", async (req) =>
+            routes.Get("/v3.0/api/worktrees", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 string? directory = ResolveDirectory(req.Http, out object? error);
                 if (directory == null) return error!;
                 try
@@ -61,9 +61,8 @@ namespace Mux.Server.Routes
                 }
             }, Documentation.WorktreesApiDoc.Get);
 
-            app.Post("/v3.0/api/worktrees/prune", async (req) =>
+            routes.Post("/v3.0/api/worktrees/prune", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 string? directory = ResolveDirectory(req.Http, out object? error);
                 if (directory == null) return error!;
                 try
@@ -79,9 +78,8 @@ namespace Mux.Server.Routes
                 }
             }, Documentation.WorktreesApiDoc.Prune);
 
-            app.Delete("/v3.0/api/worktrees", async (req) =>
+            routes.Delete("/v3.0/api/worktrees", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 string? directory = ResolveDirectory(req.Http, out object? error);
                 if (directory == null) return error!;
                 string? name = Decode(req.Http.Request.Query.Elements["name"]);

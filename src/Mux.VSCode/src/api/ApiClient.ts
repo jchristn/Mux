@@ -7,6 +7,7 @@
 
 import { PaletteDto, PaletteListDto } from '../theme/palette';
 import { ApiError } from './ApiError';
+import { planRecordWrites, RecordWrite, SyncRecord } from './recordSync';
 import { drainBuffer } from './streaming';
 import {
     CloudStatus,
@@ -42,6 +43,7 @@ import {
     UsageFilters,
     UsageSummary,
 } from './types';
+import { pascalize, wholePage } from './wire';
 
 /** Options for constructing an {@link ApiClient}. */
 export interface ApiClientOptions {
@@ -84,13 +86,13 @@ export class ApiClient {
 
     /** Lists the configured endpoints (no secrets). */
     public async getEndpoints(signal?: AbortSignal): Promise<EndpointSummary[]> {
-        const response = await this.getJson<{ Items: EndpointSummary[] }>('/v3.0/api/endpoints', signal);
+        const response = await this.getList<{ Items: EndpointSummary[] }>('/v3.0/api/endpoints', signal);
         return response.Items ?? [];
     }
 
     /** Lists persisted sessions, newest-updated first as the server returns them. */
     public async getSessions(signal?: AbortSignal): Promise<SessionSummary[]> {
-        const response = await this.getJson<{ Items: SessionSummary[] }>('/v3.0/api/sessions', signal);
+        const response = await this.getList<{ Items: SessionSummary[] }>('/v3.0/api/sessions', signal);
         return (response.Items ?? []).slice().sort((a, b) => b.UpdatedUtc.localeCompare(a.UpdatedUtc));
     }
 
@@ -120,24 +122,62 @@ export class ApiClient {
     }
 
     /** Renders a session to Markdown or HTML for download. */
-    public getSessionExport(id: string, format: 'md' | 'html', signal?: AbortSignal): Promise<{ format: string; filename: string; content: string }> {
-        return this.getJson(`/v3.0/api/sessions/export?id=${encodeURIComponent(id)}&format=${format}`, signal);
+    public async getSessionExport(id: string, format: 'md' | 'html', signal?: AbortSignal): Promise<{ format: string; filename: string; content: string }> {
+        const response = await this.send('GET', `/v3.0/api/sessions/export?id=${encodeURIComponent(id)}&format=${format}`, undefined, signal);
+        const text = await this.safeText(response);
+        return (text ? JSON.parse(text) : {}) as { format: string; filename: string; content: string };
     }
 
     /** Lists the full, editable endpoints (secrets masked). */
     public async getEndpointDetails(signal?: AbortSignal): Promise<EndpointDetail[]> {
-        const response = await this.getJson<{ Items: EndpointDetail[] }>('/v3.0/api/endpoints/detail', signal);
+        const response = await this.getList<{ Items: EndpointDetail[] }>('/v3.0/api/endpoints', signal);
         return response.Items ?? [];
     }
 
-    /** Replaces the endpoint collection. A blank ApiKey on an item preserves the stored one. */
+    /**
+     * Saves the endpoint list one record at a time: changed endpoints are patched, new ones created, and a second
+     * entry with an existing id is saved as a duplicate. Endpoints left out are kept (delete them with
+     * {@link deleteEndpoint}). A blank ApiKey on an item preserves the stored one.
+     */
     public async putEndpoints(items: EndpointDetail[], signal?: AbortSignal): Promise<void> {
-        await this.sendJson('PUT', '/v3.0/api/endpoints', { Items: items }, signal);
+        const base = '/v3.0/api/endpoints';
+        const current = await this.getEndpointDetails(signal);
+        for (const write of planRecordWrites(current, items, false)) {
+            const record = { ...write.record } as Record<string, unknown>;
+            delete record.Id;
+            if (write.kind === 'duplicate' && write.id) {
+                const copy = await this.sendJson<{ Id: string }>('POST', `${base}/${encodeURIComponent(write.id)}/duplicate`, { name: record.Name }, signal);
+                delete record.Name;
+                await this.sendJson('PATCH', `${base}/${encodeURIComponent(copy.Id)}`, record, signal);
+            } else if (write.kind === 'replace' && write.id) {
+                await this.sendJson('PATCH', `${base}/${encodeURIComponent(write.id)}`, record, signal);
+            } else if (write.kind === 'create') {
+                await this.sendJson('POST', base, record, signal);
+            }
+        }
     }
 
-    /** Asks an endpoint's backend which models its credentials can use. */
-    public getEndpointModels(name: string, signal?: AbortSignal): Promise<EndpointModels> {
-        return this.getJson<EndpointModels>(`/v3.0/api/endpoints/models?name=${encodeURIComponent(name)}`, signal);
+    /**
+     * Asks an endpoint's backend which models its credentials can use. A backend failure (502) becomes an
+     * unsuccessful result carrying the error, as before.
+     */
+    public async getEndpointModels(name: string, signal?: AbortSignal): Promise<EndpointModels> {
+        try {
+            return await this.getJson<EndpointModels>(`/v3.0/api/endpoints/${encodeURIComponent(name)}/models`, signal);
+        } catch (error) {
+            if (!(error instanceof ApiError) || error.status !== 502) {
+                throw error;
+            }
+
+            let code = '';
+            try {
+                code = (JSON.parse(error.body) as { detailCode?: string }).detailCode ?? '';
+            } catch {
+                // Not JSON; leave the code blank.
+            }
+
+            return { Name: name, AdapterType: '', ConfiguredModel: '', Success: false, ErrorCode: code, ErrorMessage: error.message, Models: [] };
+        }
     }
 
     /** Adds one endpoint per model, each a server-side copy of the source endpoint (stored keys carry over). */
@@ -147,39 +187,60 @@ export class ApiClient {
     }
 
     /** Lists the shared color palettes and the active choice. */
-    public getPalettes(signal?: AbortSignal): Promise<PaletteListDto> {
-        return this.getJson<PaletteListDto>('/v3.0/api/palettes', signal);
+    public async getPalettes(signal?: AbortSignal): Promise<PaletteListDto> {
+        const [list, active] = await Promise.all([
+            this.getList<{ Items: PaletteDto[] }>('/v3.0/api/palettes', signal),
+            this.getJson<Omit<PaletteListDto, 'Palettes'>>('/v3.0/api/palettes/active', signal),
+        ]);
+        return { ...active, Palettes: list.Items ?? [] };
     }
 
     /** Sets the shared active palette (a palette id or `system`). */
-    public setActivePalette(id: string, signal?: AbortSignal): Promise<PaletteListDto> {
-        return this.sendJson<PaletteListDto>('PUT', '/v3.0/api/palettes/active', { Id: id }, signal);
+    public async setActivePalette(id: string, signal?: AbortSignal): Promise<PaletteListDto> {
+        await this.sendJson('PUT', '/v3.0/api/palettes/active', { id }, signal);
+        return this.getPalettes(signal);
     }
 
-    /** Adds or replaces a custom palette. */
-    public putPalette(palette: Partial<PaletteDto> & { Id: string; Name: string }, activate: boolean, signal?: AbortSignal): Promise<PaletteListDto> {
-        return this.sendJson<PaletteListDto>('PUT', '/v3.0/api/palettes', { Palette: palette, Activate: activate }, signal);
+    /** Adds or replaces a custom palette, optionally making it the active one. */
+    public async putPalette(palette: Partial<PaletteDto> & { Id: string; Name: string }, activate: boolean, signal?: AbortSignal): Promise<PaletteListDto> {
+        const path = `/v3.0/api/palettes/${encodeURIComponent(palette.Id)}`;
+        try {
+            await this.sendJson('PUT', path, palette, signal);
+        } catch (error) {
+            if (!(error instanceof ApiError) || error.status !== 404) {
+                throw error;
+            }
+
+            await this.sendJson('POST', '/v3.0/api/palettes', palette, signal);
+        }
+
+        if (activate) {
+            await this.sendJson('PUT', '/v3.0/api/palettes/active', { id: palette.Id }, signal);
+        }
+
+        return this.getPalettes(signal);
     }
 
     /** Deletes a custom palette. */
-    public deletePalette(id: string, signal?: AbortSignal): Promise<PaletteListDto> {
-        return this.sendJson<PaletteListDto>('DELETE', `/v3.0/api/palettes?id=${encodeURIComponent(id)}`, undefined, signal);
+    public async deletePalette(id: string, signal?: AbortSignal): Promise<PaletteListDto> {
+        await this.send('DELETE', `/v3.0/api/palettes/${encodeURIComponent(id)}`, undefined, signal);
+        return this.getPalettes(signal);
     }
 
-    /** Deletes an endpoint by name. */
+    /** Deletes an endpoint by id or name. */
     public async deleteEndpoint(name: string, signal?: AbortSignal): Promise<void> {
-        await this.send('DELETE', `/v3.0/api/endpoints?name=${encodeURIComponent(name)}`, undefined, signal);
+        await this.send('DELETE', `/v3.0/api/endpoints/${encodeURIComponent(name)}`, undefined, signal);
     }
 
     /** Lists configured MCP servers. */
     public async getMcpServers(signal?: AbortSignal): Promise<McpServer[]> {
-        const response = await this.getJson<{ Items: McpServer[] }>('/v3.0/api/mcp-servers', signal);
+        const response = await this.getList<{ Items: McpServer[] }>('/v3.0/api/mcp-servers', signal);
         return response.Items ?? [];
     }
 
     /** Replaces the MCP server collection. */
     public async putMcpServers(items: McpServer[], signal?: AbortSignal): Promise<void> {
-        await this.sendJson('PUT', '/v3.0/api/mcp-servers', { Items: items }, signal);
+        await this.saveRecords('/v3.0/api/mcp-servers', await this.getMcpServers(signal), items, signal);
     }
 
     /**
@@ -187,28 +248,35 @@ export class ApiClient {
      * one-line `Error` and the diagnostic `Details` (HTTP status, response body, connection cause, stderr).
      */
     public validateMcpServer(name: string, signal?: AbortSignal): Promise<McpValidation> {
-        return this.sendJson<McpValidation>('POST', '/v3.0/api/mcp-servers/validate', { Name: name }, signal);
+        return this.sendJson<McpValidation>('POST', `/v3.0/api/mcp-servers/${encodeURIComponent(name)}/validate`, {}, signal);
     }
 
     /** Deletes an MCP server by name. */
     public async deleteMcpServer(name: string, signal?: AbortSignal): Promise<void> {
-        await this.send('DELETE', `/v3.0/api/mcp-servers?name=${encodeURIComponent(name)}`, undefined, signal);
+        await this.send('DELETE', `/v3.0/api/mcp-servers/${encodeURIComponent(name)}`, undefined, signal);
     }
 
     /** Lists prompt profiles. */
     public async getPrompts(signal?: AbortSignal): Promise<PromptProfile[]> {
-        const response = await this.getJson<{ Items: PromptProfile[] }>('/v3.0/api/prompts', signal);
+        const response = await this.getList<{ Items: PromptProfile[] }>('/v3.0/api/prompts', signal);
         return response.Items ?? [];
     }
 
     /** Replaces the prompt profile collection (exactly one should be active). */
     public async putPrompts(items: PromptProfile[], signal?: AbortSignal): Promise<void> {
-        await this.sendJson('PUT', '/v3.0/api/prompts', { Items: items }, signal);
+        await this.saveRecords('/v3.0/api/prompts', await this.getPrompts(signal), items, signal);
+        const wanted = items.find((p) => p.IsActive);
+        if (wanted) {
+            const saved = (await this.getPrompts(signal)).find((p) => p.Name === wanted.Name);
+            if (saved?.Id && !saved.IsActive) {
+                await this.sendJson('POST', `/v3.0/api/prompts/${encodeURIComponent(saved.Id)}/activate`, {}, signal);
+            }
+        }
     }
 
     /** Lists the operational prompt catalog (every model-facing prompt with its default, effective value, and overridden flag). */
     public async getPromptCatalog(signal?: AbortSignal): Promise<PromptCatalogEntry[]> {
-        const response = await this.getJson<{ Items: PromptCatalogEntry[] }>('/v3.0/api/prompts/catalog', signal);
+        const response = await this.getList<{ Items: PromptCatalogEntry[] }>('/v3.0/api/prompts/catalog', signal);
         return response.Items ?? [];
     }
 
@@ -231,18 +299,18 @@ export class ApiClient {
 
     /** Lists subagents. */
     public async getSubagents(signal?: AbortSignal): Promise<Subagent[]> {
-        const response = await this.getJson<{ Items: Subagent[] }>('/v3.0/api/subagents', signal);
+        const response = await this.getList<{ Items: Subagent[] }>('/v3.0/api/subagents', signal);
         return response.Items ?? [];
     }
 
     /** Replaces the subagent collection. */
     public async putSubagents(items: Subagent[], signal?: AbortSignal): Promise<void> {
-        await this.sendJson('PUT', '/v3.0/api/subagents', { Items: items }, signal);
+        await this.saveRecords('/v3.0/api/subagents', await this.getSubagents(signal), items, signal);
     }
 
     /** Lists skills. */
     public async getSkills(signal?: AbortSignal): Promise<SkillSummary[]> {
-        const response = await this.getJson<{ Items: SkillSummary[] }>('/v3.0/api/skills', signal);
+        const response = await this.getList<{ Items: SkillSummary[] }>('/v3.0/api/skills', signal);
         return response.Items ?? [];
     }
 
@@ -294,7 +362,7 @@ export class ApiClient {
 
     /** Lists the skill categories in use (with counts) and the canonical categories. */
     public async getSkillCategories(signal?: AbortSignal): Promise<SkillCategories> {
-        return this.getJson<SkillCategories>('/v3.0/api/skills/categories', signal);
+        return this.getList<SkillCategories>('/v3.0/api/skills/categories', signal);
     }
 
     /** Enables or disables a skill by id. */
@@ -359,14 +427,14 @@ export class ApiClient {
 
     /** Reads a dense, evenly-spaced usage timeseries for charting, optionally filtered by endpoint/model. */
     public async getUsageTimeseries(range: string, endpoint?: string, model?: string, signal?: AbortSignal): Promise<UsageBucket[]> {
-        const response = await this.getJson<{ Items: UsageBucket[] }>(`/v3.0/api/usage/timeseries?${this.usageQuery(range, endpoint, model)}`, signal);
+        const response = await this.getList<{ Items: UsageBucket[] }>(`/v3.0/api/usage/timeseries?${this.usageQuery(range, endpoint, model)}`, signal);
         return response.Items ?? [];
     }
 
     /** Reads the per-bucket token series split by a dimension (top values plus Other), aligned with the timeseries. */
     public async getUsageSplit(range: string, dimension: string, endpoint?: string, model?: string, top: number = 6, signal?: AbortSignal): Promise<UsageSeries[]> {
         const query = `${this.usageQuery(range, endpoint, model)}&dimension=${encodeURIComponent(dimension)}&top=${top}`;
-        const response = await this.getJson<{ Items: UsageSeries[] }>(`/v3.0/api/usage/timeseries/split?${query}`, signal);
+        const response = await this.getList<{ Items: UsageSeries[] }>(`/v3.0/api/usage/timeseries/split?${query}`, signal);
         return response.Items ?? [];
     }
 
@@ -381,14 +449,14 @@ export class ApiClient {
 
     /** Reads the failure counts by error code for a range, most frequent first. */
     public async getUsageErrors(range: string, endpoint?: string, model?: string, signal?: AbortSignal): Promise<UsageErrorCount[]> {
-        const response = await this.getJson<{ Items: UsageErrorCount[] }>(`/v3.0/api/usage/errors?${this.usageQuery(range, endpoint, model)}`, signal);
+        const response = await this.getList<{ Items: UsageErrorCount[] }>(`/v3.0/api/usage/errors?${this.usageQuery(range, endpoint, model)}`, signal);
         return response.Items ?? [];
     }
 
     /** Reads the per-value totals of a dimension over a range. */
     public async getUsageBreakdown(range: string, dimension: string, endpoint?: string, model?: string, signal?: AbortSignal): Promise<UsageBreakdownRow[]> {
         const query = `${this.usageQuery(range, endpoint, model)}&dimension=${encodeURIComponent(dimension)}`;
-        const response = await this.getJson<{ Items: UsageBreakdownRow[] }>(`/v3.0/api/usage/breakdown?${query}`, signal);
+        const response = await this.getList<{ Items: UsageBreakdownRow[] }>(`/v3.0/api/usage/breakdown?${query}`, signal);
         return response.Items ?? [];
     }
 
@@ -436,7 +504,7 @@ export class ApiClient {
 
     /** Answers an approval prompt raised during an interactive run. */
     public async approve(runId: string, toolCallId: string, decision: 'y' | 'always' | 'n', signal?: AbortSignal): Promise<void> {
-        await this.sendJson('POST', '/v3.0/api/chat/approve', { RunId: runId, ToolCallId: toolCallId, Decision: decision }, signal);
+        await this.sendJson('POST', `/v3.0/api/runs/${encodeURIComponent(runId)}/approvals/${encodeURIComponent(toolCallId)}`, { decision }, signal);
     }
 
     /**
@@ -497,14 +565,36 @@ export class ApiClient {
         }
     }
 
+    // Applies a whole-list save as per-record writes: PUT for changed records, POST for new ones and copies, DELETE
+    // for records the list leaves out.
+    private async saveRecords<T extends SyncRecord>(base: string, current: T[], items: T[], signal?: AbortSignal): Promise<void> {
+        const writes: RecordWrite<T>[] = planRecordWrites(current, items, true);
+        for (const write of writes) {
+            const record = { ...write.record } as Record<string, unknown>;
+            delete record.Id;
+            if (write.kind === 'replace' && write.id) {
+                await this.sendJson('PUT', `${base}/${encodeURIComponent(write.id)}`, record, signal);
+            } else if (write.kind === 'delete' && write.id) {
+                await this.send('DELETE', `${base}/${encodeURIComponent(write.id)}`, undefined, signal);
+            } else {
+                await this.sendJson('POST', base, record, signal);
+            }
+        }
+    }
+
     private async getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
         return this.sendJson<T>('GET', path, undefined, signal);
+    }
+
+    // Reads a whole collection: the server pages every collection, so ask for the largest page.
+    private async getList<T>(path: string, signal?: AbortSignal): Promise<T> {
+        return this.sendJson<T>('GET', wholePage(path), undefined, signal);
     }
 
     private async sendJson<T>(method: string, path: string, body: unknown, signal?: AbortSignal): Promise<T> {
         const response = await this.send(method, path, body, signal);
         const text = await this.safeText(response);
-        return (text ? JSON.parse(text) : {}) as T;
+        return pascalize(text ? JSON.parse(text) : {}) as T;
     }
 
     private async send(method: string, path: string, body: unknown, signal?: AbortSignal): Promise<Response> {

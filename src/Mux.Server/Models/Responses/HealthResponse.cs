@@ -1,6 +1,7 @@
 namespace Mux.Server.Models
 {
     using System;
+    using System.Collections.Generic;
 
     /// <summary>
     /// Health/status response for <c>GET /v3.0/api/health</c>.
@@ -17,11 +18,16 @@ namespace Mux.Server.Models
         public string Version { get; set; } = string.Empty;
 
         /// <summary>
-        /// The API contract version clients negotiate against. Bumped when a breaking change lands in the
-        /// REST/SSE surface so a client (for example the VS Code extension) can refuse an incompatible server
-        /// instead of failing mid-run. Independent of the product version.
+        /// The API version clients negotiate against: the major version of the <c>/v3.0</c> paths (D25). A client
+        /// refuses a server whose value it does not support instead of failing mid-run.
         /// </summary>
-        public string ContractVersion { get; set; } = "1.0";
+        public int ApiVersion { get; set; } = Http.ServerFeatures.ApiVersion;
+
+        /// <summary>
+        /// Optional capabilities this server offers, from <see cref="Http.ServerFeatures"/>. Clients check for a feature
+        /// instead of comparing versions. Never null.
+        /// </summary>
+        public List<string> Features { get; set; } = new List<string>(Http.ServerFeatures.All);
 
         /// <summary>Process id hosting the server.</summary>
         public int Pid { get; set; } = 0;

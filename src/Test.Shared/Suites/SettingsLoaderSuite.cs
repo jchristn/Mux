@@ -339,22 +339,15 @@ namespace Test.Shared.Suites
                     return Task.CompletedTask;
                 }),
 
-                Case("SaveSettingsExternalSearchRoundTripsAndNormalizes", "External search settings round-trip and normalize default providers", (string dir, CancellationToken ct) =>
+                Case("SaveSettingsExternalSearchRoundTripsAndNormalizes", "External search providers round-trip through the mutations, normalize the default, and survive a stale settings save", (string dir, CancellationToken ct) =>
                 {
-                    MuxSettings settings = new MuxSettings
+                    List<ExternalSearchProviderConfig> providers = new List<ExternalSearchProviderConfig>
                     {
-                        ExternalSearch = new ExternalSearchSettings
-                        {
-                            Enabled = true,
-                            AllowFallback = false,
-                            Providers = new List<ExternalSearchProviderConfig>
-                            {
-                                new ExternalSearchProviderConfig { Name = "primary-tavily", ProviderType = "tavily", Endpoint = "https://api.tavily.com/search", ApiKey = "${TAVILY_API_KEY}", Enabled = true, IsDefault = true, TimeoutMs = 45000 },
-                                new ExternalSearchProviderConfig { Name = "backup-you", ProviderType = "you", Endpoint = "https://ydc-index.io/v1/search", ApiKey = "${YOU_API_KEY}", Enabled = true, IsDefault = true, TimeoutMs = 30000 }
-                            }
-                        }
+                        new ExternalSearchProviderConfig { Name = "primary-tavily", ProviderType = "tavily", Endpoint = "https://api.tavily.com/search", ApiKey = "${TAVILY_API_KEY}", Enabled = true, IsDefault = true, TimeoutMs = 45000 },
+                        new ExternalSearchProviderConfig { Name = "backup-you", ProviderType = "you", Endpoint = "https://ydc-index.io/v1/search", ApiKey = "${YOU_API_KEY}", Enabled = true, IsDefault = true, TimeoutMs = 30000 }
                     };
-                    SettingsLoader.SaveSettings(settings);
+                    MuxSettings stale = SettingsLoader.LoadSettings();
+                    new SearchProviderMutations(SettingsLoader.GetConfigDirectory(), EndpointChangeOriginEnum.Local).ReplaceSettings(true, false, current => providers);
                     MuxSettings loaded = SettingsLoader.LoadSettings();
                     MuxAssert.IsTrue(loaded.ExternalSearch.Enabled, "enabled");
                     MuxAssert.IsFalse(loaded.ExternalSearch.AllowFallback, "fallback");
@@ -364,6 +357,14 @@ namespace Test.Shared.Suites
                     MuxAssert.IsFalse(loaded.ExternalSearch.Providers[1].IsDefault, "provider 1 not default");
                     MuxAssert.AreEqual("${TAVILY_API_KEY}", loaded.ExternalSearch.Providers[0].ApiKey, "provider 0 key");
                     MuxAssert.AreEqual(45000, loaded.ExternalSearch.Providers[0].TimeoutMs, "provider 0 timeout");
+
+                    // A surface saving a copy loaded before the providers changed never overwrites them.
+                    stale.ToolTimeoutMs = 43210;
+                    SettingsLoader.SaveSettings(stale);
+                    MuxSettings after = SettingsLoader.LoadSettings();
+                    MuxAssert.AreEqual(43210, after.ToolTimeoutMs, "the stale save still writes its own fields");
+                    MuxAssert.AreEqual(2, after.ExternalSearch.Providers.Count, "the providers on disk are kept");
+                    MuxAssert.AreEqual("${YOU_API_KEY}", after.ExternalSearch.Providers[1].ApiKey, "provider 1 key kept");
                     return Task.CompletedTask;
                 }),
 

@@ -14,7 +14,9 @@ This document covers the full message surface. The REST API is in [docs/REST_API
 - Server frames carry an `eventType` discriminator. Client frames carry an `action` discriminator.
 - Run event frames are the **canonical event envelope**: byte for byte the shape `mux print --output-format jsonl`
   emits, including `contractVersion` (currently `2`), `eventType`, and `timestampUtc`.
-- Names are camelCase. Receivers ignore unknown fields and unknown `eventType` values.
+- Field names are camelCase. `eventType` values and client `action` values are snake_case. Receivers ignore unknown
+  fields and unknown `eventType` values.
+- Error frames carry an `ErrorResponse` (section 8) with the same PascalCase codes as the REST API.
 - Timestamps are UTC ISO 8601.
 
 ## 2. Authentication
@@ -32,10 +34,12 @@ upgrade whose `Origin` is neither the server's own origin nor listed in `rest.al
 upgrade's `Host` must name the server (see `docs/REST_API.md`, Authentication). Repeated failures from one address
 are refused with HTTP `429` and `Retry-After` before the upgrade.
 
-A failed check sends one frame and ends the session:
+A failed check sends one `error` frame and then closes the socket with status `1008` (policy violation). The refusal
+is recorded in the audit log as `auth.websocket_denied` (`GET /v3.0/api/audit`), with reason `missing_credential` or
+`invalid_credential`; the credential itself is never recorded.
 
 ```json
-{ "eventType": "error", "code": "unauthorized", "message": "Authentication required." }
+{ "eventType": "error", "code": "Unauthorized", "message": "Authentication required.", "requestId": "req_9f2c4b7a1d3e5f60" }
 ```
 
 The relayed dashboard behind Mux Cloud also requests a ticket and connects with it; the tunnel forwarder adds the
@@ -44,7 +48,7 @@ machine's bearer key, which decides.
 ## 3. Connection lifecycle
 
 1. Connect with the key as a bearer header, or with a ticket.
-2. The server sends `server.connected`.
+2. The server sends `server_connected`.
 3. Optionally send `subscribe` with `all: true` to receive conversation-list changes.
 4. Send at most one run or session `subscribe`.
 5. The server replays the frames the run has already emitted (up to 512 per run), then streams new frames live.
@@ -55,18 +59,18 @@ machine's bearer key, which decides.
 
 ## 4. Server-to-client frames
 
-### `server.connected`
+### `server_connected`
 
 Sent once after authentication.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `eventType` | string | `server.connected` |
+| `eventType` | string | `server_connected` |
 | `product` | string | `mux` |
 | `version` | string | Server version |
 
 ```json
-{ "eventType": "server.connected", "product": "mux", "version": "3.0.0" }
+{ "eventType": "server_connected", "product": "mux", "version": "3.0.0" }
 ```
 
 ### `sessions_changed`
@@ -109,30 +113,39 @@ endpoint values or secrets.
 ### `config_changed`
 
 Another configuration file changed on disk. Sent to sockets that subscribed with `all: true`, once per file, with the
-same watching and debounce as `endpoints_changed`. The server does not parse the file, so a write that leaves its
-content as it was can still produce a frame; reloading is safe. Reload the matching resource.
+same watching and debounce as `endpoints_changed`. For a file whose records carry ids (`mcp-servers.json`,
+`prompts.json`, `subagents.json`, `hooks.json`) the frame names the records that changed; other files are not parsed,
+so a write that leaves their content as it was can still produce a frame. Reloading is always safe. Reload the
+matching resource.
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `change` | string | `changed` or `removed` |
 | `section` | string | `settings`, `mcpServers`, `prompts`, `subagents`, `hooks` (hooks and commands), `keybindings`, `pricing`, or `skills` |
 | `file` | string | The file name: `settings.json`, `mcp-servers.json`, `prompts.json`, `system-prompt.md`, `subagents.json`, `hooks.json`, `keybindings.json`, `pricing.json`, or `skills.json` |
+| `recordIds` | string[] | Present only for the files with record ids: the ids of the records added, changed, or removed since the previous frame (compared against a snapshot taken when the first `all` subscriber connected). Empty when the file does not parse or nothing changed. Never carries values |
 
 ```json
-{ "eventType": "config_changed", "change": "changed", "section": "mcpServers", "file": "mcp-servers.json" }
+{ "eventType": "config_changed", "change": "changed", "section": "mcpServers", "file": "mcp-servers.json", "recordIds": ["mcp_01J..."] }
 ```
-
-Both frames are provisional until the `/v3.0` WebSocket contract is formalized (ENDPOINT_SYNC_PLAN.md P3.2); later
-versions may add fields (for example item ids for the other configuration types).
 
 ### `error`
 
+An `ErrorResponse` with `eventType: "error"`.
+
 | Field | Type | Description |
 | --- | --- | --- |
-| `code` | string | `unauthorized` or `not_found` (subscribe to an unknown run id) |
-| `message` | string | Description |
+| `code` | string | `Unauthorized` (refused upgrade; the socket then closes with `1008`), `BadRequest` (a frame that is not a JSON object with an `action`, or an unknown action), `NotFound` (subscribe to an unknown run id), or `Forbidden` (an `approve` relayed through Mux Cloud while `cloud.allowRemoteToolApproval` is false) |
+| `message` | string | English description; clients localize by `code` |
+| `requestId` | string | The id of the upgrade request, also in its `X-Request-Id` header |
+| `reason` | string | Present with `Forbidden`: `remote_approval_off` |
 
-Run error envelopes (section 5) also use `eventType: "error"`. They carry `contractVersion` and `errorCode`.
+```json
+{ "eventType": "error", "code": "NotFound", "message": "No run matched the subscription.", "requestId": "req_9f2c4b7a1d3e5f60" }
+```
+
+Run error envelopes (below) also use `eventType: "error"`. They carry `contractVersion` and a snake_case `errorCode`,
+and the run may continue after one.
 
 ### Run event envelopes
 
@@ -163,7 +176,8 @@ transport retries, compaction, and title generation. Omission means unknown, not
 
 ## 5. Client-to-server frames
 
-Every client frame is `{ "action": "...", ... }`. Field names are case-insensitive. Malformed frames are ignored.
+Every client frame is `{ "action": "...", ... }`. Field names are case-insensitive. A frame that is not a JSON object,
+or names an unknown action, gets an `error` frame with `BadRequest`; the socket stays open.
 
 ### `subscribe` (run)
 
@@ -171,9 +185,9 @@ Every client frame is `{ "action": "...", ... }`. Field names are case-insensiti
 { "action": "subscribe", "runId": "8b2f..." }
 ```
 
-Attach to one run (the id comes from the chat stream's `run` SSE event or `GET /v3.0/api/runs`). The server
+Attach to one run (the id comes from the chat stream's `run_accepted` event or `GET /v3.0/api/runs`). The server
 replays and then live-tails. The socket closes when the run ends. An unknown id returns `error` with
-`not_found`.
+`NotFound`.
 
 ### `subscribe` (session)
 
@@ -185,7 +199,7 @@ Attach to every run of a session: the runs already in flight and every run that 
 Never errors when the session is idle. Also delivers `transcript_changed` for the session. This is what "mirror on
 by default" uses when a conversation is opened.
 
-Only one run or session subscription is allowed per socket.
+Only one run or session subscription is allowed per socket; a second one is ignored.
 
 ### `subscribe` (all)
 
@@ -205,7 +219,7 @@ every configuration change. It combines with one run or session subscription on 
 Resolve a pending tool approval. `decision` is `y` (approve once), `always` (approve and remember for this tool),
 or anything else (deny). When `runId` is present, the approval resolves on that run, whether or not this socket
 subscribed to it. Without `runId`, it resolves on the most recently attached run that has not ended. This
-resolves the same pending approval as `POST /v3.0/api/chat/approve`.
+resolves the same pending approval as `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}`.
 
 ### `answer`
 
@@ -215,7 +229,7 @@ resolves the same pending approval as `POST /v3.0/api/chat/approve`.
 
 Answer a pending `ask_user` question: `answers` are choice labels (one unless `multiSelect`), `other` is free text,
 and `skip: true` skips. Run targeting works like `approve`. Not gated by `cloud.allowRemoteToolApproval`, because a
-question has no side effects of its own. This resolves the same question as `POST /v3.0/api/chat/answer`.
+question has no side effects of its own. This resolves the same question as `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer`.
 
 ### `publish`
 
@@ -238,10 +252,10 @@ run.
 A surface changed the conversation list out of band (rename, duplicate, delete). The hub broadcasts
 `sessions_changed`.
 
-### `notify-transcript`
+### `notify_transcript`
 
 ```json
-{ "action": "notify-transcript", "sessionId": "9f1c..." }
+{ "action": "notify_transcript", "sessionId": "9f1c..." }
 ```
 
 An in-process surface persisted a turn without streaming a run through the hub. The hub broadcasts
@@ -255,9 +269,9 @@ immediately. A tool that would prompt (writing a file, running a process) behave
 - If the server runs without interactive approvals (`mux serve` without `--allow-tools`, and the tray agent when
   it is not connected to Mux Cloud), the tool is denied.
 - Otherwise the run pauses. The hub emits `approval_requested` into the run's stream, and the chat stream response
-  also receives an `approval` SSE event. A socket that subscribes while the run waits still sees the request,
+  also receives an `approval_requested` event of the same shape. A socket that subscribes while the run waits still sees the request,
   because it is part of the run's replay buffer.
-- Any client may answer with an `approve` frame or `POST /v3.0/api/chat/approve`. The first answer wins. The hub
+- Any client may answer with an `approve` frame or `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}`. The first answer wins. The hub
   then emits `approval_resolved`, and `tool_call_approved` or a denial error follows.
 - `toolAutoApproveSeconds` is the countdown a client may show before approving on the user's behalf. The server
   never auto-approves on a timer, and canceling the run or disconnecting the chat stream denies the call.
@@ -273,7 +287,7 @@ interactive approvals were off, and `autoApproveTools` is ignored.
 A run started through `POST /v3.0/api/chat/stream` with `askUser: true` hands the model's `ask_user` calls to the user
 (without it, the model is told no user is available and picks a default). The hub emits
 `ask_user` into the run's stream (so it is in the replay buffer) and the chat stream response receives an `ask_user`
-SSE event. Any client answers with an `answer` frame or `POST /v3.0/api/chat/answer`; the first answer wins and the
+event of the same shape. Any client answers with an `answer` frame or `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer`; the first answer wins and the
 hub emits `ask_user_resolved`. An unanswered question times out after `timeoutSeconds` (900), and the model is told
 to choose a sensible default. While a question waits, the run's status reads `awaiting_approval` and
 `GET /v3.0/api/runs/{runId}` reports `PendingQuestionCount`. A question also raises the Mux Cloud
@@ -289,10 +303,43 @@ to choose a sensible default. While a question waits, the run's status reads `aw
 
 ## 8. Error handling
 
-- An unauthorized upgrade gets one `error` frame (`unauthorized`).
-- A malformed client frame is ignored.
-- Subscribing to an unknown run gets `error` (`not_found`), and the socket stays open.
+- An unauthorized upgrade gets one `error` frame (`Unauthorized`), then the socket closes with `1008`.
+- A malformed client frame or an unknown action gets `error` (`BadRequest`), and the socket stays open.
+- Subscribing to an unknown run gets `error` (`NotFound`), and the socket stays open.
 - A transport failure ends the session. Reconnect and subscribe again. The replay buffer fills in what was missed.
+
+## 8a. Chat stream (Server-Sent Events)
+
+`POST /v3.0/api/chat/stream` streams one run as Server-Sent Events. Each event is `event: <name>` and
+`data: <json>`, where `<name>` is the payload's `eventType`, every payload is camelCase JSON, and run events are the
+same envelopes this socket delivers for the run, byte for byte. A client can therefore share one event handler
+between the chat stream and a run or session subscription.
+
+| Event | Payload | Meaning |
+| --- | --- | --- |
+| `run_accepted` | `runId`, `sessionId` | First event: address the run (cancel with `POST /v3.0/api/runs/{runId}/cancel`, or subscribe here) |
+| `attachments_resolved` | `attached: [ { path, kind, bytes, lines, inlined } ]`, `skipped: [ { path, reason } ]`, `notes`, `totalBytes` | What the prompt's `@path` mentions attached |
+| run envelopes | as in section 4 | `run_started`, `assistant_text`, `assistant_thinking`, `tool_call_proposed`, `tool_call_approved`, `tool_call_completed`, `heartbeat`, `context_status`, `context_compacted`, `task_plan_updated`, `hook`, `error` (with `contractVersion`; the run may continue), `run_completed` |
+| `approval_requested` | as in section 4 | A tool waits for a decision (section 6) |
+| `ask_user` | as in section 4 | A question waits for an answer (section 6a) |
+| `plan_proposed` | `plan`, `steps`, `text`, `executionPrompt` | The plan a plan-mode run presented |
+| `turn_completed` | `role`, `id` (the session id), `content`, `endpoint`, `model`, `stats: { ttftMs, streamingMs, totalMs, inputTokens, outputTokens, totalTokens }` | Terminal: the turn was saved to the session |
+| `run_canceled` | `runId`, `sessionId` | Terminal: the run was canceled |
+| `error` | an `ErrorResponse` (`code`, `message`, `requestId`), no `contractVersion` | Terminal: the stream failed |
+
+```text
+event: run_accepted
+data: {"eventType":"run_accepted","runId":"8b2f...","sessionId":"9f1c..."}
+
+event: assistant_text
+data: {"contractVersion":2,"eventType":"assistant_text","timestampUtc":"2026-12-03T17:00:00.1234567Z","text":"Hello"}
+
+event: turn_completed
+data: {"eventType":"turn_completed","role":"assistant","id":"9f1c...","content":"Hello there.","endpoint":"local","model":"qwen3","stats":{"ttftMs":120,"streamingMs":690,"totalMs":812,"inputTokens":40,"outputTokens":6,"totalTokens":46}}
+```
+
+The 2.x names (`run`, `token`, `thinking`, `tool`, `compacted`, `approval`, `attachments`, `plan`, `done`,
+`canceled`) and their PascalCase payloads are gone.
 
 ## 9. Mux Cloud tunnel (client side)
 
@@ -345,7 +392,7 @@ On the machine side:
 ## 10. Minimal client checklist
 
 1. Connect with `Authorization: Bearer <key>` (or, in a browser, `?ticket=` from `POST /v3.0/api/ws-tickets`) and
-   wait for `server.connected`.
+   wait for `server_connected`.
 2. Subscribe to a run, a session, or `all`.
 3. Render `assistant_text` deltas. Show `tool_call_proposed` and `tool_call_completed`.
 4. On `approval_requested`, prompt the user and send `approve` with `runId`, `toolCallId`, and `decision`.

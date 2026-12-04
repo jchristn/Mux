@@ -9,6 +9,7 @@ namespace Mux.Server.Routes
     using Mux.Core.Models;
     using Mux.Core.Runs;
     using Mux.Core.Sessions;
+    using Mux.Server.Http;
     using Mux.Server.Models;
     using WatsonWebserver;
 
@@ -111,15 +112,13 @@ namespace Mux.Server.Routes
         /// <summary>
         /// Register routes.
         /// </summary>
-        /// <param name="app">Watson webserver.</param>
-        public void Register(Webserver app)
+        /// <param name="routes">The route builder.</param>
+        public void Register(RouteBuilder routes)
         {
-            if (app == null) throw new ArgumentNullException(nameof(app));
+            if (routes == null) throw new ArgumentNullException(nameof(routes));
 
-            app.Get("/v3.0/api/sessions", async (req) =>
+            routes.Get("/v3.0/api/sessions", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return (object)new ApiError("Unauthorized", "Authentication required.");
-
                 IReadOnlyList<SessionSnapshot> snapshots = await _SessionStore.ListAsync(req.Http.Token).ConfigureAwait(false);
                 List<SessionSummary> items = new List<SessionSummary>();
                 foreach (SessionSnapshot snapshot in snapshots)
@@ -132,10 +131,8 @@ namespace Mux.Server.Routes
             }, Documentation.SessionsApiDoc.List);
 
             // Load a single session's full conversation so the dashboard can open and continue it.
-            app.Get("/v3.0/api/sessions/detail", async (req) =>
+            routes.Get("/v3.0/api/sessions/detail", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return (object)new ApiError("Unauthorized", "Authentication required.");
-
                 string? id = req.Http.Request.Query.Elements["id"];
                 if (string.IsNullOrWhiteSpace(id)) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "An 'id' query parameter is required."); }
 
@@ -160,10 +157,8 @@ namespace Mux.Server.Routes
 
             // Create or update (upsert) a conversation from the dashboard chat so it is persisted like a TUI or
             // desktop session — appearing in the session list on every surface and reopenable to continue.
-            app.Put("/v3.0/api/sessions", async (req) =>
+            routes.Put("/v3.0/api/sessions", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return (object)new ApiError("Unauthorized", "Authentication required.");
-
                 SessionSaveRequest? request;
                 try
                 {
@@ -224,10 +219,8 @@ namespace Mux.Server.Routes
             }, Documentation.SessionsApiDoc.Put);
 
             // Incrementally edit a session's labels/tags without round-tripping the whole conversation.
-            app.Post("/v3.0/api/sessions/{id}/metadata", async (req) =>
+            routes.Post("/v3.0/api/sessions/{id}/metadata", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return (object)new ApiError("Unauthorized", "Authentication required.");
-
                 string? id = req.Parameters?["id"];
                 if (string.IsNullOrWhiteSpace(id)) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "A session id is required in the path."); }
 
@@ -300,10 +293,8 @@ namespace Mux.Server.Routes
             }, Documentation.SessionsApiDoc.Metadata);
 
             // Render a session to Markdown or HTML and return it for client-side download.
-            app.Get("/v3.0/api/sessions/export", async (req) =>
+            routes.Get("/v3.0/api/sessions/export", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return (object)new ApiError("Unauthorized", "Authentication required.");
-
                 string? id = req.Http.Request.Query.Elements["id"];
                 string format = req.Http.Request.Query.Elements["format"] ?? "md";
                 if (string.IsNullOrWhiteSpace(id)) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "An 'id' query parameter is required."); }
@@ -317,10 +308,8 @@ namespace Mux.Server.Routes
                 return (object)new SessionExportDto { Format = ext, Filename = id + "." + ext, Content = content };
             }, Documentation.SessionsApiDoc.Export);
 
-            app.Delete("/v3.0/api/sessions", async (req) =>
+            routes.Delete("/v3.0/api/sessions", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return (object)new ApiError("Unauthorized", "Authentication required.");
-
                 string? id = req.Http.Request.Query.Elements["id"];
                 if (string.IsNullOrWhiteSpace(id)) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "An 'id' query parameter is required."); }
 

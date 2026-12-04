@@ -106,7 +106,7 @@ namespace Test.Shared.Suites
                 using HttpResponseMessage authed = await f.SendAsync(HttpMethod.Get, "/v3.0/api/sessions", null, null, new Dictionary<string, string> { ["Cookie"] = cookie }, ct).ConfigureAwait(false);
                 MuxAssert.AreEqual(200, (int)authed.StatusCode, "the cookie authenticates API calls");
                 using HttpResponseMessage who = await f.SendAsync(HttpMethod.Get, "/v3.0/api/session", null, null, new Dictionary<string, string> { ["Cookie"] = cookie }, ct).ConfigureAwait(false);
-                MuxAssert.Contains("\"Scheme\":\"session\"", await who.Content.ReadAsStringAsync(ct).ConfigureAwait(false), "GET /session reports the scheme");
+                MuxAssert.Contains("\"scheme\":\"session\"", await who.Content.ReadAsStringAsync(ct).ConfigureAwait(false), "GET /session reports the scheme");
                 using HttpResponseMessage signOut = await f.SendAsync(HttpMethod.Delete, "/v3.0/api/session", null, null, new Dictionary<string, string> { ["Cookie"] = cookie }, ct).ConfigureAwait(false);
                 MuxAssert.Contains("Max-Age=0", string.Join(";", signOut.Headers.GetValues("Set-Cookie")), "sign-out clears the cookie");
                 using HttpResponseMessage after = await f.SendAsync(HttpMethod.Get, "/v3.0/api/sessions", null, null, new Dictionary<string, string> { ["Cookie"] = cookie }, ct).ConfigureAwait(false);
@@ -228,8 +228,8 @@ namespace Test.Shared.Suites
             MuxAssert.IsFalse(SecretComparer.Equal("mux_ab", "mux_abc"), "shorter");
             MuxAssert.IsFalse(SecretComparer.Equal("MUX_ABC", "mux_abc"), "case-sensitive");
             MuxAssert.IsFalse(SecretComparer.Equal(null, "mux_abc") || SecretComparer.Equal(string.Empty, string.Empty), "empty never matches");
-            string source = File.ReadAllText(Path.Combine(RepositoryRoot.Path, "src", "Mux.Server", "Routes", "ApiAuth.cs"));
-            MuxAssert.DoesNotContain("string.Equals", source, "REST auth no longer uses ordinal string equality");
+            string source = File.ReadAllText(Path.Combine(RepositoryRoot.Path, "src", "Mux.Server", "Security", "LocalServerSecurity.cs"));
+            MuxAssert.Contains("SecretComparer.Equal(presented, _ApiKey)", source, "REST auth compares the key in constant time");
             HashSet<string> keys = new HashSet<string>();
             for (int i = 0; i < 50; i++)
             {
@@ -302,18 +302,18 @@ namespace Test.Shared.Suites
         {
             using LocalServerFixture f = LocalServerFixture.Start(Key);
             string wsBase = "ws://127.0.0.1:" + f.Port + "/v3.0/ws";
-            MuxAssert.Contains("\"code\":\"unauthorized\"", await FirstFrameAsync(new ClientWebSocket(), wsBase + "?apiKey=" + Key, ct).ConfigureAwait(false), "the key in the URL is refused");
-            MuxAssert.Contains("server.connected", await FirstFrameAsync(TestWebSockets.Bearer(new ClientWebSocket(), Key), wsBase, ct).ConfigureAwait(false), "bearer header accepted");
+            MuxAssert.Contains("\"code\":\"Unauthorized\"", await FirstFrameAsync(new ClientWebSocket(), wsBase + "?apiKey=" + Key, ct).ConfigureAwait(false), "the key in the URL is refused");
+            MuxAssert.Contains("server_connected", await FirstFrameAsync(TestWebSockets.Bearer(new ClientWebSocket(), Key), wsBase, ct).ConfigureAwait(false), "bearer header accepted");
             string cookie = (await f.SignInAsync("{\"ApiKey\":\"" + Key + "\"}", ct).ConfigureAwait(false))!;
             using HttpResponseMessage issued = await f.SendAsync(HttpMethod.Post, "/v3.0/api/ws-tickets", null, null, new Dictionary<string, string> { ["Cookie"] = cookie, ["Origin"] = f.BaseUrl }, ct).ConfigureAwait(false);
             MuxAssert.AreEqual(201, (int)issued.StatusCode, "the signed-in dashboard gets a ticket");
             using JsonDocument doc = JsonDocument.Parse(await issued.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
-            string ticket = doc.RootElement.GetProperty("Ticket").GetString()!;
-            MuxAssert.Contains("server.connected", await FirstFrameAsync(new ClientWebSocket(), wsBase + "?ticket=" + ticket, ct).ConfigureAwait(false), "the ticket opens the socket");
-            MuxAssert.Contains("\"code\":\"unauthorized\"", await FirstFrameAsync(new ClientWebSocket(), wsBase + "?ticket=" + ticket, ct).ConfigureAwait(false), "a ticket works once");
+            string ticket = doc.RootElement.GetProperty("ticket").GetString()!;
+            MuxAssert.Contains("server_connected", await FirstFrameAsync(new ClientWebSocket(), wsBase + "?ticket=" + ticket, ct).ConfigureAwait(false), "the ticket opens the socket");
+            MuxAssert.Contains("\"code\":\"Unauthorized\"", await FirstFrameAsync(new ClientWebSocket(), wsBase + "?ticket=" + ticket, ct).ConfigureAwait(false), "a ticket works once");
             ClientWebSocket cookieOnly = new ClientWebSocket();
             cookieOnly.Options.SetRequestHeader("Cookie", cookie);
-            MuxAssert.Contains("\"code\":\"unauthorized\"", await FirstFrameAsync(cookieOnly, wsBase, ct).ConfigureAwait(false), "the cookie alone does not open a WebSocket");
+            MuxAssert.Contains("\"code\":\"Unauthorized\"", await FirstFrameAsync(cookieOnly, wsBase, ct).ConfigureAwait(false), "the cookie alone does not open a WebSocket");
         }
 
         private static async Task FailedAuthRateLimitedAsync(CancellationToken ct)
@@ -329,7 +329,7 @@ namespace Test.Shared.Suites
             MuxAssert.AreEqual(429, (int)blocked.StatusCode, "blocked, even with the right key");
             int retry = int.Parse(blocked.Headers.GetValues("Retry-After").First(), System.Globalization.CultureInfo.InvariantCulture);
             MuxAssert.IsTrue(retry >= 1 && retry <= 60, "Retry-After within the window");
-            MuxAssert.Contains("TooManyRequests", await blocked.Content.ReadAsStringAsync(ct).ConfigureAwait(false), "error code");
+            MuxAssert.Contains("TooManyAttempts", await blocked.Content.ReadAsStringAsync(ct).ConfigureAwait(false), "error code");
             using HttpResponseMessage typed = await f.SendAsync(HttpMethod.Post, "/v3.0/api/session", null, "{\"ApiKey\":\"" + Key + "\"}", null, ct).ConfigureAwait(false);
             MuxAssert.AreEqual(429, (int)typed.StatusCode, "typed sign-in is blocked too");
             using HttpResponseMessage health = await f.SendAsync(HttpMethod.Get, "/v3.0/api/health", null, null, null, ct).ConfigureAwait(false);
@@ -350,12 +350,12 @@ namespace Test.Shared.Suites
             using HttpResponseMessage unauthorized = await f.SendAsync(HttpMethod.Get, "/v3.0/api/sessions", null, null, null, ct).ConfigureAwait(false);
             string id = unauthorized.Headers.GetValues("X-Request-Id").First();
             MuxAssert.IsTrue(id.StartsWith("req_", StringComparison.Ordinal), "minted id");
-            MuxAssert.Contains("\"RequestId\":\"" + id + "\"", await unauthorized.Content.ReadAsStringAsync(ct).ConfigureAwait(false), "the 401 body echoes it");
+            MuxAssert.Contains("\"requestId\":\"" + id + "\"", await unauthorized.Content.ReadAsStringAsync(ct).ConfigureAwait(false), "the 401 body echoes it");
             using HttpResponseMessage next = await f.SendAsync(HttpMethod.Get, "/v3.0/api/health", null, null, null, ct).ConfigureAwait(false);
             MuxAssert.AreNotEqual(id, next.Headers.GetValues("X-Request-Id").First(), "a new id per request");
             using HttpResponseMessage supplied = await f.SendAsync(HttpMethod.Get, "/v3.0/api/nope", Key, null, new Dictionary<string, string> { ["X-Request-Id"] = "client-42.a" }, ct).ConfigureAwait(false);
             MuxAssert.AreEqual("client-42.a", supplied.Headers.GetValues("X-Request-Id").First(), "a well-formed inbound id is echoed");
-            MuxAssert.Contains("\"RequestId\":\"client-42.a\"", await supplied.Content.ReadAsStringAsync(ct).ConfigureAwait(false), "the 404 body echoes it");
+            MuxAssert.Contains("\"requestId\":\"client-42.a\"", await supplied.Content.ReadAsStringAsync(ct).ConfigureAwait(false), "the 404 body echoes it");
             using HttpResponseMessage hostile = await f.SendAsync(HttpMethod.Get, "/v3.0/api/health", null, null, new Dictionary<string, string> { ["X-Request-Id"] = "bad id<script>" }, ct).ConfigureAwait(false);
             MuxAssert.IsTrue(hostile.Headers.GetValues("X-Request-Id").First().StartsWith("req_", StringComparison.Ordinal), "a malformed inbound id is replaced");
         }

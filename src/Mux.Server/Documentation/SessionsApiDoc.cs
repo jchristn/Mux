@@ -21,8 +21,8 @@ namespace Mux.Server.Documentation
             .WithResponse(200, Ok("SessionCompactResult"))
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound())
-            .WithResponse(409, RespJson("A run for the session is in progress.", Ref("ApiError")))
-            .WithResponse(502, RespJson("The model failed to write the summary.", Ref("ApiError")));
+            .WithResponse(409, RespJson("A run for the session is in progress.", Ref("ErrorResponse")))
+            .WithResponse(502, RespJson("The model failed to write the summary.", Ref("ErrorResponse")));
 
         /// <summary>Metadata for <c>GET /v3.0/api/sessions</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> List = m => Sec(Init(m, ApiDocTags.Sessions,

@@ -29,15 +29,18 @@ namespace Mux.Server.Documentation
 
         internal static M Ref(string name) => M.CreateRef(name);
 
-        /// <summary>The <c>{ Items: [ $ref ], Count }</c> envelope mux wraps array payloads in.</summary>
+        /// <summary>The <c>{ items, pageNumber, pageSize, totalCount, totalPages }</c> page every collection route returns.</summary>
         internal static M ListSchema(string itemSchemaName) => new M
         {
             Type = "object",
-            Description = "A self-describing list envelope.",
+            Description = "One page of a collection.",
             Properties = new Dictionary<string, M>
             {
-                ["Items"] = M.CreateArray(Ref(itemSchemaName)),
-                ["Count"] = Pint("The number of items.")
+                ["items"] = M.CreateArray(Ref(itemSchemaName)),
+                ["pageNumber"] = Pint("One-based page number."),
+                ["pageSize"] = Pint("Page size (1 to 1000, default 25)."),
+                ["totalCount"] = Pint("Items matching the filters across all pages.", "int64"),
+                ["totalPages"] = Pint("Pages at this page size.", "int64")
             }
         };
 
@@ -47,11 +50,42 @@ namespace Mux.Server.Documentation
 
         internal static OpenApiResponseMetadata RespJson(string description, M schema) => OpenApiResponseMetadata.Json(description, schema);
 
-        internal static OpenApiResponseMetadata Unauthorized() => OpenApiResponseMetadata.Json("Authentication required (an API key is configured and was missing or wrong).", Ref("ApiError"));
+        internal static OpenApiResponseMetadata Created(string schemaName) => OpenApiResponseMetadata.Json("Created.", Ref(schemaName));
 
-        internal static OpenApiResponseMetadata BadRequest() => OpenApiResponseMetadata.Json("The request was malformed or failed validation.", Ref("ApiError"));
+        internal static OpenApiResponseMetadata Unauthorized() => OpenApiResponseMetadata.Json("Authentication required: send the API key as a bearer token or the dashboard session cookie.", Ref("ErrorResponse"));
 
-        internal static OpenApiResponseMetadata NotFound() => OpenApiResponseMetadata.Json("The referenced resource was not found.", Ref("ApiError"));
+        internal static OpenApiResponseMetadata BadRequest() => OpenApiResponseMetadata.Json("The request was malformed or failed validation; `errors` lists the fields.", Ref("ErrorResponse"));
+
+        internal static OpenApiResponseMetadata NotFound() => OpenApiResponseMetadata.Json("The referenced resource was not found.", Ref("ErrorResponse"));
+
+        internal static OpenApiResponseMetadata Conflict() => OpenApiResponseMetadata.Json("The request conflicts with current state, for example a duplicate name.", Ref("ErrorResponse"));
+
+        internal static OpenApiResponseMetadata Forbidden() => OpenApiResponseMetadata.Json("The caller may not perform the operation; the denial fields say why.", Ref("ErrorResponse"));
+
+        internal static OpenApiResponseMetadata PreconditionFailed() => OpenApiResponseMetadata.Json("The record changed since the revision sent in `If-Match`.", Ref("ErrorResponse"));
+
+        internal static OpenApiResponseMetadata TooMany() => OpenApiResponseMetadata.Json("Too many attempts; see `Retry-After`.", Ref("ErrorResponse"));
+
+        internal static OpenApiResponseMetadata Upstream() => OpenApiResponseMetadata.Json("A model provider, MCP server, or Mux Cloud failed or could not be reached (`UpstreamError`).", Ref("ErrorResponse"));
+
+        internal static OpenApiResponseMetadata Unavailable() => OpenApiResponseMetadata.Json("The feature is turned off on this host (`Unavailable`).", Ref("ErrorResponse"));
+
+        internal static OpenApiParameterMetadata PathParam(string name, string description)
+            => OpenApiParameterMetadata.Path(name, description);
+
+        internal static OpenApiParameterMetadata IfMatch()
+            => OpenApiParameterMetadata.Header("If-Match", "The record revision last read; a stale revision answers 412.", false);
+
+        /// <summary>Adds the standard list query parameters (<c>pageNumber</c>, <c>pageSize</c>, <c>sortBy</c>, <c>sortDir</c>, <c>q</c>) to an operation.</summary>
+        internal static OpenApiRouteMetadata Paged(OpenApiRouteMetadata m, string sortFields)
+        {
+            m.WithParameter(Query("pageNumber", "One-based page number (default 1).", false, M.Integer()));
+            m.WithParameter(Query("pageSize", "Page size, 1 to 1000 (default 25).", false, M.Integer()));
+            m.WithParameter(Query("sortBy", "Sort field: " + sortFields + ". Omitted keeps the natural order.", false));
+            m.WithParameter(Query("sortDir", "`asc` (default) or `desc`.", false));
+            m.WithParameter(Query("q", "Case-insensitive text search.", false));
+            return m;
+        }
 
         internal static OpenApiRequestBodyMetadata Body(string schemaName, string description) => new OpenApiRequestBodyMetadata
         {

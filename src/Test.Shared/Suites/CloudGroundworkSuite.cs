@@ -92,7 +92,7 @@ namespace Test.Shared.Suites
                     {
                         using ClientWebSocket ws = new ClientWebSocket();
                         await Test.Shared.Support.TestWebSockets.Bearer(ws, ApiKey).ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
-                        await ReceiveTextAsync(ws, ct).ConfigureAwait(false); // server.connected
+                        await ReceiveTextAsync(ws, ct).ConfigureAwait(false); // server_connected
                         await SendTextAsync(ws, "{\"action\":\"subscribe\",\"sessionId\":\"ws-sess-b\"}", ct).ConfigureAwait(false);
                         string replayed = await ReceiveTextAsync(ws, ct).ConfigureAwait(false);
                         MuxAssert.Contains("approval_requested", replayed, "the subscribed run replays its pending prompt over the WebSocket");
@@ -208,7 +208,7 @@ namespace Test.Shared.Suites
                             string workspaces = await GetAuthedAsync(http, "http://127.0.0.1:" + port + "/v3.0/api/workspaces", ct).ConfigureAwait(false);
                             MuxAssert.Contains(JsonSerializer.Serialize(dir).Trim('"'), workspaces, "workspaces lists the session folder");
                             string list = await GetAuthedAsync(http, "http://127.0.0.1:" + port + "/v3.0/api/sessions", ct).ConfigureAwait(false);
-                            MuxAssert.Contains("\"WorkingDirectory\"", list, "summary carries the field");
+                            MuxAssert.Contains("\"workingDirectory\"", list, "summary carries the field");
                             MuxAssert.Contains(JsonSerializer.Serialize(dir).Trim('"'), list, "summary carries the folder");
                             string detail = await GetAuthedAsync(http, "http://127.0.0.1:" + port + "/v3.0/api/sessions/detail?id=wd-1", ct).ConfigureAwait(false);
                             MuxAssert.Contains(JsonSerializer.Serialize(dir).Trim('"'), detail, "detail carries the folder");

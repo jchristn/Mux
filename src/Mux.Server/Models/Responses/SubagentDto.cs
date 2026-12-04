@@ -3,10 +3,16 @@ namespace Mux.Server.Models
     using System.Collections.Generic;
 
     /// <summary>A subagent definition projected for editing.</summary>
-    public sealed class SubagentDto
+    public sealed class SubagentDto : IRecordDto
     {
         /// <summary>Unique subagent name.</summary>
         public string Name { get; set; } = string.Empty;
+
+        /// <summary>The stable record id; null on a create body.</summary>
+        public string? Id { get; set; }
+
+        /// <summary>The record's revision for <c>If-Match</c> (read-only).</summary>
+        public string? Revision { get; set; }
 
         /// <summary>Short description surfaced to the model.</summary>
         public string Description { get; set; } = string.Empty;

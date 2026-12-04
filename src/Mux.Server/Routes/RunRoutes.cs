@@ -5,6 +5,7 @@ namespace Mux.Server.Routes
     using Mux.Core.Enums;
     using Mux.Core.Runs;
     using Mux.Core.Tasks;
+    using Mux.Server.Http;
     using Mux.Server.Models;
     using WatsonWebserver;
 
@@ -44,16 +45,14 @@ namespace Mux.Server.Routes
         /// <summary>
         /// Register routes.
         /// </summary>
-        /// <param name="app">Watson webserver.</param>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="app"/> is null.</exception>
-        public void Register(Webserver app)
+        /// <param name="routes">The route builder.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="routes"/> is null.</exception>
+        public void Register(RouteBuilder routes)
         {
-            if (app == null) throw new ArgumentNullException(nameof(app));
+            if (routes == null) throw new ArgumentNullException(nameof(routes));
 
-            app.Get("/v3.0/api/runs", (req) =>
+            routes.Get("/v3.0/api/runs", (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return System.Threading.Tasks.Task.FromResult((object)new ApiError("Unauthorized", "Authentication required."));
-
                 List<RunSummaryDto> items = new List<RunSummaryDto>();
                 foreach (RunHandle handle in _Runs.List())
                 {
@@ -64,10 +63,8 @@ namespace Mux.Server.Routes
                 return System.Threading.Tasks.Task.FromResult((object)new ListResponse<RunSummaryDto>(items));
             }, Documentation.RunsApiDoc.List);
 
-            app.Get("/v3.0/api/runs/{runId}", (req) =>
+            routes.Get("/v3.0/api/runs/{runId}", (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return System.Threading.Tasks.Task.FromResult((object)new ApiError("Unauthorized", "Authentication required."));
-
                 string runId = req.Parameters?["runId"] ?? string.Empty;
                 if (_Runs.TryGet(runId, out RunHandle? handle) && handle != null)
                 {
@@ -79,10 +76,8 @@ namespace Mux.Server.Routes
                 return System.Threading.Tasks.Task.FromResult((object)new ApiError("NotFound", "No run with id " + runId + "."));
             }, Documentation.RunsApiDoc.Get);
 
-            app.Post("/v3.0/api/runs/{runId}/cancel", (req) =>
+            routes.Post("/v3.0/api/runs/{runId}/cancel", (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return System.Threading.Tasks.Task.FromResult((object)new ApiError("Unauthorized", "Authentication required."));
-
                 string runId = req.Parameters?["runId"] ?? string.Empty;
                 if (_Runs.TryCancel(runId))
                 {

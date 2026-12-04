@@ -17,111 +17,111 @@ namespace Mux.Server.Documentation
         {
             s["CloudLoginRequestDto"] = Obj(new Dictionary<string, M>
             {
-                ["Email"] = Pstr("Account email."),
-                ["Password"] = Pstr("Account password (sent once, never stored)."),
-                ["ServerUrl"] = PstrNullable("Mux Cloud URL; null keeps the configured one (default https://app.usemux.ai)."),
-                ["MachineName"] = PstrNullable("Display name; null uses the configured name or the host name.")
-            }, new Dictionary<string, object?> { ["Email"] = "you@example.com", ["Password"] = "********" });
+                ["email"] = Pstr("Account email."),
+                ["password"] = Pstr("Account password (sent once, never stored)."),
+                ["serverUrl"] = PstrNullable("Mux Cloud URL; null keeps the configured one (default https://app.usemux.ai)."),
+                ["machineName"] = PstrNullable("Display name; null uses the configured name or the host name.")
+            }, new Dictionary<string, object?> { ["email"] = "you@example.com", ["password"] = "********" });
 
             s["CloudStatus"] = Obj(new Dictionary<string, M>
             {
-                ["State"] = Pstr("Disabled, Connecting, Connected, Reconnecting, SignedOut, or Revoked."),
-                ["StateName"] = Pstr("The state name (enum name, kept for compatibility)."),
-                ["StateKey"] = Pstr("What users see: not_signed_in, off, connecting, connected, reconnecting, signed_out, or removed."),
-                ["StateLabel"] = Pstr("English label for StateKey, for example Not signed in."),
-                ["Reason"] = Pstr("Why the connection is in this state (English, with detail), or empty."),
-                ["ReasonCode"] = Pstr("Stable code for Reason (for example clock_skew, unreachable, credential_rejected), or empty."),
-                ["ServerUrl"] = Pstr("Mux Cloud server URL."),
-                ["MachineId"] = Pstr("Enrolled machine id, or empty."),
-                ["MachineName"] = Pstr("Machine display name."),
-                ["AccountEmail"] = Pstr("Account email, or empty."),
-                ["AllowRemoteToolApproval"] = Pbool("Whether remote users may approve tools."),
-                ["HostedHere"] = Pbool("Whether this process runs the tunnel."),
-                ["ConnectionId"] = Pstr("Current connection id, or empty."),
-                ["ConnectedUtc"] = PstrNullable("When the current connection was accepted (UTC)."),
-                ["LatencyMs"] = PstrNullable("Last heartbeat round trip in milliseconds."),
-                ["RetryInSeconds"] = PstrNullable("Seconds until the next reconnect attempt.")
-            }, new Dictionary<string, object?> { ["State"] = "Connected", ["StateName"] = "Connected", ["StateKey"] = "connected", ["StateLabel"] = "Connected", ["Reason"] = "", ["ReasonCode"] = "", ["ServerUrl"] = "https://app.usemux.ai", ["MachineId"] = "mch_01JD3M5ZK7T2R8W4Q6Y9P3N1A0", ["MachineName"] = "studio-mac", ["AccountEmail"] = "you@example.com", ["AllowRemoteToolApproval"] = true, ["HostedHere"] = true });
+                ["state"] = Pstr("Disabled, Connecting, Connected, Reconnecting, SignedOut, or Revoked."),
+                ["stateName"] = Pstr("The state name (enum name, kept for compatibility)."),
+                ["stateKey"] = Pstr("What users see: not_signed_in, off, connecting, connected, reconnecting, signed_out, or removed."),
+                ["stateLabel"] = Pstr("English label for StateKey, for example Not signed in."),
+                ["reason"] = Pstr("Why the connection is in this state (English, with detail), or empty."),
+                ["reasonCode"] = Pstr("Stable code for Reason (for example clock_skew, unreachable, credential_rejected), or empty."),
+                ["serverUrl"] = Pstr("Mux Cloud server URL."),
+                ["machineId"] = Pstr("Enrolled machine id, or empty."),
+                ["machineName"] = Pstr("Machine display name."),
+                ["accountEmail"] = Pstr("Account email, or empty."),
+                ["allowRemoteToolApproval"] = Pbool("Whether remote users may approve tools."),
+                ["hostedHere"] = Pbool("Whether this process runs the tunnel."),
+                ["connectionId"] = Pstr("Current connection id, or empty."),
+                ["connectedUtc"] = PstrNullable("When the current connection was accepted (UTC)."),
+                ["latencyMs"] = PstrNullable("Last heartbeat round trip in milliseconds."),
+                ["retryInSeconds"] = PstrNullable("Seconds until the next reconnect attempt.")
+            }, new Dictionary<string, object?> { ["state"] = "Connected", ["stateName"] = "Connected", ["stateKey"] = "connected", ["stateLabel"] = "Connected", ["reason"] = "", ["reasonCode"] = "", ["serverUrl"] = "https://app.usemux.ai", ["machineId"] = "mch_01JD3M5ZK7T2R8W4Q6Y9P3N1A0", ["machineName"] = "studio-mac", ["accountEmail"] = "you@example.com", ["allowRemoteToolApproval"] = true, ["hostedHere"] = true });
 
             s["RestSettingsDto"] = Obj(new Dictionary<string, M>
             {
-                ["Hostname"] = Pstr("Bind host."),
-                ["Port"] = Pint("Bind port."),
-                ["Ssl"] = Pbool("Bind with SSL."),
-                ["CorsAllowOrigin"] = Pstr("CORS allow-origin."),
-                ["ApiKeySet"] = Pbool("Whether an API key is set (the value is never returned)."),
-                ["ApiKey"] = PstrNullable("Write-only: a new API key to set. Ignored on read; ignored on write when blank.")
-            }, new Dictionary<string, object?> { ["Enabled"] = true, ["Hostname"] = "127.0.0.1", ["Port"] = 8710, ["Ssl"] = false, ["CorsAllowOrigin"] = "*", ["ApiKeySet"] = true, ["ApiKey"] = "" });
+                ["hostname"] = Pstr("Bind host."),
+                ["port"] = Pint("Bind port."),
+                ["ssl"] = Pbool("Bind with SSL."),
+                ["corsAllowOrigin"] = Pstr("CORS allow-origin."),
+                ["apiKeySet"] = Pbool("Whether an API key is set (the value is never returned)."),
+                ["apiKey"] = PstrNullable("Write-only: a new API key to set. Ignored on read; ignored on write when blank.")
+            }, new Dictionary<string, object?> { ["enabled"] = true, ["hostname"] = "127.0.0.1", ["port"] = 8710, ["ssl"] = false, ["corsAllowOrigin"] = "*", ["apiKeySet"] = true, ["apiKey"] = "" });
 
             s["CloudSettingsDto"] = Obj(new Dictionary<string, M>
             {
-                ["Enabled"] = Pbool("Whether this machine connects to Mux Cloud (effective once signed in)."),
-                ["ServerUrl"] = Pstr("Mux Cloud server URL."),
-                ["MachineName"] = PstrNullable("Machine display name; null uses the host name."),
-                ["MachineId"] = PstrNullable("Read only: enrolled machine id."),
-                ["AccountEmail"] = PstrNullable("Read only: account email."),
-                ["MachineSecretSet"] = Pbool("Read only: whether a machine secret is stored (never returned)."),
-                ["AllowRemoteToolApproval"] = Pbool("Whether remote users may approve tools on this machine."),
-                ["HeartbeatSeconds"] = Pint("Heartbeat interval in seconds (5-300)."),
-                ["ReconnectMaxDelaySeconds"] = Pint("Largest reconnect delay in seconds (5-3600)."),
-                ["AllowInvalidCertificates"] = Pbool("Accept invalid TLS certificates from a self-hosted server.")
-            }, new Dictionary<string, object?> { ["Enabled"] = true, ["ServerUrl"] = "https://app.usemux.ai", ["MachineName"] = "studio-mac", ["MachineId"] = "mch_01JD3M5ZK7T2R8W4Q6Y9P3N1A0", ["AccountEmail"] = "you@example.com", ["MachineSecretSet"] = true, ["AllowRemoteToolApproval"] = true, ["HeartbeatSeconds"] = 20, ["ReconnectMaxDelaySeconds"] = 60, ["AllowInvalidCertificates"] = false });
+                ["enabled"] = Pbool("Whether this machine connects to Mux Cloud (effective once signed in)."),
+                ["serverUrl"] = Pstr("Mux Cloud server URL."),
+                ["machineName"] = PstrNullable("Machine display name; null uses the host name."),
+                ["machineId"] = PstrNullable("Read only: enrolled machine id."),
+                ["accountEmail"] = PstrNullable("Read only: account email."),
+                ["machineSecretSet"] = Pbool("Read only: whether a machine secret is stored (never returned)."),
+                ["allowRemoteToolApproval"] = Pbool("Whether remote users may approve tools on this machine."),
+                ["heartbeatSeconds"] = Pint("Heartbeat interval in seconds (5-300)."),
+                ["reconnectMaxDelaySeconds"] = Pint("Largest reconnect delay in seconds (5-3600)."),
+                ["allowInvalidCertificates"] = Pbool("Accept invalid TLS certificates from a self-hosted server.")
+            }, new Dictionary<string, object?> { ["enabled"] = true, ["serverUrl"] = "https://app.usemux.ai", ["machineName"] = "studio-mac", ["machineId"] = "mch_01JD3M5ZK7T2R8W4Q6Y9P3N1A0", ["accountEmail"] = "you@example.com", ["machineSecretSet"] = true, ["allowRemoteToolApproval"] = true, ["heartbeatSeconds"] = 20, ["reconnectMaxDelaySeconds"] = 60, ["allowInvalidCertificates"] = false });
 
             s["SettingsDto"] = Obj(new Dictionary<string, M>
             {
-                ["ToolAutoApproveSeconds"] = Pint("Interactive approval countdown in seconds; zero disables."),
-                ["DefaultApprovalPolicy"] = Pstr("Default approval policy (`ask`/`auto`/`deny`)."),
-                ["MaxAgentIterations"] = Pint("Max agent iterations (1-1024)."),
-                ["MaxConcurrency"] = Pint("Max concurrent jobs (1-32)."),
-                ["ToolTimeoutMs"] = Pint("Per-tool timeout (ms)."),
-                ["ProcessTimeoutMs"] = Pint("Per-process timeout (ms)."),
-                ["AutoCompactEnabled"] = Pbool("Auto-compaction enabled."),
-                ["CompactionStrategy"] = Pstr("Compaction strategy (`summary`/`trim`)."),
-                ["CompactionPreserveTurns"] = Pint("Turns preserved during compaction (1-10)."),
-                ["ContextWarningThresholdPercent"] = Pint("Context warning threshold percent (50-95)."),
-                ["SkillsEnabled"] = Pbool("Skills enabled."),
-                ["TaskPlanningEnabled"] = Pbool("Task planning enabled."),
-                ["TaskParallelismEnabled"] = Pbool("Task parallelism enabled."),
-                ["IgnoreCertErrors"] = Pbool("Ignore TLS certificate errors."),
-                ["ShowBoundaryLines"] = Pbool("Show interactive boundary lines."),
-                ["DefaultEnqueueBehavior"] = Pstr("Default enqueue behavior."),
-                ["SystemPromptPath"] = PstrNullable("Custom system prompt file, or null for the built-in prompt."),
-                ["MaxTokenBudget"] = PintNullable("Per-run token budget, or null for none."),
-                ["ContextWindowSafetyMarginPercent"] = Pint("Percent of the context window kept free (5 to 50)."),
-                ["TokenEstimationRatio"] = Pnum("Characters per token for context estimates (2.0 to 6.0)."),
-                ["SkillRefreshIntervalSeconds"] = Pint("How often skills are rescanned, in seconds."),
-                ["SkillsDirectory"] = PstrNullable("Custom skills directory, or null for the default."),
-                ["TelemetryEnabled"] = Pbool("Whether OpenTelemetry export is on."),
-                ["Rest"] = Ref("RestSettingsDto"),
-                ["Cloud"] = Ref("CloudSettingsDto")
+                ["toolAutoApproveSeconds"] = Pint("Interactive approval countdown in seconds; zero disables."),
+                ["defaultApprovalPolicy"] = Pstr("Default approval policy (`ask`/`auto`/`deny`)."),
+                ["maxAgentIterations"] = Pint("Max agent iterations (1-1024)."),
+                ["maxConcurrency"] = Pint("Max concurrent jobs (1-32)."),
+                ["toolTimeoutMs"] = Pint("Per-tool timeout (ms)."),
+                ["processTimeoutMs"] = Pint("Per-process timeout (ms)."),
+                ["autoCompactEnabled"] = Pbool("Auto-compaction enabled."),
+                ["compactionStrategy"] = Pstr("Compaction strategy (`summary`/`trim`)."),
+                ["compactionPreserveTurns"] = Pint("Turns preserved during compaction (1-10)."),
+                ["contextWarningThresholdPercent"] = Pint("Context warning threshold percent (50-95)."),
+                ["skillsEnabled"] = Pbool("Skills enabled."),
+                ["taskPlanningEnabled"] = Pbool("Task planning enabled."),
+                ["taskParallelismEnabled"] = Pbool("Task parallelism enabled."),
+                ["ignoreCertErrors"] = Pbool("Ignore TLS certificate errors."),
+                ["showBoundaryLines"] = Pbool("Show interactive boundary lines."),
+                ["defaultEnqueueBehavior"] = Pstr("Default enqueue behavior."),
+                ["systemPromptPath"] = PstrNullable("Custom system prompt file, or null for the built-in prompt."),
+                ["maxTokenBudget"] = PintNullable("Per-run token budget, or null for none."),
+                ["contextWindowSafetyMarginPercent"] = Pint("Percent of the context window kept free (5 to 50)."),
+                ["tokenEstimationRatio"] = Pnum("Characters per token for context estimates (2.0 to 6.0)."),
+                ["skillRefreshIntervalSeconds"] = Pint("How often skills are rescanned, in seconds."),
+                ["skillsDirectory"] = PstrNullable("Custom skills directory, or null for the default."),
+                ["telemetryEnabled"] = Pbool("Whether OpenTelemetry export is on."),
+                ["rest"] = Ref("RestSettingsDto"),
+                ["cloud"] = Ref("CloudSettingsDto")
             }, new Dictionary<string, object?>
             {
-                ["DefaultApprovalPolicy"] = "ask", ["MaxAgentIterations"] = 256, ["MaxConcurrency"] = 3,
-                ["ToolTimeoutMs"] = 30000, ["ProcessTimeoutMs"] = 120000, ["AutoCompactEnabled"] = true,
-                ["CompactionStrategy"] = "summary", ["CompactionPreserveTurns"] = 3, ["ContextWarningThresholdPercent"] = 80,
-                ["SkillsEnabled"] = true, ["TaskPlanningEnabled"] = true, ["TaskParallelismEnabled"] = false,
-                ["IgnoreCertErrors"] = false, ["ShowBoundaryLines"] = false, ["DefaultEnqueueBehavior"] = "ask"
+                ["defaultApprovalPolicy"] = "ask", ["maxAgentIterations"] = 256, ["maxConcurrency"] = 3,
+                ["toolTimeoutMs"] = 30000, ["processTimeoutMs"] = 120000, ["autoCompactEnabled"] = true,
+                ["compactionStrategy"] = "summary", ["compactionPreserveTurns"] = 3, ["contextWarningThresholdPercent"] = 80,
+                ["skillsEnabled"] = true, ["taskPlanningEnabled"] = true, ["taskParallelismEnabled"] = false,
+                ["ignoreCertErrors"] = false, ["showBoundaryLines"] = false, ["defaultEnqueueBehavior"] = "ask"
             }, description: "The editable server settings (secrets masked).");
 
             s["SearchProviderDto"] = Obj(new Dictionary<string, M>
             {
-                ["Name"] = Pstr("Unique provider name."),
-                ["ProviderType"] = Pstr("`tavily` or `you`."),
-                ["Endpoint"] = Pstr("Optional API base URL override."),
-                ["ApiKeySet"] = Pbool("Whether a key is stored (read only)."),
-                ["ApiKey"] = PstrNullable("A new key (write only); blank keeps the stored key."),
-                ["Enabled"] = Pbool("Whether the provider is enabled."),
-                ["IsDefault"] = Pbool("Whether it is the default provider."),
-                ["TimeoutMs"] = Pint("Request timeout in milliseconds.")
-            }, new Dictionary<string, object?> { ["Name"] = "tavily", ["ProviderType"] = "tavily", ["ApiKeySet"] = true, ["Enabled"] = true, ["IsDefault"] = true, ["TimeoutMs"] = 15000 });
+                ["name"] = Pstr("Unique provider name."),
+                ["providerType"] = Pstr("`tavily` or `you`."),
+                ["endpoint"] = Pstr("Optional API base URL override."),
+                ["apiKeySet"] = Pbool("Whether a key is stored (read only)."),
+                ["apiKey"] = PstrNullable("A new key (write only); blank keeps the stored key."),
+                ["enabled"] = Pbool("Whether the provider is enabled."),
+                ["isDefault"] = Pbool("Whether it is the default provider."),
+                ["timeoutMs"] = Pint("Request timeout in milliseconds.")
+            }, new Dictionary<string, object?> { ["name"] = "tavily", ["providerType"] = "tavily", ["apiKeySet"] = true, ["enabled"] = true, ["isDefault"] = true, ["timeoutMs"] = 15000 });
 
             s["SearchSettingsDto"] = Obj(new Dictionary<string, M>
             {
-                ["Enabled"] = Pbool("Whether web search is enabled."),
-                ["AllowFallback"] = Pbool("Whether a failing provider falls back to the next."),
-                ["Providers"] = Parr(Ref("SearchProviderDto"), "The providers, in order."),
-                ["ProviderTypes"] = Parr(Pstr("A provider type."), "Supported provider types (read only).")
-            }, new Dictionary<string, object?> { ["Enabled"] = true, ["AllowFallback"] = true });
+                ["enabled"] = Pbool("Whether web search is enabled."),
+                ["allowFallback"] = Pbool("Whether a failing provider falls back to the next."),
+                ["providers"] = Parr(Ref("SearchProviderDto"), "The providers, in order."),
+                ["providerTypes"] = Parr(Pstr("A provider type."), "Supported provider types (read only).")
+            }, new Dictionary<string, object?> { ["enabled"] = true, ["allowFallback"] = true });
         }
     }
 }

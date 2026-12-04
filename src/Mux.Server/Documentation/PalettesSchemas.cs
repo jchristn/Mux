@@ -18,32 +18,25 @@ namespace Mux.Server.Documentation
             M colorMap = new M { Type = "object", Description = "Role name (background, surface, surfaceAlt, border, text, muted, accent, accentText, cursor, selection, success, warning, error, info) to a `#rrggbb` color." };
             s["PaletteDto"] = Obj(new Dictionary<string, M>
             {
-                ["Id"] = Pstr("Palette id (kebab-case)."),
-                ["Name"] = Pstr("Display name."),
-                ["Dark"] = Pbool("True for a dark palette."),
-                ["BuiltIn"] = Pbool("True for a palette that ships with mux (read-only)."),
-                ["Base"] = PstrNullable("For a custom palette, the palette that supplies colors it leaves out."),
-                ["Colors"] = colorMap
-            }, new Dictionary<string, object?> { ["Id"] = "midnight", ["Name"] = "Midnight", ["Dark"] = true, ["BuiltIn"] = true });
+                ["id"] = Pstr("Palette id (kebab-case)."),
+                ["name"] = Pstr("Display name."),
+                ["dark"] = Pbool("True for a dark palette."),
+                ["builtIn"] = Pbool("True for a palette that ships with mux (read-only)."),
+                ["base"] = PstrNullable("For a custom palette, the palette that supplies colors it leaves out."),
+                ["colors"] = colorMap
+            }, new Dictionary<string, object?> { ["id"] = "midnight", ["name"] = "Midnight", ["dark"] = true, ["builtIn"] = true });
 
-            s["PaletteListDto"] = Obj(new Dictionary<string, M>
+            s["PaletteActiveDto"] = Obj(new Dictionary<string, M>
             {
-                ["Active"] = PstrNullable("The chosen palette id, `system`, or null when none has been chosen."),
-                ["DefaultId"] = Pstr("The default palette id (`mux`)."),
-                ["CursorBlink"] = Pbool("Whether the TUI caret blinks."),
-                ["Palettes"] = Parr(Ref("PaletteDto"), "Every palette, built-ins first.")
-            });
+                ["active"] = PstrNullable("The chosen palette id, `system`, or null when none is chosen."),
+                ["defaultId"] = Pstr("The default palette id."),
+                ["cursorBlink"] = Pbool("Whether the TUI caret blinks.")
+            }, new Dictionary<string, object?> { ["active"] = "mux", ["defaultId"] = "mux", ["cursorBlink"] = true });
 
             s["PaletteActiveRequest"] = Obj(new Dictionary<string, M>
             {
-                ["Id"] = Pstr("A palette id or `system`.")
-            }, new Dictionary<string, object?> { ["Id"] = "ocean" }, new List<string> { "Id" });
-
-            s["PaletteSaveRequest"] = Obj(new Dictionary<string, M>
-            {
-                ["Palette"] = Ref("PaletteDto"),
-                ["Activate"] = Pbool("Also make it the active palette.")
-            }, null, new List<string> { "Palette" });
+                ["id"] = Pstr("A palette id or `system`.")
+            }, new Dictionary<string, object?> { ["id"] = "ocean" }, new List<string> { "id" });
         }
     }
 }

@@ -42,10 +42,10 @@ test('estimateTokens approximates four characters per token', () => {
 });
 
 test('checkContract accepts a matching major and rejects others', () => {
-    assert.equal(checkContract('1.0').compatible, true);
-    assert.equal(checkContract('1.7').compatible, true);
-    assert.equal(checkContract('2.0').compatible, false);
-    assert.equal(checkContract('0.9').compatible, false);
+    assert.equal(checkContract('3').compatible, true);
+    assert.equal(checkContract('3.1').compatible, true);
+    assert.equal(checkContract('4').compatible, false);
+    assert.equal(checkContract('1.0').compatible, false);
     assert.equal(checkContract('').compatible, false);
     assert.equal(checkContract(undefined).compatible, false);
 });

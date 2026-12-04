@@ -144,7 +144,7 @@ test('expandSkill rejects when the server fails', async () => {
     await assert.rejects(() => client.expandSkill(''));
 });
 
-test('validateMcpServer posts the server name and returns the failure details', async () => {
+test('validateMcpServer posts to the saved server route and returns the failure details', async () => {
     let capturedUrl = '';
     let capturedMethod = '';
     let capturedBody = '';
@@ -161,9 +161,9 @@ test('validateMcpServer posts the server name and returns the failure details', 
 
     const client = new ApiClient({ baseUrl: 'http://127.0.0.1:8710', apiKey: null });
     const result = await client.validateMcpServer('docs');
-    assert.equal(capturedUrl, 'http://127.0.0.1:8710/v3.0/api/mcp-servers/validate');
+    assert.equal(capturedUrl, 'http://127.0.0.1:8710/v3.0/api/mcp-servers/docs/validate');
     assert.equal(capturedMethod, 'POST');
-    assert.deepEqual(JSON.parse(capturedBody), { Name: 'docs' });
+    assert.deepEqual(JSON.parse(capturedBody), {});
     assert.equal(result.Connected, false);
     assert.ok(result.Error?.includes('HTTP 401'));
     assert.ok(result.Details?.includes('invalid token'));
@@ -231,7 +231,7 @@ test('getSkillCategories reads counts and the canonical list', async () => {
     }) as typeof fetch;
     const client = new ApiClient({ baseUrl: 'http://127.0.0.1:8710', apiKey: null });
     const categories = await client.getSkillCategories();
-    assert.equal(capturedUrl, 'http://127.0.0.1:8710/v3.0/api/skills/categories');
+    assert.equal(capturedUrl, 'http://127.0.0.1:8710/v3.0/api/skills/categories?pageSize=1000');
     assert.equal(categories.Count, 2);
     assert.equal(categories.Items[1].Known, false);
     assert.deepEqual(categories.Known, ['git', 'review']);

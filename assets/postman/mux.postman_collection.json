@@ -68,6 +68,30 @@
 			"value": "",
 			"type": "string",
 			"description": "Mux Cloud account password (never stored by mux)"
+		},
+		{
+			"key": "recordId",
+			"value": ""
+		},
+		{
+			"key": "questionId",
+			"value": ""
+		},
+		{
+			"key": "toolCallId",
+			"value": ""
+		},
+		{
+			"key": "requestHistoryId",
+			"value": "",
+			"type": "string",
+			"description": "A request history entry id (rqh_...) from GET /v3.0/api/request-history"
+		},
+		{
+			"key": "auditId",
+			"value": "",
+			"type": "string",
+			"description": "An audit record id (aud_...) from GET /v3.0/api/audit"
 		}
 	],
 	"item": [
@@ -94,7 +118,7 @@
 								"health"
 							]
 						},
-						"description": "Returns `{ Status, Product, Version, Pid, StartedUtc, Uptime, TimestampUtc }`. `Status` is `healthy` while the server is up. Use this for readiness probes; it never requires auth."
+						"description": "Anonymous. Status, version, `apiVersion` (3), and `features` (the optional capabilities this server offers)."
 					}
 				}
 			]
@@ -129,12 +153,12 @@
 			"description": "The model endpoints in `endpoints.json` — the local and cloud LLMs mux can talk to. Secrets (API keys, header values) are never returned; a blank secret on write preserves the stored value. Edits are applied as a whole-collection PUT.",
 			"item": [
 				{
-					"name": "List endpoints (summary)",
+					"name": "List endpoints",
 					"request": {
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/v3.0/api/endpoints",
+							"raw": "{{baseUrl}}/v3.0/api/endpoints?pageNumber=1&pageSize=25",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -142,35 +166,25 @@
 								"v3.0",
 								"api",
 								"endpoints"
-							]
-						},
-						"description": "Lightweight list for pickers: `{ Items: [ { Name, AdapterType, BaseUrl, Model, IsDefault } ], Count }`. No secrets."
-					}
-				},
-				{
-					"name": "List endpoints (detail)",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{baseUrl}}/v3.0/api/endpoints/detail",
-							"host": [
-								"{{baseUrl}}"
 							],
-							"path": [
-								"v3.0",
-								"api",
-								"endpoints",
-								"detail"
+							"query": [
+								{
+									"key": "pageNumber",
+									"value": "1"
+								},
+								{
+									"key": "pageSize",
+									"value": "25"
+								}
 							]
 						},
-						"description": "Full editable fields for each endpoint with secrets masked (`ApiKeySet` boolean instead of the key; header values blanked). Use this as the source for the PUT round-trip."
+						"description": "Paged list: `{ items, pageNumber, pageSize, totalCount, totalPages }`. Each record carries `id` and `revision`."
 					}
 				},
 				{
-					"name": "Save endpoints",
+					"name": "Create endpoint",
 					"request": {
-						"method": "PUT",
+						"method": "POST",
 						"header": [
 							{
 								"key": "Content-Type",
@@ -190,9 +204,58 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"items\": [\n    {\n      \"name\": \"openai-prod\",\n      \"adapterType\": \"openai\",\n      \"baseUrl\": \"https://api.openai.com/v1\",\n      \"model\": \"gpt-4o\",\n      \"isDefault\": true,\n      \"maxTokens\": 8192,\n      \"temperature\": 0.1,\n      \"contextWindow\": 128000,\n      \"timeoutMs\": 120000,\n      \"apiKey\": \"\",\n      \"headers\": []\n    }\n  ]\n}"
+							"raw": "{\n  \"name\": \"openai-prod\",\n  \"adapterType\": \"openai\",\n  \"baseUrl\": \"https://api.openai.com/v1\",\n  \"model\": \"gpt-4o\",\n  \"apiKey\": \"\",\n  \"headers\": []\n}"
 						},
-						"description": "Replaces the whole endpoint collection. Send the full list (the dashboard edits client-side, then PUTs everything). A blank `apiKey` (or blank header value) preserves the stored secret; a non-blank value overwrites it. Returns the saved, masked list."
+						"description": "Creates one endpoint (`201` with the record). `409` when the name is in use."
+					}
+				},
+				{
+					"name": "Get endpoint",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/endpoints/{{recordId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"endpoints",
+								"{{recordId}}"
+							]
+						},
+						"description": "One endpoint by id or name. The `ETag` header is its revision."
+					}
+				},
+				{
+					"name": "Replace endpoint",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/endpoints/{{recordId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"endpoints",
+								"{{recordId}}"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"openai-prod\",\n  \"adapterType\": \"openai\",\n  \"baseUrl\": \"https://api.openai.com/v1\",\n  \"model\": \"gpt-4o\",\n  \"apiKey\": \"\",\n  \"headers\": []\n}"
+						},
+						"description": "Replaces one endpoint. Send `If-Match` with the revision to refuse a stale write (`412`). A blank secret keeps the stored one."
 					}
 				},
 				{
@@ -201,24 +264,418 @@
 						"method": "DELETE",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/v3.0/api/endpoints?name={{endpointName}}",
+							"raw": "{{baseUrl}}/v3.0/api/endpoints/{{recordId}}",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
 								"v3.0",
 								"api",
-								"endpoints"
+								"endpoints",
+								"{{recordId}}"
+							]
+						},
+						"description": "Deletes one endpoint and returns it. `404` when unknown."
+					}
+				},
+				{
+					"name": "Patch endpoint",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/endpoints/{{recordId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"endpoints",
+								"{{recordId}}"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"model\": \"gpt-4o-mini\"\n}"
+						},
+						"description": "Changes only the fields sent. Honors `If-Match`."
+					}
+				},
+				{
+					"name": "Rename endpoint",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/endpoints/{{recordId}}/rename",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"endpoints",
+								"{{recordId}}",
+								"rename"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"openai-renamed\"\n}"
+						},
+						"description": "Renames, keeping the id and stored secrets."
+					}
+				},
+				{
+					"name": "Make default",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/endpoints/{{recordId}}/default",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"endpoints",
+								"{{recordId}}",
+								"default"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						},
+						"description": "Makes this the default endpoint."
+					}
+				},
+				{
+					"name": "Duplicate endpoint",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/endpoints/{{recordId}}/duplicate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"endpoints",
+								"{{recordId}}",
+								"duplicate"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"openai-copy\"\n}"
+						},
+						"description": "Copies the endpoint, stored secrets included (`201`)."
+					}
+				},
+				{
+					"name": "Load model",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/endpoints/{{recordId}}/load",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"endpoints",
+								"{{recordId}}",
+								"load"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						},
+						"description": "Warms the model. `502` when the endpoint cannot be reached."
+					}
+				},
+				{
+					"name": "List backend models",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/endpoints/{{recordId}}/models",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"endpoints",
+								"{{recordId}}",
+								"models"
+							]
+						},
+						"description": "Asks the backend which models its credentials can use. `502` with `detailCode` on failure."
+					}
+				},
+				{
+					"name": "Import models",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/endpoints/import",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"endpoints",
+								"import"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"source\": \"{{endpointName}}\",\n  \"models\": [\n    \"gpt-4o-mini\"\n  ]\n}"
+						},
+						"description": "Adds one endpoint per model, copied from the source (`201`)."
+					}
+				},
+				{
+					"name": "Export (masked)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/endpoints/export",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"endpoints",
+								"export"
+							]
+						},
+						"description": "endpoints.json with secrets shown as `set` or `not set`."
+					}
+				},
+				{
+					"name": "Export (unmasked)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/endpoints/export/unmasked",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"endpoints",
+								"export",
+								"unmasked"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						},
+						"description": "endpoints.json with secrets in clear. `no-store`, 5 calls a minute, audited."
+					}
+				}
+			]
+		},
+		{
+			"name": "Palettes",
+			"item": [
+				{
+					"name": "List palettes",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/palettes?pageSize=100",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"palettes"
 							],
 							"query": [
 								{
-									"key": "name",
-									"value": "{{endpointName}}",
-									"description": "The endpoint name to delete."
+									"key": "pageSize",
+									"value": "100"
 								}
 							]
+						}
+					}
+				},
+				{
+					"name": "Get active palette",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/palettes/active",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"palettes",
+								"active"
+							]
+						}
+					}
+				},
+				{
+					"name": "Set active palette",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/palettes/active",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"palettes",
+								"active"
+							]
 						},
-						"description": "Deletes one endpoint by name. Returns the remaining masked list."
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"id\": \"midnight\"\n}"
+						}
+					}
+				},
+				{
+					"name": "Create palette",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/palettes",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"palettes"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"id\": \"team\",\n  \"name\": \"Team\",\n  \"dark\": true,\n  \"base\": \"midnight\",\n  \"colors\": {\n    \"accent\": \"#ff8800\"\n  }\n}"
+						}
+					}
+				},
+				{
+					"name": "Replace palette",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/palettes/team",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"palettes",
+								"team"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Team\",\n  \"dark\": true,\n  \"base\": \"midnight\",\n  \"colors\": {\n    \"accent\": \"#00aaff\"\n  }\n}"
+						}
+					}
+				},
+				{
+					"name": "Delete palette",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/palettes/team",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"palettes",
+								"team"
+							]
+						},
+						"description": "Built-ins are protected (`409`)."
 					}
 				}
 			]
@@ -233,112 +690,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/v3.0/api/mcp-servers",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"v3.0",
-								"api",
-								"mcp-servers"
-							]
-						},
-						"description": "Returns the configured MCP servers with any auth secret masked."
-					}
-				},
-				{
-					"name": "Save MCP servers",
-					"request": {
-						"method": "PUT",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/v3.0/api/mcp-servers",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"v3.0",
-								"api",
-								"mcp-servers"
-							]
-						},
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"items\": []\n}"
-						},
-						"description": "Replaces the whole MCP-server collection. Blank auth secret preserves the stored value."
-					}
-				},
-				{
-					"name": "Validate saved MCP server",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/v3.0/api/mcp-servers/validate",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"v3.0",
-								"api",
-								"mcp-servers",
-								"validate"
-							]
-						},
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"Name\": \"my-server\",\n  \"TimeoutSeconds\": 30\n}"
-						},
-						"description": "Connects to a saved MCP server, runs the handshake, and lists its tools. Always 200: `Connected` reports the outcome; on failure `Error` is the one-line cause (connection refused, host not found, HTTP 401 Unauthorized, command not found on PATH) and `Details` holds the diagnosis (URL, HTTP status, Content-Type, WWW-Authenticate, Retry-After, Server, Mcp-Session-Id presence, response body, client error, stdio stderr). Secrets are never returned. 404 for an unknown name, 400 for an empty body."
-					}
-				},
-				{
-					"name": "Validate unsaved MCP server",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"url": {
-							"raw": "{{baseUrl}}/v3.0/api/mcp-servers/validate",
-							"host": [
-								"{{baseUrl}}"
-							],
-							"path": [
-								"v3.0",
-								"api",
-								"mcp-servers",
-								"validate"
-							]
-						},
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"Server\": {\n    \"Name\": \"scratch\",\n    \"Transport\": \"http\",\n    \"Url\": \"http://localhost:8080\",\n    \"McpPath\": \"/mcp\",\n    \"AuthType\": \"none\"\n  }\n}"
-						},
-						"description": "Validates a definition without saving it. A blank `AuthSecret` reuses the saved server's secret with the same name."
-					}
-				},
-				{
-					"name": "Delete MCP server",
-					"request": {
-						"method": "DELETE",
-						"header": [],
-						"url": {
-							"raw": "{{baseUrl}}/v3.0/api/mcp-servers?name=my-server",
+							"raw": "{{baseUrl}}/v3.0/api/mcp-servers?pageNumber=1&pageSize=25",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -349,12 +701,172 @@
 							],
 							"query": [
 								{
-									"key": "name",
-									"value": "my-server"
+									"key": "pageNumber",
+									"value": "1"
+								},
+								{
+									"key": "pageSize",
+									"value": "25"
 								}
 							]
 						},
-						"description": "Deletes one MCP server by name."
+						"description": "Paged list: `{ items, pageNumber, pageSize, totalCount, totalPages }`. Each record carries `id` and `revision`."
+					}
+				},
+				{
+					"name": "Create MCP server",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/mcp-servers",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"mcp-servers"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"my-server\",\n  \"transport\": \"stdio\",\n  \"command\": \"npx\",\n  \"args\": [\n    \"-y\",\n    \"@modelcontextprotocol/server-filesystem\",\n    \".\"\n  ],\n  \"authSecret\": \"\"\n}"
+						},
+						"description": "Creates one MCP server (`201` with the record). `409` when the name is in use."
+					}
+				},
+				{
+					"name": "Get MCP server",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/mcp-servers/{{recordId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"mcp-servers",
+								"{{recordId}}"
+							]
+						},
+						"description": "One MCP server by id or name. The `ETag` header is its revision."
+					}
+				},
+				{
+					"name": "Replace MCP server",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/mcp-servers/{{recordId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"mcp-servers",
+								"{{recordId}}"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"my-server\",\n  \"transport\": \"stdio\",\n  \"command\": \"npx\",\n  \"args\": [\n    \"-y\",\n    \"@modelcontextprotocol/server-filesystem\",\n    \".\"\n  ],\n  \"authSecret\": \"\"\n}"
+						},
+						"description": "Replaces one MCP server. Send `If-Match` with the revision to refuse a stale write (`412`). A blank secret keeps the stored one."
+					}
+				},
+				{
+					"name": "Delete MCP server",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/mcp-servers/{{recordId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"mcp-servers",
+								"{{recordId}}"
+							]
+						},
+						"description": "Deletes one MCP server and returns it. `404` when unknown."
+					}
+				},
+				{
+					"name": "Validate saved server",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/mcp-servers/{{recordId}}/validate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"mcp-servers",
+								"{{recordId}}",
+								"validate"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"timeoutSeconds\": 30\n}"
+						},
+						"description": "Connects to a saved server and lists its tools. Always `200` with `connected`, `error`, and `details`."
+					}
+				},
+				{
+					"name": "Validate unsaved definition",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/mcp-servers/validate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"mcp-servers",
+								"validate"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"server\": {\n    \"name\": \"probe\",\n    \"transport\": \"http\",\n    \"url\": \"http://127.0.0.1:3000\",\n    \"mcpPath\": \"/mcp\"\n  }\n}"
+						},
+						"description": "Validates a definition without saving it."
 					}
 				}
 			]
@@ -364,12 +876,12 @@
 			"description": "System-prompt profiles in `prompts.json`. A blank system prompt inherits the built-in default.",
 			"item": [
 				{
-					"name": "Get prompts",
+					"name": "List prompt profiles",
 					"request": {
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/v3.0/api/prompts",
+							"raw": "{{baseUrl}}/v3.0/api/prompts?pageNumber=1&pageSize=25",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -377,15 +889,25 @@
 								"v3.0",
 								"api",
 								"prompts"
+							],
+							"query": [
+								{
+									"key": "pageNumber",
+									"value": "1"
+								},
+								{
+									"key": "pageSize",
+									"value": "25"
+								}
 							]
 						},
-						"description": "Returns the prompt profiles (name, active flag, system prompt)."
+						"description": "Paged list: `{ items, pageNumber, pageSize, totalCount, totalPages }`. Each record carries `id` and `revision`."
 					}
 				},
 				{
-					"name": "Save prompts",
+					"name": "Create prompt profile",
 					"request": {
-						"method": "PUT",
+						"method": "POST",
 						"header": [
 							{
 								"key": "Content-Type",
@@ -405,9 +927,108 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"items\": [\n    { \"name\": \"Default\", \"isActive\": true, \"systemPrompt\": \"\" }\n  ]\n}"
+							"raw": "{\n  \"name\": \"concise\",\n  \"systemPrompt\": \"Answer briefly.\",\n  \"toolsDisabledPrompt\": \"\",\n  \"compactionPrompt\": \"\"\n}"
 						},
-						"description": "Replaces the prompt-profile collection."
+						"description": "Creates one prompt profile (`201` with the record). `409` when the name is in use."
+					}
+				},
+				{
+					"name": "Get prompt profile",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/prompts/{{recordId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"prompts",
+								"{{recordId}}"
+							]
+						},
+						"description": "One prompt profile by id or name. The `ETag` header is its revision."
+					}
+				},
+				{
+					"name": "Replace prompt profile",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/prompts/{{recordId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"prompts",
+								"{{recordId}}"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"concise\",\n  \"systemPrompt\": \"Answer briefly.\",\n  \"toolsDisabledPrompt\": \"\",\n  \"compactionPrompt\": \"\"\n}"
+						},
+						"description": "Replaces one prompt profile. Send `If-Match` with the revision to refuse a stale write (`412`). A blank secret keeps the stored one."
+					}
+				},
+				{
+					"name": "Delete prompt profile",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/prompts/{{recordId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"prompts",
+								"{{recordId}}"
+							]
+						},
+						"description": "Deletes one prompt profile and returns it. `404` when unknown."
+					}
+				},
+				{
+					"name": "Activate prompt profile",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/prompts/{{recordId}}/activate",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"prompts",
+								"{{recordId}}",
+								"activate"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						},
+						"description": "Makes this the active profile."
 					}
 				}
 			]
@@ -417,12 +1038,12 @@
 			"description": "Subagent definitions in `subagents.json` the model can delegate scoped tasks to via the `spawn_subagent` tool.",
 			"item": [
 				{
-					"name": "Get subagents",
+					"name": "List subagents",
 					"request": {
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/v3.0/api/subagents",
+							"raw": "{{baseUrl}}/v3.0/api/subagents?pageNumber=1&pageSize=25",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -430,15 +1051,25 @@
 								"v3.0",
 								"api",
 								"subagents"
+							],
+							"query": [
+								{
+									"key": "pageNumber",
+									"value": "1"
+								},
+								{
+									"key": "pageSize",
+									"value": "25"
+								}
 							]
 						},
-						"description": "Returns the subagent definitions."
+						"description": "Paged list: `{ items, pageNumber, pageSize, totalCount, totalPages }`. Each record carries `id` and `revision`."
 					}
 				},
 				{
-					"name": "Save subagents",
+					"name": "Create subagent",
 					"request": {
-						"method": "PUT",
+						"method": "POST",
 						"header": [
 							{
 								"key": "Content-Type",
@@ -458,9 +1089,78 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"items\": []\n}"
+							"raw": "{\n  \"name\": \"reviewer\",\n  \"description\": \"Reviews diffs\",\n  \"systemPrompt\": \"Review the change.\",\n  \"isolation\": \"\"\n}"
 						},
-						"description": "Replaces the subagent collection."
+						"description": "Creates one subagent (`201` with the record). `409` when the name is in use."
+					}
+				},
+				{
+					"name": "Get subagent",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/subagents/{{recordId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"subagents",
+								"{{recordId}}"
+							]
+						},
+						"description": "One subagent by id or name. The `ETag` header is its revision."
+					}
+				},
+				{
+					"name": "Replace subagent",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/subagents/{{recordId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"subagents",
+								"{{recordId}}"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"reviewer\",\n  \"description\": \"Reviews diffs\",\n  \"systemPrompt\": \"Review the change.\",\n  \"isolation\": \"\"\n}"
+						},
+						"description": "Replaces one subagent. Send `If-Match` with the revision to refuse a stale write (`412`). A blank secret keeps the stored one."
+					}
+				},
+				{
+					"name": "Delete subagent",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/subagents/{{recordId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"subagents",
+								"{{recordId}}"
+							]
+						},
+						"description": "Deletes one subagent and returns it. `404` when unknown."
 					}
 				}
 			]
@@ -470,12 +1170,12 @@
 			"description": "The plugin config in `hooks.json`: out-of-process event hooks and custom `/slash` commands. Saved together as one object.",
 			"item": [
 				{
-					"name": "Get hooks & commands",
+					"name": "List hooks",
 					"request": {
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/v3.0/api/hooks",
+							"raw": "{{baseUrl}}/v3.0/api/hooks?pageNumber=1&pageSize=25",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -483,15 +1183,25 @@
 								"v3.0",
 								"api",
 								"hooks"
+							],
+							"query": [
+								{
+									"key": "pageNumber",
+									"value": "1"
+								},
+								{
+									"key": "pageSize",
+									"value": "25"
+								}
 							]
 						},
-						"description": "Returns `{ hooks: [...], commands: [...] }`."
+						"description": "Paged list: `{ items, pageNumber, pageSize, totalCount, totalPages }`. Each record carries `id` and `revision`."
 					}
 				},
 				{
-					"name": "Save hooks & commands",
+					"name": "Create hook",
 					"request": {
-						"method": "PUT",
+						"method": "POST",
 						"header": [
 							{
 								"key": "Content-Type",
@@ -511,9 +1221,204 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"hooks\": [],\n  \"commands\": []\n}"
+							"raw": "{\n  \"name\": \"format\",\n  \"event\": \"session-start\",\n  \"command\": \"echo\",\n  \"args\": [\n    \"hello\"\n  ]\n}"
 						},
-						"description": "Replaces the plugin config."
+						"description": "Creates one hook (`201` with the record). `409` when the name is in use."
+					}
+				},
+				{
+					"name": "Get hook",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/hooks/{{recordId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"hooks",
+								"{{recordId}}"
+							]
+						},
+						"description": "One hook by id or name. The `ETag` header is its revision."
+					}
+				},
+				{
+					"name": "Replace hook",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/hooks/{{recordId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"hooks",
+								"{{recordId}}"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"format\",\n  \"event\": \"session-start\",\n  \"command\": \"echo\",\n  \"args\": [\n    \"hello\"\n  ]\n}"
+						},
+						"description": "Replaces one hook. Send `If-Match` with the revision to refuse a stale write (`412`). A blank secret keeps the stored one."
+					}
+				},
+				{
+					"name": "Delete hook",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/hooks/{{recordId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"hooks",
+								"{{recordId}}"
+							]
+						},
+						"description": "Deletes one hook and returns it. `404` when unknown."
+					}
+				},
+				{
+					"name": "List custom commands",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/commands?pageNumber=1&pageSize=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"commands"
+							],
+							"query": [
+								{
+									"key": "pageNumber",
+									"value": "1"
+								},
+								{
+									"key": "pageSize",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Paged list: `{ items, pageNumber, pageSize, totalCount, totalPages }`. Each record carries `id` and `revision`."
+					}
+				},
+				{
+					"name": "Create custom command",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/commands",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"commands"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"deploy\",\n  \"description\": \"Deploy\",\n  \"command\": \"make\",\n  \"args\": [\n    \"deploy\"\n  ]\n}"
+						},
+						"description": "Creates one custom command (`201` with the record). `409` when the name is in use."
+					}
+				},
+				{
+					"name": "Get custom command",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/commands/{{recordId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"commands",
+								"{{recordId}}"
+							]
+						},
+						"description": "One custom command by id or name. The `ETag` header is its revision."
+					}
+				},
+				{
+					"name": "Replace custom command",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/commands/{{recordId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"commands",
+								"{{recordId}}"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"deploy\",\n  \"description\": \"Deploy\",\n  \"command\": \"make\",\n  \"args\": [\n    \"deploy\"\n  ]\n}"
+						},
+						"description": "Replaces one custom command. Send `If-Match` with the revision to refuse a stale write (`412`). A blank secret keeps the stored one."
+					}
+				},
+				{
+					"name": "Delete custom command",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/commands/{{recordId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"commands",
+								"{{recordId}}"
+							]
+						},
+						"description": "Deletes one custom command and returns it. `404` when unknown."
 					}
 				}
 			]
@@ -523,7 +1428,7 @@
 			"description": "Command-id → key-chord overrides in `keybindings.json`. A blank chord unbinds the command.",
 			"item": [
 				{
-					"name": "Get keybindings",
+					"name": "List overrides",
 					"request": {
 						"method": "GET",
 						"header": [],
@@ -538,11 +1443,11 @@
 								"keybindings"
 							]
 						},
-						"description": "Returns the command-id → chord override map."
+						"description": "The recorded overrides as `{ commandId, chord }` items (paged)."
 					}
 				},
 				{
-					"name": "Save keybindings",
+					"name": "Bind command",
 					"request": {
 						"method": "PUT",
 						"header": [
@@ -552,21 +1457,42 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/v3.0/api/keybindings",
+							"raw": "{{baseUrl}}/v3.0/api/keybindings/mux.save",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
 								"v3.0",
 								"api",
-								"keybindings"
+								"keybindings",
+								"mux.save"
 							]
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"items\": []\n}"
+							"raw": "{\n  \"chord\": \"ctrl+shift+s\"\n}"
 						},
-						"description": "Replaces the keybinding overrides."
+						"description": "Binds one command; a blank chord unbinds it."
+					}
+				},
+				{
+					"name": "Reset command",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/keybindings/mux.save",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"keybindings",
+								"mux.save"
+							]
+						},
+						"description": "Removes the override (`404` when none)."
 					}
 				},
 				{
@@ -575,7 +1501,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/v3.0/api/keybindings/commands",
+							"raw": "{{baseUrl}}/v3.0/api/keybindings/commands?pageSize=1000",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -584,9 +1510,15 @@
 								"api",
 								"keybindings",
 								"commands"
+							],
+							"query": [
+								{
+									"key": "pageSize",
+									"value": "1000"
+								}
 							]
 						},
-						"description": "Every bindable command with `DefaultChord`, `EffectiveChord`, and `Overridden`."
+						"description": "Every bindable command with its default and effective chord."
 					}
 				}
 			]
@@ -1355,7 +2287,7 @@
 					}
 				},
 				{
-					"name": "Answer an ask_user question",
+					"name": "Answer question",
 					"request": {
 						"method": "POST",
 						"header": [
@@ -1365,22 +2297,56 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/v3.0/api/chat/answer",
+							"raw": "{{baseUrl}}/v3.0/api/runs/{{runId}}/questions/{{questionId}}/answer",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
 								"v3.0",
 								"api",
-								"chat",
+								"runs",
+								"{{runId}}",
+								"questions",
+								"{{questionId}}",
 								"answer"
 							]
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"RunId\": \"<run id>\",\n  \"QuestionId\": \"<question id>\",\n  \"Answers\": [\"Postgres\"],\n  \"Other\": null,\n  \"Skip\": false\n}"
+							"raw": "{\n  \"answers\": [\n    \"Postgres\"\n  ],\n  \"skip\": false\n}"
 						},
-						"description": "Answers an `ask_user` event from a streaming run. `Answers` are choice labels, `Other` is free text, `Skip` skips. Returns `{ ok: true }`; 404 when no question is pending."
+						"description": "Answers an `ask_user` question. `404` when none is pending."
+					}
+				},
+				{
+					"name": "Approve tool call",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/runs/{{runId}}/approvals/{{toolCallId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"runs",
+								"{{runId}}",
+								"approvals",
+								"{{toolCallId}}"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"decision\": \"y\"\n}"
+						},
+						"description": "Answers a tool approval (`y`, `always`, or `n`). Relayed while `cloud.allowRemoteToolApproval` is false: `403`."
 					}
 				}
 			]
@@ -1892,27 +2858,53 @@
 			"description": "The user-editable model pricing table in `pricing.json` used to derive usage cost at read time. **Note:** unlike most mux DTOs, pricing serializes camelCase (`version`, `models`, `inputPerMTok`, `cachedInputPerMTok`, `outputPerMTok`).",
 			"item": [
 				{
-					"name": "Get pricing",
+					"name": "List model prices",
 					"request": {
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/v3.0/api/usage/pricing",
+							"raw": "{{baseUrl}}/v3.0/api/pricing/models?sortBy=modelId",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
 								"v3.0",
 								"api",
-								"usage",
-								"pricing"
+								"pricing",
+								"models"
+							],
+							"query": [
+								{
+									"key": "sortBy",
+									"value": "modelId"
+								}
 							]
 						},
-						"description": "Returns `{ version, models: { \"<model>\": { inputPerMTok, cachedInputPerMTok, outputPerMTok } } }` (curated defaults when the file is absent)."
+						"description": "Per-model prices per million tokens (paged)."
 					}
 				},
 				{
-					"name": "Save pricing",
+					"name": "Get model price",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/pricing/models/gpt-4o",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"pricing",
+								"models",
+								"gpt-4o"
+							]
+						}
+					}
+				},
+				{
+					"name": "Set model price",
 					"request": {
 						"method": "PUT",
 						"header": [
@@ -1922,22 +2914,43 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/v3.0/api/usage/pricing",
+							"raw": "{{baseUrl}}/v3.0/api/pricing/models/gpt-4o",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
 								"v3.0",
 								"api",
-								"usage",
-								"pricing"
+								"pricing",
+								"models",
+								"gpt-4o"
 							]
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"version\": \"2026-09\",\n  \"models\": {\n    \"gpt-4o\": { \"inputPerMTok\": 2.5, \"cachedInputPerMTok\": 1.25, \"outputPerMTok\": 10.0 },\n    \"claude-opus-4-8\": { \"inputPerMTok\": 15.0, \"cachedInputPerMTok\": 1.5, \"outputPerMTok\": 75.0 }\n  }\n}"
+							"raw": "{\n  \"inputPerMTok\": 2.5,\n  \"cachedInputPerMTok\": 1.25,\n  \"outputPerMTok\": 10\n}"
 						},
-						"description": "Replaces the whole pricing table. Rates are USD per million tokens. Returns the saved table. A rate change re-values historical cost immediately (cost is computed at read time)."
+						"description": "Sets one model's prices. Negative values are `400`."
+					}
+				},
+				{
+					"name": "Remove model price",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/pricing/models/gpt-4o",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"pricing",
+								"models",
+								"gpt-4o"
+							]
+						}
 					}
 				}
 			]
@@ -2264,26 +3277,27 @@
 			"name": "Web Search",
 			"item": [
 				{
-					"name": "Read search settings",
+					"name": "Get search settings",
 					"request": {
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/v3.0/api/search",
+							"raw": "{{baseUrl}}/v3.0/api/search/settings",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
 								"v3.0",
 								"api",
-								"search"
+								"search",
+								"settings"
 							]
 						},
-						"description": "Search settings and providers; API keys are never returned (`ApiKeySet`)."
+						"description": "`{ enabled, allowFallback, providers, providerTypes }`. Keys are never returned."
 					}
 				},
 				{
-					"name": "Replace search settings",
+					"name": "Set search options",
 					"request": {
 						"method": "PUT",
 						"header": [
@@ -2293,30 +3307,89 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/v3.0/api/search",
+							"raw": "{{baseUrl}}/v3.0/api/search/settings",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
 								"v3.0",
 								"api",
-								"search"
+								"search",
+								"settings"
 							]
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"Enabled\": true,\n  \"AllowFallback\": true,\n  \"Providers\": [\n    { \"Name\": \"tavily\", \"ProviderType\": \"tavily\", \"ApiKey\": \"\", \"Enabled\": true, \"IsDefault\": true }\n  ]\n}"
-						},
-						"description": "Providers left out are removed; a blank `ApiKey` keeps the stored key."
+							"raw": "{\n  \"enabled\": true,\n  \"allowFallback\": true\n}"
+						}
 					}
 				},
 				{
-					"name": "Delete a search provider",
+					"name": "List search providers",
 					"request": {
-						"method": "DELETE",
+						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/v3.0/api/search/providers/:name",
+							"raw": "{{baseUrl}}/v3.0/api/search/providers?pageNumber=1&pageSize=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"search",
+								"providers"
+							],
+							"query": [
+								{
+									"key": "pageNumber",
+									"value": "1"
+								},
+								{
+									"key": "pageSize",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Paged list: `{ items, pageNumber, pageSize, totalCount, totalPages }`. Each record carries `id` and `revision`."
+					}
+				},
+				{
+					"name": "Create search provider",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/search/providers",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"search",
+								"providers"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"tavily\",\n  \"providerType\": \"tavily\",\n  \"apiKey\": \"\",\n  \"enabled\": true\n}"
+						},
+						"description": "Creates one search provider (`201` with the record). `409` when the name is in use."
+					}
+				},
+				{
+					"name": "Get search provider",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/search/providers/{{recordId}}",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -2325,10 +3398,396 @@
 								"api",
 								"search",
 								"providers",
-								":name"
+								"{{recordId}}"
 							]
 						},
-						"description": "Removes the named provider."
+						"description": "One search provider by id or name. The `ETag` header is its revision."
+					}
+				},
+				{
+					"name": "Replace search provider",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/search/providers/{{recordId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"search",
+								"providers",
+								"{{recordId}}"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"tavily\",\n  \"providerType\": \"tavily\",\n  \"apiKey\": \"\",\n  \"enabled\": true\n}"
+						},
+						"description": "Replaces one search provider. Send `If-Match` with the revision to refuse a stale write (`412`). A blank secret keeps the stored one."
+					}
+				},
+				{
+					"name": "Delete search provider",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/search/providers/{{recordId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"search",
+								"providers",
+								"{{recordId}}"
+							]
+						},
+						"description": "Deletes one search provider and returns it. `404` when unknown."
+					}
+				},
+				{
+					"name": "Make default provider",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/search/providers/{{recordId}}/default",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"search",
+								"providers",
+								"{{recordId}}",
+								"default"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						},
+						"description": "Makes this the default provider."
+					}
+				}
+			]
+		},
+		{
+			"name": "Request History",
+			"description": "Calls this server recorded in `requests.db` (credentials redacted; bodies of sign-in, sync, settings writes, and conversation routes never kept). Lists return the `{ items, pageNumber, pageSize, totalCount, totalPages }` page with `pageNumber`, `pageSize` (1-1000), `sortBy`, `sortDir`, `fromUtc`, and `toUtc`. Errors are `ErrorResponse` bodies.",
+			"item": [
+				{
+					"name": "List request history",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/request-history?pageSize=25&failed=true",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"request-history"
+							],
+							"query": [
+								{
+									"key": "pageSize",
+									"value": "25"
+								},
+								{
+									"key": "failed",
+									"value": "true"
+								}
+							]
+						},
+						"description": "Newest first, without headers or bodies. Filters: `method`, `statusCode`, `statusMin`, `statusMax`, `failed`, `pathContains`, `requestId`, `isRelayed`, `minDurationMs`, `maxDurationMs`, `fromUtc`, `toUtc`. Sort by `createdUtc`, `durationMs`, `statusCode`, `method`, or `path`."
+					}
+				},
+				{
+					"name": "Summarize request history",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/request-history/summary?bucketMinutes=60",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"request-history",
+								"summary"
+							],
+							"query": [
+								{
+									"key": "bucketMinutes",
+									"value": "60"
+								}
+							]
+						},
+						"description": "Success and failure counts and mean duration per bucket over `fromUtc`..`toUtc` (default the last 24 hours). Every bucket is returned, empty ones included."
+					}
+				},
+				{
+					"name": "Read a request",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/request-history/{{requestHistoryId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"request-history",
+								"{{requestHistoryId}}"
+							]
+						},
+						"description": "One entry with redacted headers and truncated bodies. `404` `NotFound` when unknown."
+					}
+				},
+				{
+					"name": "Delete a request",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/request-history/{{requestHistoryId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"request-history",
+								"{{requestHistoryId}}"
+							]
+						},
+						"description": "`204`, or `404`."
+					}
+				},
+				{
+					"name": "Delete requests by filter",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/request-history?toUtc=2026-12-01T00:00:00Z",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"request-history"
+							],
+							"query": [
+								{
+									"key": "toUtc",
+									"value": "2026-12-01T00:00:00Z"
+								}
+							]
+						},
+						"description": "Deletes every entry matching the list filters; returns `{ deletedCount }`."
+					}
+				}
+			]
+		},
+		{
+			"name": "Audit",
+			"description": "Security-relevant events (sign-in and sign-out, failed authentication, rate limiting, denials, key and settings changes, restart, Mux Cloud sign-in and out, endpoint sync unlock). Kept 90 days; never carries credentials or setting values.",
+			"item": [
+				{
+					"name": "List audit records",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/audit?eventType=auth.&pageSize=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"audit"
+							],
+							"query": [
+								{
+									"key": "eventType",
+									"value": "auth."
+								},
+								{
+									"key": "pageSize",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Newest first. Filters: `eventType` (exact, or a prefix ending in `.`), `result` (`success`, `failure`, `denied`), `sourceIp`, `requestId`, `isRelayed`, `fromUtc`, `toUtc`."
+					}
+				},
+				{
+					"name": "Read an audit record",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/audit/{{auditId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"audit",
+								"{{auditId}}"
+							]
+						},
+						"description": "One record, or `404`."
+					}
+				},
+				{
+					"name": "Delete an audit record",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/audit/{{auditId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"audit",
+								"{{auditId}}"
+							]
+						},
+						"description": "`204`, or `404`. Recorded as `audit.delete`."
+					}
+				},
+				{
+					"name": "Delete audit records by filter",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/audit?toUtc=2026-11-01T00:00:00Z",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"audit"
+							],
+							"query": [
+								{
+									"key": "toUtc",
+									"value": "2026-11-01T00:00:00Z"
+								}
+							]
+						},
+						"description": "Returns `{ deletedCount }`. Recorded as `audit.delete`."
+					}
+				}
+			]
+		},
+		{
+			"name": "Settings Administration",
+			"description": "Field metadata, validated partial updates, and restart.",
+			"item": [
+				{
+					"name": "List settings fields",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/settings/fields",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"settings",
+								"fields"
+							]
+						},
+						"description": "Every administrable setting: `path`, `section`, `type`, `applyMode` (`live` or `restart`), limits, allowed values, `environmentVariable` and `envOverridden`, masked secrets, `pendingRestart`, plus `restartAvailable`."
+					}
+				},
+				{
+					"name": "Patch settings",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/settings",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"settings"
+							]
+						},
+						"description": "A partial `settings.json`-shaped object. Every field is validated first; `400` `ValidationFailed` lists one error per field (`UnknownSetting`, `InvalidType`, `OutOfRange`, `InvalidValue`, `Required`, `ReadOnly`, `EnvironmentOverridden`). Secrets sent as their mask or `null` are kept. Returns `changed`, `restartRequired`, and the fields.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"rest\": {\n    \"requestHistory\": {\n      \"retentionDays\": 14\n    }\n  },\n  \"maxConcurrency\": 4\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Restart the server",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/restart",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"restart"
+							]
+						},
+						"description": "`202` `{ accepted, pendingRestart }`, then the host restarts the server with the saved settings; `409` `RestartUnavailable` when the host cannot."
 					}
 				}
 			]

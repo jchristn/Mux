@@ -266,7 +266,7 @@ namespace Test.Shared.Suites
                     MuxAssert.AreEqual(id, store.Load().Single().Id, "the profile keeps its id");
                 }),
 
-                new TestCaseDescriptor(SuiteId, "RestPutKeepsIdsAndSecrets", "The transitional MCP PUT keeps ids and a blank secret keeps the stored one; DELETE by name removes one server", async (CancellationToken ct) =>
+                new TestCaseDescriptor(SuiteId, "RestRecordRoutesKeepIdsAndSecrets", "The MCP record routes keep ids and a blank secret keeps the stored one; DELETE by name removes one server", async (CancellationToken ct) =>
                 {
                     using EndpointTestHub hub = new EndpointTestHub();
                     McpServerMutations m = new McpServerMutations(hub.ConfigDirectory, EndpointChangeOriginEnum.Local);
@@ -275,15 +275,60 @@ namespace Test.Shared.Suites
                     string id = m.Add(secret).Ids.Single();
                     m.Add(new McpServerConfig { Name = "local", Command = "run" });
 
-                    string body = "{\"Items\":[{\"Name\":\"remote\",\"Transport\":\"http\",\"Url\":\"http://127.0.0.1:9/changed\",\"AuthType\":\"bearer\",\"AuthSecret\":\"\"},{\"Name\":\"local\",\"Transport\":\"stdio\",\"Command\":\"run\"}]}";
-                    await hub.SendAsync(HttpMethod.Put, "/mcp-servers", body, ct).ConfigureAwait(false);
+                    string body = "{\"name\":\"remote\",\"transport\":\"http\",\"url\":\"http://127.0.0.1:9/changed\",\"authType\":\"bearer\",\"authSecret\":\"\"}";
+                    string reply = await hub.SendAsync(HttpMethod.Put, "/mcp-servers/" + id, body, ct).ConfigureAwait(false);
+                    MuxAssert.DoesNotContain("tok-1", reply, "the secret is never returned");
                     McpServerConfig remote = m.Store.Load().Single(s => s.Name == "remote");
                     MuxAssert.AreEqual(id, remote.Id, "the server keeps its id");
                     MuxAssert.AreEqual("tok-1", remote.Auth.BearerToken, "the blank secret keeps the stored one");
                     MuxAssert.AreEqual("http://127.0.0.1:9/changed", remote.Url, "the edit is applied");
 
-                    await hub.SendAsync(HttpMethod.Delete, "/mcp-servers?name=local", null, ct).ConfigureAwait(false);
+                    await hub.SendAsync(HttpMethod.Delete, "/mcp-servers/local", null, ct).ConfigureAwait(false);
                     MuxAssert.AreEqual("remote", m.Store.Load().Single().Name, "only the named server is deleted");
+                }),
+
+                new TestCaseDescriptor(SuiteId, "RestRecordRoutesIfMatch", "A stale If-Match on a record write answers 412 and changes nothing; the current revision is accepted", async (CancellationToken ct) =>
+                {
+                    using EndpointTestHub hub = new EndpointTestHub();
+                    PromptProfileMutations m = new PromptProfileMutations(hub.ConfigDirectory, EndpointChangeOriginEnum.Local);
+                    string id = m.Add(new PromptProfile { Name = "p", SystemPrompt = "one" }).Ids.Single();
+                    string read = await hub.SendAsync(HttpMethod.Get, "/prompts/" + id, null, ct).ConfigureAwait(false);
+                    string revision = System.Text.Json.JsonDocument.Parse(read).RootElement.GetProperty("revision").GetString()!;
+                    m.Replace(id, new PromptProfile { Name = "p", SystemPrompt = "changed elsewhere" });
+
+                    using HttpRequestMessage stale = new HttpRequestMessage(HttpMethod.Put, hub.ApiRoot + "/prompts/" + id) { Content = new StringContent("{\"name\":\"p\",\"systemPrompt\":\"mine\"}", System.Text.Encoding.UTF8, "application/json") };
+                    stale.Headers.TryAddWithoutValidation("If-Match", "\"" + revision + "\"");
+                    using HttpResponseMessage refused = await hub.SendRawAsync(stale, ct).ConfigureAwait(false);
+                    MuxAssert.AreEqual(412, (int)refused.StatusCode, "stale revision refused");
+                    MuxAssert.Contains("\"code\":\"PreconditionFailed\"", await refused.Content.ReadAsStringAsync(ct).ConfigureAwait(false), "error code");
+                    MuxAssert.AreEqual("changed elsewhere", m.Store.Load().Single(p => p.Id == id).SystemPrompt, "nothing changed");
+
+                    string current = PromptProfileMutations.Revision(m.Store.Load().Single(p => p.Id == id));
+                    using HttpRequestMessage fresh = new HttpRequestMessage(HttpMethod.Put, hub.ApiRoot + "/prompts/" + id) { Content = new StringContent("{\"name\":\"p\",\"systemPrompt\":\"mine\"}", System.Text.Encoding.UTF8, "application/json") };
+                    fresh.Headers.TryAddWithoutValidation("If-Match", current);
+                    using HttpResponseMessage accepted = await hub.SendRawAsync(fresh, ct).ConfigureAwait(false);
+                    MuxAssert.AreEqual(200, (int)accepted.StatusCode, "current revision accepted");
+                    MuxAssert.AreEqual("mine", m.Store.Load().Single(p => p.Id == id).SystemPrompt, "the write applied");
+                }),
+
+                new TestCaseDescriptor(SuiteId, "RestMapRoutes", "Keybindings and pricing change one key at a time: PUT sets, DELETE resets, others are untouched", async (CancellationToken ct) =>
+                {
+                    using EndpointTestHub hub = new EndpointTestHub();
+                    new KeybindingMutations(hub.ConfigDirectory, EndpointChangeOriginEnum.Local).Set("other.command", "ctrl+o");
+                    await hub.SendAsync(HttpMethod.Put, "/keybindings/mux.save", "{\"chord\":\"ctrl+shift+s\"}", ct).ConfigureAwait(false);
+                    MuxAssert.AreEqual("ctrl+shift+s", SettingsLoader.LoadKeybindings()["mux.save"], "set");
+                    MuxAssert.AreEqual("ctrl+o", SettingsLoader.LoadKeybindings()["other.command"], "the other override is kept");
+                    await hub.SendAsync(HttpMethod.Delete, "/keybindings/mux.save", null, ct).ConfigureAwait(false);
+                    MuxAssert.IsFalse(SettingsLoader.LoadKeybindings().ContainsKey("mux.save"), "reset");
+
+                    await hub.SendAsync(HttpMethod.Put, "/pricing/models/zzz-model-a", "{\"inputPerMTok\":1.5,\"cachedInputPerMTok\":0.5,\"outputPerMTok\":6}", ct).ConfigureAwait(false);
+                    await hub.SendAsync(HttpMethod.Put, "/pricing/models/zzz-model-b", "{\"inputPerMTok\":2,\"outputPerMTok\":8}", ct).ConfigureAwait(false);
+                    MuxAssert.AreEqual(1.5, SettingsLoader.LoadPricing().Models["zzz-model-a"].InputPerMTok, "price set");
+                    string page = await hub.SendAsync(HttpMethod.Get, "/pricing/models?sortBy=modelId&sortDir=desc&pageSize=1", null, ct).ConfigureAwait(false);
+                    MuxAssert.Contains("\"modelId\":\"zzz-model-b\"", page, "sorted and paged");
+                    await hub.SendAsync(HttpMethod.Delete, "/pricing/models/zzz-model-a", null, ct).ConfigureAwait(false);
+                    MuxAssert.IsFalse(SettingsLoader.LoadPricing().Models.ContainsKey("zzz-model-a"), "price removed");
+                    MuxAssert.IsTrue(SettingsLoader.LoadPricing().Models.ContainsKey("zzz-model-b"), "the other price is kept");
                 })
             });
         }

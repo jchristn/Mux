@@ -44,18 +44,7 @@ namespace Mux.Server.Routes
 
             try
             {
-                await ctx.Response.SendEvent(new ServerSentEvent
-                {
-                    Event = "approval",
-                    Data = JsonSerializer.Serialize(new ChatApprovalRequest
-                    {
-                        RunId = handle.RunId,
-                        ToolCallId = toolCallId,
-                        Name = toolCall?.Name ?? string.Empty,
-                        Arguments = toolCall?.Arguments ?? string.Empty,
-                        ToolAutoApproveSeconds = seconds
-                    })
-                }, false, ctx.Token).ConfigureAwait(false);
+                await ctx.Response.SendEvent(ChatEventMapper.ToApprovalEvent(handle, toolCallId, toolCall?.Name ?? string.Empty, toolCall?.Arguments ?? string.Empty, seconds), false, ctx.Token).ConfigureAwait(false);
             }
             catch (Exception)
             {
@@ -96,23 +85,9 @@ namespace Mux.Server.Routes
             string questionId = "q_" + Guid.NewGuid().ToString("N");
             TaskCompletionSource<AskUserResponse> source = handle.RegisterQuestion(questionId, question, AskUserTimeoutSeconds);
 
-            ChatAskUserEvent payload = new ChatAskUserEvent
-            {
-                RunId = handle.RunId,
-                QuestionId = questionId,
-                Question = question.Question,
-                MultiSelect = question.MultiSelect,
-                TimeoutSeconds = AskUserTimeoutSeconds
-            };
-
-            foreach (AskUserOption option in question.Options)
-            {
-                payload.Options.Add(new ChatAskUserOptionDto { Label = option.Label, Description = option.Description });
-            }
-
             try
             {
-                await ctx.Response.SendEvent(new ServerSentEvent { Event = "ask_user", Data = JsonSerializer.Serialize(payload) }, false, ctx.Token).ConfigureAwait(false);
+                await ctx.Response.SendEvent(ChatEventMapper.ToAskUserEvent(handle, questionId, question, AskUserTimeoutSeconds), false, ctx.Token).ConfigureAwait(false);
             }
             catch (Exception)
             {

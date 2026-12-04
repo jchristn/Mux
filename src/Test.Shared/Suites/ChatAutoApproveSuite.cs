@@ -44,24 +44,24 @@ namespace Test.Shared.Suites
                     {
                         using HttpClient http = Client();
                         JsonElement local = await GetJsonAsync(http, port, false, ct).ConfigureAwait(false);
-                        MuxAssert.IsTrue(local.GetProperty("AutoApproveTools").GetBoolean(), "interactive hub: local caller may auto-approve");
-                        MuxAssert.AreEqual(string.Empty, local.GetProperty("Reason").GetString(), "no reason when available");
+                        MuxAssert.IsTrue(local.GetProperty("autoApproveTools").GetBoolean(), "interactive hub: local caller may auto-approve");
+                        MuxAssert.AreEqual(string.Empty, local.GetProperty("reason").GetString(), "no reason when available");
 
                         server.CloudPolicy.AllowRemoteToolApproval = false;
                         JsonElement relayed = await GetJsonAsync(http, port, true, ct).ConfigureAwait(false);
-                        MuxAssert.IsFalse(relayed.GetProperty("AutoApproveTools").GetBoolean(), "remote approval off: relayed caller may not");
-                        MuxAssert.IsTrue(relayed.GetProperty("Relayed").GetBoolean(), "reports the relay");
-                        MuxAssert.AreEqual("remote_approval_off", relayed.GetProperty("Reason").GetString(), "says why");
+                        MuxAssert.IsFalse(relayed.GetProperty("autoApproveTools").GetBoolean(), "remote approval off: relayed caller may not");
+                        MuxAssert.IsTrue(relayed.GetProperty("relayed").GetBoolean(), "reports the relay");
+                        MuxAssert.AreEqual("remote_approval_off", relayed.GetProperty("reason").GetString(), "says why");
                         JsonElement stillLocal = await GetJsonAsync(http, port, false, ct).ConfigureAwait(false);
-                        MuxAssert.IsTrue(stillLocal.GetProperty("AutoApproveTools").GetBoolean(), "the local caller keeps it");
+                        MuxAssert.IsTrue(stillLocal.GetProperty("autoApproveTools").GetBoolean(), "the local caller keeps it");
                     }).ConfigureAwait(false);
 
                     await WithHubAsync(llm, false, async (MuxServer server, int port, string workDir) =>
                     {
                         using HttpClient http = Client();
                         JsonElement readOnly = await GetJsonAsync(http, port, false, ct).ConfigureAwait(false);
-                        MuxAssert.IsFalse(readOnly.GetProperty("AutoApproveTools").GetBoolean(), "read-only hub: no auto-approve");
-                        MuxAssert.AreEqual("read_only", readOnly.GetProperty("Reason").GetString(), "says why");
+                        MuxAssert.IsFalse(readOnly.GetProperty("autoApproveTools").GetBoolean(), "read-only hub: no auto-approve");
+                        MuxAssert.AreEqual("read_only", readOnly.GetProperty("reason").GetString(), "says why");
                     }).ConfigureAwait(false);
                 }),
                 new TestCaseDescriptor(Suite, "DashboardSwitch", "The dashboard chat has the auto-approve switch, sends the flag, and every locale labels it", async (CancellationToken ct) =>
@@ -174,23 +174,21 @@ namespace Test.Shared.Suites
 
                 if (!line.StartsWith("data:", StringComparison.Ordinal)) continue;
                 string data = line.Substring(5).Trim();
-                if (currentEvent == "token")
+                if (currentEvent == "assistant_text")
                 {
-                    text.Append(JsonSerializer.Deserialize<string>(data));
+                    using JsonDocument delta = JsonDocument.Parse(data);
+                    text.Append(delta.RootElement.GetProperty("text").GetString());
                 }
-                else if (currentEvent == "approval")
+                else if (currentEvent == "approval_requested")
                 {
                     result.Approvals++;
                     if (decision != null)
                     {
                         using JsonDocument prompt = JsonDocument.Parse(data);
-                        string body = JsonSerializer.Serialize(new Dictionary<string, string>
-                        {
-                            ["RunId"] = prompt.RootElement.GetProperty("RunId").GetString() ?? string.Empty,
-                            ["ToolCallId"] = prompt.RootElement.GetProperty("ToolCallId").GetString() ?? string.Empty,
-                            ["Decision"] = decision
-                        });
-                        using HttpRequestMessage approve = new HttpRequestMessage(HttpMethod.Post, "http://127.0.0.1:" + port + "/v3.0/api/chat/approve")
+                        string body = JsonSerializer.Serialize(new Dictionary<string, string> { ["decision"] = decision });
+                        string approvePath = "/v3.0/api/runs/" + Uri.EscapeDataString(prompt.RootElement.GetProperty("runId").GetString() ?? string.Empty)
+                            + "/approvals/" + Uri.EscapeDataString(prompt.RootElement.GetProperty("toolCallId").GetString() ?? string.Empty);
+                        using HttpRequestMessage approve = new HttpRequestMessage(HttpMethod.Post, "http://127.0.0.1:" + port + approvePath)
                         {
                             Content = new StringContent(body, Encoding.UTF8, "application/json")
                         };
@@ -198,7 +196,7 @@ namespace Test.Shared.Suites
                         MuxAssert.AreEqual(200, (int)approved.StatusCode, "decision accepted");
                     }
                 }
-                else if (currentEvent == "done" || currentEvent == "error")
+                else if (currentEvent == "turn_completed" || currentEvent == "error")
                 {
                     text.Append(' ').Append(data);
                 }

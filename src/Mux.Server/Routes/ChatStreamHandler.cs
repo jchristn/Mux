@@ -100,12 +100,6 @@ namespace Mux.Server.Routes
         /// <returns>A task that completes when the response is finished.</returns>
         internal async Task HandleAsync(HttpContextBase ctx)
         {
-            if (!ApiAuth.Authorize(ctx, _ApiKey))
-            {
-                await SendJsonAsync(ctx, 401, new ApiError("Unauthorized", "Authentication required.")).ConfigureAwait(false);
-                return;
-            }
-
             ChatRequest? request;
             try
             {
@@ -113,20 +107,20 @@ namespace Mux.Server.Routes
             }
             catch (Exception)
             {
-                await SendJsonAsync(ctx, 400, new ApiError("BadRequest", "Request body is not valid JSON.")).ConfigureAwait(false);
+                await Http.Api.SendErrorAsync(ctx, 400, "BadRequest", "Request body is not valid JSON.").ConfigureAwait(false);
                 return;
             }
 
             if (request == null || string.IsNullOrWhiteSpace(request.Endpoint) || request.Messages == null || request.Messages.Count == 0)
             {
-                await SendJsonAsync(ctx, 400, new ApiError("BadRequest", "'endpoint' and a non-empty 'messages' array are required.")).ConfigureAwait(false);
+                await Http.Api.SendErrorAsync(ctx, 400, "BadRequest", "'endpoint' and a non-empty 'messages' array are required.").ConfigureAwait(false);
                 return;
             }
 
-            EndpointConfig? endpoint = _EndpointsProvider().FirstOrDefault(e => string.Equals(e.Name, request.Endpoint, StringComparison.Ordinal));
+            EndpointConfig? endpoint = _EndpointsProvider().FirstOrDefault(e => string.Equals(e.Id, request.Endpoint, StringComparison.Ordinal) || string.Equals(e.Name, request.Endpoint, StringComparison.Ordinal));
             if (endpoint == null)
             {
-                await SendJsonAsync(ctx, 404, new ApiError("NotFound", "Unknown endpoint: " + request.Endpoint)).ConfigureAwait(false);
+                await Http.Api.SendErrorAsync(ctx, 404, "NotFound", "Unknown endpoint: " + request.Endpoint).ConfigureAwait(false);
                 return;
             }
 
@@ -161,7 +155,7 @@ namespace Mux.Server.Routes
             {
                 if (!Directory.Exists(request.WorkingDirectory))
                 {
-                    await SendJsonAsync(ctx, 400, new ApiError("BadRequest", "workingDirectory does not exist: " + request.WorkingDirectory)).ConfigureAwait(false);
+                    await Http.Api.SendErrorAsync(ctx, 400, "BadRequest", "workingDirectory does not exist: " + request.WorkingDirectory).ConfigureAwait(false);
                     return;
                 }
 
@@ -218,7 +212,7 @@ namespace Mux.Server.Routes
             ctx.Response.ServerSentEvents = true;
 
             // Announce the run/session ids first so the client can address the run (cancel, WS subscribe).
-            await ctx.Response.SendEvent(ChatEventMapper.ToRunEvent("run", runId, sessionId), false, ctx.Token).ConfigureAwait(false);
+            await ctx.Response.SendEvent(ChatEventMapper.ToRunEvent("run_accepted", runId, sessionId), false, ctx.Token).ConfigureAwait(false);
 
             System.Diagnostics.Stopwatch stopwatch = System.Diagnostics.Stopwatch.StartNew();
             long ttftMs = -1;
@@ -296,7 +290,7 @@ namespace Mux.Server.Routes
                         prompt = mentions.Prompt;
                         if (mentions.HadMentions)
                         {
-                            await ctx.Response.SendEvent(new ServerSentEvent { Event = "attachments", Data = JsonSerializer.Serialize(ChatEventMapper.ToAttachmentsEvent(mentions)) }, false, ctx.Token).ConfigureAwait(false);
+                            await ctx.Response.SendEvent(ChatEventMapper.ToAttachmentsServerSentEvent(mentions), false, ctx.Token).ConfigureAwait(false);
                         }
                     }
                     catch (Exception ex) when (!(ex is OperationCanceledException))
@@ -399,11 +393,7 @@ namespace Mux.Server.Routes
 
                 await _Persister.PersistTurnAsync(sessionId, endpoint, runDirectory, history, prompt, content.ToString(), thinking.ToString(), reply.Stats, loop.FinalConversation).ConfigureAwait(false);
 
-                await ctx.Response.SendEvent(new ServerSentEvent
-                {
-                    Event = "done",
-                    Data = JsonSerializer.Serialize(reply)
-                }, true, ctx.Token).ConfigureAwait(false);
+                await ctx.Response.SendEvent(ChatEventMapper.ToCompletedEvent(reply), true, ctx.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -413,7 +403,7 @@ namespace Mux.Server.Routes
                 runHandle.ApplyEvent(new RunCompletedEvent { RunId = runId, SessionId = sessionId, Status = "canceled" });
                 try
                 {
-                    await ctx.Response.SendEvent(ChatEventMapper.ToRunEvent("canceled", runId, sessionId), true, ctx.Token).ConfigureAwait(false);
+                    await ctx.Response.SendEvent(ChatEventMapper.ToRunEvent("run_canceled", runId, sessionId), true, ctx.Token).ConfigureAwait(false);
                 }
                 catch (Exception)
                 {
@@ -489,13 +479,6 @@ namespace Mux.Server.Routes
         {
             string trimmed = (prompt ?? string.Empty).Trim().Replace('\n', ' ');
             return trimmed.Length <= 60 ? trimmed : trimmed.Substring(0, 60);
-        }
-
-        private static async Task SendJsonAsync(HttpContextBase ctx, int statusCode, ApiError error)
-        {
-            ctx.Response.StatusCode = statusCode;
-            ctx.Response.ContentType = "application/json";
-            await ctx.Response.Send(JsonSerializer.Serialize(error)).ConfigureAwait(false);
         }
     }
 }

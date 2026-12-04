@@ -78,8 +78,21 @@ namespace Mux.Core.Settings
         }
 
         /// <summary>
+        /// Load <c>settings.json</c> as persisted: normalized, without environment overrides and without writing. A
+        /// missing or unreadable file yields the defaults (also without environment overrides). Settings administration
+        /// edits this copy so a value set by an environment variable is never written to the file.
+        /// </summary>
+        /// <returns>The persisted settings; never null.</returns>
+        public MuxSettings LoadPersisted()
+        {
+            return TryLoadPersisted() ?? SettingsNormalizer.Normalize(new MuxSettings());
+        }
+
+        /// <summary>
         /// Save the settings. The Mux Cloud credential and connect switch keep their values on disk, so a surface saving
-        /// a stale in-memory copy never signs the machine out or back in.
+        /// a stale in-memory copy never signs the machine out or back in. The web search providers
+        /// (<c>externalSearch.providers</c>) also keep their values on disk once the file exists: they change only through
+        /// <see cref="SearchProviderMutations"/>, so a stale copy never overwrites a provider changed elsewhere.
         /// </summary>
         /// <param name="settings">The settings to persist.</param>
         /// <exception cref="ArgumentNullException"><paramref name="settings"/> is null.</exception>
@@ -195,7 +208,8 @@ namespace Mux.Core.Settings
         {
             MuxSettings normalized = SettingsNormalizer.Normalize(settings);
             MuxSettings? persisted = TryLoadPersisted();
-            RestoreProviderIds(normalized, persisted);
+            if (persisted != null) normalized.ExternalSearch.Providers = persisted.ExternalSearch.Providers;
+
             CloudSettings? onDisk = persisted?.Cloud;
             if (onDisk != null)
             {
@@ -206,22 +220,6 @@ namespace Mux.Core.Settings
             }
 
             return normalized;
-        }
-
-        // A copy loaded before the search providers had ids (or built by a caller that dropped them) keeps the id each
-        // provider name has on disk, so a whole-settings save never changes a provider's id.
-        private static void RestoreProviderIds(MuxSettings settings, MuxSettings? persisted)
-        {
-            if (persisted == null) return;
-            foreach (ExternalSearchProviderConfig provider in settings.ExternalSearch.Providers)
-            {
-                if (!string.IsNullOrEmpty(provider.Id)) continue;
-                List<ExternalSearchProviderConfig> named = persisted.ExternalSearch.Providers.FindAll(p => string.Equals(p.Name, provider.Name, StringComparison.OrdinalIgnoreCase));
-                if (named.Count == 1 && !string.IsNullOrEmpty(named[0].Id) && !settings.ExternalSearch.Providers.Exists(p => string.Equals(p.Id, named[0].Id, StringComparison.Ordinal)))
-                {
-                    provider.Id = named[0].Id;
-                }
-            }
         }
 
         private MuxSettings PrepareCloudUpdate(Action<CloudSettings> change)

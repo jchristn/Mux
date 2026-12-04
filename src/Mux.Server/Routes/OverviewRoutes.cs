@@ -10,6 +10,7 @@ namespace Mux.Server.Routes
     using Mux.Core.Settings;
     using Mux.Core.Sessions;
     using Mux.Core.Skills;
+    using Mux.Server.Http;
     using Mux.Server.Models;
     using WatsonWebserver;
 
@@ -41,15 +42,13 @@ namespace Mux.Server.Routes
         }
 
         /// <summary>Register routes.</summary>
-        /// <param name="app">Watson webserver.</param>
-        public void Register(Webserver app)
+        /// <param name="routes">The route builder.</param>
+        public void Register(RouteBuilder routes)
         {
-            if (app == null) throw new ArgumentNullException(nameof(app));
+            if (routes == null) throw new ArgumentNullException(nameof(routes));
 
-            app.Get("/v3.0/api/overview", async (req) =>
+            routes.Get("/v3.0/api/overview", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return (object)new ApiError("Unauthorized", "Authentication required.");
-
                 OverviewDto dto = new OverviewDto
                 {
                     Version = _Version,

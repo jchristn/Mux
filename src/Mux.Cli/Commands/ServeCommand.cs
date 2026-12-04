@@ -18,13 +18,29 @@ namespace Mux.Cli.Commands
     /// </summary>
     public sealed class ServeCommand
     {
+        private const int RestartRequested = -75;
+
         /// <summary>
-        /// Run the server until Ctrl+C / SIGTERM.
+        /// Run the server until Ctrl+C / SIGTERM. <c>POST /v3.0/api/restart</c> stops the server and starts it again in
+        /// this process with the saved settings.
         /// </summary>
         /// <param name="args">Arguments after the <c>serve</c> verb.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>Process exit code.</returns>
         public async Task<int> RunAsync(string[] args, CancellationToken cancellationToken)
+        {
+            int code;
+            do
+            {
+                code = await RunOnceAsync(args, cancellationToken).ConfigureAwait(false);
+                if (code == RestartRequested) Console.WriteLine("mux server restarting.");
+            }
+            while (code == RestartRequested && !cancellationToken.IsCancellationRequested);
+
+            return code == RestartRequested ? 0 : code;
+        }
+
+        private async Task<int> RunOnceAsync(string[] args, CancellationToken cancellationToken)
         {
             MuxSettings settings = SettingsLoader.LoadSettings();
             RestServerSettings rest = settings.Rest;
@@ -138,6 +154,12 @@ namespace Mux.Cli.Commands
                 stopped.Set();
             };
             Console.CancelKeyPress += handler;
+            bool restart = false;
+            server.Admin.RestartRequested += (sender, e) =>
+            {
+                restart = true;
+                stopped.Set();
+            };
 
             try
             {
@@ -153,6 +175,7 @@ namespace Mux.Cli.Commands
                 server.Stop();
             }
 
+            if (restart) return RestartRequested;
             Console.WriteLine("mux server stopped.");
             return 0;
         }

@@ -4,7 +4,6 @@ namespace Mux.Server.Routes
     using System.Collections.Generic;
     using System.IO;
     using System.Linq;
-    using System.Text.Json;
     using System.Threading.Tasks;
     using Mux.Core.Agent;
     using Mux.Core.Enums;
@@ -17,28 +16,22 @@ namespace Mux.Server.Routes
     using Mux.Core.Skills;
     using Mux.Core.Telemetry;
     using Mux.Core.Tools;
+    using Mux.Server.Exceptions;
+    using Mux.Server.Http;
     using Mux.Server.Models;
-    using WatsonWebserver;
+    using WatsonWebserver.Core;
 
     /// <summary>
     /// Registers the dashboard chat routes: the streamed agent run (<see cref="ChatStreamHandler"/>), the
-    /// capabilities, answer, and approve routes (<see cref="ChatApprovalRoutes"/>), model warm-up
-    /// (<see cref="ModelLoadRoutes"/>), and the buffered completion <c>POST /v3.0/api/chat</c>, which is a plain
+    /// capabilities, answer, and approve routes (<see cref="ChatApprovalRoutes"/>), and the buffered completion <c>POST /v3.0/api/chat</c>, which is a plain
     /// conversational completion: it does not run the agent loop or expose tools.
     /// </summary>
     public sealed class ChatRoutes
     {
-        private static readonly JsonSerializerOptions _JsonOptions = new JsonSerializerOptions
-        {
-            PropertyNameCaseInsensitive = true
-        };
-
-        private readonly string? _ApiKey;
         private readonly Func<List<EndpointConfig>> _EndpointsProvider;
         private readonly IUsageRecorder? _UsageRecorder;
         private readonly ChatStreamHandler _Stream;
         private readonly ChatApprovalRoutes _Approvals;
-        private readonly ModelLoadRoutes _ModelLoad;
 
         /// <summary>
         /// Instantiate.
@@ -65,15 +58,13 @@ namespace Mux.Server.Routes
             Mux.Core.Cloud.CloudRoutePolicy? policy = null)
         {
             Mux.Core.Cloud.CloudRoutePolicy effectivePolicy = policy ?? new Mux.Core.Cloud.CloudRoutePolicy(allowInteractiveTools);
-            _ApiKey = apiKey;
             _EndpointsProvider = endpointsProvider ?? throw new ArgumentNullException(nameof(endpointsProvider));
             _UsageRecorder = usageRecorder;
             if (runs == null) throw new ArgumentNullException(nameof(runs));
 
             ChatTurnPersister persister = new ChatTurnPersister(sessionStore, runs);
             _Stream = new ChatStreamHandler(apiKey, endpointsProvider, usageRecorder, sessionStore, effectivePolicy, checkpoints, runs, processes, persister);
-            _Approvals = new ChatApprovalRoutes(apiKey, effectivePolicy, runs);
-            _ModelLoad = new ModelLoadRoutes(apiKey, endpointsProvider);
+            _Approvals = new ChatApprovalRoutes(effectivePolicy, runs);
         }
 
         /// <summary>
@@ -84,84 +75,50 @@ namespace Mux.Server.Routes
         /// <summary>
         /// Register routes.
         /// </summary>
-        /// <param name="app">Watson webserver.</param>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="app"/> is null.</exception>
-        public void Register(Webserver app)
+        /// <param name="routes">The route builder.</param>
+        /// <exception cref="ArgumentNullException">routes is null.</exception>
+        public void Register(RouteBuilder routes)
         {
-            if (app == null) throw new ArgumentNullException(nameof(app));
+            if (routes == null) throw new ArgumentNullException(nameof(routes));
 
-            // Streaming chat over Server-Sent Events: tokens are pushed to the browser as the model produces
-            // them (a "token" event per delta), followed by a terminal "done" event carrying the final stats.
-            // The handler streams directly onto the response and marks it sent, so the framework's
-            // ResponseSent guard skips serializing the (null) return value.
-            app.Post("/v3.0/api/chat/stream", async (req) =>
+            // Streaming chat over Server-Sent Events: the handler validates, then streams events directly onto the
+            // response.
+            routes.Add(HttpMethod.POST, "/v3.0/api/chat/stream", RouteOperationEnum.Execute, Documentation.ChatApiDoc.Stream, _Stream.HandleAsync);
+            _Approvals.Register(routes);
+            routes.Add(HttpMethod.POST, "/v3.0/api/chat", RouteOperationEnum.Execute, Documentation.ChatApiDoc.Post, ChatAsync);
+        }
+
+        private async Task ChatAsync(HttpContextBase ctx)
+        {
+            ChatRequest request = Api.ReadJson<ChatRequest>(ctx);
+            if (string.IsNullOrWhiteSpace(request.Endpoint)) throw InvalidInputException.Required("endpoint");
+            if (request.Messages == null || request.Messages.Count == 0) throw InvalidInputException.Required("messages");
+
+            EndpointConfig? endpoint = _EndpointsProvider().FirstOrDefault(e => string.Equals(e.Id, request.Endpoint, StringComparison.Ordinal) || string.Equals(e.Name, request.Endpoint, StringComparison.Ordinal));
+            if (endpoint == null) throw new ResourceNotFoundException("Unknown endpoint: " + request.Endpoint);
+
+            bool ignoreCertErrors = false;
+            try { ignoreCertErrors = SettingsLoader.LoadSettings().IgnoreCertErrors; } catch (Exception) { }
+
+            List<ConversationMessage> messages = BuildMessages(request);
+            ChatReply reply;
+            try
             {
-                await _Stream.HandleAsync(req.Http).ConfigureAwait(false);
-                return (object?)null;
-            }, Documentation.ChatApiDoc.Stream);
-
-            _Approvals.Register(app);
-            _ModelLoad.Register(app);
-
-            app.Post("/v3.0/api/chat", async (req) =>
-            {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey))
+                using (LlmClient client = new LlmClient(endpoint, ignoreCertErrors))
                 {
-                    return (object)new ApiError("Unauthorized", "Authentication required.");
-                }
-
-                ChatRequest? request;
-                try
-                {
-                    string body = req.Http.Request.DataAsString ?? string.Empty;
-                    request = JsonSerializer.Deserialize<ChatRequest>(body, _JsonOptions);
-                }
-                catch (Exception)
-                {
-                    req.Http.Response.StatusCode = 400;
-                    return (object)new ApiError("BadRequest", "Request body is not valid JSON.");
-                }
-
-                if (request == null || string.IsNullOrWhiteSpace(request.Endpoint) || request.Messages == null || request.Messages.Count == 0)
-                {
-                    req.Http.Response.StatusCode = 400;
-                    return (object)new ApiError("BadRequest", "'endpoint' and a non-empty 'messages' array are required.");
-                }
-
-                EndpointConfig? endpoint = _EndpointsProvider().FirstOrDefault(e => string.Equals(e.Name, request.Endpoint, StringComparison.Ordinal));
-                if (endpoint == null)
-                {
-                    req.Http.Response.StatusCode = 404;
-                    return (object)new ApiError("NotFound", "Unknown endpoint: " + request.Endpoint);
-                }
-
-                bool ignoreCertErrors = false;
-                try { ignoreCertErrors = SettingsLoader.LoadSettings().IgnoreCertErrors; } catch (Exception) { }
-
-                List<ConversationMessage> messages = BuildMessages(request);
-
-                try
-                {
-                    using LlmClient client = new LlmClient(endpoint, ignoreCertErrors);
-
-                    // Drive the streaming API so we can measure real time-to-first-token and streaming
-                    // duration, then return the buffered text plus stats in a single JSON reply (no SSE
-                    // needed on the wire). Token counts come from the provider-reported usage recorded at
-                    // the end of the stream.
+                    // Drive the streaming API so real time-to-first-token and streaming duration can be measured, then
+                    // return the buffered text plus stats in one JSON reply. Token counts come from the provider-reported
+                    // usage recorded at the end of the stream.
                     System.Diagnostics.Stopwatch stopwatch = System.Diagnostics.Stopwatch.StartNew();
                     long ttftMs = -1;
                     System.Text.StringBuilder content = new System.Text.StringBuilder();
                     string? errorMessage = null;
 
-                    await foreach (AgentEvent agentEvent in client.StreamAsync(messages, new List<ToolDefinition>(), req.Http.Token).ConfigureAwait(false))
+                    await foreach (AgentEvent agentEvent in client.StreamAsync(messages, new List<ToolDefinition>(), ctx.Token).ConfigureAwait(false))
                     {
                         if (agentEvent is AssistantTextEvent textEvent)
                         {
-                            if (ttftMs < 0)
-                            {
-                                ttftMs = stopwatch.ElapsedMilliseconds;
-                            }
-
+                            if (ttftMs < 0) ttftMs = stopwatch.ElapsedMilliseconds;
                             content.Append(textEvent.Text);
                         }
                         else if (agentEvent is ErrorEvent errorEvent)
@@ -171,20 +128,11 @@ namespace Mux.Server.Routes
                     }
 
                     long totalMs = stopwatch.ElapsedMilliseconds;
-
-                    if (errorMessage != null && content.Length == 0)
-                    {
-                        req.Http.Response.StatusCode = 502;
-                        return (object)new ApiError("UpstreamError", "The model backend failed: " + errorMessage);
-                    }
+                    if (errorMessage != null && content.Length == 0) throw new UpstreamException(ErrorCodes.UpstreamError, "The model backend failed: " + errorMessage);
 
                     LlmUsage? usage = client.LastUsage;
-
-                    // Record durable usage telemetry for the server's own chat call (best-effort).
                     RecordChatUsage(endpoint, client, ttftMs, totalMs, errorMessage == null);
-
-                    req.Http.Response.StatusCode = 200;
-                    return (object)new ChatReply
+                    reply = new ChatReply
                     {
                         Role = "assistant",
                         Content = content.ToString(),
@@ -201,12 +149,21 @@ namespace Mux.Server.Routes
                         }
                     };
                 }
-                catch (Exception ex)
-                {
-                    req.Http.Response.StatusCode = 502;
-                    return (object)new ApiError("UpstreamError", "The model backend failed: " + ex.Message);
-                }
-            }, Documentation.ChatApiDoc.Post);
+            }
+            catch (MuxApiException)
+            {
+                throw;
+            }
+            catch (OperationCanceledException) when (ctx.Token.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                throw new UpstreamException(ErrorCodes.UpstreamError, "The model backend failed: " + ex.Message, ex);
+            }
+
+            await Api.OkAsync(ctx, reply).ConfigureAwait(false);
         }
 
         // Records durable usage telemetry for a buffered server chat call (best-effort).

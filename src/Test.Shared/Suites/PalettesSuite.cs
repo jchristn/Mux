@@ -443,10 +443,10 @@ namespace Test.Shared.Suites
                                     MuxAssert.AreEqual(401, (int)(await http.GetAsync(api + "/palettes").ConfigureAwait(false)).StatusCode, "auth required");
                                     http.DefaultRequestHeaders.Add("Authorization", "Bearer palkey");
 
-                                    string listed = await http.GetStringAsync(api + "/palettes").ConfigureAwait(false);
-                                    MuxAssert.Contains("\"Id\":\"midnight\"", listed, "built-ins listed");
-                                    MuxAssert.DoesNotContain("\"Active\":", listed, "nothing chosen yet (null is omitted)");
+                                    string listed = await http.GetStringAsync(api + "/palettes?pageSize=1000").ConfigureAwait(false);
+                                    MuxAssert.Contains("\"id\":\"midnight\"", listed, "built-ins listed");
                                     MuxAssert.Contains("\"surfaceAlt\"", listed, "role names on the wire");
+                                    MuxAssert.DoesNotContain("\"active\":", await http.GetStringAsync(api + "/palettes/active").ConfigureAwait(false), "nothing chosen yet (null is omitted)");
 
                                     HttpResponseMessage chosen = await http.PutAsync(api + "/palettes/active", Json(new { Id = "ocean" })).ConfigureAwait(false);
                                     MuxAssert.AreEqual(200, (int)chosen.StatusCode, "set active");
@@ -454,21 +454,26 @@ namespace Test.Shared.Suites
                                     MuxAssert.AreEqual(404, (int)(await http.PutAsync(api + "/palettes/active", Json(new { Id = "nope" })).ConfigureAwait(false)).StatusCode, "unknown palette");
                                     MuxAssert.AreEqual(400, (int)(await http.PutAsync(api + "/palettes/active", Json(new { })).ConfigureAwait(false)).StatusCode, "id required");
 
-                                    object palette = new { Palette = new { Id = "team", Name = "Team", Dark = true, Base = "ocean", Colors = new Dictionary<string, string> { ["accent"] = "#FF8800" } }, Activate = true };
-                                    HttpResponseMessage saved = await http.PutAsync(api + "/palettes", Json(palette)).ConfigureAwait(false);
+                                    object palette = new { Id = "team", Name = "Team", Dark = true, Base = "ocean", Colors = new Dictionary<string, string> { ["accent"] = "#FF8800" } };
+                                    HttpResponseMessage saved = await http.PostAsync(api + "/palettes", Json(palette)).ConfigureAwait(false);
                                     string savedBody = await saved.Content.ReadAsStringAsync().ConfigureAwait(false);
-                                    MuxAssert.AreEqual(200, (int)saved.StatusCode, "custom saved: " + savedBody);
-                                    MuxAssert.Contains("\"Active\":\"team\"", savedBody, "activated");
+                                    MuxAssert.AreEqual(201, (int)saved.StatusCode, "custom created: " + savedBody);
                                     MuxAssert.Contains("#ff8800", savedBody, "normalized color");
-                                    HttpResponseMessage reserved = await http.PutAsync(api + "/palettes", Json(new { Palette = new { Id = "mux", Name = "x" } })).ConfigureAwait(false);
-                                    MuxAssert.AreEqual(400, (int)reserved.StatusCode, "built-in id rejected");
-                                    MuxAssert.AreEqual(400, (int)(await http.DeleteAsync(api + "/palettes?id=midnight").ConfigureAwait(false)).StatusCode, "built-ins cannot be deleted");
-                                    MuxAssert.AreEqual(200, (int)(await http.DeleteAsync(api + "/palettes?id=team").ConfigureAwait(false)).StatusCode, "custom deleted");
-                                    MuxAssert.AreEqual(404, (int)(await http.DeleteAsync(api + "/palettes?id=team").ConfigureAwait(false)).StatusCode, "already gone");
+                                    MuxAssert.AreEqual(409, (int)(await http.PostAsync(api + "/palettes", Json(palette)).ConfigureAwait(false)).StatusCode, "id in use");
+                                    HttpResponseMessage replaced = await http.PutAsync(api + "/palettes/team", Json(new { Name = "Team 2", Dark = true, Base = "ocean" })).ConfigureAwait(false);
+                                    MuxAssert.Contains("\"name\":\"Team 2\"", await replaced.Content.ReadAsStringAsync().ConfigureAwait(false), "custom replaced");
+                                    MuxAssert.AreEqual(200, (int)(await http.PutAsync(api + "/palettes/active", Json(new { Id = "team" })).ConfigureAwait(false)).StatusCode, "activated");
+                                    MuxAssert.Contains("\"active\":\"team\"", await http.GetStringAsync(api + "/palettes/active").ConfigureAwait(false), "active reported");
+                                    HttpResponseMessage reserved = await http.PostAsync(api + "/palettes", Json(new { Id = "mux", Name = "x" })).ConfigureAwait(false);
+                                    MuxAssert.AreEqual(409, (int)reserved.StatusCode, "built-in id rejected");
+                                    MuxAssert.Contains("\"code\":\"ProtectedRecord\"", await reserved.Content.ReadAsStringAsync().ConfigureAwait(false), "protected record code");
+                                    MuxAssert.AreEqual(409, (int)(await http.DeleteAsync(api + "/palettes/midnight").ConfigureAwait(false)).StatusCode, "built-ins cannot be deleted");
+                                    MuxAssert.AreEqual(200, (int)(await http.DeleteAsync(api + "/palettes/team").ConfigureAwait(false)).StatusCode, "custom deleted");
+                                    MuxAssert.AreEqual(404, (int)(await http.DeleteAsync(api + "/palettes/team").ConfigureAwait(false)).StatusCode, "already gone");
 
-                                    MuxAssert.AreEqual(404, (int)(await http.GetAsync(api + "/endpoints/models?name=nope").ConfigureAwait(false)).StatusCode, "unknown endpoint");
+                                    MuxAssert.AreEqual(404, (int)(await http.GetAsync(api + "/endpoints/nope/models").ConfigureAwait(false)).StatusCode, "unknown endpoint");
                                     HttpResponseMessage imported = await http.PostAsync(api + "/endpoints/import", Json(new { Source = "src", Models = new[] { "claude-a", "claude-b" } })).ConfigureAwait(false);
-                                    MuxAssert.AreEqual(200, (int)imported.StatusCode, "imported");
+                                    MuxAssert.AreEqual(201, (int)imported.StatusCode, "imported");
                                     List<EndpointConfig> after = SettingsLoader.LoadEndpoints();
                                     EndpointConfig copy = after.Single(e => e.Model == "claude-b");
                                     MuxAssert.AreEqual("sk-secret", copy.ApiKey, "the stored key carried over server-side");

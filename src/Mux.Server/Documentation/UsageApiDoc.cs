@@ -122,22 +122,43 @@ namespace Mux.Server.Documentation
             .WithResponse(200, Ok("UsageFiltersDto"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v3.0/api/usage/pricing</c>.</summary>
-        public static readonly Action<OpenApiRouteMetadata> PricingGet = m => Sec(Init(m, ApiDocTags.Usage,
-            "Read pricing table",
-            "Returns the per-model pricing table used to compute cost. Served from `pricing.json` independently of telemetry.",
-            operationId: "getPricing"))
-            .WithResponse(200, Ok("PricingTable"))
+        /// <summary>Metadata for <c>GET /v3.0/api/pricing/models</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> PricingGet = m => Paged(Sec(Init(m, ApiDocTags.Usage,
+            "List model pricing",
+            "Returns a page of per-model prices from `pricing.json` (USD per million tokens). Works whether or not usage telemetry is on.",
+            operationId: "listModelPricing")), "modelId, inputPerMTok, outputPerMTok")
+            .WithResponse(200, OkList("ModelPricingDto"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>PUT /v3.0/api/usage/pricing</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/pricing/models/{modelId}</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> PricingGetOne = m => Sec(Init(m, ApiDocTags.Usage,
+            "Read one model's pricing",
+            "Returns one model's prices.",
+            operationId: "getModelPricing"))
+            .WithParameter(PathParam("modelId", "The model id."))
+            .WithResponse(200, Ok("ModelPricingDto"))
+            .WithResponse(401, Unauthorized())
+            .WithResponse(404, NotFound());
+
+        /// <summary>Metadata for <c>PUT /v3.0/api/pricing/models/{modelId}</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> PricingPut = m => Sec(Init(m, ApiDocTags.Usage,
-            "Update pricing table",
-            "Replaces the per-model pricing table and persists it to `pricing.json`.",
-            operationId: "putPricing"))
-            .WithRequestBody(Body("PricingTable", "The desired pricing table."))
-            .WithResponse(200, Ok("PricingTable"))
+            "Set one model's pricing",
+            "Creates or replaces one model's prices. Other models are not touched. Negative prices are refused with 400.",
+            operationId: "setModelPricing"))
+            .WithParameter(PathParam("modelId", "The model id."))
+            .WithRequestBody(Body("ModelPricingDto", "The prices (`modelId` in the body is ignored)."))
+            .WithResponse(200, Ok("ModelPricingDto"))
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
+
+        /// <summary>Metadata for <c>DELETE /v3.0/api/pricing/models/{modelId}</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> PricingDelete = m => Sec(Init(m, ApiDocTags.Usage,
+            "Delete one model's pricing",
+            "Removes one model's prices and returns them.",
+            operationId: "deleteModelPricing"))
+            .WithParameter(PathParam("modelId", "The model id."))
+            .WithResponse(200, Ok("ModelPricingDto"))
+            .WithResponse(401, Unauthorized())
+            .WithResponse(404, NotFound());
     }
 }

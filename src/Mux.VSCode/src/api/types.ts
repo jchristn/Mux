@@ -52,6 +52,8 @@ export interface EndpointDetail {
 
 /** An MCP server definition as returned by `GET /v3.0/api/mcp-servers`. */
 export interface McpServer {
+    /** The server-assigned id (absent until saved). */
+    Id?: string;
     Name: string;
     Transport?: string;
     Command?: string;
@@ -69,6 +71,8 @@ export interface McpServer {
 /** A prompt profile as returned by `GET /v3.0/api/prompts`. All three prompt fields are editable; a blank
  * field inherits the built-in default. */
 export interface PromptProfile {
+    /** The server-assigned id (absent until saved). */
+    Id?: string;
     Name: string;
     IsActive: boolean;
     SystemPrompt: string;
@@ -136,6 +140,8 @@ export interface FileContextResponse {
 
 /** A subagent definition as returned by `GET /v3.0/api/subagents`. */
 export interface Subagent {
+    /** The server-assigned id (absent until saved). */
+    Id?: string;
     Name: string;
     Description: string;
     SystemPrompt?: string;
@@ -505,7 +511,10 @@ export interface HealthResponse {
     Status: string;
     Product: string;
     Version: string;
-    ContractVersion: string;
+    /** The REST API version (3 for the `/v3.0` paths). */
+    ApiVersion: number;
+    /** Optional capabilities the server offers. */
+    Features?: string[];
     Pid: number;
 }
 
@@ -533,7 +542,7 @@ export interface ChatStreamRequest {
     messages: Array<{ role: string; content: string }>;
 }
 
-/** Per-turn statistics carried on the terminal `done` event. */
+/** Per-turn statistics carried on the terminal `turn_completed` event. */
 export interface ChatStats {
     TtftMs: number;
     StreamingMs: number;
@@ -543,7 +552,7 @@ export interface ChatStats {
     TotalTokens: number;
 }
 
-/** The terminal `done` payload of a streamed run. */
+/** The terminal `turn_completed` payload of a streamed run, as the chat view consumes it. */
 export interface ChatDone {
     Id: string;
     Content: string;
@@ -551,13 +560,13 @@ export interface ChatDone {
     Stats: ChatStats;
 }
 
-/** The run/session announcement streamed first, as `run`, so the client can address the run (cancel, subscribe). */
+/** The run/session announcement streamed first, as `run_accepted`, so the client can address the run (cancel, subscribe). */
 export interface ChatRunEvent {
     RunId: string;
     SessionId: string;
 }
 
-/** A tool lifecycle event streamed as `tool`. */
+/** A tool lifecycle event, from `tool_call_proposed` (running) or `tool_call_completed` (ok or fail). */
 export interface ChatToolEvent {
     Id: string;
     Name: string;
@@ -565,7 +574,7 @@ export interface ChatToolEvent {
     ElapsedMs: number;
 }
 
-/** An approval prompt streamed as `approval` when the server runs with `--allow-tools`. */
+/** An approval prompt streamed as `approval_requested` when the server runs with `--allow-tools`. */
 export interface ChatApprovalRequest {
     ToolAutoApproveSeconds?: number;
     RunId: string;
@@ -575,8 +584,10 @@ export interface ChatApprovalRequest {
 }
 
 /**
- * A parsed Server-Sent Event from a streamed run. The `event` names match the server: `run`, `token`,
- * `thinking`, `tool`, `approval`, `done`, `canceled`, and `error`.
+ * A streamed run event as the chat view consumes it. {@link toStreamEvent} maps the server's events onto these:
+ * `run_accepted` to `run`, `assistant_text` to `token`, `assistant_thinking` to `thinking`, `tool_call_proposed` and
+ * `tool_call_completed` to `tool`, `approval_requested` to `approval`, `turn_completed` to `done`, `run_canceled` to
+ * `canceled`, and the terminal `error` to `error`.
  */
 export type StreamEvent =
     | { event: 'run'; data: ChatRunEvent }

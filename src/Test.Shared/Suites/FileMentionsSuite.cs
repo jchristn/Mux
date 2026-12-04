@@ -397,10 +397,10 @@ namespace Test.Shared.Suites
                         using (JsonDocument doc = JsonDocument.Parse(body))
                         {
                             List<string> paths = new List<string>();
-                            foreach (JsonElement p in doc.RootElement.GetProperty("Paths").EnumerateArray()) paths.Add(p.GetString() ?? string.Empty);
+                            foreach (JsonElement p in doc.RootElement.GetProperty("paths").EnumerateArray()) paths.Add(p.GetString() ?? string.Empty);
                             MuxAssert.IsTrue(paths.Contains("src/app.ts"), "path returned: " + body);
                             List<string> mentions = new List<string>();
-                            foreach (JsonElement m in doc.RootElement.GetProperty("Mentions").EnumerateArray()) mentions.Add(m.GetString() ?? string.Empty);
+                            foreach (JsonElement m in doc.RootElement.GetProperty("mentions").EnumerateArray()) mentions.Add(m.GetString() ?? string.Empty);
                             MuxAssert.IsTrue(mentions.Contains("@\"My Docs/app notes.md\""), "spaced path quoted as a mention: " + body);
                         }
                     }

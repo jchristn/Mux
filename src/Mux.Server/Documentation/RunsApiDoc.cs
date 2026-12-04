@@ -71,6 +71,6 @@ namespace Mux.Server.Documentation
             operationId: "cancelRun"))
             .WithResponse(200, Ok("RunCancelReply"))
             .WithResponse(401, Unauthorized())
-            .WithResponse(404, RespJson("No active run with that id.", Ref("ApiError")));
+            .WithResponse(404, RespJson("No active run with that id.", Ref("ErrorResponse")));
     }
 }
