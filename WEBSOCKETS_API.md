@@ -5,7 +5,10 @@ surface uses it: the web dashboard and VS Code watch runs and answer tool approv
 desktop app publish the runs they drive in their own process into it so the other surfaces can mirror them. Mux
 Cloud relays the same socket to the cloud dashboard and the mobile app (section 9).
 
-This document covers the full message surface. The REST API is in [docs/REST_API.md](docs/REST_API.md).
+This document covers the full message surface of `/v3.0/ws` and the chat stream's Server-Sent Events. The REST API is
+in [docs/REST_API.md](docs/REST_API.md) and the MCP server (`mux mcp serve`) in [MCP_API.md](MCP_API.md). What changed
+from 2.x (the socket path, `?apiKey=`, `server.connected`, `notify-transcript`, the 2.x chat stream events) is in
+[docs/MIGRATING_TO_3.0.md](docs/MIGRATING_TO_3.0.md).
 
 ## 1. Protocol summary
 
@@ -326,7 +329,7 @@ between the chat stream and a run or session subscription.
 
 | Event | Payload | Meaning |
 | --- | --- | --- |
-| `run_accepted` | `runId`, `sessionId` | First event: address the run (cancel with `POST /v3.0/api/runs/{runId}/cancel`, or subscribe here) |
+| `run_accepted` | `runId`, `sessionId` | First event. Its `runId` is the hub's id for the run: use it to cancel (`POST /v3.0/api/runs/{runId}/cancel`), to answer approvals and questions, to read `GET /v3.0/api/runs/{runId}`, and to `subscribe` here |
 | `attachments_resolved` | `attached: [ { path, kind, bytes, lines, inlined } ]`, `skipped: [ { path, reason } ]`, `notes`, `totalBytes` | What the prompt's `@path` mentions attached |
 | run envelopes | as in section 4 | `run_started`, `assistant_text`, `assistant_thinking`, `tool_call_proposed`, `tool_call_approved`, `tool_call_completed`, `heartbeat`, `context_status`, `context_compacted`, `task_plan_updated`, `hook`, `error` (with `contractVersion`; the run may continue), `run_completed` |
 | `approval_requested` | as in section 4 | A tool waits for a decision (section 6) |

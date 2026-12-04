@@ -31,7 +31,7 @@ export class ContextApi {
   /**
    * Build a file-context block
    *
-   * Turns a file's contents into a model-context block. A file at or below the inline threshold is returned whole; a larger file is mapped (a structural outline with line ranges), summarized (an iterative map-reduce summary; the server runs the model call), or truncated, per the requested `Mode` (default from settings). Lets a thin client offload mapping and summarizing to the server.
+   * Turns a file's contents into a model-context block. A file at or below the inline threshold is returned whole; a larger file is mapped (a structural outline with line ranges), summarized (an iterative map-reduce summary; the server runs the model call), or truncated, per the requested `mode` (default from settings). Lets a thin client offload mapping and summarizing to the server.
    *
    * `POST /v3.0/api/context/file` (operation `buildFileContext`).
    */
@@ -42,7 +42,7 @@ export class ContextApi {
   /**
    * List project instruction files
    *
-   * Returns the project instruction files (`MUX.md`, `AGENTS.md`, or `CLAUDE.md` at each directory level up to the repository root, plus the user-level `MUX.md`) that a run in `workingDirectory` loads into its system prompt, in prompt order, with the combined text. Files beyond `projectInstructionsMaxBytes` are listed in `DroppedSources`. Query: `workingDirectory` (optional; defaults to the server's current directory).
+   * Returns the project instruction files (`MUX.md`, `AGENTS.md`, or `CLAUDE.md` at each directory level up to the repository root, plus the user-level `MUX.md`) that a run in `workingDirectory` loads into its system prompt, in prompt order, with the combined text. Files beyond `projectInstructionsMaxBytes` are listed in `droppedSources`. Query: `workingDirectory` (optional; defaults to the server's current directory).
    *
    * `GET /v3.0/api/context/instructions` (operation `getProjectInstructions`).
    */

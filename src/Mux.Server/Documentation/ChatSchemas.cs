@@ -40,7 +40,7 @@ namespace Mux.Server.Documentation
             s["ChatCapabilities"] = Obj(new Dictionary<string, M>
             {
                 ["toolApprovals"] = Pbool("Whether tool calls that need approval prompt this caller."),
-                ["autoApproveTools"] = Pbool("Whether this caller may set `AutoApproveTools` on a chat run."),
+                ["autoApproveTools"] = Pbool("Whether this caller may set `autoApproveTools` on a chat run."),
                 ["relayed"] = Pbool("Whether the request came through the Mux Cloud relay."),
                 ["reason"] = Pstr("`remote_approval_off`, `read_only`, or empty when approvals are available.")
             }, new Dictionary<string, object?> { ["toolApprovals"] = true, ["autoApproveTools"] = true, ["relayed"] = false, ["reason"] = "" });

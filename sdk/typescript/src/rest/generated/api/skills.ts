@@ -79,7 +79,7 @@ export class SkillsApi {
   /**
    * Set project trust
    *
-   * Records `all`, `playbooks`, or `ignore` for the project containing `WorkingDirectory`; `reset` removes the decision.
+   * Records `all`, `playbooks`, or `ignore` for the project containing `workingDirectory`; `reset` removes the decision.
    *
    * `PUT /v3.0/api/trust` (operation `setTrust`).
    */
@@ -123,7 +123,7 @@ export class SkillsApi {
   /**
    * Expand a skill invocation
    *
-   * Expands typed slash text (`/<skill> args`) into the user message that runs the skill: the skill body with `$ARGUMENTS` and `$1`..`$9` substituted in prose, plus a `run_skill` hint when the skill has commands. Project skills for `WorkingDirectory` (default: the server's current directory) shadow user skills. Returns `Matched=false` when no usable, user-invocable skill has that name.
+   * Expands typed slash text (`/<skill> args`) into the user message that runs the skill: the skill body with `$ARGUMENTS` and `$1`..`$9` substituted in prose, plus a `run_skill` hint when the skill has commands. Project skills for `workingDirectory` (default: the server's current directory) shadow user skills. Returns `Matched=false` when no usable, user-invocable skill has that name.
    *
    * `POST /v3.0/api/skills/expand` (operation `expandSkill`).
    */

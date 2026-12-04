@@ -28,7 +28,7 @@ export interface ChatApproveRequest {
 export interface ChatCapabilities {
   /** Whether tool calls that need approval prompt this caller. */
   toolApprovals: boolean;
-  /** Whether this caller may set `AutoApproveTools` on a chat run. */
+  /** Whether this caller may set `autoApproveTools` on a chat run. */
   autoApproveTools: boolean;
   /** Whether the request came through the Mux Cloud relay. */
   relayed: boolean;

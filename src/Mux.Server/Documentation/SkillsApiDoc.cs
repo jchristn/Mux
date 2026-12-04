@@ -25,7 +25,7 @@ namespace Mux.Server.Documentation
         /// <summary>Metadata for <c>PUT /v3.0/api/trust</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> TrustPut = m => Sec(Init(m, ApiDocTags.Skills,
             "Set project trust",
-            "Records `all`, `playbooks`, or `ignore` for the project containing `WorkingDirectory`; `reset` removes the decision.",
+            "Records `all`, `playbooks`, or `ignore` for the project containing `workingDirectory`; `reset` removes the decision.",
             operationId: "setTrust"))
             .WithRequestBody(Body("ProjectTrustRequest", "The directory and level."))
             .WithResponse(200, Ok("ProjectTrustDto"))
@@ -35,7 +35,7 @@ namespace Mux.Server.Documentation
         /// <summary>Metadata for <c>POST /v3.0/api/skills/expand</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> Expand = m => Sec(Init(m, ApiDocTags.Skills,
             "Expand a skill invocation",
-            "Expands typed slash text (`/<skill> args`) into the user message that runs the skill: the skill body with `$ARGUMENTS` and `$1`..`$9` substituted in prose, plus a `run_skill` hint when the skill has commands. Project skills for `WorkingDirectory` (default: the server's current directory) shadow user skills. Returns `Matched=false` when no usable, user-invocable skill has that name.",
+            "Expands typed slash text (`/<skill> args`) into the user message that runs the skill: the skill body with `$ARGUMENTS` and `$1`..`$9` substituted in prose, plus a `run_skill` hint when the skill has commands. Project skills for `workingDirectory` (default: the server's current directory) shadow user skills. Returns `Matched=false` when no usable, user-invocable skill has that name.",
             operationId: "expandSkill"))
             .WithRequestBody(Body("SkillExpandRequestDto", "The typed slash text and an optional working directory."))
             .WithResponse(200, Ok("SkillExpandResponseDto"))

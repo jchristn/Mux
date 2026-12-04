@@ -1038,6 +1038,8 @@ JSON contexts, and a `Test.Aot` console project run on Linux, macOS, and Windows
 - [VS Code extension](docs/VSCODE.md)
 - [REST API](docs/REST_API.md)
 - [WebSockets API](WEBSOCKETS_API.md), including the Mux Cloud tunnel
+- [MCP server API](MCP_API.md): `mux mcp serve` tools, arguments, results, and transports
+- [Migrating to 3.0](docs/MIGRATING_TO_3.0.md) from 2.x
 - [Mux Cloud](#mux-cloud): use mux from a browser or the Mux Cloud mobile app; service source at [jchristn/MuxCloud](https://github.com/jchristn/MuxCloud)
 - [Observability](TELEMETRY.md): OpenTelemetry metrics, traces, logs, dashboards, and alerts
 - [Authoring skills](docs/SKILLS_AUTHORING.md)

@@ -48,9 +48,10 @@ namespace Mux.Server.Documentation
                         "**Conventions.** JSON property names are camelCase; request bodies also bind PascalCase. " +
                         "Properties whose value is null are omitted. Collections are returned as one page: " +
                         "`{ \"items\": [...], \"pageNumber\": 1, \"pageSize\": 25, \"totalCount\": n, " +
-                        "\"totalPages\": p }`. Errors share one `ErrorResponse` body. Secrets are never returned: " +
-                        "a `*Set` boolean reports whether one is stored, the value field is write-only, and " +
-                        "sending it blank preserves the stored value.",
+                        "\"totalPages\": p }`. Errors are one `ErrorResponse`: `{ \"code\", \"message\", " +
+                        "\"requestId\", ... }`. Secrets are never returned: a `*Set` boolean reports whether one is " +
+                        "stored, the value field is write-only, and sending it blank preserves the stored value. " +
+                        "Reference: docs/REST_API.md.",
                     Contact = new OpenApiContact
                     {
                         Name = "mux",

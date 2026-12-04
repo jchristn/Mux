@@ -112,6 +112,7 @@ namespace Test.Shared
                     V1UpgradeRequiredSuite.Create(),
                     EndpointRoutesSuite.Create(),
                     RouteOperationMapSuite.Create(),
+                    DocsParitySuite.Create(),
                     CloudGroundworkSuite.Create(),
                     CloudTunnelSuite.Create(),
                     CapabilityAdvertisementSuite.Create(),

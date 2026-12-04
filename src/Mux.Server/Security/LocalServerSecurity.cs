@@ -46,7 +46,7 @@ namespace Mux.Server.Security
         /// <summary>
         /// Message in the <c>426</c> answer to <c>/v1.0</c> requests.
         /// </summary>
-        public const string LegacyMessage = "This mux server speaks the 3.0 API (/v3.0). Update the client: the VS Code extension, the Mux Cloud app, or your scripts (see docs/REST_API.md).";
+        public const string LegacyMessage = "This mux server speaks the 3.0 API (/v3.0). Update the client: the VS Code extension, the Mux Cloud app, or your scripts (see docs/MIGRATING_TO_3.0.md at https://github.com/jchristn/Mux).";
 
         /// <summary>
         /// Single-use dashboard bootstrap codes, valid 60 seconds.

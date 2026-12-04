@@ -107,7 +107,7 @@ namespace Mux.Server.Documentation
                 ["rowLabels"] = Parr(Pstr("A row label."), "Each row's label in the invariant culture."),
                 ["columnLabelAnchors"] = Parr(Pint("A column index."), "The columns that may carry a label, ascending: every column, each weekday's AM column for half-days, or for `year` the first column, each column where a month starts, and the last. Thin them so labels never collide, keeping the first and last."),
                 ["cellStartsUnixMs"] = Parr(Pint("A cell start (Unix ms).", "int64"), "Each cell's start in display order (CellCount entries)."),
-                ["outsideWindow"] = Parr(Pbool("Whether the cell is outside the window."), "Whether each cell, in display order, is in the future or before `WindowFromUnixMs`: drawn blank and not clickable."),
+                ["outsideWindow"] = Parr(Pbool("Whether the cell is outside the window."), "Whether each cell, in display order, is in the future or before `windowFromUnixMs`: drawn blank and not clickable."),
                 ["caption"] = Pstr("The English axis caption, for example `Columns: hour of day · Rows: minute of the hour`.")
             }, new Dictionary<string, object?>
             {
