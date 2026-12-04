@@ -95,7 +95,7 @@ namespace Mux.Desktop.Shell
             {
                 try
                 {
-                    SettingsLoader.SaveEndpoints(endpoints);
+                    new DesktopEndpointEditor(SettingsLoader.GetConfigDirectory()).SetEffort(target.Id, target.ReasoningEffort);
                 }
                 catch (Exception)
                 {

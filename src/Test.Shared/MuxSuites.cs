@@ -110,6 +110,7 @@ namespace Test.Shared
                     DesktopFormattersSuite.Create(),
                     DesktopTurnInfoSuite.Create(),
                     DesktopEndpointSelectionSuite.Create(),
+                    DesktopEndpointEditorSuite.Create(),
                     ThreadServiceSuite.Create(),
                     UsageWindowSuite.Create(),
                     UsageAnalyticsSuite.Create(),
