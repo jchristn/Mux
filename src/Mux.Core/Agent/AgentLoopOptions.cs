@@ -249,6 +249,14 @@ namespace Mux.Core.Agent
         }
 
         /// <summary>
+        /// The id the run carries on <see cref="RunStartedEvent"/>, <see cref="RunCompletedEvent"/>, usage records, and
+        /// telemetry. Null or blank (the default) generates a new id for each run. A host that registers the run under
+        /// its own id first (the local server's run hub) sets it so every frame names the run by that one id. Set it
+        /// for one run only: two runs given the same id cannot be told apart.
+        /// </summary>
+        public string? RunId { get; set; }
+
+        /// <summary>
         /// The effective mux configuration directory used for this run.
         /// </summary>
         public string ConfigDirectory

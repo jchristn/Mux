@@ -200,9 +200,10 @@ namespace Mux.Server.Routes
                 null,
                 ProjectInstructionsLoader.LoadForSettings(settings, runDirectory));
 
-            // A per-run id correlating interactive approval prompts with their decisions, and the addressable
-            // run handle other surfaces cancel, inspect, and mirror. The handle's token is linked to the
-            // request token, so a client disconnect and an explicit cancel both stop the run.
+            // The run's one id: the hub registers the run under it and the loop stamps it on its own events
+            // (AgentLoopOptions.RunId), so run_accepted, the run envelopes, approvals, questions, and the run routes
+            // all name the run alike. The handle's token is linked to the request token, so a client disconnect and
+            // an explicit cancel both stop the run.
             string runId = Guid.NewGuid().ToString("N");
             RunHandle runHandle = _Runs.Create(runId, sessionId, endpoint.Name, endpoint.Model, ctx.Token);
 
@@ -253,6 +254,7 @@ namespace Mux.Server.Routes
                     ConfigDirectory = SettingsLoader.GetConfigDirectory(),
                     CommandName = "dashboard",
                     SessionId = sessionId,
+                    RunId = runId,
                     UsageRecorder = _UsageRecorder,
                     Hooks = Mux.Core.Plugins.PluginRegistry.LoadHooksOrNull()
                 };

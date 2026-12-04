@@ -1447,7 +1447,7 @@
                 "{{runId}}"
               ]
             },
-            "description": "Inspect a run. Returns the full live state of a run: status, counters, the currently executing tool, the last error, and the current task-plan checklist. The `{runId}` path segment is the run id from the chat stream's `run` event.\n\nOperation id: `getRun`. Status codes: 200, 401, 404. Reference: docs/REST_API.md, `GET /v3.0/api/runs/{runId}`."
+            "description": "Inspect a run. Returns the full live state of a run: status, counters, the currently executing tool, the last error, and the current task-plan checklist. The `{runId}` path segment is the run's id: the `runId` of the chat stream's `run_accepted` event, which every frame of the run also carries.\n\nOperation id: `getRun`. Status codes: 200, 401, 404. Reference: docs/REST_API.md, `GET /v3.0/api/runs/{runId}`."
           }
         },
         {

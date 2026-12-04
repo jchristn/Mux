@@ -152,7 +152,9 @@ and the run may continue after one.
 
 ### Run event envelopes
 
-Every frame of a subscribed run. Common fields: `contractVersion`, `eventType`, `timestampUtc`.
+Every frame of a subscribed run. Common fields: `contractVersion`, `eventType`, `timestampUtc`. A run has one id:
+the `runId` on every frame below is the id the run routes (`/v3.0/api/runs/{runId}`), the `subscribe`, `approve`, and
+`answer` actions, and `pendingQuestions` use, whichever surface started the run.
 
 | `eventType` | Key fields | Meaning |
 | --- | --- | --- |
@@ -329,7 +331,7 @@ between the chat stream and a run or session subscription.
 
 | Event | Payload | Meaning |
 | --- | --- | --- |
-| `run_accepted` | `runId`, `sessionId` | First event. Its `runId` is the hub's id for the run: use it to cancel (`POST /v3.0/api/runs/{runId}/cancel`), to answer approvals and questions, to read `GET /v3.0/api/runs/{runId}`, and to `subscribe` here |
+| `run_accepted` | `runId`, `sessionId` | First event. Its `runId` is the run's id, the same id every later event and frame of the run carries (`run_started`, `approval_requested`, `ask_user`, `run_completed`, `run_canceled`): use it to cancel (`POST /v3.0/api/runs/{runId}/cancel`), to answer approvals and questions, to read `GET /v3.0/api/runs/{runId}`, and to `subscribe` here |
 | `attachments_resolved` | `attached: [ { path, kind, bytes, lines, inlined } ]`, `skipped: [ { path, reason } ]`, `notes`, `totalBytes` | What the prompt's `@path` mentions attached |
 | run envelopes | as in section 4 | `run_started`, `assistant_text`, `assistant_thinking`, `tool_call_proposed`, `tool_call_approved`, `tool_call_completed`, `heartbeat`, `context_status`, `context_compacted`, `task_plan_updated`, `hook`, `error` (with `contractVersion`; the run may continue), `run_completed` |
 | `approval_requested` | as in section 4 | A tool waits for a decision (section 6) |

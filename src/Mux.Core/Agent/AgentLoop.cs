@@ -123,7 +123,7 @@ namespace Mux.Core.Agent
             // whatever is current (a Watson request span, a job stage span). Async-iterator segments do not
             // carry AsyncLocal changes across yields, so the span is re-established as Activity.Current before
             // every inner MoveNextAsync; LLM, tool, and stage spans opened by the inner loop then nest under it.
-            string runId = Guid.NewGuid().ToString("N");
+            string runId = string.IsNullOrWhiteSpace(_Options.RunId) ? Guid.NewGuid().ToString("N") : _Options.RunId!;
             string callKind = _Options.UsageCallKind.ToString().ToLowerInvariant();
             Activity? runActivity = MuxTelemetry.StartActivity("agent run");
             MuxTelemetry.SetTag(runActivity, MuxTelemetryNames.AttrRunId, runId);

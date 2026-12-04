@@ -130,6 +130,12 @@ in [MCP_API.md](MCP_API.md).
 - **`mux mcp serve --http` binds `127.0.0.1` by default.** The default was `localhost`, which macOS binds only on
   `::1`, so clients connecting to `127.0.0.1` were refused. New endpoints created in the terminal UI and the desktop
   app also default to `http://127.0.0.1:11434` for Ollama.
+- **A run has one id.** The chat stream's `run_accepted` named the run by the hub's id while `run_started`,
+  `run_completed`, usage records, and telemetry carried a second id the engine generated, and runs mirrored from the
+  terminal and the desktop app were registered in the hub under a third, so a client that took the id from
+  `run_started` (the dashboard and Mux Cloud mobile do, for mirrored runs) could not cancel, answer, or read the run.
+  Every run frame, SSE event, run route, and `pendingQuestions` entry now uses one id. New `AgentLoopOptions.RunId`
+  lets a host give the loop the id it registered the run under (null keeps generating one).
 - **`POST /v3.0/api/chat` never recorded usage.** The recorder drops events without a conversation, and the route never
   passed the request's `id`; a call that sends `id` is now recorded under it.
 

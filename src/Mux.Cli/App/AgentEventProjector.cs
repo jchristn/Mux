@@ -176,12 +176,22 @@ namespace Mux.Cli.App
         {
             if (events is null) throw new ArgumentNullException(nameof(events));
 
-            RunPublisher? publisher = await StartMirrorPublisherAsync(cancellationToken).ConfigureAwait(false);
+            // The publisher starts on the first event so the hub registers the run under the id the run's own
+            // run_started carries: every mirrored frame, approval, and run route then names the run by one id.
+            RunPublisher? publisher = null;
+            bool publisherStarted = false;
             try
             {
                 await foreach (AgentEvent agentEvent in events.WithCancellation(cancellationToken).ConfigureAwait(false))
                 {
                     OnEvent(agentEvent);
+                    if (!publisherStarted)
+                    {
+                        publisherStarted = true;
+                        string runId = agentEvent is RunStartedEvent started && !string.IsNullOrEmpty(started.RunId) ? started.RunId : Guid.NewGuid().ToString("N");
+                        publisher = await StartMirrorPublisherAsync(runId, cancellationToken).ConfigureAwait(false);
+                    }
+
                     if (publisher != null)
                     {
                         // Mirror publishing is best-effort and must never interrupt the turn's rendering or
@@ -227,7 +237,7 @@ namespace Mux.Cli.App
             _MirrorModel = model ?? string.Empty;
         }
 
-        private async Task<RunPublisher?> StartMirrorPublisherAsync(CancellationToken cancellationToken)
+        private async Task<RunPublisher?> StartMirrorPublisherAsync(string runId, CancellationToken cancellationToken)
         {
             if (!_MirrorEnabled)
             {
@@ -239,7 +249,7 @@ namespace Mux.Cli.App
                 RestServerSettings rest = SettingsLoader.LoadSettings().Rest;
                 string hubBaseUrl = (rest.Ssl ? "https" : "http") + "://" + rest.Hostname + ":" + rest.Port;
                 RunPublisher publisher = new RunPublisher(hubBaseUrl, rest.ApiKey);
-                await publisher.StartAsync(Guid.NewGuid().ToString("N"), _MirrorSessionId, _MirrorEndpoint, _MirrorModel, cancellationToken).ConfigureAwait(false);
+                await publisher.StartAsync(runId, _MirrorSessionId, _MirrorEndpoint, _MirrorModel, cancellationToken).ConfigureAwait(false);
                 SyncDiagnostics.Log("PUBLISH start hub=" + hubBaseUrl + " session=" + _MirrorSessionId + " keyPresent=" + !string.IsNullOrEmpty(rest.ApiKey) + " connected=" + publisher.IsConnected); // i18n: ignore
                 return publisher;
             }
