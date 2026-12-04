@@ -92,6 +92,7 @@ namespace Mux.Cli.App
                 PromptProfile source = profiles[i];
                 _Profiles.Add(new PromptProfile
                 {
+                    Id = source.Id,
                     Name = source.Name ?? string.Empty,
                     IsActive = source.IsActive,
                     SystemPrompt = source.SystemPrompt ?? string.Empty,

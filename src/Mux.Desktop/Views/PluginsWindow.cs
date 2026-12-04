@@ -6,18 +6,25 @@ namespace Mux.Desktop.Views
     using Avalonia.Controls;
     using Avalonia.Layout;
     using Avalonia.Media;
+    using Mux.Core.ConfigRecords;
+    using Mux.Core.Enums;
     using Mux.Core.Plugins;
     using Mux.Core.Settings;
     using Mux.Desktop.I18n;
+    using Mux.Desktop.Services;
 
     /// <summary>
     /// A manager for plugins (parity row 31): out-of-process lifecycle hooks and custom slash commands, both
-    /// stored in <c>hooks.json</c>. Two sortable tables — one for hooks, one for commands — each with add,
-    /// edit, and delete. Persists through <see cref="SettingsLoader.SavePluginConfig"/>.
+    /// stored in <c>hooks.json</c>. Two sortable tables (one for hooks, one for commands), each with add, edit, and
+    /// delete. Each action is one <see cref="HookMutations"/> or <see cref="CustomCommandMutations"/> change against
+    /// the file as it is now, so hooks and commands changed elsewhere while the window is open are kept.
     /// </summary>
     public sealed class PluginsWindow : Window
     {
-        private readonly PluginConfig _Config;
+        private readonly List<HookDefinition> _Hooks = new List<HookDefinition>();
+        private readonly List<CustomCommandDefinition> _Commands = new List<CustomCommandDefinition>();
+        private readonly ConfigRecordEditor<PluginConfig, HookDefinition> _HookEditor;
+        private readonly ConfigRecordEditor<PluginConfig, CustomCommandDefinition> _CommandEditor;
         private readonly DataTableView<HookDefinition> _HooksTable;
         private readonly DataTableView<CustomCommandDefinition> _CommandsTable;
 
@@ -26,7 +33,11 @@ namespace Mux.Desktop.Views
         /// </summary>
         public PluginsWindow()
         {
-            _Config = SettingsLoader.LoadPluginConfig();
+            string configDirectory = SettingsLoader.GetConfigDirectory();
+            _HookEditor = new ConfigRecordEditor<PluginConfig, HookDefinition>(new HookMutations(configDirectory, EndpointChangeOriginEnum.Local));
+            _CommandEditor = new ConfigRecordEditor<PluginConfig, CustomCommandDefinition>(new CustomCommandMutations(configDirectory, EndpointChangeOriginEnum.Local));
+            DesktopConfigEdit.Show(_Hooks, DesktopConfigEdit.Reload(_HookEditor.Load));
+            DesktopConfigEdit.Show(_Commands, DesktopConfigEdit.Reload(_CommandEditor.Load));
 
             AppTheme theme = AppTheme.Current;
 
@@ -123,10 +134,21 @@ namespace Mux.Desktop.Views
             return header;
         }
 
+        /// <summary>
+        /// Reload the hooks and commands from <c>hooks.json</c>, after a change made elsewhere. A file that does not
+        /// parse leaves the tables as shown.
+        /// </summary>
+        public void ReloadFromDisk()
+        {
+            DesktopConfigEdit.Show(_Hooks, DesktopConfigEdit.Reload(_HookEditor.Load));
+            DesktopConfigEdit.Show(_Commands, DesktopConfigEdit.Reload(_CommandEditor.Load));
+            Refresh();
+        }
+
         private void Refresh()
         {
-            _HooksTable.SetRows(_Config.Hooks);
-            _CommandsTable.SetRows(_Config.Commands);
+            _HooksTable.SetRows(_Hooks);
+            _CommandsTable.SetRows(_Commands);
         }
 
         private async void OnAddHook()
@@ -134,16 +156,16 @@ namespace Mux.Desktop.Views
             HookDefinition hook = new HookDefinition();
             if (await new HookFormDialog(hook, isNew: true).ShowDialog<bool>(this))
             {
-                _Config.Hooks.Add(hook);
-                Persist();
+                PersistHooks(() => _HookEditor.Add(hook));
             }
         }
 
         private async void OnEditHook(HookDefinition hook)
         {
+            HookDefinition before = _HookEditor.Snapshot(hook);
             if (await new HookFormDialog(hook, isNew: false).ShowDialog<bool>(this))
             {
-                Persist();
+                PersistHooks(() => _HookEditor.Edit(before, hook));
             }
         }
 
@@ -151,8 +173,7 @@ namespace Mux.Desktop.Views
         {
             if (await new ConfirmDialog(Localizer.T("plugin.deleteHook.title"), Localizer.T("act.delete") + " \"" + hook.Name + "\"?", Localizer.T("act.delete"), destructive: true).ShowDialog<bool>(this))
             {
-                _Config.Hooks.Remove(hook);
-                Persist();
+                PersistHooks(() => _HookEditor.Delete(hook.Id));
             }
         }
 
@@ -161,16 +182,16 @@ namespace Mux.Desktop.Views
             CustomCommandDefinition command = new CustomCommandDefinition();
             if (await new CustomCommandFormDialog(command, isNew: true).ShowDialog<bool>(this))
             {
-                _Config.Commands.Add(command);
-                Persist();
+                PersistCommands(() => _CommandEditor.Add(command));
             }
         }
 
         private async void OnEditCommand(CustomCommandDefinition command)
         {
+            CustomCommandDefinition before = _CommandEditor.Snapshot(command);
             if (await new CustomCommandFormDialog(command, isNew: false).ShowDialog<bool>(this))
             {
-                Persist();
+                PersistCommands(() => _CommandEditor.Edit(before, command));
             }
         }
 
@@ -178,22 +199,20 @@ namespace Mux.Desktop.Views
         {
             if (await new ConfirmDialog(Localizer.T("plugin.deleteCommand.title"), Localizer.T("act.delete") + " \"/" + command.Name + "\"?", Localizer.T("act.delete"), destructive: true).ShowDialog<bool>(this))
             {
-                _Config.Commands.Remove(command);
-                Persist();
+                PersistCommands(() => _CommandEditor.Delete(command.Id));
             }
         }
 
-        private void Persist()
+        // Each runs one mutation and redisplays its table as saved (or as stored, when it failed).
+        private void PersistHooks(Func<List<HookDefinition>> mutation)
         {
-            try
-            {
-                SettingsLoader.SavePluginConfig(_Config);
-            }
-            catch (Exception)
-            {
-                // Best-effort.
-            }
+            DesktopConfigEdit.Show(_Hooks, DesktopConfigEdit.Apply(mutation, _HookEditor.Load));
+            Refresh();
+        }
 
+        private void PersistCommands(Func<List<CustomCommandDefinition>> mutation)
+        {
+            DesktopConfigEdit.Show(_Commands, DesktopConfigEdit.Apply(mutation, _CommandEditor.Load));
             Refresh();
         }
     }

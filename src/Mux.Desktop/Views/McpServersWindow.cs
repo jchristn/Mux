@@ -9,20 +9,24 @@ namespace Mux.Desktop.Views
     using Avalonia.Layout;
     using Avalonia.Media;
     using Avalonia.Threading;
+    using Mux.Core.ConfigRecords;
     using Mux.Core.Enums;
     using Mux.Core.Models;
     using Mux.Core.Settings;
     using Mux.Core.Tools;
     using Mux.Desktop.I18n;
+    using Mux.Desktop.Services;
 
     /// <summary>
     /// A manager for configured MCP servers (parity with the TUI's <c>/mcp</c>): a sortable table with a live
     /// connectivity glyph (green ✓ / red ✗, probed on open) and per-row actions (edit, validate, delete).
-    /// Persists through <see cref="SettingsLoader.SaveMcpServers"/>.
+    /// Each action is one <see cref="McpServerMutations"/> change against <c>mcp-servers.json</c> as it is now, so
+    /// servers changed elsewhere while the window is open are kept.
     /// </summary>
     public sealed class McpServersWindow : Window
     {
-        private readonly List<McpServerConfig> _Servers;
+        private readonly List<McpServerConfig> _Servers = new List<McpServerConfig>();
+        private readonly ConfigRecordEditor<McpServersFile, McpServerConfig> _Editor;
         private readonly DataTableView<McpServerConfig> _Table;
         private readonly Dictionary<string, bool?> _Connectivity = new Dictionary<string, bool?>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string> _Errors = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -34,7 +38,8 @@ namespace Mux.Desktop.Views
         public McpServersWindow(Action? onChanged)
         {
             _ = onChanged;
-            _Servers = SettingsLoader.LoadMcpServers();
+            _Editor = new ConfigRecordEditor<McpServersFile, McpServerConfig>(new McpServerMutations(SettingsLoader.GetConfigDirectory(), EndpointChangeOriginEnum.Local));
+            DesktopConfigEdit.Show(_Servers, DesktopConfigEdit.Reload(_Editor.Load));
 
             AppTheme theme = AppTheme.Current;
 
@@ -207,16 +212,16 @@ namespace Mux.Desktop.Views
             McpServerConfig server = new McpServerConfig { Transport = McpTransportTypeEnum.Stdio };
             if (await new McpServerFormDialog(server, isNew: true).ShowDialog<bool>(this))
             {
-                _Servers.Add(server);
-                Persist();
+                Persist(() => _Editor.Add(server));
             }
         }
 
         private async void OnEdit(McpServerConfig server)
         {
+            McpServerConfig before = _Editor.Snapshot(server);
             if (await new McpServerFormDialog(server, isNew: false).ShowDialog<bool>(this))
             {
-                Persist();
+                Persist(() => _Editor.Edit(before, server));
             }
         }
 
@@ -230,22 +235,25 @@ namespace Mux.Desktop.Views
             bool confirmed = await new ConfirmDialog(Localizer.T("mcp.delete.title"), Localizer.T("mcp.delete.confirm") + " \"" + server.Name + "\"?", Localizer.T("act.delete"), destructive: true).ShowDialog<bool>(this);
             if (confirmed)
             {
-                _Servers.Remove(server);
-                Persist();
+                Persist(() => _Editor.Delete(server.Id));
             }
         }
 
-        private void Persist()
+        /// <summary>
+        /// Reload the servers from <c>mcp-servers.json</c>, after a change made elsewhere, and probe them again. A file
+        /// that does not parse leaves the list as shown.
+        /// </summary>
+        public void ReloadFromDisk()
         {
-            try
-            {
-                SettingsLoader.SaveMcpServers(_Servers);
-            }
-            catch (Exception)
-            {
-                // Best-effort.
-            }
+            DesktopConfigEdit.Show(_Servers, DesktopConfigEdit.Reload(_Editor.Load));
+            Refresh();
+            _ = ProbeAsync();
+        }
 
+        // Runs one mutation and redisplays the servers as saved (or as stored, when it failed).
+        private void Persist(Func<List<McpServerConfig>> mutation)
+        {
+            DesktopConfigEdit.Show(_Servers, DesktopConfigEdit.Apply(mutation, _Editor.Load));
             Refresh();
             _ = ProbeAsync();
         }

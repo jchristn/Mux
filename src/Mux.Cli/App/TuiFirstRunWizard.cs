@@ -144,8 +144,8 @@ namespace Mux.Cli.App
                 return;
             }
 
-            _Controllers.Endpoints.SaveEndpoint(endpoint, isNew: true, previousName: null);
-            _Controllers.Endpoints.SwitchEndpoint(endpoint);
+            EndpointConfig? saved = _Controllers.Endpoints.AddEndpoint(endpoint);
+            if (saved != null) _Controllers.Endpoints.SwitchEndpoint(saved);
 
             if (_Context.OnValidateModel != null)
             {

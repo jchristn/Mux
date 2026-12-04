@@ -3,6 +3,8 @@ namespace Mux.Cli.App
     using System;
     using System.Collections.Generic;
     using System.Threading.Tasks;
+    using Mux.Core.ConfigRecords;
+    using Mux.Core.Endpoints;
     using Mux.Core.Enums;
     using Mux.Core.Models;
     using Mux.Core.Settings;
@@ -18,6 +20,7 @@ namespace Mux.Cli.App
         private readonly ITuiShell _Shell;
         private readonly TuiContext _Context;
         private readonly TuiControllers _Controllers;
+        private PromptProfile? _AppliedProfile;
 
         #endregion
 
@@ -97,20 +100,16 @@ namespace Mux.Cli.App
         internal EndpointConfig? LoadActiveEndpoint()
         {
             string name;
+            string? id;
             lock (_Shell.Sync)
             {
                 name = _Context.EndpointName;
+                id = _Context.EndpointId;
             }
 
-            foreach (EndpointConfig endpoint in TuiEndpointController.LoadEndpointsSafe())
-            {
-                if (string.Equals(endpoint.Name, name, StringComparison.OrdinalIgnoreCase))
-                {
-                    return endpoint;
-                }
-            }
-
-            return null;
+            List<EndpointConfig> endpoints = TuiEndpointController.LoadEndpointsSafe();
+            return (string.IsNullOrEmpty(id) ? null : endpoints.Find(e => string.Equals(e.Id, id, StringComparison.Ordinal)))
+                ?? endpoints.Find(e => string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase));
         }
 
         /// <summary>
@@ -126,14 +125,9 @@ namespace Mux.Cli.App
                 return;
             }
 
-            active.ShowThinking = !active.ShowThinking;
-
             try
             {
-                List<EndpointConfig> endpoints = TuiEndpointController.LoadEndpointsSafe();
-                endpoints.RemoveAll(e => string.Equals(e.Name, active.Name, StringComparison.OrdinalIgnoreCase));
-                endpoints.Add(active);
-                SettingsLoader.SaveEndpoints(endpoints);
+                active = Stored(TuiEndpointController.Mutations().SetThinking(active.Id ?? string.Empty, !active.ShowThinking), active);
             }
             catch (Exception ex)
             {
@@ -142,6 +136,7 @@ namespace Mux.Cli.App
             }
 
             _Context.OnEndpointSelected?.Invoke(active);
+            _Controllers.Endpoints.NoteApplied(active);
             lock (_Shell.Sync)
             {
                 _Context.ThinkingLabel = active.ShowThinking ? "on" : "off";
@@ -219,6 +214,7 @@ namespace Mux.Cli.App
             {
                 display.Add(new PromptProfile
                 {
+                    Id = p.Id,
                     Name = p.Name,
                     IsActive = p.IsActive,
                     SystemPrompt = string.IsNullOrWhiteSpace(p.SystemPrompt) ? Defaults.SystemPrompt : p.SystemPrompt,
@@ -229,7 +225,7 @@ namespace Mux.Cli.App
 
             PromptEditorModal modal = new PromptEditorModal(display);
             _Shell.App.Modals.Push(modal);
-            _ = ResolvePromptEditorAsync(modal);
+            _ = ResolvePromptEditorAsync(modal, stored);
         }
 
         /// <summary>
@@ -241,6 +237,72 @@ namespace Mux.Cli.App
             // completion result needs to be persisted here.
             PromptCatalogModal modal = new PromptCatalogModal();
             _Shell.App.Modals.Push(modal);
+        }
+
+        /// <summary>
+        /// Saves what the prompt editor changed (added, edited, and removed profiles, and which one is active) as one
+        /// change against <c>prompts.json</c> as it is now, so profiles changed elsewhere meanwhile are kept, then
+        /// applies the active profile to the session.
+        /// </summary>
+        /// <param name="stored">The profiles as the editor opened them.</param>
+        /// <param name="edited">The profiles as the editor closed, with inherited fields stored empty.</param>
+        /// <returns>The active profile as saved, or null when the save failed (a notice says why).</returns>
+        internal PromptProfile? SavePromptEdits(List<PromptProfile> stored, List<PromptProfile> edited)
+        {
+            PromptProfile? active;
+            try
+            {
+                active = PromptEditor().ApplyEdits(stored, edited).Find(p => p.IsActive);
+            }
+            catch (Exception ex)
+            {
+                _Shell.WriteNotice("Save failed: " + ex.Message);
+                return null;
+            }
+
+            if (active == null) return null;
+            _AppliedProfile = ConfigRecordFields.Copy(active);
+            _Context.OnPromptProfileSelected?.Invoke(active);
+            return active;
+        }
+
+        /// <summary>
+        /// Takes the active prompt profile as stored now as the one the session runs on, before watching for changes.
+        /// </summary>
+        internal void BeginWatching()
+        {
+            try
+            {
+                _AppliedProfile = PromptEditor().Load().Find(p => p.IsActive);
+            }
+            catch (Exception)
+            {
+                _AppliedProfile = null;
+            }
+        }
+
+        /// <summary>
+        /// Follows a change to <c>prompts.json</c> made anywhere: when the active profile (or which profile is active)
+        /// changed, it is applied to the session so the next turn uses it. A file that does not parse changes nothing.
+        /// Call on the UI thread.
+        /// </summary>
+        internal void ReloadPromptProfile()
+        {
+            PromptProfile? active;
+            try
+            {
+                active = PromptEditor().Load().Find(p => p.IsActive);
+            }
+            catch (Exception)
+            {
+                return;
+            }
+
+            if (active == null) return;
+            if (_AppliedProfile != null && ConfigRecordFields.Differences(_AppliedProfile, active).Count == 0) return;
+            _AppliedProfile = ConfigRecordFields.Copy(active);
+            _Context.OnPromptProfileSelected?.Invoke(active);
+            _Shell.WriteNotice($"Prompt profile {active.Name} changed elsewhere; the next turn uses it.");
         }
 
         #endregion
@@ -265,23 +327,16 @@ namespace Mux.Cli.App
             }
 
             ReasoningLevelEnum? level = TuiPresentation.LevelForEffortIndex(index);
+            ReasoningEffortConfig? effort = null;
             if (level.HasValue)
             {
-                ReasoningEffortConfig config = active.ReasoningEffort?.Clone() ?? new ReasoningEffortConfig();
-                config.Level = level;
-                active.ReasoningEffort = config;
-            }
-            else
-            {
-                active.ReasoningEffort = null;
+                effort = active.ReasoningEffort?.Clone() ?? new ReasoningEffortConfig();
+                effort.Level = level;
             }
 
             try
             {
-                List<EndpointConfig> endpoints = TuiEndpointController.LoadEndpointsSafe();
-                endpoints.RemoveAll(e => string.Equals(e.Name, active.Name, StringComparison.OrdinalIgnoreCase));
-                endpoints.Add(active);
-                SettingsLoader.SaveEndpoints(endpoints);
+                active = Stored(TuiEndpointController.Mutations().SetEffort(active.Id ?? string.Empty, effort), active);
             }
             catch (Exception ex)
             {
@@ -291,6 +346,7 @@ namespace Mux.Cli.App
 
             // Rebuild the running client so the next turn uses the new effort.
             _Context.OnEndpointSelected?.Invoke(active);
+            _Controllers.Endpoints.NoteApplied(active);
             lock (_Shell.Sync)
             {
                 _Context.EffortLabel = TuiPresentation.EffortLabelFor(active);
@@ -339,7 +395,7 @@ namespace Mux.Cli.App
             _Shell.RefreshSidebar();
         }
 
-        private async Task ResolvePromptEditorAsync(PromptEditorModal modal)
+        private async Task ResolvePromptEditorAsync(PromptEditorModal modal, List<PromptProfile> stored)
         {
             object? result = await modal.Completion.ConfigureAwait(false);
             if (result is not List<PromptProfile> edited || edited.Count == 0)
@@ -367,9 +423,19 @@ namespace Mux.Cli.App
                 active.IsActive = true;
             }
 
-            SettingsLoader.SavePrompts(edited);
-            _Context.OnPromptProfileSelected?.Invoke(active);
-            _Shell.WriteNotice($"Prompt profile: {active.Name}");
+            PromptProfile? saved = SavePromptEdits(stored, edited);
+            if (saved != null) _Shell.WriteNotice($"Prompt profile: {saved.Name}");
+        }
+
+        private static ConfigRecordEditor<PromptsFile, PromptProfile> PromptEditor()
+        {
+            return new ConfigRecordEditor<PromptsFile, PromptProfile>(new PromptProfileMutations(SettingsLoader.GetConfigDirectory(), EndpointChangeOriginEnum.Local));
+        }
+
+        // The endpoint a mutation saved, by the id it changed, or the fallback when it is not in the result.
+        private static EndpointConfig Stored(EndpointChangeSet changes, EndpointConfig fallback)
+        {
+            return changes.Endpoints.Find(e => string.Equals(e.Id, fallback.Id, StringComparison.Ordinal)) ?? fallback;
         }
 
         #endregion

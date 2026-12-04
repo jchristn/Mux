@@ -3,6 +3,7 @@ namespace Mux.Cli.App
     using System;
     using System.Collections.Generic;
     using System.Threading.Tasks;
+    using Mux.Core.Endpoints;
     using Mux.Core.Enums;
     using Mux.Core.Llm;
     using Mux.Core.Models;
@@ -12,7 +13,9 @@ namespace Mux.Cli.App
 
     /// <summary>
     /// Endpoint management for the interactive shell: the endpoint picker, switching and model warm-up,
-    /// adding, editing and removing endpoints, and importing models.
+    /// adding, editing and removing endpoints, and importing models. Every change is one
+    /// <see cref="EndpointMutations"/> operation against <c>endpoints.json</c> as it is now, so endpoints changed
+    /// elsewhere are never overwritten, and <see cref="ReloadActiveEndpoint"/> follows changes made elsewhere.
     /// </summary>
     internal sealed class TuiEndpointController
     {
@@ -21,6 +24,8 @@ namespace Mux.Cli.App
         private readonly ITuiShell _Shell;
         private readonly TuiContext _Context;
         private readonly TuiControllers _Controllers;
+        private EndpointConfig? _Applied;
+        private bool _MissingNotified;
 
         #endregion
 
@@ -99,6 +104,7 @@ namespace Mux.Cli.App
         {
             bool changed = !string.Equals(_Context.EndpointName, endpoint.Name, StringComparison.OrdinalIgnoreCase);
             _Context.OnEndpointSelected?.Invoke(endpoint);
+            NoteApplied(endpoint);
             lock (_Shell.Sync)
             {
                 _Context.EndpointName = endpoint.Name;
@@ -139,47 +145,170 @@ namespace Mux.Cli.App
         }
 
         /// <summary>
-        /// Persists an added or edited endpoint and applies it when it is the active one.
+        /// The mutations service for the active configuration directory, resolved on each call so a directory
+        /// override (tests) applies.
         /// </summary>
-        /// <param name="endpoint">The endpoint.</param>
-        /// <param name="isNew">Whether the endpoint is new.</param>
-        /// <param name="previousName">The name before an edit, or null.</param>
-        internal void SaveEndpoint(EndpointConfig endpoint, bool isNew, string? previousName)
+        /// <returns>The mutations service (origin <c>local</c>).</returns>
+        internal static EndpointMutations Mutations()
         {
-            List<EndpointConfig> endpoints = LoadEndpointsSafe();
-            endpoints.RemoveAll(e => string.Equals(e.Name, endpoint.Name, StringComparison.OrdinalIgnoreCase));
-            if (!string.IsNullOrEmpty(previousName) && !string.Equals(previousName, endpoint.Name, StringComparison.OrdinalIgnoreCase))
-            {
-                endpoints.RemoveAll(e => string.Equals(e.Name, previousName, StringComparison.OrdinalIgnoreCase));
-            }
+            return new EndpointMutations(new EndpointStore(SettingsLoader.GetConfigDirectory()), EndpointChangeOriginEnum.Local);
+        }
 
-            // Enforce a single default: when this endpoint is marked default, demote every other one so the
-            // saved list has exactly one, regardless of position (LoadEndpoints keeps the first default it
-            // finds and would otherwise demote this appended entry on the next load).
-            if (endpoint.IsDefault)
-            {
-                foreach (EndpointConfig other in endpoints)
-                {
-                    other.IsDefault = false;
-                }
-            }
-
-            endpoints.Add(endpoint);
+        /// <summary>
+        /// Adds a new endpoint. When it is flagged default the others are demoted. A name already in use is refused.
+        /// </summary>
+        /// <param name="endpoint">The endpoint from the form; not changed.</param>
+        /// <returns>The endpoint as saved (with its id), or null when the save failed (a notice says why).</returns>
+        internal EndpointConfig? AddEndpoint(EndpointConfig endpoint)
+        {
             try
             {
-                SettingsLoader.SaveEndpoints(endpoints);
-                _Shell.WriteNotice(isNew
-                    ? $"Saved endpoint {endpoint.Name}."
-                    : $"Updated endpoint {endpoint.Name}.");
+                EndpointChangeSet changes = Mutations().Add(endpoint);
+                _Shell.WriteNotice($"Saved endpoint {endpoint.Name}.");
+                return changes.Endpoints.Find(e => changes.EndpointIds.Contains(e.Id ?? string.Empty)) ?? endpoint;
             }
             catch (Exception ex)
             {
                 _Shell.WriteNotice("Save failed: " + ex.Message);
+                return null;
             }
         }
 
         /// <summary>
-        /// Loads the configured endpoints.
+        /// Saves an edit made in the endpoint form: only the fields that differ between the endpoint as the form
+        /// opened it and as the form saved it are written, so a field changed elsewhere meanwhile keeps its value.
+        /// </summary>
+        /// <param name="original">The endpoint as the form opened it (as loaded, with its id).</param>
+        /// <param name="edited">The endpoint as the form saved it.</param>
+        /// <returns>The endpoint as saved, or null when the save failed (a notice says why).</returns>
+        internal EndpointConfig? EditEndpoint(EndpointConfig original, EndpointConfig edited)
+        {
+            try
+            {
+                EndpointMutations mutations = Mutations();
+                string id = original.Id ?? mutations.Store.Load().Find(e => string.Equals(e.Name, original.Name, StringComparison.OrdinalIgnoreCase))?.Id ?? string.Empty;
+                EndpointPatch patch = EndpointPatch.FromDifference(original, edited);
+                List<EndpointConfig> saved = patch.Count == 0 ? mutations.Store.Load() : mutations.Patch(id, patch).Endpoints;
+                _Shell.WriteNotice($"Updated endpoint {edited.Name}.");
+                return saved.Find(e => string.Equals(e.Id, id, StringComparison.Ordinal)) ?? edited;
+            }
+            catch (Exception ex)
+            {
+                _Shell.WriteNotice("Save failed: " + ex.Message);
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Removes one endpoint. Removing one already gone is not an error.
+        /// </summary>
+        /// <param name="endpoint">The endpoint, as loaded (with its id).</param>
+        /// <returns>True when the endpoint is no longer stored.</returns>
+        internal bool RemoveEndpoint(EndpointConfig endpoint)
+        {
+            try
+            {
+                Mutations().Delete(endpoint.Id ?? string.Empty);
+                _Shell.WriteNotice($"Removed endpoint {endpoint.Name}.");
+                return true;
+            }
+            catch (EndpointNotFoundException)
+            {
+                _Shell.WriteNotice($"Endpoint {endpoint.Name} was already removed.");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _Shell.WriteNotice("Remove failed: " + ex.Message);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Records the stored version of the endpoint the session now runs on, so <see cref="ReloadActiveEndpoint"/>
+        /// can tell a change made elsewhere from one this shell made.
+        /// </summary>
+        /// <param name="endpoint">The endpoint as stored.</param>
+        internal void NoteApplied(EndpointConfig endpoint)
+        {
+            lock (_Shell.Sync)
+            {
+                _Applied = endpoint.Clone();
+                _MissingNotified = false;
+                if (!string.IsNullOrEmpty(endpoint.Id)) _Context.EndpointId = endpoint.Id;
+            }
+        }
+
+        /// <summary>
+        /// Takes the active endpoint as stored now as the version the session runs on, before watching for changes.
+        /// </summary>
+        internal void BeginWatching()
+        {
+            EndpointConfig? active = _Controllers.ModelSettings.LoadActiveEndpoint();
+            if (active != null) NoteApplied(active);
+        }
+
+        /// <summary>
+        /// Follows a change to <c>endpoints.json</c> made anywhere (another surface, another process, a hand edit):
+        /// when the active endpoint's stored fields changed, the session switches to the stored version (the next turn
+        /// uses it) and the footer and sidebar are refreshed. A rename keeps the session on the same endpoint by id. A
+        /// file that does not parse changes nothing. Call on the UI thread.
+        /// </summary>
+        internal void ReloadActiveEndpoint()
+        {
+            List<EndpointConfig> endpoints;
+            try
+            {
+                endpoints = SettingsLoader.LoadEndpoints();
+            }
+            catch (Exception)
+            {
+                return;
+            }
+
+            string name;
+            string? id;
+            EndpointConfig? applied;
+            lock (_Shell.Sync)
+            {
+                name = _Context.EndpointName;
+                id = _Context.EndpointId;
+                applied = _Applied;
+            }
+
+            EndpointConfig? stored = (string.IsNullOrEmpty(id) ? null : endpoints.Find(e => string.Equals(e.Id, id, StringComparison.Ordinal)))
+                ?? endpoints.Find(e => string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (stored == null)
+            {
+                bool notify;
+                lock (_Shell.Sync)
+                {
+                    notify = !_MissingNotified && name.Length > 0;
+                    _MissingNotified = true;
+                }
+
+                if (notify) _Shell.WriteNotice($"Endpoint {name} was removed elsewhere; this session keeps using it until you switch.");
+                return;
+            }
+
+            if (applied != null && EndpointFields.Differences(applied, stored).Count == 0) return;
+            NoteApplied(stored);
+            _Context.OnEndpointSelected?.Invoke(stored);
+            lock (_Shell.Sync)
+            {
+                _Context.EndpointName = stored.Name;
+                _Context.Model = stored.Model;
+                _Context.EffortLabel = TuiPresentation.EffortLabelFor(stored);
+                _Context.ThinkingLabel = stored.ShowThinking ? "on" : "off";
+            }
+
+            _Shell.WriteNotice($"Endpoint {stored.Name} changed elsewhere; the next turn uses the stored settings.");
+            _Controllers.Completion.RefreshFooter();
+            _Shell.RefreshSidebar();
+        }
+
+        /// <summary>
+        /// Loads the configured endpoints, for display only: never save a list read here.
         /// </summary>
         /// <returns>The endpoints; empty when they cannot be loaded.</returns>
         internal static List<EndpointConfig> LoadEndpointsSafe()
@@ -351,11 +480,10 @@ namespace Mux.Cli.App
             object? result = await modal.Completion.ConfigureAwait(false);
             if (result is EndpointConfig endpoint)
             {
-                SaveEndpoint(endpoint, isNew: true, previousName: null);
-
                 // Make the newly added endpoint active so the very next turn uses its adapter, URL, and
                 // model, otherwise a freshly added endpoint looks ignored until it is switched to.
-                SwitchEndpoint(endpoint);
+                EndpointConfig? saved = AddEndpoint(endpoint);
+                if (saved != null) SwitchEndpoint(saved);
             }
         }
 
@@ -384,9 +512,10 @@ namespace Mux.Cli.App
             EndpointFormModal modal = new EndpointFormModal($"Edit {original.Name}", original);
             _Shell.App.Modals.Push(modal);
             object? result = await modal.Completion.ConfigureAwait(false);
-            if (result is EndpointConfig edited)
+            if (result is EndpointConfig form)
             {
-                SaveEndpoint(edited, isNew: false, previousName: original.Name);
+                EndpointConfig? edited = EditEndpoint(original, form);
+                if (edited == null) return;
 
                 // Keep the running session consistent if the active endpoint was edited.
                 bool editingActive;
@@ -433,17 +562,7 @@ namespace Mux.Cli.App
                 return;
             }
 
-            List<EndpointConfig> current = LoadEndpointsSafe();
-            current.RemoveAll(e => string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase));
-            try
-            {
-                SettingsLoader.SaveEndpoints(current);
-                _Shell.WriteNotice($"Removed endpoint {name}.");
-            }
-            catch (Exception ex)
-            {
-                _Shell.WriteNotice("Remove failed: " + ex.Message);
-            }
+            RemoveEndpoint(endpoint);
         }
 
         private async Task ImportFromOllamaAsync()
@@ -526,6 +645,7 @@ namespace Mux.Cli.App
             // Add an endpoint per selected model, skipping any combination that already exists and giving
             // each a name unique among the configured endpoints.
             List<EndpointConfig> current = LoadEndpointsSafe();
+            List<EndpointConfig> created = new List<EndpointConfig>();
             HashSet<string> takenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (EndpointConfig endpoint in current)
             {
@@ -552,7 +672,7 @@ namespace Mux.Cli.App
 
                 string name = TuiPresentation.UniqueEndpointName(model, takenNames);
                 takenNames.Add(name);
-                current.Add(new EndpointConfig
+                created.Add(new EndpointConfig
                 {
                     Name = name,
                     AdapterType = AdapterTypeEnum.Ollama,
@@ -570,7 +690,7 @@ namespace Mux.Cli.App
 
             try
             {
-                SettingsLoader.SaveEndpoints(current);
+                Mutations().Import(created);
                 _Shell.WriteNotice($"Imported {added} model(s) from {normalized}.");
             }
             catch (Exception ex)
@@ -644,10 +764,9 @@ namespace Mux.Cli.App
 
             try
             {
-                List<EndpointConfig> current = LoadEndpointsSafe();
-                List<EndpointConfig> created = EndpointModelImport.CreateEndpoints(source, models, current);
-                current.AddRange(created);
-                SettingsLoader.SaveEndpoints(current);
+                EndpointMutations mutations = Mutations();
+                List<EndpointConfig> created = EndpointModelImport.CreateEndpoints(source, models, mutations.Store.Load());
+                mutations.Import(created);
                 _Shell.WriteNotice($"Added {created.Count} endpoint(s) from {source.Name}.");
             }
             catch (Exception ex)
