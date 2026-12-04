@@ -1,9 +1,10 @@
+import { type AskUserAnswer, askUserAnswerBody } from "./askUser.ts";
 import { MuxApis } from "./generated/apis.ts";
-import type { ChatRequest } from "./generated/index.ts";
+import type { ChatRequest, RunPromptReply } from "./generated/index.ts";
 import { MuxHttp, type MuxHttpOptions, type RequestBody, type RequestOptions } from "./http.ts";
 import { MuxSocket, type MuxSocketOptions } from "./socket.ts";
 import { readSse } from "./sse.ts";
-import { type ChatStreamEvent, isTerminalChatEvent } from "./streamEvents.ts";
+import { type AskUserEvent, type ChatStreamEvent, isTerminalChatEvent } from "./streamEvents.ts";
 
 /**
  * The typed client for the mux `/v3.0` REST API, WebSocket, and chat stream. Operation groups are properties named
@@ -49,6 +50,15 @@ export class MuxClient extends MuxApis {
       yield event;
       if (isTerminalChatEvent(event as { eventType: string; contractVersion?: unknown })) return;
     }
+  }
+
+  /**
+   * Answer an `ask_user` question from the chat stream or the socket
+   * (`POST /v3.0/api/runs/{runId}/questions/{questionId}/answer`): option labels, free text, or `{ skip: true }` to
+   * dismiss. For a `confirm` question send {@link confirmAnswer} (the wire labels `Yes` and `No`).
+   */
+  answerQuestion(event: Pick<AskUserEvent, "runId" | "questionId">, answer: AskUserAnswer, options?: RequestOptions): Promise<RunPromptReply> {
+    return this.chat.answerRunQuestion(event.runId, event.questionId, askUserAnswerBody(event, answer), options);
   }
 
   /** Open `/v3.0/ws` (see {@link MuxSocketOptions} for authentication and subscriptions). */

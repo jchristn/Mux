@@ -166,6 +166,10 @@ socket.on("approval_requested", (e) => socket.approve(String(e.runId), String(e.
   `detailCode`); a request that never got an answer is `status` 0, `code` `NetworkError`.
 - **Lists:** list routes return `Page<T>` (`items`, `pageNumber`, `pageSize`, `totalCount`, `totalPages`);
   `paginate` and `collectAll` walk the pages.
+- **Questions:** send `askUser: true` with `chatStream` to receive `ask_user` events. `kind` is `choice` (pick
+  from `options`, several when `multiSelect`) or `confirm` (yes/no). `askUserOptions(event)` lists what to show
+  (`Yes` and `No` for `confirm`), and `mux.answerQuestion(event, answer)` answers with labels (`confirmAnswer(true)`
+  sends the wire label `Yes`; show localized text, never send it), `{ other: text }`, or `{ skip: true }` to dismiss.
 - **Relay:** behind Mux Cloud, `baseUrl` is the relay's machine prefix and `headers` carries the relay's own
   authorization; the socket URL keeps the prefix.
 

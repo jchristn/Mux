@@ -1,3 +1,4 @@
+import type { AskUserAnswer } from "./askUser.ts";
 import type { MuxHttp } from "./http.ts";
 import type { SocketEvent } from "./streamEvents.ts";
 
@@ -151,7 +152,7 @@ export class MuxSocket {
   }
 
   /** Answer an `ask_user` question with choice labels, free text, or a skip. */
-  answer(runId: string | undefined, questionId: string, answer: { answers?: string[]; other?: string; skip?: boolean }): void {
+  answer(runId: string | undefined, questionId: string, answer: AskUserAnswer): void {
     this.send({ action: "answer", runId, questionId, ...answer });
   }
 

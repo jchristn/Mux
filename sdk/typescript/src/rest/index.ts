@@ -5,6 +5,7 @@
  * (`npm run generate -- <openapi.json or URL>`).
  */
 
+export * from "./askUser.ts";
 export * from "./client.ts";
 export * from "./errors.ts";
 export * from "./generated/index.ts";

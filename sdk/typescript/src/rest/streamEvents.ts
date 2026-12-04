@@ -46,6 +46,12 @@ export interface AskUserOption {
   description?: string;
 }
 
+/**
+ * What an `ask_user` question asks for: `choice` (the default; pick among the options, several when `multiSelect`)
+ * or `confirm` (a yes/no question; the server supplies the options `Yes` and `No`, and `multiSelect` is false).
+ */
+export type AskUserKind = "choice" | "confirm";
+
 /** `ask_user`: the model asked the user a question and the run waits. */
 export interface AskUserEvent extends StreamEventBase {
   eventType: "ask_user";
@@ -53,6 +59,8 @@ export interface AskUserEvent extends StreamEventBase {
   sessionId: string;
   questionId: string;
   question: string;
+  /** Absent from servers older than 3.0; treat that as `choice`. */
+  kind?: AskUserKind;
   options: AskUserOption[];
   multiSelect: boolean;
   allowOther: boolean;

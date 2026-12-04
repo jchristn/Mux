@@ -318,5 +318,11 @@
   "Show password": "पासवर्ड दिखाएँ",
   "Hide password": "पासवर्ड छिपाएँ",
   "Show key": "कुंजी दिखाएँ",
-  "Hide key": "कुंजी छिपाएँ"
+  "Hide key": "कुंजी छिपाएँ",
+  "Yes": "हाँ",
+  "No": "नहीं",
+  "Other...": "अन्य...",
+  "Type your answer": "अपना उत्तर लिखें",
+  "Choose an answer": "एक उत्तर चुनें",
+  "Choose one or more answers": "एक या अधिक उत्तर चुनें"
 }

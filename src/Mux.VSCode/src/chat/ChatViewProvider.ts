@@ -3,9 +3,11 @@ import * as fs from 'fs';
 import * as vscode from 'vscode';
 import { PALETTE_UPDATE_SCRIPT, paletteStyleTag } from '../theme/palette';
 import { PaletteService } from '../theme/PaletteService';
-import type { TurnCompletedEvent } from '@mux/sdk/rest';
+import type { AskUserEvent, TurnCompletedEvent } from '@mux/sdk/rest';
 import { ApiClient } from '../api/ApiClient';
 import { HistoryMessage } from '../api/types';
+import { promptAskUser } from './askUser';
+import { askUserStrings, vscodeAskUserUi } from './askUserUi';
 import { approvalRequest, asText, toolRow } from './chatEvents';
 import { LargeFileMode, readSettings } from '../config/settings';
 import { collectContext, workspaceRootPath } from '../context/providers';
@@ -489,6 +491,16 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
         }
     }
 
+    /** Asks the user an `ask_user` question from the run and sends the answer; a closed pick dismisses it. */
+    private async answerQuestion(client: ApiClient, event: AskUserEvent): Promise<void> {
+        try {
+            const answer = await promptAskUser(event, vscodeAskUserUi(), askUserStrings());
+            await client.mux.answerQuestion(event, answer);
+        } catch (error) {
+            logError('Could not answer a question from the run.', error);
+        }
+    }
+
     private modelSwitchSave: Promise<void> = Promise.resolve();
     private turnFinished: Promise<void> = Promise.resolve();
     private finishTurn: (() => void) | undefined;
@@ -557,6 +569,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
                     endpoint,
                     id: this.sessionId || undefined,
                     workingDirectory: workspaceRootPath(),
+                    askUser: true,
                     messages: this.history,
                 },
                 controller.signal,
@@ -578,6 +591,9 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
                         break;
                     case 'approval_requested':
                         this.post({ type: 'approval', request: approvalRequest(event) });
+                        break;
+                    case 'ask_user':
+                        void this.answerQuestion(client, event as AskUserEvent);
                         break;
                     case 'turn_completed': {
                         const done = event as TurnCompletedEvent;
