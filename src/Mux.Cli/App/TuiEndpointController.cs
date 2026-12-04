@@ -15,7 +15,7 @@ namespace Mux.Cli.App
     /// Endpoint management for the interactive shell: the endpoint picker, switching and model warm-up,
     /// adding, editing and removing endpoints, and importing models. Every change is one
     /// <see cref="EndpointMutations"/> operation against <c>endpoints.json</c> as it is now, so endpoints changed
-    /// elsewhere are never overwritten, and <see cref="ReloadActiveEndpoint"/> follows changes made elsewhere.
+    /// elsewhere are never overwritten, and <see cref="Active"/> follows changes made elsewhere.
     /// </summary>
     internal sealed class TuiEndpointController
     {
@@ -24,8 +24,6 @@ namespace Mux.Cli.App
         private readonly ITuiShell _Shell;
         private readonly TuiContext _Context;
         private readonly TuiControllers _Controllers;
-        private EndpointConfig? _Applied;
-        private bool _MissingNotified;
 
         #endregion
 
@@ -43,11 +41,15 @@ namespace Mux.Cli.App
             _Shell = shell ?? throw new ArgumentNullException(nameof(shell));
             _Context = context ?? throw new ArgumentNullException(nameof(context));
             _Controllers = controllers ?? throw new ArgumentNullException(nameof(controllers));
+            Active = new TuiActiveEndpoint(shell, context, controllers);
         }
 
         #endregion
 
         #region Internal-Members
+
+        /// <summary>The stored endpoint the session runs on, and how it follows changes made elsewhere.</summary>
+        internal TuiActiveEndpoint Active { get; }
 
         /// <summary>
         /// Opens the endpoint picker with its management actions.
@@ -104,7 +106,7 @@ namespace Mux.Cli.App
         {
             bool changed = !string.Equals(_Context.EndpointName, endpoint.Name, StringComparison.OrdinalIgnoreCase);
             _Context.OnEndpointSelected?.Invoke(endpoint);
-            NoteApplied(endpoint);
+            Active.NoteApplied(endpoint);
             lock (_Shell.Sync)
             {
                 _Context.EndpointName = endpoint.Name;
@@ -209,6 +211,7 @@ namespace Mux.Cli.App
             try
             {
                 Mutations().Delete(endpoint.Id ?? string.Empty);
+                Active.NoteRemoved(endpoint);
                 _Shell.WriteNotice($"Removed endpoint {endpoint.Name}.");
                 return true;
             }
@@ -222,89 +225,6 @@ namespace Mux.Cli.App
                 _Shell.WriteNotice("Remove failed: " + ex.Message);
                 return false;
             }
-        }
-
-        /// <summary>
-        /// Records the stored version of the endpoint the session now runs on, so <see cref="ReloadActiveEndpoint"/>
-        /// can tell a change made elsewhere from one this shell made.
-        /// </summary>
-        /// <param name="endpoint">The endpoint as stored.</param>
-        internal void NoteApplied(EndpointConfig endpoint)
-        {
-            lock (_Shell.Sync)
-            {
-                _Applied = endpoint.Clone();
-                _MissingNotified = false;
-                if (!string.IsNullOrEmpty(endpoint.Id)) _Context.EndpointId = endpoint.Id;
-            }
-        }
-
-        /// <summary>
-        /// Takes the active endpoint as stored now as the version the session runs on, before watching for changes.
-        /// </summary>
-        internal void BeginWatching()
-        {
-            EndpointConfig? active = _Controllers.ModelSettings.LoadActiveEndpoint();
-            if (active != null) NoteApplied(active);
-        }
-
-        /// <summary>
-        /// Follows a change to <c>endpoints.json</c> made anywhere (another surface, another process, a hand edit):
-        /// when the active endpoint's stored fields changed, the session switches to the stored version (the next turn
-        /// uses it) and the footer and sidebar are refreshed. A rename keeps the session on the same endpoint by id. A
-        /// file that does not parse changes nothing. Call on the UI thread.
-        /// </summary>
-        internal void ReloadActiveEndpoint()
-        {
-            List<EndpointConfig> endpoints;
-            try
-            {
-                endpoints = SettingsLoader.LoadEndpoints();
-            }
-            catch (Exception)
-            {
-                return;
-            }
-
-            string name;
-            string? id;
-            EndpointConfig? applied;
-            lock (_Shell.Sync)
-            {
-                name = _Context.EndpointName;
-                id = _Context.EndpointId;
-                applied = _Applied;
-            }
-
-            EndpointConfig? stored = (string.IsNullOrEmpty(id) ? null : endpoints.Find(e => string.Equals(e.Id, id, StringComparison.Ordinal)))
-                ?? endpoints.Find(e => string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase));
-            if (stored == null)
-            {
-                bool notify;
-                lock (_Shell.Sync)
-                {
-                    notify = !_MissingNotified && name.Length > 0;
-                    _MissingNotified = true;
-                }
-
-                if (notify) _Shell.WriteNotice($"Endpoint {name} was removed elsewhere; this session keeps using it until you switch.");
-                return;
-            }
-
-            if (applied != null && EndpointFields.Differences(applied, stored).Count == 0) return;
-            NoteApplied(stored);
-            _Context.OnEndpointSelected?.Invoke(stored);
-            lock (_Shell.Sync)
-            {
-                _Context.EndpointName = stored.Name;
-                _Context.Model = stored.Model;
-                _Context.EffortLabel = TuiPresentation.EffortLabelFor(stored);
-                _Context.ThinkingLabel = stored.ShowThinking ? "on" : "off";
-            }
-
-            _Shell.WriteNotice($"Endpoint {stored.Name} changed elsewhere; the next turn uses the stored settings.");
-            _Controllers.Completion.RefreshFooter();
-            _Shell.RefreshSidebar();
         }
 
         /// <summary>

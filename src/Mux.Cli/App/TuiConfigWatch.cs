@@ -68,7 +68,7 @@ namespace Mux.Cli.App
                 if (_Subscription != null || _Context.Disposed) return;
             }
 
-            _Controllers.Endpoints.BeginWatching();
+            _Controllers.Endpoints.Active.BeginWatching();
             _Controllers.ModelSettings.BeginWatching();
             if (_Context.McpServersSnapshot == null) _Context.McpServersSnapshot = McpServersSnapshot();
 
@@ -169,7 +169,7 @@ namespace Mux.Cli.App
             if (_Context.Disposed) return;
             try
             {
-                _Controllers.Endpoints.ReloadActiveEndpoint();
+                _Controllers.Endpoints.Active.Reload();
             }
             catch (Exception)
             {

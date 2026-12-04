@@ -136,7 +136,7 @@ namespace Mux.Cli.App
             }
 
             _Context.OnEndpointSelected?.Invoke(active);
-            _Controllers.Endpoints.NoteApplied(active);
+            _Controllers.Endpoints.Active.NoteApplied(active);
             lock (_Shell.Sync)
             {
                 _Context.ThinkingLabel = active.ShowThinking ? "on" : "off";
@@ -346,7 +346,7 @@ namespace Mux.Cli.App
 
             // Rebuild the running client so the next turn uses the new effort.
             _Context.OnEndpointSelected?.Invoke(active);
-            _Controllers.Endpoints.NoteApplied(active);
+            _Controllers.Endpoints.Active.NoteApplied(active);
             lock (_Shell.Sync)
             {
                 _Context.EffortLabel = TuiPresentation.EffortLabelFor(active);
