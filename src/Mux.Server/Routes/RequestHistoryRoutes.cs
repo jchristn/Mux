@@ -4,6 +4,7 @@ namespace Mux.Server.Routes
     using System.Threading.Tasks;
     using Mux.Server.Administration;
     using Mux.Server.Documentation;
+    using Mux.Server.Exceptions;
     using Mux.Server.Models;
     using WatsonWebserver;
     using WatsonWebserver.Core;
@@ -63,9 +64,9 @@ namespace Mux.Server.Routes
             {
                 RequestHistoryFilter filter = Filter(ctx);
                 ListQuery query = AdminHttp.ParseListQuery(ctx, RequestHistoryStore.SortFields);
-                Page<RequestHistoryEntry> page = _Admin.RequestHistory != null && _Admin.Running.RequestHistory.Enabled
+                PagedResult<RequestHistoryEntry> page = _Admin.RequestHistory != null && _Admin.Running.RequestHistory.Enabled
                     ? await _Admin.RequestHistory.ListAsync(filter, query, ctx.Token).ConfigureAwait(false)
-                    : new Page<RequestHistoryEntry> { PageNumber = query.PageNumber, PageSize = query.PageSize };
+                    : new PagedResult<RequestHistoryEntry> { PageNumber = query.PageNumber, PageSize = query.PageSize };
                 await AdminHttp.SendJsonAsync(ctx, 200, page).ConfigureAwait(false);
             });
         }
@@ -103,7 +104,7 @@ namespace Mux.Server.Routes
                 RequestHistoryEntry? entry = _Admin.RequestHistory == null ? null : await _Admin.RequestHistory.ReadAsync(id, ctx.Token).ConfigureAwait(false);
                 if (entry == null)
                 {
-                    await AdminHttp.SendErrorAsync(ctx, 404, new ErrorResponse(ErrorCodes.NotFound, "No request history entry has id '" + id + "'.") { Field = "id" }).ConfigureAwait(false);
+                    await AdminHttp.SendErrorAsync(ctx, 404, AdminHttp.Error(ErrorCodes.NotFound, "No request history entry has id '" + id + "'.", "id")).ConfigureAwait(false);
                     return;
                 }
 
@@ -119,7 +120,7 @@ namespace Mux.Server.Routes
                 bool deleted = _Admin.RequestHistory != null && await _Admin.RequestHistory.DeleteAsync(id, ctx.Token).ConfigureAwait(false);
                 if (!deleted)
                 {
-                    await AdminHttp.SendErrorAsync(ctx, 404, new ErrorResponse(ErrorCodes.NotFound, "No request history entry has id '" + id + "'.") { Field = "id" }).ConfigureAwait(false);
+                    await AdminHttp.SendErrorAsync(ctx, 404, AdminHttp.Error(ErrorCodes.NotFound, "No request history entry has id '" + id + "'.", "id")).ConfigureAwait(false);
                     return;
                 }
 

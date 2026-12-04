@@ -120,12 +120,12 @@ namespace Mux.Server.Administration
         /// <param name="token">Cancellation token.</param>
         /// <returns>The page.</returns>
         /// <exception cref="ArgumentNullException">filter or query is null.</exception>
-        public async Task<Page<RequestHistoryEntry>> ListAsync(RequestHistoryFilter filter, ListQuery query, CancellationToken token)
+        public async Task<PagedResult<RequestHistoryEntry>> ListAsync(RequestHistoryFilter filter, ListQuery query, CancellationToken token)
         {
             if (filter == null) throw new ArgumentNullException(nameof(filter));
             if (query == null) throw new ArgumentNullException(nameof(query));
             SqlWhere where = Where(filter);
-            Page<RequestHistoryEntry> page = new Page<RequestHistoryEntry> { PageNumber = query.PageNumber, PageSize = query.PageSize };
+            PagedResult<RequestHistoryEntry> page = new PagedResult<RequestHistoryEntry> { PageNumber = query.PageNumber, PageSize = query.PageSize };
             await using SqliteConnection connection = await _Db.OpenAsync(token).ConfigureAwait(false);
             await using (SqliteCommand count = connection.CreateCommand())
             {
@@ -136,7 +136,7 @@ namespace Mux.Server.Administration
 
             await using SqliteCommand select = connection.CreateCommand();
             select.CommandText = "SELECT " + _Columns + " FROM request_history" + where.Sql() +
-                " ORDER BY " + SortColumn(query.SortBy) + (query.Descending ? " DESC" : " ASC") + ", id " + (query.Descending ? "DESC" : "ASC") +
+                " ORDER BY " + SortColumn(query.SortBy) + (query.SortDirection == SortDirectionEnum.Ascending ? " ASC, id ASC" : " DESC, id DESC") +
                 " LIMIT $limit OFFSET $offset;";
             where.Bind(select);
             select.Parameters.AddWithValue("$limit", query.PageSize);

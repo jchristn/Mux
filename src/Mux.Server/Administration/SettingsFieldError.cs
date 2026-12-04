@@ -48,7 +48,7 @@ namespace Mux.Server.Administration
         /// <returns>A <see cref="FieldError"/>.</returns>
         public FieldError ToFieldError()
         {
-            return new FieldError(Field, Code, Message);
+            return new FieldError { Field = Field, Code = Code, Message = Message };
         }
 
         #endregion

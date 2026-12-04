@@ -5,6 +5,7 @@ namespace Mux.Server.Routes
     using System.Threading.Tasks;
     using Mux.Server.Administration;
     using Mux.Server.Documentation;
+    using Mux.Server.Exceptions;
     using Mux.Server.Models;
     using WatsonWebserver;
     using WatsonWebserver.Core;
@@ -62,9 +63,9 @@ namespace Mux.Server.Routes
             {
                 AuditFilter filter = Filter(ctx);
                 ListQuery query = AdminHttp.ParseListQuery(ctx, AuditStore.SortFields);
-                Page<AuditRecord> page = _Admin.Audit != null
+                PagedResult<AuditRecord> page = _Admin.Audit != null
                     ? await _Admin.Audit.Store.ListAsync(filter, query, ctx.Token).ConfigureAwait(false)
-                    : new Page<AuditRecord> { PageNumber = query.PageNumber, PageSize = query.PageSize };
+                    : new PagedResult<AuditRecord> { PageNumber = query.PageNumber, PageSize = query.PageSize };
                 await AdminHttp.SendJsonAsync(ctx, 200, page).ConfigureAwait(false);
             });
         }
@@ -77,7 +78,7 @@ namespace Mux.Server.Routes
                 AuditRecord? record = _Admin.Audit == null ? null : await _Admin.Audit.Store.ReadAsync(id, ctx.Token).ConfigureAwait(false);
                 if (record == null)
                 {
-                    await AdminHttp.SendErrorAsync(ctx, 404, new ErrorResponse(ErrorCodes.NotFound, "No audit record has id '" + id + "'.") { Field = "id" }).ConfigureAwait(false);
+                    await AdminHttp.SendErrorAsync(ctx, 404, AdminHttp.Error(ErrorCodes.NotFound, "No audit record has id '" + id + "'.", "id")).ConfigureAwait(false);
                     return;
                 }
 
@@ -93,7 +94,7 @@ namespace Mux.Server.Routes
                 bool deleted = _Admin.Audit != null && await _Admin.Audit.Store.DeleteAsync(id, ctx.Token).ConfigureAwait(false);
                 if (!deleted)
                 {
-                    await AdminHttp.SendErrorAsync(ctx, 404, new ErrorResponse(ErrorCodes.NotFound, "No audit record has id '" + id + "'.") { Field = "id" }).ConfigureAwait(false);
+                    await AdminHttp.SendErrorAsync(ctx, 404, AdminHttp.Error(ErrorCodes.NotFound, "No audit record has id '" + id + "'.", "id")).ConfigureAwait(false);
                     return;
                 }
 

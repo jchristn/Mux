@@ -174,7 +174,7 @@ namespace Mux.Server.Routes
             {
                 if (!_Admin.RestartAvailable)
                 {
-                    await AdminHttp.SendErrorAsync(ctx, 409, new ErrorResponse(ErrorCodes.RestartUnavailable, "This host cannot restart the server. Restart mux serve, the tray agent, or the desktop app yourself.")).ConfigureAwait(false);
+                    await AdminHttp.SendErrorAsync(ctx, 409, AdminHttp.Error(AdministrationErrorCodes.RestartUnavailable, "This host cannot restart the server. Restart mux serve, the tray agent, or the desktop app yourself.")).ConfigureAwait(false);
                     return;
                 }
 
@@ -203,7 +203,7 @@ namespace Mux.Server.Routes
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
-                await AdminHttp.SendErrorAsync(ctx, 409, new ErrorResponse(ErrorCodes.SettingsNotWritable, "settings.json could not be written: " + e.Message)).ConfigureAwait(false);
+                await AdminHttp.SendErrorAsync(ctx, 409, AdminHttp.Error(AdministrationErrorCodes.SettingsNotWritable, "settings.json could not be written: " + e.Message)).ConfigureAwait(false);
                 return false;
             }
         }

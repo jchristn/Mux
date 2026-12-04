@@ -6,6 +6,7 @@ namespace Mux.Server.Administration
     using System.Text.Json;
     using System.Text.Json.Serialization;
     using System.Threading.Tasks;
+    using Mux.Server.Exceptions;
     using Mux.Server.Models;
     using Mux.Server.Security;
     using WatsonWebserver.Core;
@@ -44,7 +45,7 @@ namespace Mux.Server.Administration
             RequestState? state = LocalServerSecurity.StateOf(ctx);
             if (state == null || !state.Authenticated)
             {
-                await SendErrorAsync(ctx, 401, new ErrorResponse(ErrorCodes.Unauthorized, "Authentication required.")).ConfigureAwait(false);
+                await SendErrorAsync(ctx, 401, Error(ErrorCodes.Unauthorized, "Authentication required.")).ConfigureAwait(false);
                 return;
             }
 
@@ -54,14 +55,26 @@ namespace Mux.Server.Administration
             }
             catch (ApiValidationException e)
             {
-                ErrorResponse error = new ErrorResponse(e.Code, e.Message) { Errors = e.Errors };
-                if (e.Errors.Count == 1) error.Field = e.Errors[0].Field;
+                ErrorResponse error = Error(e.Code, e.Message, e.Errors.Count == 1 ? e.Errors[0].Field : null);
+                error.Errors = e.Errors;
                 await SendErrorAsync(ctx, 400, error).ConfigureAwait(false);
             }
             catch (Exception e) when (!(e is OperationCanceledException))
             {
-                await SendErrorAsync(ctx, 500, new ErrorResponse(ErrorCodes.InternalServerError, "The request failed: " + e.Message)).ConfigureAwait(false);
+                await SendErrorAsync(ctx, 500, Error(ErrorCodes.InternalServerError, "The request failed: " + e.Message)).ConfigureAwait(false);
             }
+        }
+
+        /// <summary>
+        /// Build an error body for the current request.
+        /// </summary>
+        /// <param name="code">A code from <see cref="Exceptions.ErrorCodes"/> or <see cref="AdministrationErrorCodes"/>.</param>
+        /// <param name="message">The English message.</param>
+        /// <param name="field">The field the error is about, or null.</param>
+        /// <returns>The body; the request id is filled in when it is sent.</returns>
+        public static ErrorResponse Error(string code, string message, string? field = null)
+        {
+            return new ErrorResponse { Code = code, Message = message, Field = field, RequestId = RequestIdScope.Current };
         }
 
         /// <summary>
@@ -218,8 +231,8 @@ namespace Mux.Server.Administration
             string? direction = Query(ctx, "sortDir");
             if (direction != null)
             {
-                if (direction.Equals("asc", StringComparison.OrdinalIgnoreCase)) query.Descending = false;
-                else if (direction.Equals("desc", StringComparison.OrdinalIgnoreCase)) query.Descending = true;
+                if (direction.Equals("asc", StringComparison.OrdinalIgnoreCase)) query.SortDirection = SortDirectionEnum.Ascending;
+                else if (direction.Equals("desc", StringComparison.OrdinalIgnoreCase)) query.SortDirection = SortDirectionEnum.Descending;
                 else throw new ApiValidationException("sortDir", "Invalid", "sortDir must be asc or desc.");
             }
 

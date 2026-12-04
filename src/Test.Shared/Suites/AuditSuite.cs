@@ -8,6 +8,7 @@ namespace Test.Shared.Suites
     using System.Threading;
     using System.Threading.Tasks;
     using Mux.Server.Administration;
+    using Mux.Server.Exceptions;
     using Mux.Server.Models;
     using Test.Shared.Support;
     using Touchstone.Core;
@@ -194,7 +195,7 @@ namespace Test.Shared.Suites
         private static async Task<List<AuditRecord>> ReadAllAsync(LocalServerFixture f, CancellationToken ct)
         {
             await Task.Delay(200, ct).ConfigureAwait(false);
-            Page<AuditRecord> page = await f.Server.Admin.Audit!.Store.ListAsync(new AuditFilter(), new ListQuery { PageSize = 1000 }, ct).ConfigureAwait(false);
+            PagedResult<AuditRecord> page = await f.Server.Admin.Audit!.Store.ListAsync(new AuditFilter(), new ListQuery { PageSize = 1000 }, ct).ConfigureAwait(false);
             return page.Items;
         }
 

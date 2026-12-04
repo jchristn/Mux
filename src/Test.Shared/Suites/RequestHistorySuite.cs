@@ -10,6 +10,7 @@ namespace Test.Shared.Suites
     using System.Threading.Tasks;
     using Microsoft.Data.Sqlite;
     using Mux.Server.Administration;
+    using Mux.Server.Exceptions;
     using Mux.Server.Models;
     using Test.Shared.Support;
     using Touchstone.Core;
@@ -231,7 +232,7 @@ namespace Test.Shared.Suites
             MuxAssert.AreEqual(200, page.Status, "list still answers");
             MuxAssert.AreEqual(0, page.Body.GetProperty("items").GetArrayLength(), "empty page");
             MuxAssert.AreEqual(0, page.Body.GetProperty("totalCount").GetInt32(), "nothing recorded");
-            Page<RequestHistoryEntry> stored = await f.Server.Admin.RequestHistory!.ListAsync(new RequestHistoryFilter(), new ListQuery(), ct).ConfigureAwait(false);
+            PagedResult<RequestHistoryEntry> stored = await f.Server.Admin.RequestHistory!.ListAsync(new RequestHistoryFilter(), new ListQuery(), ct).ConfigureAwait(false);
             MuxAssert.AreEqual(0L, stored.TotalCount, "nothing in requests.db");
             AdminApiResult summary = await AdminApi.CallAsync(f, HttpMethod.Get, "/v3.0/api/request-history/summary?bucketMinutes=60", null, ct).ConfigureAwait(false);
             MuxAssert.AreEqual(24, summary.Body.GetProperty("buckets").GetArrayLength(), "summary still has every bucket");
@@ -253,7 +254,7 @@ namespace Test.Shared.Suites
 
                 int pruned = await store.PruneAsync(7, 3, ct).ConfigureAwait(false);
                 MuxAssert.AreEqual(3, pruned, "one by age, two by count");
-                Page<RequestHistoryEntry> left = await store.ListAsync(new RequestHistoryFilter(), new ListQuery(), ct).ConfigureAwait(false);
+                PagedResult<RequestHistoryEntry> left = await store.ListAsync(new RequestHistoryFilter(), new ListQuery(), ct).ConfigureAwait(false);
                 MuxAssert.AreEqual("rqh_new0,rqh_new1,rqh_new2", String.Join(",", left.Items.Select(e => e.Id)), "the newest three remain");
             }
             finally

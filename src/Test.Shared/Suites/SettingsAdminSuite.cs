@@ -9,6 +9,7 @@ namespace Test.Shared.Suites
     using System.Threading;
     using System.Threading.Tasks;
     using Mux.Server.Administration;
+    using Mux.Server.Exceptions;
     using Mux.Server.Models;
     using Test.Shared.Support;
     using Touchstone.Core;
@@ -169,7 +170,7 @@ namespace Test.Shared.Suites
             using LocalServerFixture f = LocalServerFixture.Start(Key);
             AdminApiResult unavailable = await AdminApi.CallAsync(f, HttpMethod.Post, "/v3.0/api/restart", null, ct).ConfigureAwait(false);
             MuxAssert.AreEqual(409, unavailable.Status, "no host to restart");
-            MuxAssert.AreEqual(ErrorCodes.RestartUnavailable, AdminApi.Str(unavailable.Body, "code"), "RestartUnavailable");
+            MuxAssert.AreEqual(AdministrationErrorCodes.RestartUnavailable, AdminApi.Str(unavailable.Body, "code"), "RestartUnavailable");
 
             int newPort = LocalServerFixture.FreeLoopbackPort();
             AdminApiResult patch = await AdminApi.CallAsync(f, HttpMethod.Patch, "/v3.0/api/settings", "{\"rest\":{\"port\":" + newPort + "}}", ct).ConfigureAwait(false);

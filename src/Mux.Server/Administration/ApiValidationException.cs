@@ -2,6 +2,7 @@ namespace Mux.Server.Administration
 {
     using System;
     using System.Collections.Generic;
+    using Mux.Server.Exceptions;
     using Mux.Server.Models;
 
     /// <summary>
@@ -36,7 +37,7 @@ namespace Mux.Server.Administration
         public ApiValidationException(string field, string code, string message) : base(message)
         {
             Code = ErrorCodes.BadRequest;
-            Errors = new List<FieldError> { new FieldError(field, code, message) };
+            Errors = new List<FieldError> { new FieldError { Field = field, Code = code, Message = message } };
         }
 
         /// <summary>

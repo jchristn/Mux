@@ -2,21 +2,19 @@ namespace Mux.Server.Models
 {
     using System;
     using System.Collections.Generic;
-    using System.Text.Json.Serialization;
 
     /// <summary>
-    /// Error body of every failed <c>/v3.0</c> call and of WebSocket <c>error</c> frames: <c>{ code, message, requestId,
-    /// errors? }</c> plus optional detail fields, matching Mux Cloud's contract. Null members are omitted from the JSON.
-    /// Codes are the stable PascalCase values in <see cref="ErrorCodes"/>.
+    /// Error body for every failed REST call: <c>{ code, message, requestId, errors? }</c> plus optional detail and the
+    /// AUTHENTICATION.md denial fields. The same shape Mux Cloud returns, so one client handles both. Null members are
+    /// omitted from the JSON.
     /// </summary>
     public class ErrorResponse
     {
         #region Public-Members
 
         /// <summary>
-        /// Stable error code clients localize, for example <c>NotFound</c>. Never null.
+        /// Stable error code from <see cref="Exceptions.ErrorCodes"/>, for example <c>NotFound</c>. Never null.
         /// </summary>
-        [JsonPropertyName("code")]
         public string Code
         {
             get { return _Code; }
@@ -26,7 +24,6 @@ namespace Mux.Server.Models
         /// <summary>
         /// English message, shown when the client has no translation. Never null.
         /// </summary>
-        [JsonPropertyName("message")]
         public string Message
         {
             get { return _Message; }
@@ -34,40 +31,54 @@ namespace Mux.Server.Models
         }
 
         /// <summary>
-        /// The request id, also sent as the <c>X-Request-Id</c> header, or null outside a request.
+        /// Request id, also sent as the <c>X-Request-Id</c> header, or null outside a request.
         /// </summary>
-        [JsonPropertyName("requestId")]
         public string? RequestId { get; set; } = null;
 
         /// <summary>
-        /// Per-field validation errors, or null.
+        /// Per-field problems, or null.
         /// </summary>
-        [JsonPropertyName("errors")]
         public List<FieldError>? Errors { get; set; } = null;
 
         /// <summary>
         /// The field the error is about, or null.
         /// </summary>
-        [JsonPropertyName("field")]
         public string? Field { get; set; } = null;
 
         /// <summary>
-        /// A finer-grained stable code under <see cref="Code"/>, or null.
+        /// Finer-grained stable code under <see cref="Code"/>, or null.
         /// </summary>
-        [JsonPropertyName("detailCode")]
         public string? DetailCode { get; set; } = null;
 
         /// <summary>
         /// Interpolation values for the localized detail text, or null.
         /// </summary>
-        [JsonPropertyName("args")]
-        public Dictionary<string, string>? Args { get; set; } = null;
+        public IReadOnlyDictionary<string, string>? Args { get; set; } = null;
 
         /// <summary>
         /// Seconds before retrying (429), or null. Matches the <c>Retry-After</c> header.
         /// </summary>
-        [JsonPropertyName("retryAfterSeconds")]
         public int? RetryAfterSeconds { get; set; } = null;
+
+        /// <summary>
+        /// Denials (403): short reason, or null.
+        /// </summary>
+        public string? Reason { get; set; } = null;
+
+        /// <summary>
+        /// Denials (403): the permission or setting the request needed, or null.
+        /// </summary>
+        public string? RequiredPermission { get; set; } = null;
+
+        /// <summary>
+        /// Denials (403): the classified request type, or null.
+        /// </summary>
+        public string? RequestType { get; set; } = null;
+
+        /// <summary>
+        /// Denials (403): the resource the request addressed, when known, or null.
+        /// </summary>
+        public string? ResourceId { get; set; } = null;
 
         #endregion
 
@@ -75,29 +86,6 @@ namespace Mux.Server.Models
 
         private string _Code = String.Empty;
         private string _Message = String.Empty;
-
-        #endregion
-
-        #region Constructors-and-Factories
-
-        /// <summary>
-        /// Instantiate an empty error.
-        /// </summary>
-        public ErrorResponse()
-        {
-        }
-
-        /// <summary>
-        /// Instantiate an error with a code and message. The request id is taken from the request being handled.
-        /// </summary>
-        /// <param name="code">Stable code; null becomes empty.</param>
-        /// <param name="message">English message; null becomes empty.</param>
-        public ErrorResponse(string code, string message)
-        {
-            Code = code;
-            Message = message;
-            RequestId = Security.RequestIdScope.Current;
-        }
 
         #endregion
     }
