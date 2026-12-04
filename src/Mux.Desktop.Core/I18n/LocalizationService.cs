@@ -3,12 +3,12 @@ namespace Mux.Desktop.I18n
     using System;
     using System.Collections.Generic;
     using System.Globalization;
+    using Mux.Localization;
 
     /// <summary>
-    /// In-memory localization service. Holds one string catalog per locale and resolves keys against the
-    /// active locale, its fallback, and finally the key itself. All supported locales ship complete chrome
-    /// catalogs (merged from the dashboard-shared packs and the desktop-specific strings); long English-only
-    /// help text resolves through the English fallback by design.
+    /// The desktop's localization service over the shared catalog (<see cref="TextCatalog"/>): resolves keys for the
+    /// active locale, falls back to English, then to the key itself. Switching the locale also switches the process
+    /// translator (<see cref="Loc"/>) so shared code renders in the same language.
     /// </summary>
     /// <remarks>
     /// Thread safety: intended to be used from the UI thread. <see cref="SetActiveLocale"/> mutates the
@@ -16,18 +16,24 @@ namespace Mux.Desktop.I18n
     /// </remarks>
     public sealed class LocalizationService : ILocalizationService
     {
+        /// <summary>
+        /// Environment variable that, when <c>1</c>, adds the <c>qps-ploc</c> and <c>qps-rtl</c> pseudo-locales to
+        /// <see cref="SupportedLocales"/> for layout testing.
+        /// </summary>
+        public const string PseudoLocalesVariable = "MUX_PSEUDO_LOCALES";
+
         private readonly IReadOnlyList<LocaleInfo> _SupportedLocales;
-        private readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> _Catalogs;
-        private LocaleInfo _Current;
+        private Translator _Translator;
 
         /// <summary>
-        /// Instantiate the service, seeding the built-in catalogs and defaulting to the source locale.
+        /// Instantiate the service in English.
         /// </summary>
         public LocalizationService()
         {
-            _SupportedLocales = LocaleRegistry.All;
-            _Catalogs = BuildCatalogs();
-            _Current = FindLocale(LocaleRegistry.DefaultLocaleCode) ?? _SupportedLocales[0];
+            _SupportedLocales = String.Equals(Environment.GetEnvironmentVariable(PseudoLocalesVariable), "1", StringComparison.Ordinal)
+                ? LocaleRegistry.All
+                : LocaleRegistry.Product;
+            _Translator = new Translator(LocaleRegistry.SourceLocaleCode);
         }
 
         /// <inheritdoc />
@@ -36,13 +42,13 @@ namespace Mux.Desktop.I18n
         /// <inheritdoc />
         public string CurrentLocale
         {
-            get => _Current.Code;
+            get => _Translator.Locale.Code;
         }
 
         /// <inheritdoc />
         public bool IsRightToLeft
         {
-            get => _Current.IsRightToLeft;
+            get => _Translator.IsRightToLeft;
         }
 
         /// <inheritdoc />
@@ -59,19 +65,7 @@ namespace Mux.Desktop.I18n
                 return string.Empty;
             }
 
-            if (TryGetFromCatalog(_Current.Code, key, out string value))
-            {
-                return value;
-            }
-
-            if (!string.Equals(_Current.FallbackCode, _Current.Code, StringComparison.OrdinalIgnoreCase)
-                && TryGetFromCatalog(_Current.FallbackCode, key, out string fallbackValue))
-            {
-                return fallbackValue;
-            }
-
-            // Last resort: return the key so a missing translation is visible rather than blank.
-            return key;
+            return _Translator.T(key);
         }
 
         /// <inheritdoc />
@@ -82,19 +76,17 @@ namespace Mux.Desktop.I18n
                 return;
             }
 
-            LocaleInfo? match = FindLocale(code);
-            if (match == null || string.Equals(match.Code, _Current.Code, StringComparison.OrdinalIgnoreCase))
+            LocaleInfo? match = LocaleRegistry.Find(code);
+            if (match == null || string.Equals(match.Code, _Translator.Locale.Code, StringComparison.OrdinalIgnoreCase))
             {
                 return;
             }
 
-            _Current = match;
-
+            _Translator = Loc.SetLocale(match.Code);
             try
             {
-                CultureInfo culture = CultureInfo.GetCultureInfo(match.Code);
-                CultureInfo.CurrentCulture = culture;
-                CultureInfo.CurrentUICulture = culture;
+                CultureInfo.CurrentCulture = _Translator.Culture;
+                CultureInfo.CurrentUICulture = _Translator.Culture;
             }
             catch (CultureNotFoundException)
             {
@@ -102,72 +94,6 @@ namespace Mux.Desktop.I18n
             }
 
             CultureChanged?.Invoke(this, EventArgs.Empty);
-        }
-
-        private LocaleInfo? FindLocale(string code)
-        {
-            foreach (LocaleInfo locale in _SupportedLocales)
-            {
-                if (string.Equals(locale.Code, code, StringComparison.OrdinalIgnoreCase))
-                {
-                    return locale;
-                }
-            }
-
-            return null;
-        }
-
-        private bool TryGetFromCatalog(string localeCode, string key, out string value)
-        {
-            if (_Catalogs.TryGetValue(localeCode, out IReadOnlyDictionary<string, string>? catalog)
-                && catalog.TryGetValue(key, out string? found))
-            {
-                value = found;
-                return true;
-            }
-
-            value = string.Empty;
-            return false;
-        }
-
-        private static IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> BuildCatalogs()
-        {
-            // Two authored sources merged per locale: the dashboard-shared chrome packs (ported verbatim from
-            // mux serve so both front ends share translations) and the desktop-specific strings (splash,
-            // sidebar, composer, About). Where both define a key, the desktop-specific value wins.
-            Dictionary<string, Dictionary<string, string>> merged =
-                new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
-
-            MergeInto(merged, DashboardStrings.Build());
-            MergeInto(merged, DesktopStrings.Build());
-
-            Dictionary<string, IReadOnlyDictionary<string, string>> catalogs =
-                new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
-            foreach (KeyValuePair<string, Dictionary<string, string>> pair in merged)
-            {
-                catalogs[pair.Key] = pair.Value;
-            }
-
-            return catalogs;
-        }
-
-        private static void MergeInto(
-            Dictionary<string, Dictionary<string, string>> target,
-            Dictionary<string, Dictionary<string, string>> source)
-        {
-            foreach (KeyValuePair<string, Dictionary<string, string>> localePair in source)
-            {
-                if (!target.TryGetValue(localePair.Key, out Dictionary<string, string>? localeMap))
-                {
-                    localeMap = new Dictionary<string, string>(StringComparer.Ordinal);
-                    target[localePair.Key] = localeMap;
-                }
-
-                foreach (KeyValuePair<string, string> entry in localePair.Value)
-                {
-                    localeMap[entry.Key] = entry.Value;
-                }
-            }
         }
     }
 }

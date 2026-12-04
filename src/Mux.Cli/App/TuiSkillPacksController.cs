@@ -3,6 +3,7 @@ namespace Mux.Cli.App
     using System;
     using System.Collections.Generic;
     using System.Threading.Tasks;
+    using Mux.Localization;
 
     /// <summary>
     /// The skill pack browser and installer of the interactive shell.
@@ -51,7 +52,7 @@ namespace Mux.Cli.App
         {
             if (_Context.SkillRuntime == null)
             {
-                _Shell.WriteNotice("Skills are disabled (settings.json: skillsEnabled).");
+                _Shell.WriteNotice(Loc.T("tui.skills.disabled"));
                 return;
             }
 
@@ -75,14 +76,14 @@ namespace Mux.Cli.App
         {
             if (_Context.SkillRuntime == null)
             {
-                _Shell.WriteNotice("Skills are disabled (settings.json: skillsEnabled).");
+                _Shell.WriteNotice(Loc.T("tui.skills.disabled"));
                 return;
             }
 
             Mux.Core.Skills.Packaging.SkillPackInstaller installer = new Mux.Core.Skills.Packaging.SkillPackInstaller(_Context.SkillRuntime.SkillsDirectory, PackCatalog);
             if (installer.Catalog.Packs.Count == 0)
             {
-                _Shell.WriteNotice("No skill packs are bundled with this build.");
+                _Shell.WriteNotice(Loc.T("tui.packs.noneBundled"));
                 return;
             }
 
@@ -92,7 +93,7 @@ namespace Mux.Cli.App
                 options.Add(pack.Id + "  " + installer.InstalledCount(pack.Id) + "/" + pack.Skills.Count + "  " + pack.Title);
             }
 
-            WideSelectModal modal = WideSelectModal.Fit("Skill packs (installed/total)", options);
+            WideSelectModal modal = WideSelectModal.Fit(Loc.T("tui.packs.modalTitle"), options);
             _Shell.App.Modals.Push(modal);
             _ = ResolvePacksModalAsync(modal, installer);
         }
@@ -113,13 +114,13 @@ namespace Mux.Cli.App
 
         private void OpenPackModal(Mux.Core.Skills.Packaging.SkillPackInstaller installer, Mux.Core.Skills.Packaging.SkillPack pack)
         {
-            List<string> options = new List<string> { "↓ Install every skill in " + pack.Id, "✕ Remove this pack's installed skills" };
+            List<string> options = new List<string> { Loc.T("tui.packs.installAll", pack.Id), Loc.T("tui.packs.removeAll") };
             foreach (Mux.Core.Skills.Packaging.BundledSkill skill in pack.Skills)
             {
                 options.Add((installer.IsInstalled(pack.Id, skill.Id) ? "[x] " : "[ ] ") + skill.Id);
             }
 
-            WideSelectModal modal = WideSelectModal.Fit(pack.Title + ": select a skill to install or remove it", options);
+            WideSelectModal modal = WideSelectModal.Fit(Loc.T("tui.packs.packModalTitle", pack.Title), options);
             _Shell.App.Modals.Push(modal);
             _ = ResolvePackModalAsync(modal, installer, pack);
         }

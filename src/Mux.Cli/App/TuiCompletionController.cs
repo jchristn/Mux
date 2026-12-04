@@ -6,6 +6,7 @@ namespace Mux.Cli.App
     using System.Runtime.InteropServices;
     using Mux.Core.Models;
     using Mux.Core.Settings;
+    using Mux.Localization;
     using TUIKit;
     using TUIKit.Input;
 
@@ -69,7 +70,7 @@ namespace Mux.Cli.App
                 int start = Math.Max(0, _SlashSuggestionIndex - 2);
                 for (int i = start; i < Math.Min(start + 5, _SlashSuggestions.Count); i++)
                     hint = hint.Append(i == _SlashSuggestionIndex ? Text.From("[" + _SlashSuggestions[i] + "] ").Green().Bold() : Text.From(_SlashSuggestions[i] + " ").Dim());
-                SetFooterHint(hint.Append(Text.From("↑/↓ choose · Tab complete · Esc dismiss").Dim()));
+                SetFooterHint(hint.Append(Text.From(Loc.T("tui.completion.slashHint")).Dim()));
                 return;
             }
             if (_MentionSuggestions.Count > 0)
@@ -232,14 +233,14 @@ namespace Mux.Cli.App
                 Mux.Core.Context.FileMentionResult result = resolver.ResolveAsync(prompt, _Shell.ShutdownToken).GetAwaiter().GetResult();
                 foreach (string line in Mux.Core.Context.FileMentionResolver.Describe(result))
                 {
-                    _Shell.WriteNotice((line.StartsWith("Attached ", StringComparison.Ordinal) ? "📎 " : "⚠ ") + line);
+                    _Shell.WriteNotice((line.StartsWith("Attached ", StringComparison.Ordinal) ? "📎 " : "⚠ ") + line); // i18n: ignore
                 }
 
                 return result.Prompt;
             }
             catch (Exception ex) when (!(ex is OperationCanceledException))
             {
-                _Shell.WriteNotice("⚠ Could not attach @ mentions: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.completion.attachFailed", ex.Message));
                 return prompt;
             }
         }
@@ -335,7 +336,7 @@ namespace Mux.Cli.App
                     : hint.Append(Text.From(_MentionSuggestions[i]).Dim());
             }
 
-            return hint.Append(Text.From("   Tab accept · ↑↓ choose · Esc dismiss").Dim());
+            return hint.Append(Text.From(Loc.T("tui.completion.mentionHint")).Dim());
         }
 
         private static StyledText BuildFooterHint(Mux.Core.Interaction.InteractionModeEnum mode)
@@ -350,20 +351,20 @@ namespace Mux.Cli.App
             StyledText hint = Text.From(new string(' ', TuiLayoutMetrics.PromptText.Length));
             if (mode == Mux.Core.Interaction.InteractionModeEnum.Plan)
             {
-                hint = hint.Append(Text.From("PLAN MODE (read-only) ").Yellow().Bold());
+                hint = hint.Append(Text.From(Loc.T("tui.completion.planModeBadge")).Yellow().Bold());
             }
             else if (mode == Mux.Core.Interaction.InteractionModeEnum.AutoApprove)
             {
-                hint = hint.Append(Text.From("AUTO-APPROVE ").Yellow().Bold());
+                hint = hint.Append(Text.From(Loc.T("tui.completion.autoApproveBadge")).Yellow().Bold());
             }
 
-            hint = hint.Append(Text.From("Type a prompt and press ENTER").Dim());
-            hint = AppendFooterHint(hint, ctrl + "+J", "newline");
-            hint = AppendFooterHint(hint, "Shift+Tab", "mode");
-            hint = AppendFooterHint(hint, "F1", "help");
-            hint = AppendFooterHint(hint, "F12", "mouse");
-            hint = AppendFooterHint(hint, "Esc", "cancel");
-            hint = AppendFooterHint(hint, ctrl + "-Q", "quit");
+            hint = hint.Append(Text.From(Loc.T("tui.completion.footerPrompt")).Dim());
+            hint = AppendFooterHint(hint, ctrl + "+J", Loc.T("tui.completion.footerNewline"));
+            hint = AppendFooterHint(hint, "Shift+Tab", Loc.T("tui.completion.footerMode")); // i18n: ignore
+            hint = AppendFooterHint(hint, "F1", Loc.T("tui.completion.footerHelp"));
+            hint = AppendFooterHint(hint, "F12", Loc.T("tui.completion.footerMouse"));
+            hint = AppendFooterHint(hint, "Esc", Loc.T("tui.completion.footerCancel")); // i18n: ignore
+            hint = AppendFooterHint(hint, ctrl + "-Q", Loc.T("tui.completion.footerQuit"));
             return hint;
         }
 

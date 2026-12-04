@@ -5,6 +5,7 @@ namespace Mux.Cli.App
     using System.Globalization;
     using Mux.Core.Enums;
     using Mux.Core.Models;
+    using Mux.Localization;
     using TUIKit;
     using TUIKit.Input;
     using TUIKit.Modals;
@@ -82,7 +83,7 @@ namespace Mux.Cli.App
         /// <param name="existing">An endpoint to pre-fill for editing, or null to start empty.</param>
         public EndpointFormModal(string title, EndpointConfig? existing = null)
         {
-            _Title = title ?? "Endpoint";
+            _Title = title ?? Loc.T("tui.endpoints.formTitle");
             _Existing = existing;
 
             // A fresh EndpointConfig supplies the built-in defaults (max tokens, temperature, context
@@ -98,17 +99,17 @@ namespace Mux.Cli.App
             _AuthParameterName = new TextField();
             _Region = new TextField { Value = source.Region ?? string.Empty };
             _Project = new TextField { Value = source.Project ?? string.Empty };
-            _Default = new Checkbox("Use as default endpoint", source.IsDefault);
+            _Default = new Checkbox(Loc.T("tui.endpoints.useAsDefault"), source.IsDefault);
             _MaxTokens = new TextField();
             _Temperature = new TextField();
             _ContextWindow = new TextField();
             _Timeout = new TextField();
             _ToolAutoApproveSeconds = new TextField { Value = source.ToolAutoApproveSeconds?.ToString(CultureInfo.InvariantCulture) ?? string.Empty };
-            _AutoApprove = new Checkbox("Auto-approve tool calls", source.AutoApproveTools);
+            _AutoApprove = new Checkbox(Loc.T("tui.endpoints.autoApproveToolCalls"), source.AutoApproveTools);
             _MaxAgentIterations = new TextField();
             _ReasoningEffort = new TextField();
             _GeminiThinkingBudget = new TextField();
-            _ShowThinking = new Checkbox("Show thinking (reasoning)", source.ShowThinking);
+            _ShowThinking = new Checkbox(Loc.T("tui.endpoints.showThinkingReasoning"), source.ShowThinking);
 
             if (existing != null)
             {
@@ -152,26 +153,26 @@ namespace Mux.Cli.App
                 : string.Empty;
 
             _Form = new Form();
-            _Form.Add("Name", _Name, () => _Name.Value.Trim().Length == 0 ? "Name is required." : null);
-            _Form.Add("Adapter", _Adapter);
-            _Form.Add("Base URL", _BaseUrl, () => RequiresBaseUrl(SelectedAdapter) && _BaseUrl.Value.Trim().Length == 0 ? "Base URL is required." : null);
-            _Form.Add("Model", _Model, () => _Model.Value.Trim().Length == 0 ? (SelectedAdapter == AdapterTypeEnum.AzureOpenAi ? "Deployment name is required." : "Model is required.") : null);
-            _Form.Add("API key (optional)", _ApiKey);
-            _Form.Add("API key placement (bearer/header/query)", _AuthPlacement, () => IsOpenAiFamily(SelectedAdapter) ? ValidatePlacement(_AuthPlacement.Value) : null);
-            _Form.Add("Auth parameter name (for header/query)", _AuthParameterName, () => IsOpenAiFamily(SelectedAdapter) ? ValidateParameterName(_AuthPlacement.Value, _AuthParameterName.Value) : null);
-            _Form.Add("Region", _Region, () => UsesRegion(SelectedAdapter) && _Region.Value.Trim().Length == 0 ? "Region is required for " + AdapterTypeEnumExtensions.ToKebab(SelectedAdapter) + "." : null);
-            _Form.Add("Google Cloud project", _Project, () => SelectedAdapter == AdapterTypeEnum.Vertex && _Project.Value.Trim().Length == 0 ? "Project is required for vertex." : null);
-            _Form.Add("Default", _Default);
-            _Form.Add("Max output tokens", _MaxTokens, () => ValidateInt(_MaxTokens.Value, "Max output tokens", 1024, 131072));
-            _Form.Add("Temperature", _Temperature, () => ValidateDouble(_Temperature.Value, "Temperature", 0.0, 2.0));
-            _Form.Add("Context window", _ContextWindow, () => ValidateInt(_ContextWindow.Value, "Context window", 1024, 1048576));
-            _Form.Add("Timeout (ms)", _Timeout, () => ValidateInt(_Timeout.Value, "Timeout", 10000, int.MaxValue));
-            _Form.Add("Auto-approve tools immediately", _AutoApprove);
-            _Form.Add("Auto-approve seconds (blank = global, 0 = off)", _ToolAutoApproveSeconds, () => ValidateOptionalInt(_ToolAutoApproveSeconds.Value, "Tool auto-approve seconds", 0, int.MaxValue));
-            _Form.Add("Max agent iterations (blank = global)", _MaxAgentIterations, () => ValidateOptionalInt(_MaxAgentIterations.Value, "Max agent iterations", 1, 1024));
-            _Form.Add("Reasoning effort (blank = off)", _ReasoningEffort, () => ValidateOptionalEffort(_ReasoningEffort.Value));
-            _Form.Add("Gemini thinking budget (blank = default)", _GeminiThinkingBudget, () => ValidateOptionalInt(_GeminiThinkingBudget.Value, "Gemini thinking budget", -1, 32768));
-            _Form.Add("Show thinking", _ShowThinking);
+            _Form.Add(Loc.T("tui.endpoints.name"), _Name, () => _Name.Value.Trim().Length == 0 ? Loc.T("tui.endpoints.nameRequired") : null);
+            _Form.Add(Loc.T("tui.endpoints.adapter"), _Adapter);
+            _Form.Add(Loc.T("tui.endpoints.baseUrl"), _BaseUrl, () => RequiresBaseUrl(SelectedAdapter) && _BaseUrl.Value.Trim().Length == 0 ? Loc.T("tui.endpoints.baseUrlRequired") : null);
+            _Form.Add(Loc.T("tui.endpoints.model"), _Model, () => _Model.Value.Trim().Length == 0 ? (SelectedAdapter == AdapterTypeEnum.AzureOpenAi ? Loc.T("tui.endpoints.deploymentNameRequired") : Loc.T("tui.endpoints.modelRequired")) : null);
+            _Form.Add(Loc.T("tui.endpoints.apiKeyOptional"), _ApiKey);
+            _Form.Add(Loc.T("tui.endpoints.apiKeyPlacement"), _AuthPlacement, () => IsOpenAiFamily(SelectedAdapter) ? ValidatePlacement(_AuthPlacement.Value) : null);
+            _Form.Add(Loc.T("tui.endpoints.authParameterName"), _AuthParameterName, () => IsOpenAiFamily(SelectedAdapter) ? ValidateParameterName(_AuthPlacement.Value, _AuthParameterName.Value) : null);
+            _Form.Add(Loc.T("tui.endpoints.region"), _Region, () => UsesRegion(SelectedAdapter) && _Region.Value.Trim().Length == 0 ? Loc.T("tui.endpoints.regionRequired", AdapterTypeEnumExtensions.ToKebab(SelectedAdapter)) : null);
+            _Form.Add(Loc.T("tui.endpoints.googleCloudProject"), _Project, () => SelectedAdapter == AdapterTypeEnum.Vertex && _Project.Value.Trim().Length == 0 ? Loc.T("tui.endpoints.projectRequired") : null);
+            _Form.Add(Loc.T("tui.endpoints.default"), _Default);
+            _Form.Add(Loc.T("tui.endpoints.maxOutputTokens"), _MaxTokens, () => ValidateInt(_MaxTokens.Value, Loc.T("tui.endpoints.maxOutputTokens"), 1024, 131072));
+            _Form.Add(Loc.T("tui.endpoints.temperature"), _Temperature, () => ValidateDouble(_Temperature.Value, Loc.T("tui.endpoints.temperature"), 0.0, 2.0));
+            _Form.Add(Loc.T("tui.endpoints.contextWindow"), _ContextWindow, () => ValidateInt(_ContextWindow.Value, Loc.T("tui.endpoints.contextWindow"), 1024, 1048576));
+            _Form.Add(Loc.T("tui.endpoints.timeoutMs"), _Timeout, () => ValidateInt(_Timeout.Value, Loc.T("tui.endpoints.timeout"), 10000, int.MaxValue));
+            _Form.Add(Loc.T("tui.endpoints.autoApproveImmediately"), _AutoApprove);
+            _Form.Add(Loc.T("tui.endpoints.autoApproveSeconds"), _ToolAutoApproveSeconds, () => ValidateOptionalInt(_ToolAutoApproveSeconds.Value, Loc.T("tui.endpoints.toolAutoApproveSeconds"), 0, int.MaxValue));
+            _Form.Add(Loc.T("tui.endpoints.maxAgentIterationsField"), _MaxAgentIterations, () => ValidateOptionalInt(_MaxAgentIterations.Value, Loc.T("tui.endpoints.maxAgentIterations"), 1, 1024));
+            _Form.Add(Loc.T("tui.endpoints.reasoningEffortField"), _ReasoningEffort, () => ValidateOptionalEffort(_ReasoningEffort.Value));
+            _Form.Add(Loc.T("tui.endpoints.geminiThinkingBudgetField"), _GeminiThinkingBudget, () => ValidateOptionalInt(_GeminiThinkingBudget.Value, Loc.T("tui.endpoints.geminiThinkingBudget"), -1, 32768));
+            _Form.Add(Loc.T("tui.endpoints.showThinking"), _ShowThinking);
             _Form.SubmitRequested += (sender, e) => Complete();
             _Host = new ScrollingFormHost(_Form);
             UpdateAdaptiveFields();
@@ -271,7 +272,7 @@ namespace Mux.Cli.App
             else
             {
                 string? reveal = SecretFields.Hint(_Form.FocusedLeaf, "key");
-                string hint = reveal == null ? "Tab/↑↓ move · Space toggle · Enter save · Esc cancel" : "Tab/↑↓ move · " + reveal + " · Enter save · Esc cancel";
+                string hint = reveal == null ? Loc.T("tui.endpoints.formHint") : Loc.T("tui.endpoints.formHintSecret", reveal);
                 surface.DrawText(contentX, hintRow, Trim(hint, contentWidth), CellStyle.Default.WithForeground(Color.FromPalette(8)));
             }
         }
@@ -347,17 +348,17 @@ namespace Mux.Cli.App
             string trimmed = (value ?? string.Empty).Trim();
             if (trimmed.Length == 0)
             {
-                return label + " is required.";
+                return Loc.T("tui.endpoints.fieldRequired", label);
             }
 
             if (!int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsed))
             {
-                return label + " must be a whole number.";
+                return Loc.T("tui.endpoints.fieldWholeNumber", label);
             }
 
             if (parsed < min || parsed > max)
             {
-                return $"{label} must be between {min} and {max}.";
+                return Loc.T("tui.endpoints.fieldRange", label, min, max);
             }
 
             return null;
@@ -368,17 +369,17 @@ namespace Mux.Cli.App
             string trimmed = (value ?? string.Empty).Trim();
             if (trimmed.Length == 0)
             {
-                return label + " is required.";
+                return Loc.T("tui.endpoints.fieldRequired", label);
             }
 
             if (!double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed))
             {
-                return label + " must be a number.";
+                return Loc.T("tui.endpoints.fieldNumber", label);
             }
 
             if (parsed < min || parsed > max)
             {
-                return $"{label} must be between {min} and {max}.";
+                return Loc.T("tui.endpoints.fieldRange", label, min, max);
             }
 
             return null;
@@ -423,7 +424,7 @@ namespace Mux.Cli.App
                 return null;
             }
 
-            return "Placement must be " + string.Join(", ", _Placements) + ".";
+            return Loc.T("tui.endpoints.placementInvalid", string.Join(", ", _Placements));
         }
 
         private static string? ValidateParameterName(string placement, string parameterName)
@@ -431,7 +432,7 @@ namespace Mux.Cli.App
             AuthPlacementEnum resolved = AuthPlacementEnumConverter.Parse(placement);
             if (resolved != AuthPlacementEnum.Bearer && (parameterName ?? string.Empty).Trim().Length == 0)
             {
-                return "Auth parameter name is required for header or query placement.";
+                return Loc.T("tui.endpoints.authParameterNameRequired");
             }
 
             return null;
@@ -447,7 +448,7 @@ namespace Mux.Cli.App
 
             return ReasoningLevelEnumConverter.TryParse(trimmed, out _)
                 ? null
-                : "Reasoning effort must be none, minimal, low, medium, high, xhigh, or max.";
+                : Loc.T("tui.endpoints.reasoningEffortInvalid");
         }
 
         private static string? ValidateOptionalInt(string value, string label, int min, int max)
@@ -505,13 +506,13 @@ namespace Mux.Cli.App
             SetVisible(_GeminiThinkingBudget, adapter == AdapterTypeEnum.Gemini || adapter == AdapterTypeEnum.Vertex);
 
             SetLabel(_BaseUrl, RequiresBaseUrl(adapter)
-                ? (adapter == AdapterTypeEnum.AzureOpenAi ? "Base URL (https://RESOURCE.openai.azure.com)" : "Base URL")
-                : adapter == AdapterTypeEnum.OllamaCloud ? "Base URL (fixed: https://ollama.com)" : "Base URL (blank = provider default)");
-            SetLabel(_Model, adapter == AdapterTypeEnum.AzureOpenAi ? "Deployment name" : adapter == AdapterTypeEnum.Bedrock ? "Model or inference profile id" : "Model");
+                ? (adapter == AdapterTypeEnum.AzureOpenAi ? Loc.T("tui.endpoints.baseUrlAzure") : Loc.T("tui.endpoints.baseUrl"))
+                : adapter == AdapterTypeEnum.OllamaCloud ? Loc.T("tui.endpoints.baseUrlOllamaCloud") : Loc.T("tui.endpoints.baseUrlProviderDefault"));
+            SetLabel(_Model, adapter == AdapterTypeEnum.AzureOpenAi ? Loc.T("tui.endpoints.deploymentName") : adapter == AdapterTypeEnum.Bedrock ? Loc.T("tui.endpoints.modelOrInferenceProfile") : Loc.T("tui.endpoints.model"));
             SetLabel(_ApiKey, KeyLabel(adapter));
             SetLabel(_Region, adapter == AdapterTypeEnum.Bedrock
-                ? "AWS region (auth: AWS_ACCESS_KEY_ID + SECRET)"
-                : "GCP region (auth: Application Default Credentials)");
+                ? Loc.T("tui.endpoints.regionAws")
+                : Loc.T("tui.endpoints.regionGcp"));
         }
 
         private void SetVisible(IWidget widget, bool visible)
@@ -549,13 +550,13 @@ namespace Mux.Cli.App
         {
             switch (adapter)
             {
-                case AdapterTypeEnum.OpenAi: return "API key (blank = OPENAI_API_KEY)";
-                case AdapterTypeEnum.Anthropic: return "API key (blank = ANTHROPIC_API_KEY)";
-                case AdapterTypeEnum.Gemini: return "API key (blank = GEMINI_API_KEY / GOOGLE_API_KEY)";
-                case AdapterTypeEnum.XAi: return "API key (blank = XAI_API_KEY)";
-                case AdapterTypeEnum.OllamaCloud: return "API key (blank = OLLAMA_API_KEY)";
-                case AdapterTypeEnum.AzureOpenAi: return "API key (Azure OpenAI)";
-                default: return "API key (optional; ${ENV_VAR} references work)";
+                case AdapterTypeEnum.OpenAi: return Loc.T("tui.endpoints.apiKeyOpenAi");
+                case AdapterTypeEnum.Anthropic: return Loc.T("tui.endpoints.apiKeyAnthropic");
+                case AdapterTypeEnum.Gemini: return Loc.T("tui.endpoints.apiKeyGemini");
+                case AdapterTypeEnum.XAi: return Loc.T("tui.endpoints.apiKeyXai");
+                case AdapterTypeEnum.OllamaCloud: return Loc.T("tui.endpoints.apiKeyOllamaCloud");
+                case AdapterTypeEnum.AzureOpenAi: return Loc.T("tui.endpoints.apiKeyAzure");
+                default: return Loc.T("tui.endpoints.apiKeyGeneric");
             }
         }
 

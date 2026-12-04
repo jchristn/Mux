@@ -141,7 +141,7 @@ export class ManageActions {
         const fields: FormField[] = [
             { key: 'Name', label: vscode.l10n.t('Name'), type: 'text', value: existing?.Name ?? '', required: true },
             { key: 'AdapterType', label: vscode.l10n.t('Adapter'), type: 'select', options: ADAPTERS, value: existing?.AdapterType ?? 'openai-compatible' },
-            { key: 'BaseUrl', label: vscode.l10n.t('Base URL'), type: 'text', value: existing?.BaseUrl ?? '', hint: vscode.l10n.t('The API base URL, e.g. http://localhost:11434/v1') },
+            { key: 'BaseUrl', label: vscode.l10n.t('Base URL'), type: 'text', value: existing?.BaseUrl ?? '', hint: vscode.l10n.t('The API base URL, e.g. http://127.0.0.1:11434/v1') },
             { key: 'Model', label: vscode.l10n.t('Model'), type: 'text', value: existing?.Model ?? '', required: true },
             { key: 'AuthPlacement', label: vscode.l10n.t('API key placement'), type: 'select', options: ['bearer', 'header', 'query'], value: existing?.AuthPlacement ?? 'bearer', hint: vscode.l10n.t('How the API key is sent: an Authorization: Bearer header, a custom header, or a query-string parameter.'), showIf: [{ key: 'AdapterType', anyOf: openAiFamily }] },
             { key: 'ApiKey', label: vscode.l10n.t('API key'), type: 'password', value: existing?.ApiKeySet ? true : '', hint: vscode.l10n.t('Leave blank to keep the stored key.'), showIf: [{ key: 'AdapterType', anyOf: usesKey }] },
@@ -419,7 +419,7 @@ export class ManageActions {
         }
 
         if (!entry.Editable) {
-            void vscode.window.showInformationMessage(vscode.l10n.t('"{0}" is part of a prompt profile — opening the profile editor.', entry.DisplayName));
+            void vscode.window.showInformationMessage(vscode.l10n.t('"{0}" is part of a prompt profile. Opening the profile editor.', entry.DisplayName));
             await this.withClient(async (client) => {
                 const all = await client.getPrompts();
                 const active = all.find((p) => p.IsActive) ?? all[0];

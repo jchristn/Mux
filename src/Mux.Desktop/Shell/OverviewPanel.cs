@@ -70,11 +70,11 @@ namespace Mux.Desktop.Shell
                 }
 
                 WrapPanel stats = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Center };
-                stats.Children.Add(StatPill(_Shell.L(StringKeys.NavEndpoints), endpoints.Count.ToString(), "Configured model endpoints. Manage under Manage ▸ Endpoints."));
-                stats.Children.Add(StatPill(_Shell.L("main.statDefaultModel"), def != null ? (string.IsNullOrEmpty(def.Model) ? def.Name : def.Model) : _Shell.L("main.none"), "The endpoint new conversations use."));
-                stats.Children.Add(StatPill(_Shell.L(StringKeys.NavMcp), mcpCount.ToString(), "Configured MCP tool servers."));
-                stats.Children.Add(StatPill(_Shell.L(StringKeys.NavSkills), settings.SkillsEnabled ? _Shell.L("main.on") : _Shell.L("main.off"), "Whether user skills are loaded."));
-                stats.Children.Add(StatPill(_Shell.L("main.statTelemetry"), settings.Telemetry.Enabled ? _Shell.L("main.on") : _Shell.L("main.off"), "Whether usage analytics are recorded."));
+                stats.Children.Add(StatPill(_Shell.L(StringKeys.NavEndpoints), endpoints.Count.ToString(), _Shell.L("overview.endpoints.tip")));
+                stats.Children.Add(StatPill(_Shell.L("main.statDefaultModel"), def != null ? (string.IsNullOrEmpty(def.Model) ? def.Name : def.Model) : _Shell.L("main.none"), _Shell.L("overview.defaultModel.tip")));
+                stats.Children.Add(StatPill(_Shell.L(StringKeys.NavMcp), mcpCount.ToString(), _Shell.L("overview.mcp.tip")));
+                stats.Children.Add(StatPill(_Shell.L(StringKeys.NavSkills), settings.SkillsEnabled ? _Shell.L("main.on") : _Shell.L("main.off"), _Shell.L("overview.skills.tip")));
+                stats.Children.Add(StatPill(_Shell.L("main.statTelemetry"), settings.Telemetry.Enabled ? _Shell.L("main.on") : _Shell.L("main.off"), _Shell.L("overview.telemetry.tip")));
                 _Shell.LayoutBuilder.OverviewHost.Children.Add(stats);
             }
             catch (Exception)

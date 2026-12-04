@@ -2,6 +2,7 @@ namespace Mux.Cli.App
 {
     using System;
     using Mux.Core.Models;
+    using Mux.Localization;
     using TUIKit;
     using TUIKit.Input;
     using TUIKit.Modals;
@@ -228,7 +229,7 @@ namespace Mux.Cli.App
             bool handled = TryHandleEndpointCommand(input) || TryHandleToastCommand(input) || (_Context.SlashHandler != null && _Context.SlashHandler(input));
             if (!handled && !_Controllers.Skills.TryInvokeSkill(input))
             {
-                _Context.Conversation.WriteLine(Text.From($"Unknown command: {input}").Yellow());
+                _Context.Conversation.WriteLine(Text.From(Loc.T("tui.composer.unknownCommand", input)).Yellow());
             }
         }
 
@@ -310,7 +311,7 @@ namespace Mux.Cli.App
                 }
             _Context.Composer.Text = "/endpoint " + name;
             _Shell.RefreshComposerLayout();
-            if (_Controllers.Completion.SlashSuggestionCount == 0) _Shell.WriteNotice("Endpoint not found: " + name);
+            if (_Controllers.Completion.SlashSuggestionCount == 0) _Shell.WriteNotice(Loc.T("tui.composer.endpointNotFound", name));
             return true;
         }
 
@@ -326,8 +327,8 @@ namespace Mux.Cli.App
             string message = separator < 0 ? string.Empty : argument.Substring(separator + 1).Trim();
             if (level.Length == 0 || level == "?" || level.Equals("help", StringComparison.OrdinalIgnoreCase))
             {
-                _Shell.WriteNotice("Toast severities: debug (info styling), info, success, warn/warning, error.");
-                _Shell.WriteNotice("Usage: /toast <severity> [message]");
+                _Shell.WriteNotice(Loc.T("tui.composer.toastSeverities"));
+                _Shell.WriteNotice(Loc.T("tui.composer.toastUsage"));
                 return true;
             }
             NotificationSeverity severity;
@@ -340,10 +341,10 @@ namespace Mux.Cli.App
                 case "warning": severity = NotificationSeverity.Warning; break;
                 case "error": severity = NotificationSeverity.Error; break;
                 default:
-                    _Shell.WriteNotice("Unknown toast severity: " + level + ". Use /toast ? to list levels.");
+                    _Shell.WriteNotice(Loc.T("tui.composer.toastUnknownSeverity", level));
                     return true;
             }
-            _Shell.App.Notify(message.Length > 0 ? message : char.ToUpperInvariant(level[0]) + level.Substring(1).ToLowerInvariant() + " test toast", severity);
+            _Shell.App.Notify(message.Length > 0 ? message : Loc.T("tui.composer.testToast", char.ToUpperInvariant(level[0]) + level.Substring(1).ToLowerInvariant()), severity);
             return true;
         }
 

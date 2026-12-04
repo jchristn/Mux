@@ -6,10 +6,11 @@ namespace Mux.Cli.Commands
     using System.Threading.Tasks;
     using Mux.Core.Plugins;
     using Mux.Core.Settings;
+    using Mux.Localization;
 
     /// <summary>
     /// Implements <c>mux plugin</c>: inspects the configured event hooks and custom commands from
-    /// <c>~/.mux/hooks.json</c>. Read-only — it never runs a hook or command, so automation can audit the
+    /// <c>~/.mux/hooks.json</c>. Read-only: it never runs a hook or command, so automation can audit the
     /// plugin surface safely.
     /// </summary>
     public sealed class PluginCommand
@@ -34,7 +35,7 @@ namespace Mux.Cli.Commands
 
             if (action != "list")
             {
-                Console.Error.WriteLine("Usage: mux plugin list [--output-format json]");
+                Console.Error.WriteLine(Loc.T("cli.plugin.usage"));
                 return Task.FromResult(1);
             }
 
@@ -76,36 +77,36 @@ namespace Mux.Cli.Commands
 
             if (registry.IsEmpty)
             {
-                Console.WriteLine("No hooks or custom commands configured. Edit " + SettingsLoader.GetConfigDirectory() + "/hooks.json to add some.");
+                Console.WriteLine(Loc.T("cli.plugin.empty", SettingsLoader.GetConfigDirectory() + "/hooks.json"));
                 return Task.FromResult(0);
             }
 
-            Console.WriteLine("Hooks:");
+            Console.WriteLine(Loc.T("cli.plugin.hooks"));
             if (registry.Hooks.Count == 0)
             {
-                Console.WriteLine("  (none)");
+                Console.WriteLine("  " + Loc.T("cli.plugin.none"));
             }
             else
             {
                 foreach (HookDefinition hook in registry.Hooks)
                 {
                     string label = string.IsNullOrWhiteSpace(hook.Name) ? hook.Command : hook.Name;
-                    string blocking = hook.Blocking ? " [blocking]" : string.Empty;
-                    string matcher = string.IsNullOrWhiteSpace(hook.Matcher) ? string.Empty : " [matcher: " + hook.Matcher + "]";
+                    string blocking = hook.Blocking ? " " + Loc.T("cli.plugin.blocking") : string.Empty;
+                    string matcher = string.IsNullOrWhiteSpace(hook.Matcher) ? string.Empty : " " + Loc.T("cli.plugin.matcher", hook.Matcher);
                     Console.WriteLine($"  {HookEventEnumConverter.ToWireName(hook.Event)}\t{label}{blocking}{matcher}: {hook.Command} {string.Join(' ', hook.Args)}");
                 }
             }
 
-            Console.WriteLine("Custom commands:");
+            Console.WriteLine(Loc.T("cli.plugin.customCommands"));
             if (registry.Commands.Count == 0)
             {
-                Console.WriteLine("  (none)");
+                Console.WriteLine("  " + Loc.T("cli.plugin.none"));
             }
             else
             {
                 foreach (CustomCommandDefinition command in registry.Commands)
                 {
-                    Console.WriteLine($"  /{command.Name}\t{command.Command} {string.Join(' ', command.Args)} — {command.Description}");
+                    Console.WriteLine($"  /{command.Name}\t{command.Command} {string.Join(' ', command.Args)}: {command.Description}");
                 }
             }
 

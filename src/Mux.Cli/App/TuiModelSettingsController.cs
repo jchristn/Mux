@@ -8,6 +8,7 @@ namespace Mux.Cli.App
     using Mux.Core.Enums;
     using Mux.Core.Models;
     using Mux.Core.Settings;
+    using Mux.Localization;
 
     /// <summary>
     /// Reasoning effort, the thinking display, the global settings form, and the system-prompt editor and
@@ -56,7 +57,11 @@ namespace Mux.Cli.App
 
             // Off sends no reasoning field; None asks the provider to turn reasoning off. Extra high and Max map
             // to the provider's highest level where it lacks them.
-            string[] names = { "Off", "None", "Minimal", "Low", "Medium", "High", "Extra high", "Max" };
+            string[] names =
+            {
+                Loc.T("tui.effort.off"), Loc.T("tui.effort.none"), Loc.T("tui.effort.minimal"), Loc.T("tui.effort.low"),
+                Loc.T("tui.effort.medium"), Loc.T("tui.effort.high"), Loc.T("tui.effort.extraHigh"), Loc.T("tui.effort.max")
+            };
             List<string> labels = new List<string>();
             for (int i = 0; i < names.Length; i++)
             {
@@ -64,7 +69,7 @@ namespace Mux.Cli.App
                 labels.Add(marker + names[i]);
             }
 
-            EffortSelectModal modal = new EffortSelectModal("Reasoning effort: ↑↓ then Enter to apply", labels, selected);
+            EffortSelectModal modal = new EffortSelectModal(Loc.T("tui.effort.title"), labels, selected);
             _Shell.App.Modals.Push(modal);
             _ = ResolveEffortSelectorAsync(modal, active);
         }
@@ -84,11 +89,11 @@ namespace Mux.Cli.App
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("Unable to load settings: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.model.settingsLoadFailed", ex.Message));
                 return;
             }
 
-            SettingsFormModal modal = new SettingsFormModal("Settings", settings);
+            SettingsFormModal modal = new SettingsFormModal(Loc.T("tui.model.settingsTitle"), settings);
             _Shell.App.Modals.Push(modal);
             _ = ResolveSettingsModalAsync(modal);
         }
@@ -121,7 +126,7 @@ namespace Mux.Cli.App
             EndpointConfig? active = LoadActiveEndpoint();
             if (active == null)
             {
-                _Shell.WriteNotice("No active endpoint to toggle thinking on");
+                _Shell.WriteNotice(Loc.T("tui.model.noActiveEndpointThinking"));
                 return;
             }
 
@@ -131,7 +136,7 @@ namespace Mux.Cli.App
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("Save failed: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.endpoints.saveFailed", ex.Message));
                 return;
             }
 
@@ -139,10 +144,10 @@ namespace Mux.Cli.App
             _Controllers.Endpoints.Active.NoteApplied(active);
             lock (_Shell.Sync)
             {
-                _Context.ThinkingLabel = active.ShowThinking ? "on" : "off";
+                _Context.ThinkingLabel = active.ShowThinking ? Loc.T("tui.model.thinkingOn") : Loc.T("tui.model.thinkingOff");
             }
 
-            _Shell.WriteNotice($"Thinking display {(active.ShowThinking ? "on" : "off")} for endpoint {active.Name}");
+            _Shell.WriteNotice(active.ShowThinking ? Loc.T("tui.model.thinkingDisplayOn", active.Name) : Loc.T("tui.model.thinkingDisplayOff", active.Name));
             _Shell.RefreshSidebar();
         }
 
@@ -159,7 +164,7 @@ namespace Mux.Cli.App
                 {
                     if (string.Equals(endpoint.Name, endpointName, StringComparison.OrdinalIgnoreCase))
                     {
-                        return endpoint.ShowThinking ? "on" : "off";
+                        return endpoint.ShowThinking ? Loc.T("tui.model.thinkingOn") : Loc.T("tui.model.thinkingOff");
                     }
                 }
             }
@@ -206,7 +211,7 @@ namespace Mux.Cli.App
             List<PromptProfile> stored = SettingsLoader.LoadPrompts();
             if (stored.Count == 0)
             {
-                stored = new List<PromptProfile> { new PromptProfile { Name = "Default", IsActive = true } };
+                stored = new List<PromptProfile> { new PromptProfile { Name = "Default", IsActive = true } }; // i18n: ignore
             }
 
             List<PromptProfile> display = new List<PromptProfile>();
@@ -256,7 +261,7 @@ namespace Mux.Cli.App
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("Save failed: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.endpoints.saveFailed", ex.Message));
                 return null;
             }
 
@@ -302,7 +307,7 @@ namespace Mux.Cli.App
             if (_AppliedProfile != null && ConfigRecordFields.Differences(_AppliedProfile, active).Count == 0) return;
             _AppliedProfile = ConfigRecordFields.Copy(active);
             _Context.OnPromptProfileSelected?.Invoke(active);
-            _Shell.WriteNotice($"Prompt profile {active.Name} changed elsewhere; the next turn uses it.");
+            _Shell.WriteNotice(Loc.T("tui.model.promptProfileChanged", active.Name));
         }
 
         #endregion
@@ -322,7 +327,7 @@ namespace Mux.Cli.App
         {
             if (active == null)
             {
-                _Shell.WriteNotice("No active endpoint to set reasoning effort on");
+                _Shell.WriteNotice(Loc.T("tui.model.noActiveEndpointEffort"));
                 return;
             }
 
@@ -340,7 +345,7 @@ namespace Mux.Cli.App
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("Save failed: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.endpoints.saveFailed", ex.Message));
                 return;
             }
 
@@ -352,7 +357,7 @@ namespace Mux.Cli.App
                 _Context.EffortLabel = TuiPresentation.EffortLabelFor(active);
             }
 
-            _Shell.WriteNotice($"Reasoning effort set to {TuiPresentation.EffortDisplayName(level)}");
+            _Shell.WriteNotice(Loc.T("tui.model.effortSet", TuiPresentation.EffortDisplayName(level)));
             _Shell.RefreshSidebar();
         }
 
@@ -372,7 +377,7 @@ namespace Mux.Cli.App
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("Save failed: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.endpoints.saveFailed", ex.Message));
                 return;
             }
 
@@ -390,7 +395,7 @@ namespace Mux.Cli.App
                 }
             }
 
-            _Shell.WriteNotice("Settings saved. Some changes apply on the next turn; concurrency and startup-only options apply on next launch.");
+            _Shell.WriteNotice(Loc.T("tui.model.settingsSaved"));
             _Controllers.Completion.RefreshFooter();
             _Shell.RefreshSidebar();
         }
@@ -424,7 +429,7 @@ namespace Mux.Cli.App
             }
 
             PromptProfile? saved = SavePromptEdits(stored, edited);
-            if (saved != null) _Shell.WriteNotice($"Prompt profile: {saved.Name}");
+            if (saved != null) _Shell.WriteNotice(Loc.T("tui.model.promptProfileApplied", saved.Name));
         }
 
         private static ConfigRecordEditor<PromptsFile, PromptProfile> PromptEditor()

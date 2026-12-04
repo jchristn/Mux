@@ -3,6 +3,7 @@ namespace Mux.Cli.Commands
     using System;
     using System.IO;
     using Mux.Core.Startup;
+    using Mux.Localization;
 
     /// <summary>
     /// <c>mux agent start</c> starts the tray agent (the host of the local REST server, usage telemetry, and the web
@@ -49,9 +50,7 @@ namespace Mux.Cli.Commands
                 case "status":
                     return Status(output);
                 default:
-                    error.WriteLine("Usage: mux agent <start|status>");
-                    error.WriteLine("  start   Start the tray agent unless one from this build is already running.");
-                    error.WriteLine("  status  Show whether the tray agent is running and where it is installed.");
+                    error.WriteLine(Loc.T("cli.agent.usage"));
                     return UsageExitCode;
             }
         }
@@ -65,14 +64,14 @@ namespace Mux.Cli.Commands
             switch (result)
             {
                 case AgentStartResult.AlreadyRunning:
-                    return "The mux agent is already running.";
+                    // The VS Code extension matches "already running" in this line, so it stays English.
+                    return "The mux agent is already running."; // i18n: ignore
                 case AgentStartResult.Started:
-                    return "Started the mux agent: " + executable;
+                    return Loc.T("cli.agent.started", executable);
                 case AgentStartResult.Failed:
-                    return "Could not start the mux agent at " + executable + ".";
+                    return Loc.T("cli.agent.startFailed", executable);
                 default:
-                    return "The mux agent is not installed. Install it with the install-tool script for your OS "
-                        + "(scripts/<os>/install-tool), or set " + AgentLocator.OverrideVariable + " to its path.";
+                    return Loc.T("cli.agent.notInstalled", AgentLocator.OverrideVariable);
             }
         }
 
@@ -103,8 +102,8 @@ namespace Mux.Cli.Commands
         {
             bool running = AgentLauncher.IsRunning();
             string? executable = AgentLocator.Locate();
-            output.WriteLine(running ? "The mux agent is running." : "The mux agent is not running.");
-            output.WriteLine(executable == null ? "No agent executable was found." : "Agent executable: " + executable);
+            output.WriteLine(running ? Loc.T("cli.agent.running") : Loc.T("cli.agent.notRunning"));
+            output.WriteLine(executable == null ? Loc.T("cli.agent.noExecutable") : Loc.T("cli.agent.executable", executable));
             return running ? 0 : NotRunningExitCode;
         }
 

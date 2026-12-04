@@ -18,13 +18,14 @@ namespace Test.Shared.Suites
     using Mux.Core.Telemetry;
     using Mux.Desktop.I18n;
     using Mux.Server;
+    using Test.Shared.Support;
     using Touchstone.Core;
 
     /// <summary>
     /// Touchstone suite for the usage view of the <c>mux serve</c> web dashboard: the seven range buttons, the ten
     /// chart tabs in spec order with the shared dimension picker, the failure-reasons list, the drill-down hooks
     /// that narrow the per-call grid to a bucket window, the API paths each piece calls, the localized strings in
-    /// every locale (both the page's own packs and the shared <see cref="DashboardStrings"/> catalog), that the
+    /// every locale (both the page's own packs and the shared catalog), that the
     /// page's JavaScript parses, and that a live server over a seeded store serves the page and answers each call.
     /// </summary>
     public static class DashboardUsageChartsSuite
@@ -151,15 +152,15 @@ namespace Test.Shared.Suites
                         return Task.CompletedTask;
                     }),
 
-                    new TestCaseDescriptor(SuiteId, "Localized", "Every new string is in all eleven page packs and in DashboardStrings for every locale, with real translations", (CancellationToken ct) =>
+                    new TestCaseDescriptor(SuiteId, "Localized", "Every new string is in all eleven page packs and in the shared catalog for every locale, with real translations", (CancellationToken ct) =>
                     {
                         string html = DashboardPage.Render("9.9.9-test");
-                        Dictionary<string, Dictionary<string, string>> catalog = DashboardStrings.Build();
-                        MuxAssert.AreEqual(11, DashboardStrings.Locales.Count, "eleven locales");
+                        Dictionary<string, Dictionary<string, string>> catalog = CatalogMaps.Build();
+                        MuxAssert.AreEqual(11, CatalogMaps.DashboardPageLocales.Count, "eleven page locales");
                         foreach (string key in _NewKeys)
                         {
                             MuxAssert.AreEqual(11, Regex.Matches(html, "\"" + Regex.Escape(key) + "\":").Count, key + " in every page pack");
-                            foreach (string locale in DashboardStrings.Locales)
+                            foreach (string locale in CatalogMaps.Locales)
                             {
                                 MuxAssert.IsTrue(catalog[locale].TryGetValue(key, out string? value) && !string.IsNullOrWhiteSpace(value), locale + ":" + key);
                             }
@@ -167,7 +168,7 @@ namespace Test.Shared.Suites
 
                         foreach (string key in new[] { "us.failures", "us.noFailures", "us.empty", "us.drill.hint", "us.r.quarter", "us.dim.callkind", "us.m.calls", "us.mode.lines", "us.exp.csv", "us.exp.png", "us.exp.none", "us.metric.tip" })
                         {
-                            foreach (string locale in DashboardStrings.Locales)
+                            foreach (string locale in CatalogMaps.DashboardPageLocales)
                             {
                                 if (locale == "en") continue;
                                 MuxAssert.AreNotEqual(catalog["en"][key], catalog[locale][key], locale + ":" + key + " is translated");

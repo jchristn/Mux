@@ -31,56 +31,56 @@ namespace Mux.Desktop.Shell
         internal void InstallNativeMenus()
         {
             NativeMenu bar = new NativeMenu();
-            bar.Items.Add(NativeMenuFactory.Submenu("File",
-                NativeMenuFactory.Item("New Conversation", () => _ = _Shell.NewChatAsync(), Key.N),
-                NativeMenuFactory.Item("Command Palette…", _Shell.WindowLauncher.OpenCommandPalette, Key.K),
+            bar.Items.Add(NativeMenuFactory.Submenu(_Shell.L("menu.file"),
+                NativeMenuFactory.Item(_Shell.L("menu.newConversation"), () => _ = _Shell.NewChatAsync(), Key.N),
+                NativeMenuFactory.Item(_Shell.L("menu.commandPalette"), _Shell.WindowLauncher.OpenCommandPalette, Key.K),
                 null,
-                NativeMenuFactory.Item("Delete Conversations…", () => _ = _Shell.PersistenceController.OpenBulkDeleteAsync()),
+                NativeMenuFactory.Item(_Shell.L("menu.deleteConversations"), () => _ = _Shell.PersistenceController.OpenBulkDeleteAsync()),
                 null,
-                NativeMenuFactory.Item("Close Window", _Shell.Close, Key.W)));
-            bar.Items.Add(NativeMenuFactory.Submenu("Edit",
-                NativeMenuFactory.Item("Undo Last Turn", () => _ = _Shell.TurnController.UndoLastTurnAsync()),
-                NativeMenuFactory.Item("Redo Turn", () => _ = _Shell.TurnController.RedoLastUndoAsync()),
+                NativeMenuFactory.Item(_Shell.L("menu.closeWindow"), _Shell.Close, Key.W)));
+            bar.Items.Add(NativeMenuFactory.Submenu(_Shell.L("menu.edit"),
+                NativeMenuFactory.Item(_Shell.L("menu.undoLastTurn"), () => _ = _Shell.TurnController.UndoLastTurnAsync()),
+                NativeMenuFactory.Item(_Shell.L("menu.redoTurn"), () => _ = _Shell.TurnController.RedoLastUndoAsync()),
                 null,
-                NativeMenuFactory.Item("Compact Conversation", () => _ = _Shell.TurnController.CompactCurrentAsync())));
-            bar.Items.Add(NativeMenuFactory.Submenu("View",
-                NativeMenuFactory.Item("Toggle Sidebar", _Shell.LayoutBuilder.ToggleSidebarCollapse, Key.B),
+                NativeMenuFactory.Item(_Shell.L("menu.compactConversation"), () => _ = _Shell.TurnController.CompactCurrentAsync())));
+            bar.Items.Add(NativeMenuFactory.Submenu(_Shell.L("menu.view"),
+                NativeMenuFactory.Item(_Shell.L("menu.toggleSidebar"), _Shell.LayoutBuilder.ToggleSidebarCollapse, Key.B),
                 null,
-                NativeMenuFactory.Submenu("Theme", BuildThemeMenuItems()),
+                NativeMenuFactory.Submenu(_Shell.L("menu.theme"), BuildThemeMenuItems()),
                 null,
-                NativeMenuFactory.Item("Context and Stats", () => _ = _Shell.SlashRouter.ShowStatsAsync()),
-                NativeMenuFactory.Item("Project Instructions", _Shell.SlashRouter.ShowProjectInstructions)));
-            bar.Items.Add(NativeMenuFactory.Submenu("Configure",
-                NativeMenuFactory.Item("Endpoints…", _Shell.WindowLauncher.OpenEndpointsWindow),
-                NativeMenuFactory.Item("MCP Servers…", _Shell.WindowLauncher.OpenMcpServersWindow),
-                NativeMenuFactory.Item("Prompts…", _Shell.WindowLauncher.OpenPromptsWindow),
-                NativeMenuFactory.Item("Skills…", _Shell.WindowLauncher.OpenSkillsWindow),
-                NativeMenuFactory.Item("Subagents…", _Shell.WindowLauncher.OpenSubagentsWindow),
-                NativeMenuFactory.Item("Plugins and Hooks…", _Shell.WindowLauncher.OpenPluginsWindow),
-                NativeMenuFactory.Item("Web Search Providers…", _Shell.WindowLauncher.OpenSearchProvidersWindow),
-                NativeMenuFactory.Item("Pricing…", _Shell.WindowLauncher.OpenPricingWindow),
+                NativeMenuFactory.Item(_Shell.L("menu.contextStats"), () => _ = _Shell.SlashRouter.ShowStatsAsync()),
+                NativeMenuFactory.Item(_Shell.L("menu.projectInstructions"), _Shell.SlashRouter.ShowProjectInstructions)));
+            bar.Items.Add(NativeMenuFactory.Submenu(_Shell.L("menu.configure"),
+                NativeMenuFactory.Item(_Shell.L("menu.endpoints"), _Shell.WindowLauncher.OpenEndpointsWindow),
+                NativeMenuFactory.Item(_Shell.L("menu.mcpServers"), _Shell.WindowLauncher.OpenMcpServersWindow),
+                NativeMenuFactory.Item(_Shell.L("menu.prompts"), _Shell.WindowLauncher.OpenPromptsWindow),
+                NativeMenuFactory.Item(_Shell.L("menu.skills"), _Shell.WindowLauncher.OpenSkillsWindow),
+                NativeMenuFactory.Item(_Shell.L("menu.subagents"), _Shell.WindowLauncher.OpenSubagentsWindow),
+                NativeMenuFactory.Item(_Shell.L("menu.plugins"), _Shell.WindowLauncher.OpenPluginsWindow),
+                NativeMenuFactory.Item(_Shell.L("menu.searchProviders"), _Shell.WindowLauncher.OpenSearchProvidersWindow),
+                NativeMenuFactory.Item(_Shell.L("menu.pricing"), _Shell.WindowLauncher.OpenPricingWindow),
                 null,
-                NativeMenuFactory.Item("Setup Wizard…", _Shell.WindowLauncher.OpenSetupWizard),
-                NativeMenuFactory.Item("Settings…", _Shell.WindowLauncher.OpenSettingsWindow)));
-            bar.Items.Add(NativeMenuFactory.Submenu("Tools",
-                NativeMenuFactory.Item("Usage Dashboard", _Shell.WindowLauncher.OpenUsageWindow, Key.U, shift: true),
-                NativeMenuFactory.Item("Local Server…", _Shell.WindowLauncher.OpenLocalServerWindow),
-                NativeMenuFactory.Item("Mux Cloud…", _Shell.WindowLauncher.OpenMuxCloudWindow)));
-            bar.Items.Add(NativeMenuFactory.Submenu("Window",
-                NativeMenuFactory.Item("Minimize", () => _Shell.WindowState = WindowState.Minimized, Key.M),
-                NativeMenuFactory.Item("Zoom", () => _Shell.WindowState = _Shell.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized),
+                NativeMenuFactory.Item(_Shell.L("menu.setupWizard"), _Shell.WindowLauncher.OpenSetupWizard),
+                NativeMenuFactory.Item(_Shell.L("menu.settings"), _Shell.WindowLauncher.OpenSettingsWindow)));
+            bar.Items.Add(NativeMenuFactory.Submenu(_Shell.L("menu.tools"),
+                NativeMenuFactory.Item(_Shell.L("menu.usageDashboard"), _Shell.WindowLauncher.OpenUsageWindow, Key.U, shift: true),
+                NativeMenuFactory.Item(_Shell.L("menu.localServer"), _Shell.WindowLauncher.OpenLocalServerWindow),
+                NativeMenuFactory.Item(_Shell.L("menu.muxCloud"), _Shell.WindowLauncher.OpenMuxCloudWindow)));
+            bar.Items.Add(NativeMenuFactory.Submenu(_Shell.L("menu.window"),
+                NativeMenuFactory.Item(_Shell.L("menu.minimize"), () => _Shell.WindowState = WindowState.Minimized, Key.M),
+                NativeMenuFactory.Item(_Shell.L("menu.zoom"), () => _Shell.WindowState = _Shell.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized),
                 null,
-                NativeMenuFactory.Item("Bring All to Front", () =>
+                NativeMenuFactory.Item(_Shell.L("menu.bringAllToFront"), () =>
                 {
                     _Shell.Activate();
                     foreach (Window window in _Shell.OwnedWindows) window.Activate();
                 })));
-            bar.Items.Add(NativeMenuFactory.Submenu("Help",
-                NativeMenuFactory.Item("Commands", _Shell.SlashRouter.ShowHelpMenu),
-                NativeMenuFactory.Item("Documentation", () => BrowserLauncher.OpenUrl("https://github.com/jchristn/Mux#readme")),
-                NativeMenuFactory.Item("Report an Issue…", () => BrowserLauncher.OpenUrl("https://github.com/jchristn/Mux/issues/new")),
+            bar.Items.Add(NativeMenuFactory.Submenu(_Shell.L("menu.help"),
+                NativeMenuFactory.Item(_Shell.L("menu.commands"), _Shell.SlashRouter.ShowHelpMenu),
+                NativeMenuFactory.Item(_Shell.L("menu.documentation"), () => BrowserLauncher.OpenUrl("https://github.com/jchristn/Mux#readme")),
+                NativeMenuFactory.Item(_Shell.L("menu.reportIssue"), () => BrowserLauncher.OpenUrl("https://github.com/jchristn/Mux/issues/new")),
                 null,
-                NativeMenuFactory.Item("About mux", _Shell.WindowLauncher.OpenAboutWindow)));
+                NativeMenuFactory.Item(_Shell.L("menu.about"), _Shell.WindowLauncher.OpenAboutWindow)));
             NativeMenu.SetMenu(_Shell, bar);
         }
 
@@ -89,7 +89,7 @@ namespace Mux.Desktop.Shell
         {
             List<NativeMenuItemBase?> items = new List<NativeMenuItemBase?>
             {
-                NativeMenuFactory.Item("System", () => _Shell.ThemeController.SetThemeMode(ColorPaletteCatalog.SystemId)),
+                NativeMenuFactory.Item(_Shell.L("menu.themeSystem"), () => _Shell.ThemeController.SetThemeMode(ColorPaletteCatalog.SystemId)),
                 null
             };
 
@@ -110,7 +110,7 @@ namespace Mux.Desktop.Shell
             }
 
             items.Add(null);
-            items.Add(NativeMenuFactory.Item("Customize Palettes…", _Shell.ThemeController.OpenPaletteEditor));
+            items.Add(NativeMenuFactory.Item(_Shell.L("menu.customizePalettes"), _Shell.ThemeController.OpenPaletteEditor));
             return items.ToArray();
         }
     }

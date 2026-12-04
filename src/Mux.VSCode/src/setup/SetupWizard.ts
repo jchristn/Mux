@@ -143,7 +143,7 @@ export class SetupWizard {
         }
 
         void vscode.window.showInformationMessage(
-            vscode.l10n.t('You are all set — type your first message in the mux chat panel and press Enter.'),
+            vscode.l10n.t('You are all set. Type your first message in the mux chat panel and press Enter.'),
         );
 
         // Step 5 — record completion.

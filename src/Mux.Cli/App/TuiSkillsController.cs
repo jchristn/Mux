@@ -6,6 +6,7 @@ namespace Mux.Cli.App
     using System.Threading.Tasks;
     using Mux.Core.Models;
     using Mux.Core.Skills;
+    using Mux.Localization;
     using TUIKit.Modals;
 
     /// <summary>
@@ -49,7 +50,7 @@ namespace Mux.Cli.App
         {
             if (_Context.SkillRuntime == null)
             {
-                _Shell.WriteNotice("Skills are disabled (settings.json: skillsEnabled).");
+                _Shell.WriteNotice(Loc.T("tui.skills.disabled"));
                 return;
             }
 
@@ -71,8 +72,8 @@ namespace Mux.Cli.App
 
                 string glyph = !status.Valid ? "⚠" : (status.Enabled ? "●" : "○");
                 string tags = status.Tags.Count > 0 ? "  [" + string.Join(", ", status.Tags) + "]" : string.Empty;
-                string plural = status.CommandCount == 1 ? string.Empty : "s";
-                options.Add($"{glyph} {status.Title}  · {status.Category}{(status.CategoryOverridden ? "*" : string.Empty)}  ({status.CommandCount} command{plural}){tags}{SlashCollisionNote(status.Name)}");
+                string commands = Loc.Plural("tui.skills.commandCount", status.CommandCount);
+                options.Add($"{glyph} {status.Title}  · {status.Category}{(status.CategoryOverridden ? "*" : string.Empty)}  ({commands}){tags}{SlashCollisionNote(status.Name)}");
                 actions.Add(SkillMenuAction.Manage);
             }
 
@@ -94,13 +95,13 @@ namespace Mux.Cli.App
                 foreach (SkillStatus status in projectStatuses)
                 {
                     string glyph = !status.Valid ? "⚠" : (status.CommandsBlocked ? "⊘" : (status.Enabled ? "●" : "○"));
-                    string note = status.CommandsBlocked ? "  blocked until trusted" : (status.ShadowsUserSkill ? "  overrides user skill" : string.Empty);
-                    options.Add($"{glyph} {status.Title}  [project]{note}{SlashCollisionNote(status.Name)}");
+                    string note = status.CommandsBlocked ? "  " + Loc.T("tui.skills.blockedUntilTrusted") : (status.ShadowsUserSkill ? "  " + Loc.T("tui.skills.overridesUserSkill") : string.Empty);
+                    options.Add($"{glyph} {status.Title}  {Loc.T("tui.skills.projectTag")}{note}{SlashCollisionNote(status.Name)}");
                     actions.Add(SkillMenuAction.ProjectInfo);
                     statuses.Add(status);
                 }
 
-                options.Add("⚑ Trust this project's skills…");
+                options.Add(Loc.T("tui.skills.trustMenuItem"));
                 actions.Add(SkillMenuAction.Trust);
             }
 
@@ -110,29 +111,29 @@ namespace Mux.Cli.App
                 actions.Add(SkillMenuAction.None);
             }
 
-            options.Add("▾ Filter by category…");
+            options.Add(Loc.T("tui.skills.filterMenuItem"));
             actions.Add(SkillMenuAction.Filter);
             if (!string.IsNullOrEmpty(_SkillCategoryFilter))
             {
-                options.Add("✕ Show every category");
+                options.Add(Loc.T("tui.skills.clearFilterMenuItem"));
                 actions.Add(SkillMenuAction.ClearFilter);
             }
 
-            options.Add("+ New skill…");
+            options.Add(Loc.T("tui.skills.newMenuItem"));
             actions.Add(SkillMenuAction.New);
-            options.Add("⬇ Import skill…");
+            options.Add(Loc.T("tui.skills.importMenuItem"));
             actions.Add(SkillMenuAction.Import);
-            options.Add("▣ Skill packs…");
+            options.Add(Loc.T("tui.skills.packsMenuItem"));
             actions.Add(SkillMenuAction.Packs);
-            options.Add("↻ Reload skills");
+            options.Add(Loc.T("tui.skills.reloadMenuItem"));
             actions.Add(SkillMenuAction.Reload);
 
             string title = statuses.Count == 0
-                ? "Skills: none yet"
-                : $"Skills: {statuses.Count} ({enabledCount} on, {invalidCount} invalid)";
+                ? Loc.T("tui.skills.titleEmpty")
+                : Loc.T("tui.skills.title", statuses.Count, enabledCount, invalidCount);
             if (!string.IsNullOrEmpty(_SkillCategoryFilter))
             {
-                title += " · category " + _SkillCategoryFilter;
+                title += Loc.T("tui.skills.titleCategoryFilter", _SkillCategoryFilter);
             }
             WideSelectModal modal = WideSelectModal.Fit(title, options);
             _Shell.App.Modals.Push(modal);
@@ -147,7 +148,7 @@ namespace Mux.Cli.App
         {
             if (_Context.SkillRuntime == null)
             {
-                _Shell.WriteNotice("Skills are disabled (settings.json: skillsEnabled).");
+                _Shell.WriteNotice(Loc.T("tui.skills.disabled"));
                 return;
             }
 
@@ -155,25 +156,25 @@ namespace Mux.Cli.App
             if (string.IsNullOrWhiteSpace(argument))
             {
                 SkillCatalogView? view = _Context.SkillRuntime.GetView(_Context.HookWorkingDirectory);
-                string level = view == null ? "unknown" : ProjectTrustStore.ToWireName(view.TrustLevel);
-                _Shell.WriteNotice($"Project skill trust for {root}: {level}. Use /trust all, /trust playbooks, /trust ignore, or /trust reset.");
+                string level = view == null ? Loc.T("tui.skills.trustUnknown") : ProjectTrustStore.ToWireName(view.TrustLevel);
+                _Shell.WriteNotice(Loc.T("tui.skills.trustStatus", root, level));
                 return;
             }
 
             if (!ProjectTrustStore.TryParseLevel(argument, out Mux.Core.Enums.ProjectTrustLevelEnum parsed))
             {
-                _Shell.WriteNotice($"⚠ Unknown trust level '{argument}'. Use all, playbooks, ignore, or reset.");
+                _Shell.WriteNotice(Loc.T("tui.skills.trustUnknownLevel", argument));
                 return;
             }
 
             try
             {
                 string recorded = _Context.SkillRuntime.SetProjectTrust(_Context.HookWorkingDirectory, parsed);
-                _Shell.WriteNotice($"Project skill trust for {recorded} set to {ProjectTrustStore.ToWireName(parsed)}.");
+                _Shell.WriteNotice(Loc.T("tui.skills.trustSet", recorded, ProjectTrustStore.ToWireName(parsed)));
             }
             catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException || ex is System.IO.IOException || ex is UnauthorizedAccessException)
             {
-                _Shell.WriteNotice("⚠ Could not record trust: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.skills.trustFailed", ex.Message));
             }
         }
 
@@ -194,7 +195,7 @@ namespace Mux.Cli.App
             }
 
             SkillInvocation invocation = SkillInvocationExpander.Expand(skill, arguments);
-            _Shell.WriteNotice(arguments.Length > 0 ? $"Running skill /{name} {arguments}" : $"Running skill /{name}");
+            _Shell.WriteNotice(arguments.Length > 0 ? Loc.T("tui.skills.runningWithArguments", name, arguments) : Loc.T("tui.skills.running", name));
             _Controllers.Turns.EnqueueOrRun(invocation.Prompt);
             return true;
         }
@@ -220,7 +221,7 @@ namespace Mux.Cli.App
                 if (verb == "categories" || _SkillCategoryFilter == null)
                 {
                     List<SkillCategoryCount> counts = CountSkillCategories();
-                    _Shell.WriteNotice(counts.Count == 0 ? "No skills." : "Skill categories: " + string.Join(", ", counts.ConvertAll(c => c.Category + " (" + c.Count + ")")));
+                    _Shell.WriteNotice(counts.Count == 0 ? Loc.T("tui.skills.none") : Loc.T("tui.skills.categoryList", string.Join(", ", counts.ConvertAll(c => Loc.T("tui.skills.categoryCount", c.Category, c.Count)))));
                     if (verb == "categories") return;
                 }
 
@@ -236,13 +237,13 @@ namespace Mux.Cli.App
 
             if (verb != "category")
             {
-                _Shell.WriteNotice("Usage: /skills [category <name> [<category>|--clear] | filter <category> | categories]");
+                _Shell.WriteNotice(Loc.T("tui.skills.usage"));
                 return;
             }
 
             if (parts.Length < 2)
             {
-                _Shell.WriteNotice("Usage: /skills category <name> [<category>|--clear]");
+                _Shell.WriteNotice(Loc.T("tui.skills.usageCategory"));
                 return;
             }
 
@@ -250,13 +251,13 @@ namespace Mux.Cli.App
             SkillStatus? status = _Context.SkillRuntime?.GetStatus().Find(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
             if (status == null)
             {
-                _Shell.WriteNotice("⚠ No skill named '" + name + "'.");
+                _Shell.WriteNotice(Loc.T("tui.skills.notFound", name));
                 return;
             }
 
             if (parts.Length < 3)
             {
-                _Shell.WriteNotice(status.Name + ": " + status.Category + (status.CategoryOverridden ? " (override)" : string.Empty));
+                _Shell.WriteNotice(status.CategoryOverridden ? Loc.T("tui.skills.categoryOverridden", status.Name, status.Category) : Loc.T("tui.skills.categoryShow", status.Name, status.Category));
                 return;
             }
 
@@ -305,7 +306,7 @@ namespace Mux.Cli.App
                     break;
                 case SkillMenuAction.Reload:
                     _Context.SkillRuntime?.RequestRefresh();
-                    _Shell.WriteNotice("Re-scanning skills…");
+                    _Shell.WriteNotice(Loc.T("tui.skills.rescanning"));
                     break;
                 case SkillMenuAction.None:
                 default:
@@ -321,7 +322,7 @@ namespace Mux.Cli.App
             {
                 if (descriptor.MatchesSlash(skillName))
                 {
-                    return $"  (/{skillName} runs the '{descriptor.Title}' command)";
+                    return "  " + Loc.T("tui.skills.slashCollision", skillName, descriptor.Title);
                 }
             }
 
@@ -331,10 +332,10 @@ namespace Mux.Cli.App
         private void ShowProjectSkillInfo(SkillStatus status)
         {
             string root = SkillRuntime.ResolveProjectRoot(_Context.HookWorkingDirectory) ?? _Context.HookWorkingDirectory;
-            _Shell.WriteNotice($"Project skill '{status.Name}' ({status.Title}) from {root}");
+            _Shell.WriteNotice(Loc.T("tui.skills.projectInfo", status.Name, status.Title, root));
             _Shell.WriteNotice(status.CommandsBlocked
-                ? "  Its commands are blocked until you trust this project: /trust all (or /trust playbooks to keep it blocked)."
-                : $"  {status.CommandCount} command(s); edit it in the repository. Invoke it with /{status.Name}{(status.ArgumentHint.Length > 0 ? " " + status.ArgumentHint : string.Empty)}.");
+                ? "  " + Loc.T("tui.skills.projectInfoBlocked")
+                : "  " + Loc.Plural("tui.skills.projectInfoCommands", status.CommandCount, status.Name + (status.ArgumentHint.Length > 0 ? " " + status.ArgumentHint : string.Empty)));
             if (!status.Valid && status.Error != null)
             {
                 _Shell.WriteNotice("  ⚠ " + status.Error);
@@ -342,7 +343,7 @@ namespace Mux.Cli.App
 
             foreach (string warning in status.Warnings)
             {
-                _Shell.WriteNotice("  note: " + warning);
+                _Shell.WriteNotice("  " + Loc.T("tui.skills.warningNote", warning));
             }
         }
 
@@ -350,13 +351,13 @@ namespace Mux.Cli.App
         {
             List<string> options = new List<string>
             {
-                "Trust all project skills (allow their commands to run)",
-                "Trust playbooks only (keep skills with commands blocked)",
-                "Ignore this project's skills",
-                "Forget the decision"
+                Loc.T("tui.skills.trustOptionAll"),
+                Loc.T("tui.skills.trustOptionPlaybooks"),
+                Loc.T("tui.skills.trustOptionIgnore"),
+                Loc.T("tui.skills.trustOptionReset")
             };
 
-            WideSelectModal modal = WideSelectModal.Fit("Trust this project's skills?", options);
+            WideSelectModal modal = WideSelectModal.Fit(Loc.T("tui.skills.trustTitle"), options);
             _Shell.App.Modals.Push(modal);
             object? result = await modal.Completion.ConfigureAwait(false);
             int index = result is int value ? value : -1;
@@ -371,15 +372,15 @@ namespace Mux.Cli.App
         {
             List<string> actions = new List<string>
             {
-                "View",
-                "Edit",
-                status.Enabled ? "Disable" : "Enable",
-                "Duplicate",
-                "Remove",
-                "Set category… (now " + status.Category + (status.CategoryOverridden ? ", overridden" : string.Empty) + ")"
+                Loc.T("tui.skills.actionView"),
+                Loc.T("tui.skills.actionEdit"),
+                status.Enabled ? Loc.T("tui.skills.actionDisable") : Loc.T("tui.skills.actionEnable"),
+                Loc.T("tui.skills.actionDuplicate"),
+                Loc.T("tui.skills.actionRemove"),
+                status.CategoryOverridden ? Loc.T("tui.skills.actionSetCategoryOverridden", status.Category) : Loc.T("tui.skills.actionSetCategory", status.Category)
             };
 
-            WideSelectModal pick = WideSelectModal.Fit($"{status.Title}: action", actions);
+            WideSelectModal pick = WideSelectModal.Fit(Loc.T("tui.skills.actionTitle", status.Title), actions);
             _Shell.App.Modals.Push(pick);
             object? result = await pick.Completion.ConfigureAwait(false);
             int index = result is int value ? value : -1;
@@ -419,12 +420,12 @@ namespace Mux.Cli.App
             List<SkillCategoryCount> counts = CountSkillCategories();
             if (counts.Count == 0)
             {
-                _Shell.WriteNotice("No skills to filter.");
+                _Shell.WriteNotice(Loc.T("tui.skills.noneToFilter"));
                 return;
             }
 
             List<string> options = counts.ConvertAll(c => c.Category + "  (" + c.Count + ")");
-            WideSelectModal pick = WideSelectModal.Fit("Filter skills by category", options);
+            WideSelectModal pick = WideSelectModal.Fit(Loc.T("tui.skills.filterTitle"), options);
             _Shell.App.Modals.Push(pick);
             object? result = await pick.Completion.ConfigureAwait(false);
             int index = result is int value ? value : -1;
@@ -467,9 +468,9 @@ namespace Mux.Cli.App
                 options.Add(known + (string.Equals(known, status.Category, StringComparison.Ordinal) ? "  ✓" : string.Empty));
             }
 
-            options.Add("Custom…");
-            options.Add("Clear override (use the SKILL.md category)");
-            WideSelectModal pick = WideSelectModal.Fit(status.Title + " · category", options);
+            options.Add(Loc.T("tui.skills.categoryCustom"));
+            options.Add(Loc.T("tui.skills.categoryClearOverride"));
+            WideSelectModal pick = WideSelectModal.Fit(Loc.T("tui.skills.categoryTitle", status.Title), options);
             _Shell.App.Modals.Push(pick);
             object? result = await pick.Completion.ConfigureAwait(false);
             int index = result is int value ? value : -1;
@@ -485,7 +486,7 @@ namespace Mux.Cli.App
             }
             else if (index == SkillCategories.Known.Count)
             {
-                PromptModal prompt = new PromptModal("Category for " + status.Name + " (kebab-case)", status.Category);
+                PromptModal prompt = new PromptModal(Loc.T("tui.skills.categoryPrompt", status.Name), status.Category);
                 _Shell.App.Modals.Push(prompt);
                 object? typed = await prompt.Completion.ConfigureAwait(false);
                 if (!(typed is string text) || string.IsNullOrWhiteSpace(text))
@@ -507,7 +508,7 @@ namespace Mux.Cli.App
         {
             if (_Context.SkillRuntime == null)
             {
-                _Shell.WriteNotice("Skills are disabled (settings.json: skillsEnabled).");
+                _Shell.WriteNotice(Loc.T("tui.skills.disabled"));
                 return;
             }
 
@@ -515,11 +516,11 @@ namespace Mux.Cli.App
             {
                 string? stored = new SkillManager(_Context.SkillRuntime.SkillsDirectory).SetCategory(name, category);
                 _Context.SkillRuntime.RequestRefresh();
-                _Shell.WriteNotice(stored == null ? $"✓ Cleared the category override for {name}." : $"✓ {name} is now in category {stored}.");
+                _Shell.WriteNotice(stored == null ? Loc.T("tui.skills.categoryCleared", name) : Loc.T("tui.skills.categorySet", name, stored));
             }
             catch (ArgumentException ex)
             {
-                _Shell.WriteNotice("⚠ " + ex.Message.Split(" (Parameter")[0]);
+                _Shell.WriteNotice(Loc.T("tui.skills.error", ex.Message.Split(" (Parameter")[0]));
             }
         }
 
@@ -533,11 +534,11 @@ namespace Mux.Cli.App
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("Could not open skill for editing: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.skills.editOpenFailed", ex.Message));
                 return;
             }
 
-            SkillEditorModal editor = new SkillEditorModal(status.Name + ": SKILL.md", original);
+            SkillEditorModal editor = new SkillEditorModal(Loc.T("tui.skills.editorTitle", status.Name), original);
             _Shell.App.Modals.Push(editor);
             object? result = await editor.Completion.ConfigureAwait(false);
             if (!(result is string edited) || string.Equals(edited, original, StringComparison.Ordinal))
@@ -553,17 +554,17 @@ namespace Mux.Cli.App
                 Skill reloaded = new SkillLoader(_Context.SkillRuntime.SkillsDirectory).Load(Path.Combine(_Context.SkillRuntime.SkillsDirectory, status.Name));
                 if (reloaded.IsValid)
                 {
-                    _Shell.WriteNotice($"Saved {status.Name}.");
+                    _Shell.WriteNotice(Loc.T("tui.skills.saved", status.Name));
                 }
                 else
                 {
-                    string reason = reloaded.Validation.Errors.Count > 0 ? reloaded.Validation.Errors[0] : "unknown error";
-                    _Shell.WriteNotice($"Saved {status.Name}, but it is now invalid: {reason}");
+                    string reason = reloaded.Validation.Errors.Count > 0 ? reloaded.Validation.Errors[0] : Loc.T("tui.skills.unknownError");
+                    _Shell.WriteNotice(Loc.T("tui.skills.savedInvalid", status.Name, reason));
                 }
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("Save failed: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.skills.saveFailed", ex.Message));
             }
         }
 
@@ -577,7 +578,7 @@ namespace Mux.Cli.App
             }
             catch (Exception ex)
             {
-                markdown = "Could not read SKILL.md: " + ex.Message;
+                markdown = Loc.T("tui.skills.readFailed", ex.Message);
             }
 
             if (!status.Valid && status.Error != null)
@@ -594,17 +595,17 @@ namespace Mux.Cli.App
             {
                 new SkillManager(_Context.SkillRuntime!.SkillsDirectory).SetEnabled(status.Name, !status.Enabled);
                 _Context.SkillRuntime.RequestRefresh();
-                _Shell.WriteNotice($"{(status.Enabled ? "Disabled" : "Enabled")} skill {status.Name}.");
+                _Shell.WriteNotice(status.Enabled ? Loc.T("tui.skills.disabledSkill", status.Name) : Loc.T("tui.skills.enabledSkill", status.Name));
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("Skill update failed: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.skills.updateFailed", ex.Message));
             }
         }
 
         private async Task DuplicateSkillAsync(SkillStatus status)
         {
-            PromptModal prompt = new PromptModal("Duplicate as (new id)", status.Name + "-copy");
+            PromptModal prompt = new PromptModal(Loc.T("tui.skills.duplicatePrompt"), status.Name + "-copy");
             _Shell.App.Modals.Push(prompt);
             object? result = await prompt.Completion.ConfigureAwait(false);
             string newId = (result as string ?? string.Empty).Trim();
@@ -618,17 +619,17 @@ namespace Mux.Cli.App
                 string sourceDir = Path.Combine(_Context.SkillRuntime!.SkillsDirectory, status.Name);
                 new SkillManager(_Context.SkillRuntime.SkillsDirectory).Import(sourceDir, newId);
                 _Context.SkillRuntime.RequestRefresh();
-                _Shell.WriteNotice($"Duplicated {status.Name} to {newId}.");
+                _Shell.WriteNotice(Loc.T("tui.skills.duplicated", status.Name, newId));
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("Duplicate failed: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.skills.duplicateFailed", ex.Message));
             }
         }
 
         private async Task RemoveSkillAsync(SkillStatus status)
         {
-            MessageModal confirm = new MessageModal("Remove skill", $"Remove '{status.Name}' and its files?", new List<string> { "Remove", "Cancel" });
+            MessageModal confirm = new MessageModal(Loc.T("tui.skills.removeTitle"), Loc.T("tui.skills.removeConfirm", status.Name), new List<string> { Loc.T("tui.skills.actionRemove"), Loc.T("tui.skills.cancel") });
             _Shell.App.Modals.Push(confirm);
             object? result = await confirm.Completion.ConfigureAwait(false);
             if (!(result is int c) || c != 0)
@@ -640,11 +641,11 @@ namespace Mux.Cli.App
             {
                 new SkillManager(_Context.SkillRuntime!.SkillsDirectory).Remove(status.Name);
                 _Context.SkillRuntime.RequestRefresh();
-                _Shell.WriteNotice($"Removed skill {status.Name}.");
+                _Shell.WriteNotice(Loc.T("tui.skills.removed", status.Name));
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("Remove failed: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.skills.removeFailed", ex.Message));
             }
         }
 
@@ -652,7 +653,7 @@ namespace Mux.Cli.App
         {
             SkillManager manager = new SkillManager(_Context.SkillRuntime!.SkillsDirectory);
 
-            PromptModal idPrompt = new PromptModal("New skill: id (lowercase-hyphenated)", string.Empty);
+            PromptModal idPrompt = new PromptModal(Loc.T("tui.skills.newIdPrompt"), string.Empty);
             _Shell.App.Modals.Push(idPrompt);
             string id = ((await idPrompt.Completion.ConfigureAwait(false)) as string ?? string.Empty).Trim();
             if (id.Length == 0)
@@ -662,25 +663,25 @@ namespace Mux.Cli.App
 
             if (!SkillManager.IsValidId(id))
             {
-                _Shell.WriteNotice($"'{id}' is not a valid skill id (use lowercase and hyphens).");
+                _Shell.WriteNotice(Loc.T("tui.skills.invalidId", id));
                 return;
             }
 
             if (manager.Exists(id))
             {
-                _Shell.WriteNotice($"A skill named '{id}' already exists.");
+                _Shell.WriteNotice(Loc.T("tui.skills.alreadyExists", id));
                 return;
             }
 
-            PromptModal titlePrompt = new PromptModal("New skill: title", id);
+            PromptModal titlePrompt = new PromptModal(Loc.T("tui.skills.newTitlePrompt"), id);
             _Shell.App.Modals.Push(titlePrompt);
             string skillTitle = ((await titlePrompt.Completion.ConfigureAwait(false)) as string ?? string.Empty).Trim();
 
-            PromptModal descPrompt = new PromptModal("New skill: description", string.Empty);
+            PromptModal descPrompt = new PromptModal(Loc.T("tui.skills.newDescriptionPrompt"), string.Empty);
             _Shell.App.Modals.Push(descPrompt);
             string description = ((await descPrompt.Completion.ConfigureAwait(false)) as string ?? string.Empty).Trim();
 
-            WideSelectModal mutatingPick = WideSelectModal.Fit("New skill: behavior", new List<string> { "Read-only (no writes)", "Mutating (writes; needs approval)" });
+            WideSelectModal mutatingPick = WideSelectModal.Fit(Loc.T("tui.skills.newBehaviorTitle"), new List<string> { Loc.T("tui.skills.behaviorReadOnly"), Loc.T("tui.skills.behaviorMutating") });
             _Shell.App.Modals.Push(mutatingPick);
             object? mutatingResult = await mutatingPick.Completion.ConfigureAwait(false);
             int mutatingIndex = mutatingResult is int m ? m : 0;
@@ -690,7 +691,7 @@ namespace Mux.Cli.App
             }
 
             List<string> interpreters = new List<string> { "pwsh", "bash", "python", "node", "sh", "dotnet-script" };
-            WideSelectModal interpreterPick = WideSelectModal.Fit("New skill: interpreter", interpreters);
+            WideSelectModal interpreterPick = WideSelectModal.Fit(Loc.T("tui.skills.newInterpreterTitle"), interpreters);
             _Shell.App.Modals.Push(interpreterPick);
             object? interpreterResult = await interpreterPick.Completion.ConfigureAwait(false);
             int interpreterIndex = interpreterResult is int i ? i : -1;
@@ -712,17 +713,17 @@ namespace Mux.Cli.App
             {
                 string dir = manager.Create(scaffold);
                 _Context.SkillRuntime.RequestRefresh();
-                _Shell.WriteNotice($"Created skill {id}. Edit {Path.Combine(dir, "SKILL.md")} to build it out.");
+                _Shell.WriteNotice(Loc.T("tui.skills.created", id, Path.Combine(dir, "SKILL.md")));
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("Create failed: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.skills.createFailed", ex.Message));
             }
         }
 
         private async Task ImportSkillAsync()
         {
-            PromptModal prompt = new PromptModal("Import skill: source directory path", string.Empty);
+            PromptModal prompt = new PromptModal(Loc.T("tui.skills.importPrompt"), string.Empty);
             _Shell.App.Modals.Push(prompt);
             object? result = await prompt.Completion.ConfigureAwait(false);
             string path = (result as string ?? string.Empty).Trim();
@@ -735,11 +736,11 @@ namespace Mux.Cli.App
             {
                 string id = new SkillManager(_Context.SkillRuntime!.SkillsDirectory).Import(path, null);
                 _Context.SkillRuntime.RequestRefresh();
-                _Shell.WriteNotice($"Imported skill {id}.");
+                _Shell.WriteNotice(Loc.T("tui.skills.imported", id));
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("Import failed: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.skills.importFailed", ex.Message));
             }
         }
 

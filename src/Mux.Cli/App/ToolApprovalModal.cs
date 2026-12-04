@@ -2,6 +2,7 @@ namespace Mux.Cli.App
 {
     using System;
     using Mux.Core.Approvals;
+    using Mux.Localization;
     using TUIKit;
     using TUIKit.Input;
     using TUIKit.Modals;
@@ -38,12 +39,12 @@ namespace Mux.Cli.App
             int y = (surface.Size.Height - height) / 2;
             Rect box = new Rect(x, y, width, height);
             surface.Fill(box, Cell.Blank(CellStyle.Default));
-            surface.DrawBox(box, CellStyle.Default, "Approve " + _Name + "?");
-            string[] options = { "Approve once", "Deny", "Always allow this session" };
+            surface.DrawBox(box, CellStyle.Default, Loc.T("tui.approval.title", _Name));
+            string[] options = { Loc.T("tui.approval.approveOnce"), Loc.T("tui.approval.deny"), Loc.T("tui.approval.alwaysAllow") };
             for (int i = 0; i < options.Length; i++)
                 surface.DrawText(x + 2, y + 2 + i, (i == _Selected ? "> " : "  ") + options[i], CellStyle.Default);
-            surface.DrawText(x + 2, y + 6, _Seconds > 0 ? "Auto-approve in " + _Countdown.RemainingSeconds + "s" : "Automatic approval disabled", CellStyle.Default);
-            surface.DrawText(x + 2, y + 7, "Enter selects / Esc denies", CellStyle.Default);
+            surface.DrawText(x + 2, y + 6, _Seconds > 0 ? Loc.Plural("tui.approval.autoApproveIn", _Countdown.RemainingSeconds) : Loc.T("tui.approval.autoApproveDisabled"), CellStyle.Default);
+            surface.DrawText(x + 2, y + 7, Loc.T("tui.approval.hint"), CellStyle.Default);
         }
     }
 }

@@ -7,6 +7,7 @@ namespace Mux.Cli.App
     using Mux.Core.Models;
     using Mux.Core.Settings;
     using Mux.Core.Theming;
+    using Mux.Localization;
     using TUIKit;
     using TUIKit.Theming;
 
@@ -122,20 +123,20 @@ namespace Mux.Cli.App
 
             labels.Add(string.Empty);
             paletteRows.Add(-1);
-            labels.Add("+ New custom palette…");
+            labels.Add(Loc.T("tui.theme.newPalette"));
             paletteRows.Add(-2);
             if (anyCustom)
             {
-                labels.Add("✎ Edit custom palette…");
+                labels.Add(Loc.T("tui.theme.editPalette"));
                 paletteRows.Add(-3);
-                labels.Add("- Delete custom palette…");
+                labels.Add(Loc.T("tui.theme.deletePalette"));
                 paletteRows.Add(-4);
             }
 
-            labels.Add("  Cursor blink: " + (_CursorBlink ? "on" : "off"));
+            labels.Add(Loc.T(_CursorBlink ? "tui.theme.cursorBlinkRowOn" : "tui.theme.cursorBlinkRowOff"));
             paletteRows.Add(-5);
 
-            WideSelectModal modal = WideSelectModal.Fit("Color palette: ↑↓ then Enter to apply", labels);
+            WideSelectModal modal = WideSelectModal.Fit(Loc.T("tui.theme.paletteSelectorTitle"), labels);
             _Shell.App.Modals.Push(modal);
             _ = ResolveThemeSelectorAsync(modal, palettes, paletteRows);
         }
@@ -157,7 +158,7 @@ namespace Mux.Cli.App
                 // Best-effort; the choice still applies for this session.
             }
 
-            _Shell.App.Notify("Cursor blink " + (_CursorBlink ? "on" : "off"), timeoutMilliseconds: 1500);
+            _Shell.App.Notify(Loc.T(_CursorBlink ? "tui.theme.cursorBlinkOn" : "tui.theme.cursorBlinkOff"), timeoutMilliseconds: 1500);
         }
 
         /// <summary>
@@ -320,8 +321,8 @@ namespace Mux.Cli.App
             bool captured = _Shell.App.ToggleMouseCapture();
             _Shell.App.Notify(
                 captured
-                    ? "Mouse captured: drag to select within a pane, Ctrl+C to copy"
-                    : "Mouse released to the terminal: drag to select across panes (native)",
+                    ? Loc.T("tui.theme.mouseCaptured")
+                    : Loc.T("tui.theme.mouseReleased"),
                 timeoutMilliseconds: 2500);
         }
 
@@ -332,7 +333,7 @@ namespace Mux.Cli.App
         internal void OnTextCopied(string text)
         {
             int count = text?.Length ?? 0;
-            string message = count == 1 ? "Copied 1 character" : "Copied " + count + " characters";
+            string message = Loc.Plural("tui.theme.copied", count);
             _Shell.App.Notify(message, timeoutMilliseconds: 1500);
         }
 
@@ -351,7 +352,7 @@ namespace Mux.Cli.App
             }
 
             PersistBoundaries(enabled);
-            _Shell.WriteNotice(enabled ? "Boundary lines on." : "Boundary lines off.");
+            _Shell.WriteNotice(Loc.T(enabled ? "tui.theme.boundaryLinesOn" : "tui.theme.boundaryLinesOff"));
             _Controllers.Completion.RefreshFooter();
         }
 
@@ -453,14 +454,14 @@ namespace Mux.Cli.App
                     break;
                 case -3:
                     {
-                        ColorPalette? target = await PickCustomPaletteAsync(palettes, "Edit which palette?").ConfigureAwait(false);
+                        ColorPalette? target = await PickCustomPaletteAsync(palettes, Loc.T("tui.theme.editWhich")).ConfigureAwait(false);
                         if (target != null) await EditPaletteAsync(target).ConfigureAwait(false);
                         break;
                     }
 
                 case -4:
                     {
-                        ColorPalette? target = await PickCustomPaletteAsync(palettes, "Delete which palette?").ConfigureAwait(false);
+                        ColorPalette? target = await PickCustomPaletteAsync(palettes, Loc.T("tui.theme.deleteWhich")).ConfigureAwait(false);
                         if (target != null) DeleteCustomPalette(target);
                         break;
                     }
@@ -495,7 +496,7 @@ namespace Mux.Cli.App
                 custom = _Palettes.FindAll(p => !p.BuiltIn);
             }
 
-            PaletteFormModal form = new PaletteFormModal(existing == null ? "New color palette" : "Edit color palette", seed, existing != null, custom);
+            PaletteFormModal form = new PaletteFormModal(Loc.T(existing == null ? "tui.theme.newPaletteTitle" : "tui.theme.editPaletteTitle"), seed, existing != null, custom);
             _Shell.App.Modals.Push(form);
             object? result = await form.Completion.ConfigureAwait(false);
             if (!(result is ColorPalette palette))
@@ -508,11 +509,11 @@ namespace Mux.Cli.App
                 ColorPalette saved = ColorPaletteSettings.SaveCustom(palette, activate: true);
                 ReloadPalettes();
                 ApplyThemeByName(saved.Id, persist: false);
-                _Shell.WriteNotice("Saved color palette '" + saved.Name + "' (" + saved.Id + ").");
+                _Shell.WriteNotice(Loc.T("tui.theme.saved", saved.Name, saved.Id));
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("⚠ Could not save the palette: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.theme.saveFailed", ex.Message));
             }
         }
 
@@ -530,12 +531,12 @@ namespace Mux.Cli.App
                 {
                     ReloadPalettes();
                     ApplyThemeByName(activeId == palette.Id ? ColorPaletteCatalog.DefaultId : activeId, persist: false);
-                    _Shell.WriteNotice("Deleted color palette '" + palette.Name + "'.");
+                    _Shell.WriteNotice(Loc.T("tui.theme.deleted", palette.Name));
                 }
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("⚠ Could not delete the palette: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.theme.deleteFailed", ex.Message));
             }
         }
 

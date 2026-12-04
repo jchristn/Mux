@@ -2,6 +2,7 @@ namespace Mux.Cli.Rendering
 {
     using System;
     using Mux.Core.Utility;
+    using Mux.Localization;
 
     /// <summary>
     /// Formats guidance for certificate-chain failures when TLS validation is enabled.
@@ -13,7 +14,10 @@ namespace Mux.Cli.Rendering
         /// <summary>
         /// Human-facing guidance shown for known certificate-chain failures.
         /// </summary>
-        public const string Message = "You can suppress certificate warnings using --insecure.";
+        public static string Message
+        {
+            get { return Loc.T("cli.render.certificateHint"); }
+        }
 
         #endregion
 

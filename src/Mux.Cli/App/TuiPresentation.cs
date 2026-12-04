@@ -19,6 +19,7 @@ namespace Mux.Cli.App
     using Mux.Core.Skills;
     using Mux.Core.Tools;
     using Mux.Core.Utility;
+    using Mux.Localization;
     using TUIKit;
     using TUIKit.Content;
     using TUIKit.Hosting;
@@ -77,14 +78,14 @@ namespace Mux.Cli.App
         {
             switch (level)
             {
-                case ReasoningLevelEnum.Minimal: return "Minimal";
-                case ReasoningLevelEnum.Low: return "Low";
-                case ReasoningLevelEnum.Medium: return "Medium";
-                case ReasoningLevelEnum.High: return "High";
-                case ReasoningLevelEnum.XHigh: return "Extra high";
-                case ReasoningLevelEnum.Max: return "Max";
-                case ReasoningLevelEnum.None: return "None";
-                default: return "Off";
+                case ReasoningLevelEnum.Minimal: return Loc.T("tui.presentation.effortMinimal");
+                case ReasoningLevelEnum.Low: return Loc.T("tui.presentation.effortLow");
+                case ReasoningLevelEnum.Medium: return Loc.T("tui.presentation.effortMedium");
+                case ReasoningLevelEnum.High: return Loc.T("tui.presentation.effortHigh");
+                case ReasoningLevelEnum.XHigh: return Loc.T("tui.presentation.effortExtraHigh");
+                case ReasoningLevelEnum.Max: return Loc.T("tui.presentation.effortMax");
+                case ReasoningLevelEnum.None: return Loc.T("tui.presentation.effortNone");
+                default: return Loc.T("tui.presentation.effortOff");
             }
         }
 
@@ -95,20 +96,20 @@ namespace Mux.Cli.App
         /// <returns>For example "Midnight (dark)" or "Team (light, custom)".</returns>
         public static string PaletteLabel(Mux.Core.Theming.ColorPalette palette)
         {
-            if (palette == null) return "palette";
+            if (palette == null) return Loc.T("tui.presentation.paletteFallback");
             string name = string.IsNullOrWhiteSpace(palette.Name) ? palette.Id : palette.Name;
-            string kind = palette.Dark ? "dark" : "light";
+            string kind = Loc.T(palette.Dark ? "tui.presentation.paletteDark" : "tui.presentation.paletteLight");
             if (string.Equals(palette.Id, Mux.Core.Theming.ColorPaletteCatalog.DefaultId, StringComparison.Ordinal))
             {
-                kind = "default, terminal background";
+                kind = Loc.T("tui.presentation.paletteDefault");
             }
 
-            return name + " (" + kind + (palette.BuiltIn ? string.Empty : ", custom") + ")";
+            return Loc.T(palette.BuiltIn ? "tui.presentation.paletteLabel" : "tui.presentation.paletteLabelCustom", name, kind);
         }
 
         public static string ScopeLabel(Mux.Core.Memory.MemoryScopeEnum scope)
         {
-            return scope == Mux.Core.Memory.MemoryScopeEnum.Global ? "global" : "project";
+            return Loc.T(scope == Mux.Core.Memory.MemoryScopeEnum.Global ? "tui.presentation.scopeGlobal" : "tui.presentation.scopeProject");
         }
 
         public static string PromptPreview(string prompt)
@@ -216,15 +217,24 @@ namespace Mux.Cli.App
 
         public static string DescribeLabels(Mux.Core.Sessions.SessionInfo info)
         {
-            return info.Labels.Count == 0 ? "Labels: (none)" : "Labels: " + string.Join(", ", info.Labels);
+            return DescribeLabels(info.Labels);
+        }
+
+        public static string DescribeLabels(IReadOnlyList<string> labels)
+        {
+            return Loc.T("tui.presentation.labels", labels.Count == 0 ? Loc.T("tui.sessions.none") : string.Join(", ", labels));
         }
 
         public static string DescribeTags(Mux.Core.Sessions.SessionInfo info)
         {
-            if (info.Tags.Count == 0) return "Tags: (none)";
+            return DescribeTags(info.Tags);
+        }
+
+        public static string DescribeTags(IReadOnlyList<Mux.Core.Sessions.SessionTag> tags)
+        {
             List<string> parts = new List<string>();
-            foreach (Mux.Core.Sessions.SessionTag tag in info.Tags) parts.Add(tag.Key + ": " + tag.Value);
-            return "Tags: " + string.Join(", ", parts);
+            foreach (Mux.Core.Sessions.SessionTag tag in tags) parts.Add(tag.Key + ": " + tag.Value);
+            return Loc.T("tui.presentation.tags", parts.Count == 0 ? Loc.T("tui.sessions.none") : string.Join(", ", parts));
         }
 
         public static string CenterMessage(string text)
@@ -242,25 +252,23 @@ namespace Mux.Cli.App
 
             if (result.Success)
             {
-                lines.Add($"✓ {label} is ready.");
+                lines.Add(Loc.T("tui.presentation.endpointReady", label));
                 lines.Add(string.Empty);
-                lines.Add("The endpoint responded successfully.");
+                lines.Add(Loc.T("tui.presentation.endpointResponded"));
             }
             else if (result.Reachable)
             {
-                lines.Add($"⚠ {endpoint.Name} is reachable, but the validation");
-                lines.Add("   request did not succeed:");
+                lines.AddRange(Loc.T("tui.presentation.endpointValidationFailed", endpoint.Name).Split('\n'));
                 lines.Add(string.Empty);
-                lines.AddRange(WrapText(result.Error ?? "unknown error", wrapWidth));
+                lines.AddRange(WrapText(result.Error ?? Loc.T("tui.presentation.unknownError"), wrapWidth));
                 lines.Add(string.Empty);
-                lines.Add("Normal chats may still work — for example, a");
-                lines.Add("reasoning model that answers slowly.");
+                lines.AddRange(Loc.T("tui.presentation.endpointMayStillWork").Split('\n'));
             }
             else
             {
-                lines.Add($"✗ {endpoint.Name} is unreachable:");
+                lines.Add(Loc.T("tui.presentation.endpointUnreachable", endpoint.Name));
                 lines.Add(string.Empty);
-                lines.AddRange(WrapText(result.Error ?? "unknown error", wrapWidth));
+                lines.AddRange(WrapText(result.Error ?? Loc.T("tui.presentation.unknownError"), wrapWidth));
             }
 
             return lines;

@@ -3,6 +3,7 @@ namespace Mux.Cli.App
     using System;
     using System.Globalization;
     using Mux.Core.Models;
+    using Mux.Localization;
     using TUIKit;
     using TUIKit.Input;
     using TUIKit.Modals;
@@ -84,7 +85,7 @@ namespace Mux.Cli.App
         /// <param name="settings">The settings instance to edit in place. Must not be null.</param>
         public SettingsFormModal(string title, MuxSettings settings)
         {
-            _Title = title ?? "Settings";
+            _Title = title ?? Loc.T("tui.settings.title");
             _Settings = settings ?? throw new ArgumentNullException(nameof(settings));
 
             _MaxAgentIterations = new TextField { Value = _Settings.MaxAgentIterations.ToString(CultureInfo.InvariantCulture) };
@@ -104,72 +105,72 @@ namespace Mux.Cli.App
             _ProcessTimeout = new TextField { Value = _Settings.ProcessTimeoutMs.ToString(CultureInfo.InvariantCulture) };
             _ContextSafetyMargin = new TextField { Value = _Settings.ContextWindowSafetyMarginPercent.ToString(CultureInfo.InvariantCulture) };
             _TokenEstimationRatio = new TextField { Value = _Settings.TokenEstimationRatio.ToString(CultureInfo.InvariantCulture) };
-            _AutoCompact = new Checkbox("Auto-compact history when context is tight", _Settings.AutoCompactEnabled);
+            _AutoCompact = new Checkbox(Loc.T("tui.settings.autoCompactHistory"), _Settings.AutoCompactEnabled);
             _ContextWarningThreshold = new TextField { Value = _Settings.ContextWarningThresholdPercent.ToString(CultureInfo.InvariantCulture) };
             _CompactionStrategy = new RadioGroup(_CompactionStrategies);
             SelectRadio(_CompactionStrategy, _CompactionStrategies, _Settings.CompactionStrategy);
             _CompactionPreserveTurns = new TextField { Value = _Settings.CompactionPreserveTurns.ToString(CultureInfo.InvariantCulture) };
-            _SkillsEnabled = new Checkbox("Load user skills", _Settings.SkillsEnabled);
+            _SkillsEnabled = new Checkbox(Loc.T("tui.settings.loadUserSkills"), _Settings.SkillsEnabled);
             _SkillRefreshInterval = new TextField { Value = _Settings.SkillRefreshIntervalSeconds.ToString(CultureInfo.InvariantCulture) };
             _SkillsDirectory = new TextField { Value = _Settings.SkillsDirectory ?? string.Empty };
-            _TaskPlanning = new Checkbox("Allow task planning", _Settings.TaskPlanningEnabled);
-            _TaskParallelism = new Checkbox("Allow task parallelism", _Settings.TaskParallelismEnabled);
-            _IgnoreCertErrors = new Checkbox("Ignore TLS certificate errors", _Settings.IgnoreCertErrors);
-            _ShowBoundaryLines = new Checkbox("Show boundary lines", _Settings.ShowBoundaryLines);
+            _TaskPlanning = new Checkbox(Loc.T("tui.settings.allowTaskPlanning"), _Settings.TaskPlanningEnabled);
+            _TaskParallelism = new Checkbox(Loc.T("tui.settings.allowTaskParallelism"), _Settings.TaskParallelismEnabled);
+            _IgnoreCertErrors = new Checkbox(Loc.T("tui.settings.ignoreTlsErrors"), _Settings.IgnoreCertErrors);
+            _ShowBoundaryLines = new Checkbox(Loc.T("tui.settings.showBoundaryLines"), _Settings.ShowBoundaryLines);
             _LargeFileMode = new RadioGroup(_LargeFileModes);
             SelectRadio(_LargeFileMode, _LargeFileModes, _Settings.Context.LargeFileMode);
             _InlineThresholdBytes = new TextField { Value = _Settings.Context.InlineThresholdBytes.ToString(CultureInfo.InvariantCulture) };
             _InlineContextWindowFraction = new TextField { Value = _Settings.Context.InlineContextWindowFraction.ToString(CultureInfo.InvariantCulture) };
             _SummaryChunkLines = new TextField { Value = _Settings.Context.SummaryChunkLines.ToString(CultureInfo.InvariantCulture) };
-            _SummaryCacheEnabled = new Checkbox("Cache large-file summaries", _Settings.Context.SummaryCacheEnabled);
+            _SummaryCacheEnabled = new Checkbox(Loc.T("tui.settings.cacheSummaries"), _Settings.Context.SummaryCacheEnabled);
             _SummaryCacheRetentionDays = new TextField { Value = _Settings.Context.SummaryCacheRetentionDays.ToString(CultureInfo.InvariantCulture) };
 
-            _CloudEnabled = new Checkbox("Connect when signed in", _Settings.Cloud.Enabled);
+            _CloudEnabled = new Checkbox(Loc.T("tui.settings.connectWhenSignedIn"), _Settings.Cloud.Enabled);
             // The caller saves the connect switch through SettingsLoader.UpdateCloud (SaveSettings preserves it).
             _CloudServerUrl = new TextField { Value = _Settings.Cloud.ServerUrl };
             _CloudMachineName = new TextField { Value = _Settings.Cloud.MachineName ?? string.Empty };
-            _CloudRemoteApproval = new Checkbox("Remote users may approve tools", _Settings.Cloud.AllowRemoteToolApproval);
+            _CloudRemoteApproval = new Checkbox(Loc.T("tui.settings.remoteUsersMayApprove"), _Settings.Cloud.AllowRemoteToolApproval);
 
             _Form = new Form();
-            _Form.AddSection("Agent");
-            _Form.Add("Max agent iterations", _MaxAgentIterations, () => ValidateInt(_MaxAgentIterations.Value, "Max agent iterations", 1, 1024));
-            _Form.Add("Max token budget (blank = off)", _MaxTokenBudget, () => ValidateOptionalInt(_MaxTokenBudget.Value, "Max token budget", 1, int.MaxValue));
-            _Form.Add("Max concurrency", _MaxConcurrency, () => ValidateInt(_MaxConcurrency.Value, "Max concurrency", 1, 32));
-            _Form.Add("Default approval policy", _ApprovalPolicy);
-            _Form.Add("Tool auto-approve seconds (0 = off)", _ToolAutoApproveSeconds, () => ValidateInt(_ToolAutoApproveSeconds.Value, "Tool auto-approve seconds", 0, int.MaxValue));
-            _Form.Add("Default enqueue behavior", _EnqueueBehavior);
-            _Form.AddSection("Tools");
-            _Form.Add("Tool timeout (ms)", _ToolTimeout, () => ValidateInt(_ToolTimeout.Value, "Tool timeout", 1000, 300000));
-            _Form.Add("Process timeout (ms)", _ProcessTimeout, () => ValidateInt(_ProcessTimeout.Value, "Process timeout", 1000, 3600000));
-            _Form.AddSection("Context and compaction");
-            _Form.Add("Context window safety margin (%)", _ContextSafetyMargin, () => ValidateInt(_ContextSafetyMargin.Value, "Context window safety margin", 5, 50));
-            _Form.Add("Token estimation ratio", _TokenEstimationRatio, () => ValidateDouble(_TokenEstimationRatio.Value, "Token estimation ratio", 2.0, 6.0));
-            _Form.Add("Auto-compact", _AutoCompact);
-            _Form.Add("Context warning threshold (%)", _ContextWarningThreshold, () => ValidateInt(_ContextWarningThreshold.Value, "Context warning threshold", 50, 95));
-            _Form.Add("Compaction strategy", _CompactionStrategy);
-            _Form.Add("Compaction preserve turns", _CompactionPreserveTurns, () => ValidateInt(_CompactionPreserveTurns.Value, "Compaction preserve turns", 1, 10));
-            _Form.AddSection("Skills");
-            _Form.Add("Skills", _SkillsEnabled);
-            _Form.Add("Skill refresh interval (s)", _SkillRefreshInterval, () => ValidateInt(_SkillRefreshInterval.Value, "Skill refresh interval", 5, int.MaxValue));
-            _Form.Add("Skills directory (blank = default)", _SkillsDirectory);
-            _Form.AddSection("Tasks");
-            _Form.Add("Task planning", _TaskPlanning);
-            _Form.Add("Task parallelism", _TaskParallelism);
-            _Form.AddSection("Network and display");
-            _Form.Add("Ignore cert errors", _IgnoreCertErrors);
-            _Form.Add("Boundary lines", _ShowBoundaryLines);
-            _Form.AddSection("Large files");
-            _Form.Add("Large-file mode", _LargeFileMode);
-            _Form.Add("Inline threshold (bytes)", _InlineThresholdBytes, () => ValidateInt(_InlineThresholdBytes.Value, "Inline threshold", 1024, 10485760));
-            _Form.Add("Inline context-window fraction", _InlineContextWindowFraction, () => ValidateDouble(_InlineContextWindowFraction.Value, "Inline context-window fraction", 0.05, 0.9));
-            _Form.Add("Summary chunk lines", _SummaryChunkLines, () => ValidateInt(_SummaryChunkLines.Value, "Summary chunk lines", 50, 5000));
-            _Form.Add("Summary cache", _SummaryCacheEnabled);
-            _Form.Add("Summary cache retention (days)", _SummaryCacheRetentionDays, () => ValidateInt(_SummaryCacheRetentionDays.Value, "Summary cache retention", 1, 365));
-            _Form.AddSection("Mux Cloud (sign in with /cloud login)");
-            _Form.Add("Connection", _CloudEnabled);
-            _Form.Add("Server URL", _CloudServerUrl, () => ValidateUrl(_CloudServerUrl.Value));
-            _Form.Add("Machine name (blank = host name)", _CloudMachineName);
-            _Form.Add("Remote tool approval", _CloudRemoteApproval);
+            _Form.AddSection(Loc.T("tui.settings.sectionAgent"));
+            _Form.Add(Loc.T("tui.settings.maxAgentIterations"), _MaxAgentIterations, () => ValidateInt(_MaxAgentIterations.Value, Loc.T("tui.settings.maxAgentIterations"), 1, 1024));
+            _Form.Add(Loc.T("tui.settings.maxTokenBudget"), _MaxTokenBudget, () => ValidateOptionalInt(_MaxTokenBudget.Value, Loc.T("tui.settings.maxTokenBudgetName"), 1, int.MaxValue));
+            _Form.Add(Loc.T("tui.settings.maxConcurrency"), _MaxConcurrency, () => ValidateInt(_MaxConcurrency.Value, Loc.T("tui.settings.maxConcurrency"), 1, 32));
+            _Form.Add(Loc.T("tui.settings.defaultApprovalPolicy"), _ApprovalPolicy);
+            _Form.Add(Loc.T("tui.settings.toolAutoApprove"), _ToolAutoApproveSeconds, () => ValidateInt(_ToolAutoApproveSeconds.Value, Loc.T("tui.settings.toolAutoApproveName"), 0, int.MaxValue));
+            _Form.Add(Loc.T("tui.settings.defaultEnqueueBehavior"), _EnqueueBehavior);
+            _Form.AddSection(Loc.T("tui.settings.sectionTools"));
+            _Form.Add(Loc.T("tui.settings.toolTimeout"), _ToolTimeout, () => ValidateInt(_ToolTimeout.Value, Loc.T("tui.settings.toolTimeoutName"), 1000, 300000));
+            _Form.Add(Loc.T("tui.settings.processTimeout"), _ProcessTimeout, () => ValidateInt(_ProcessTimeout.Value, Loc.T("tui.settings.processTimeoutName"), 1000, 3600000));
+            _Form.AddSection(Loc.T("tui.settings.sectionContext"));
+            _Form.Add(Loc.T("tui.settings.contextSafetyMargin"), _ContextSafetyMargin, () => ValidateInt(_ContextSafetyMargin.Value, Loc.T("tui.settings.contextSafetyMarginName"), 5, 50));
+            _Form.Add(Loc.T("tui.settings.tokenEstimationRatio"), _TokenEstimationRatio, () => ValidateDouble(_TokenEstimationRatio.Value, Loc.T("tui.settings.tokenEstimationRatio"), 2.0, 6.0));
+            _Form.Add(Loc.T("tui.settings.autoCompact"), _AutoCompact);
+            _Form.Add(Loc.T("tui.settings.contextWarningThreshold"), _ContextWarningThreshold, () => ValidateInt(_ContextWarningThreshold.Value, Loc.T("tui.settings.contextWarningThresholdName"), 50, 95));
+            _Form.Add(Loc.T("tui.settings.compactionStrategy"), _CompactionStrategy);
+            _Form.Add(Loc.T("tui.settings.compactionPreserveTurns"), _CompactionPreserveTurns, () => ValidateInt(_CompactionPreserveTurns.Value, Loc.T("tui.settings.compactionPreserveTurns"), 1, 10));
+            _Form.AddSection(Loc.T("tui.settings.skills"));
+            _Form.Add(Loc.T("tui.settings.skills"), _SkillsEnabled);
+            _Form.Add(Loc.T("tui.settings.skillRefreshInterval"), _SkillRefreshInterval, () => ValidateInt(_SkillRefreshInterval.Value, Loc.T("tui.settings.skillRefreshIntervalName"), 5, int.MaxValue));
+            _Form.Add(Loc.T("tui.settings.skillsDirectory"), _SkillsDirectory);
+            _Form.AddSection(Loc.T("tui.settings.sectionTasks"));
+            _Form.Add(Loc.T("tui.settings.taskPlanning"), _TaskPlanning);
+            _Form.Add(Loc.T("tui.settings.taskParallelism"), _TaskParallelism);
+            _Form.AddSection(Loc.T("tui.settings.sectionNetwork"));
+            _Form.Add(Loc.T("tui.settings.ignoreCertErrors"), _IgnoreCertErrors);
+            _Form.Add(Loc.T("tui.settings.boundaryLines"), _ShowBoundaryLines);
+            _Form.AddSection(Loc.T("tui.settings.sectionLargeFiles"));
+            _Form.Add(Loc.T("tui.settings.largeFileMode"), _LargeFileMode);
+            _Form.Add(Loc.T("tui.settings.inlineThreshold"), _InlineThresholdBytes, () => ValidateInt(_InlineThresholdBytes.Value, Loc.T("tui.settings.inlineThresholdName"), 1024, 10485760));
+            _Form.Add(Loc.T("tui.settings.inlineFraction"), _InlineContextWindowFraction, () => ValidateDouble(_InlineContextWindowFraction.Value, Loc.T("tui.settings.inlineFraction"), 0.05, 0.9));
+            _Form.Add(Loc.T("tui.settings.summaryChunkLines"), _SummaryChunkLines, () => ValidateInt(_SummaryChunkLines.Value, Loc.T("tui.settings.summaryChunkLines"), 50, 5000));
+            _Form.Add(Loc.T("tui.settings.summaryCache"), _SummaryCacheEnabled);
+            _Form.Add(Loc.T("tui.settings.summaryCacheRetention"), _SummaryCacheRetentionDays, () => ValidateInt(_SummaryCacheRetentionDays.Value, Loc.T("tui.settings.summaryCacheRetentionName"), 1, 365));
+            _Form.AddSection(Loc.T("tui.settings.sectionCloud"));
+            _Form.Add(Loc.T("tui.settings.connection"), _CloudEnabled);
+            _Form.Add(Loc.T("tui.settings.serverUrl"), _CloudServerUrl, () => ValidateUrl(_CloudServerUrl.Value));
+            _Form.Add(Loc.T("tui.settings.machineName"), _CloudMachineName);
+            _Form.Add(Loc.T("tui.settings.remoteToolApproval"), _CloudRemoteApproval);
             _Form.SubmitRequested += (sender, e) => Complete();
             _Host = new ScrollingFormHost(_Form);
         }
@@ -256,7 +257,7 @@ namespace Mux.Cli.App
             }
             else
             {
-                surface.DrawText(contentX, hintRow, Trim("Tab/↑↓ move · Space toggle · Enter save · Esc cancel", contentWidth), CellStyle.Default.WithForeground(Color.FromPalette(8)));
+                surface.DrawText(contentX, hintRow, Trim(Loc.T("tui.settings.footerHint"), contentWidth), CellStyle.Default.WithForeground(Color.FromPalette(8)));
             }
         }
 
@@ -336,7 +337,7 @@ namespace Mux.Cli.App
             if (trimmed.Length == 0) return null;
             if (!Uri.TryCreate(trimmed, UriKind.Absolute, out Uri? uri) || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
             {
-                return "Server URL must be an http or https URL.";
+                return Loc.T("tui.settings.serverUrlInvalid");
             }
 
             return null;
@@ -347,19 +348,19 @@ namespace Mux.Cli.App
             string trimmed = (value ?? string.Empty).Trim();
             if (trimmed.Length == 0)
             {
-                return label + " is required.";
+                return Loc.T("tui.settings.required", label);
             }
 
             if (!int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsed))
             {
-                return label + " must be a whole number.";
+                return Loc.T("tui.settings.wholeNumber", label);
             }
 
             if (parsed < min || parsed > max)
             {
                 return max == int.MaxValue
-                    ? $"{label} must be at least {min}."
-                    : $"{label} must be between {min} and {max}.";
+                    ? Loc.T("tui.settings.atLeast", label, min.ToString(CultureInfo.InvariantCulture))
+                    : Loc.T("tui.settings.between", label, min.ToString(CultureInfo.InvariantCulture), max.ToString(CultureInfo.InvariantCulture));
             }
 
             return null;
@@ -381,17 +382,17 @@ namespace Mux.Cli.App
             string trimmed = (value ?? string.Empty).Trim();
             if (trimmed.Length == 0)
             {
-                return label + " is required.";
+                return Loc.T("tui.settings.required", label);
             }
 
             if (!double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed))
             {
-                return label + " must be a number.";
+                return Loc.T("tui.settings.mustBeNumber", label);
             }
 
             if (parsed < min || parsed > max)
             {
-                return $"{label} must be between {min.ToString(CultureInfo.InvariantCulture)} and {max.ToString(CultureInfo.InvariantCulture)}.";
+                return Loc.T("tui.settings.between", label, min.ToString(CultureInfo.InvariantCulture), max.ToString(CultureInfo.InvariantCulture));
             }
 
             return null;

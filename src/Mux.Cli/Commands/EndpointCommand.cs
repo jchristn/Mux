@@ -10,12 +10,15 @@ namespace Mux.Cli.Commands
     using Mux.Core.Models;
     using Mux.Core.Settings;
     using Mux.Core.Utility;
+    using Mux.Localization;
 
     /// <summary>
     /// Lists or shows configured endpoints in a machine-readable form.
     /// </summary>
     public class EndpointCommand : AsyncCommand<EndpointSettings>
     {
+        private static readonly Translator _English = new Translator(LocaleRegistry.SourceLocaleCode);
+
         /// <inheritdoc />
         public override async Task<int> ExecuteAsync(CommandContext context, EndpointSettings settings, CancellationToken cancellationToken)
         {
@@ -50,7 +53,7 @@ namespace Mux.Cli.Commands
                     case "models":
                         return await HandleModelsAsync(outputFormat, configDirectory, endpoints, muxSettings, settings.Name, cancellationToken).ConfigureAwait(false);
                     default:
-                        EmitError(outputFormat, "invalid_argument", "Usage: mux endpoint list|ls [--output-format json], mux endpoint show <name> [--output-format json], or mux endpoint models [name] [--output-format json].", configDirectory);
+                        EmitError(outputFormat, "invalid_argument", Message(outputFormat, "cli.endpoint.usage"), configDirectory);
                         return 1;
                 }
             }
@@ -78,14 +81,14 @@ namespace Mux.Cli.Commands
             else
             {
                 Table table = new Table();
-                table.AddColumn("Name");
-                table.AddColumn("Adapter");
-                table.AddColumn("Model");
-                table.AddColumn("Base URL");
-                table.AddColumn("Default");
-                table.AddColumn("Approval");
-                table.AddColumn("Iterations");
-                table.AddColumn("Tools");
+                table.AddColumn(Loc.T("cli.endpoint.columnName"));
+                table.AddColumn(Loc.T("cli.endpoint.columnAdapter"));
+                table.AddColumn(Loc.T("cli.endpoint.columnModel"));
+                table.AddColumn(Loc.T("cli.endpoint.columnBaseUrl"));
+                table.AddColumn(Loc.T("cli.endpoint.columnDefault"));
+                table.AddColumn(Loc.T("cli.endpoint.columnApproval"));
+                table.AddColumn(Loc.T("cli.endpoint.columnIterations"));
+                table.AddColumn(Loc.T("cli.endpoint.columnTools"));
 
                 foreach (EndpointInspectionRecord endpoint in inspected)
                 {
@@ -94,10 +97,10 @@ namespace Mux.Cli.Commands
                         endpoint.AdapterType,
                         endpoint.Model,
                         endpoint.BaseUrl,
-                        endpoint.IsDefault ? "[green]yes[/]" : "no",
+                        endpoint.IsDefault ? Loc.T("cli.endpoint.yes") : Loc.T("cli.endpoint.no"),
                         endpoint.AutoApproveTools ? "[green]auto[/]" : "ask",
                         FormatEndpointIterationsForTable(endpoint),
-                        endpoint.ToolsEnabled ? "[green]enabled[/]" : "[yellow]disabled[/]");
+                        endpoint.ToolsEnabled ? Loc.T("cli.endpoint.enabled") : Loc.T("cli.endpoint.disabled"));
                 }
 
                 AnsiConsole.Write(table);
@@ -110,7 +113,7 @@ namespace Mux.Cli.Commands
         {
             if (string.IsNullOrWhiteSpace(endpointName))
             {
-                EmitError(outputFormat, "invalid_argument", "Usage: mux endpoint show <name> [--output-format json].", configDirectory);
+                EmitError(outputFormat, "invalid_argument", Message(outputFormat, "cli.endpoint.showUsage"), configDirectory);
                 return 1;
             }
 
@@ -119,7 +122,7 @@ namespace Mux.Cli.Commands
 
             if (found == null)
             {
-                EmitError(outputFormat, "endpoint_not_found", $"No endpoint named '{endpointName}' was found in {System.IO.Path.Combine(configDirectory, "endpoints.json")}.", configDirectory);
+                EmitError(outputFormat, "endpoint_not_found", Message(outputFormat, "cli.endpoint.notFound", endpointName, System.IO.Path.Combine(configDirectory, "endpoints.json")), configDirectory);
                 return 1;
             }
 
@@ -159,7 +162,7 @@ namespace Mux.Cli.Commands
 
                 if (found == null)
                 {
-                    EmitError(outputFormat, "endpoint_not_found", $"No endpoint named '{endpointName}' was found in {System.IO.Path.Combine(configDirectory, "endpoints.json")}.", configDirectory);
+                    EmitError(outputFormat, "endpoint_not_found", Message(outputFormat, "cli.endpoint.notFound", endpointName, System.IO.Path.Combine(configDirectory, "endpoints.json")), configDirectory);
                     return 1;
                 }
 
@@ -211,10 +214,10 @@ namespace Mux.Cli.Commands
         private static void WriteModelsTable(List<EndpointModelListing> listings)
         {
             Table table = new Table();
-            table.AddColumn("Endpoint");
-            table.AddColumn("Adapter");
-            table.AddColumn("Model");
-            table.AddColumn("Notes");
+            table.AddColumn(Loc.T("cli.endpoint.columnEndpoint"));
+            table.AddColumn(Loc.T("cli.endpoint.columnAdapter"));
+            table.AddColumn(Loc.T("cli.endpoint.columnModel"));
+            table.AddColumn(Loc.T("cli.endpoint.columnNotes"));
 
             foreach (EndpointModelListing listing in listings)
             {
@@ -223,7 +226,7 @@ namespace Mux.Cli.Commands
                     table.AddRow(
                         Markup.Escape(listing.Name),
                         Markup.Escape(listing.AdapterType),
-                        "[yellow](query failed)[/]",
+                        Loc.T("cli.endpoint.queryFailed"),
                         $"[red]{Markup.Escape(listing.ErrorCode)}: {Markup.Escape(listing.ErrorMessage)}[/]");
                     continue;
                 }
@@ -233,7 +236,7 @@ namespace Mux.Cli.Commands
                     table.AddRow(
                         Markup.Escape(listing.Name),
                         Markup.Escape(listing.AdapterType),
-                        "[dim](none advertised)[/]",
+                        Loc.T("cli.endpoint.noneAdvertised"),
                         string.Empty);
                     continue;
                 }
@@ -246,7 +249,7 @@ namespace Mux.Cli.Commands
                         first ? Markup.Escape(listing.Name) : string.Empty,
                         first ? Markup.Escape(listing.AdapterType) : string.Empty,
                         Markup.Escape(model),
-                        isConfigured ? "[green]configured[/]" : string.Empty);
+                        isConfigured ? Loc.T("cli.endpoint.configured") : string.Empty);
                     first = false;
                 }
             }
@@ -287,31 +290,31 @@ namespace Mux.Cli.Commands
 
         private static void WriteTextEndpoint(EndpointInspectionRecord endpoint)
         {
-            AnsiConsole.MarkupLine($"[bold]Name:[/] {Markup.Escape(endpoint.Name)}");
-            AnsiConsole.MarkupLine($"[bold]Adapter:[/] {Markup.Escape(endpoint.AdapterType)}");
-            AnsiConsole.MarkupLine($"[bold]Base URL:[/] {Markup.Escape(endpoint.BaseUrl)}");
-            AnsiConsole.MarkupLine($"[bold]Model:[/] {Markup.Escape(endpoint.Model)}");
-            AnsiConsole.MarkupLine($"[bold]Default:[/] {(endpoint.IsDefault ? "[green]yes[/]" : "no")}");
-            AnsiConsole.MarkupLine($"[bold]Max Tokens:[/] {endpoint.MaxTokens}");
-            AnsiConsole.MarkupLine($"[bold]Temperature:[/] {endpoint.Temperature}");
-            AnsiConsole.MarkupLine($"[bold]Context Window:[/] {endpoint.ContextWindow}");
-            AnsiConsole.MarkupLine($"[bold]Timeout:[/] {endpoint.TimeoutMs}ms");
-            AnsiConsole.MarkupLine($"[bold]Tool Approval:[/] {(endpoint.AutoApproveTools ? "[green]auto[/]" : "ask")}");
-            AnsiConsole.MarkupLine($"[bold]Tool Auto-Approve Seconds:[/] {(endpoint.ToolAutoApproveSeconds.HasValue ? endpoint.ToolAutoApproveSeconds.Value.ToString(CultureInfo.InvariantCulture) : "global")}");
-            AnsiConsole.MarkupLine($"[bold]Max Agent Iterations:[/] {Markup.Escape(FormatEndpointIterationsForText(endpoint))}");
-            AnsiConsole.MarkupLine($"[bold]Tool Calling:[/] {(endpoint.ToolsEnabled ? "[green]enabled[/]" : "[yellow]disabled[/]")}");
+            AnsiConsole.MarkupLine(Loc.T("cli.endpoint.fieldName", Markup.Escape(endpoint.Name)));
+            AnsiConsole.MarkupLine(Loc.T("cli.endpoint.fieldAdapter", Markup.Escape(endpoint.AdapterType)));
+            AnsiConsole.MarkupLine(Loc.T("cli.endpoint.fieldBaseUrl", Markup.Escape(endpoint.BaseUrl)));
+            AnsiConsole.MarkupLine(Loc.T("cli.endpoint.fieldModel", Markup.Escape(endpoint.Model)));
+            AnsiConsole.MarkupLine(Loc.T("cli.endpoint.fieldDefault", endpoint.IsDefault ? Loc.T("cli.endpoint.yes") : Loc.T("cli.endpoint.no")));
+            AnsiConsole.MarkupLine(Loc.T("cli.endpoint.fieldMaxTokens", endpoint.MaxTokens));
+            AnsiConsole.MarkupLine(Loc.T("cli.endpoint.fieldTemperature", endpoint.Temperature));
+            AnsiConsole.MarkupLine(Loc.T("cli.endpoint.fieldContextWindow", endpoint.ContextWindow));
+            AnsiConsole.MarkupLine(Loc.T("cli.endpoint.fieldTimeout", endpoint.TimeoutMs));
+            AnsiConsole.MarkupLine(Loc.T("cli.endpoint.fieldToolApproval", endpoint.AutoApproveTools ? "[green]auto[/]" : "ask"));
+            AnsiConsole.MarkupLine(Loc.T("cli.endpoint.fieldToolAutoApproveSeconds", endpoint.ToolAutoApproveSeconds.HasValue ? endpoint.ToolAutoApproveSeconds.Value.ToString(CultureInfo.InvariantCulture) : Loc.T("cli.endpoint.global")));
+            AnsiConsole.MarkupLine(Loc.T("cli.endpoint.fieldMaxAgentIterations", Markup.Escape(FormatEndpointIterationsForText(endpoint))));
+            AnsiConsole.MarkupLine(Loc.T("cli.endpoint.fieldToolCalling", endpoint.ToolsEnabled ? Loc.T("cli.endpoint.enabled") : Loc.T("cli.endpoint.disabled")));
             if (endpoint.HeaderNames.Count > 0)
             {
-                AnsiConsole.MarkupLine($"[bold]Headers:[/] {Markup.Escape(string.Join(", ", endpoint.HeaderNames))}");
+                AnsiConsole.MarkupLine(Loc.T("cli.endpoint.fieldHeaders", Markup.Escape(string.Join(", ", endpoint.HeaderNames))));
             }
             else
             {
-                AnsiConsole.MarkupLine("[bold]Headers:[/] none");
+                AnsiConsole.MarkupLine(Loc.T("cli.endpoint.fieldHeaders", Loc.T("cli.endpoint.none")));
             }
 
             foreach (string advisory in endpoint.Advisories)
             {
-                AnsiConsole.MarkupLine($"[yellow]Note:[/] {Markup.Escape(advisory)}");
+                AnsiConsole.MarkupLine(Loc.T("cli.endpoint.note", Markup.Escape(advisory)));
             }
         }
 
@@ -319,14 +322,19 @@ namespace Mux.Cli.Commands
         {
             return endpoint.MaxAgentIterations.HasValue
                 ? endpoint.EffectiveMaxAgentIterations.ToString()
-                : $"[dim]{endpoint.EffectiveMaxAgentIterations} global[/]";
+                : Loc.T("cli.endpoint.iterationsGlobal", endpoint.EffectiveMaxAgentIterations);
         }
 
         private static string FormatEndpointIterationsForText(EndpointInspectionRecord endpoint)
         {
             return endpoint.MaxAgentIterations.HasValue
                 ? endpoint.EffectiveMaxAgentIterations.ToString()
-                : $"inherit global ({endpoint.EffectiveMaxAgentIterations})";
+                : Loc.T("cli.endpoint.iterationsInheritGlobal", endpoint.EffectiveMaxAgentIterations);
+        }
+
+        private static string Message(OutputFormatEnum outputFormat, string key, params object?[] args)
+        {
+            return outputFormat == OutputFormatEnum.Json ? _English.T(key, args) : Loc.T(key, args);
         }
 
         private static void EmitError(OutputFormatEnum outputFormat, string errorCode, string message, string configDirectory)

@@ -13,6 +13,7 @@ namespace Mux.Cli.App
     using Mux.Core.Settings;
     using Mux.Core.Tasks;
     using Mux.Core.Tools;
+    using Mux.Localization;
     using TUIKit;
     using TUIKit.Content;
 
@@ -239,7 +240,7 @@ namespace Mux.Cli.App
                 string hubBaseUrl = (rest.Ssl ? "https" : "http") + "://" + rest.Hostname + ":" + rest.Port;
                 RunPublisher publisher = new RunPublisher(hubBaseUrl, rest.ApiKey);
                 await publisher.StartAsync(Guid.NewGuid().ToString("N"), _MirrorSessionId, _MirrorEndpoint, _MirrorModel, cancellationToken).ConfigureAwait(false);
-                SyncDiagnostics.Log("PUBLISH start hub=" + hubBaseUrl + " session=" + _MirrorSessionId + " keyPresent=" + !string.IsNullOrEmpty(rest.ApiKey) + " connected=" + publisher.IsConnected);
+                SyncDiagnostics.Log("PUBLISH start hub=" + hubBaseUrl + " session=" + _MirrorSessionId + " keyPresent=" + !string.IsNullOrEmpty(rest.ApiKey) + " connected=" + publisher.IsConnected); // i18n: ignore
                 return publisher;
             }
             catch (Exception)
@@ -269,7 +270,7 @@ namespace Mux.Cli.App
                 case ToolCallProposedEvent proposedEvent:
                     FinalizeAssistantBlock();
                     string toolName = proposedEvent.ToolCall.Name;
-                    PaneLineHandle line = _Pane.WriteLine(Text.From("⏵ " + toolName + " running…").Yellow());
+                    PaneLineHandle line = _Pane.WriteLine(Text.From(Loc.T("tui.events.toolRunning", toolName)).Yellow());
                     if (!string.IsNullOrEmpty(proposedEvent.ToolCall.Id))
                     {
                         _ToolLines[proposedEvent.ToolCall.Id] = line;
@@ -284,7 +285,7 @@ namespace Mux.Cli.App
 
                 case ErrorEvent errorEvent:
                     FinalizeAssistantBlock();
-                    _Pane.WriteLine(Text.From($"Error [{errorEvent.Code}]: {errorEvent.Message}").Red());
+                    _Pane.WriteLine(Text.From(Loc.T("tui.events.error", errorEvent.Code, errorEvent.Message)).Red());
                     break;
 
                 case TaskPlanUpdatedEvent taskPlanEvent:
@@ -316,7 +317,7 @@ namespace Mux.Cli.App
         {
             _Projection.MarkCancelled();
             FinalizeAssistantBlock();
-            _Pane.WriteLine(Text.From("(cancelled)").Dim());
+            _Pane.WriteLine(Text.From(Loc.T("tui.events.cancelled")).Dim());
         }
 
         #endregion
@@ -332,7 +333,7 @@ namespace Mux.Cli.App
             // context, not the result.
             if (!_ThinkingHeaderShown)
             {
-                _Pane.WriteLine(Text.From("💭 thinking").Dim());
+                _Pane.WriteLine(Text.From(Loc.T("tui.events.thinking")).Dim());
                 _ThinkingHeaderShown = true;
             }
 
@@ -441,7 +442,7 @@ namespace Mux.Cli.App
         private void ProjectTaskPlan(TaskPlanUpdatedEvent taskPlanEvent)
         {
             List<StyledText> lines = new List<StyledText>();
-            lines.Add(Text.From($"Tasks {taskPlanEvent.CompletedCount}/{taskPlanEvent.TotalCount}").Dim());
+            lines.Add(Text.From(Loc.Plural("tui.events.tasksHeader", taskPlanEvent.TotalCount, taskPlanEvent.CompletedCount)).Dim());
             foreach (AgentTask task in taskPlanEvent.Tasks)
             {
                 lines.Add(StyleTaskLine(task));

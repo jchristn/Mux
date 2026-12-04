@@ -8,6 +8,7 @@ namespace Mux.Cli.App
     using System.Text;
     using Mux.Core.Settings;
     using Mux.Core.Telemetry;
+    using Mux.Localization;
     using TUIKit;
     using TUIKit.Input;
     using TUIKit.Modals;
@@ -151,8 +152,10 @@ namespace Mux.Cli.App
             UsageRange.Hour, UsageRange.Day, UsageRange.Week, UsageRange.Month, UsageRange.Quarter, UsageRange.Year, UsageRange.All
         };
 
-        private static readonly string[] _DimensionLabels = { "Model", "Endpoint", "Provider", "Call kind" };
-        private static readonly string[] _MetricLabels = { "Tokens", "Calls", "Cost" };
+        private static readonly string[] _DimensionLabels = { "tui.usage.dimensionModel", "tui.usage.dimensionEndpoint", "tui.usage.dimensionProvider", "tui.usage.dimensionCallKind" };
+        private static readonly string[] _DimensionNouns = { "tui.usage.dimensionModelNoun", "tui.usage.dimensionEndpointNoun", "tui.usage.dimensionProviderNoun", "tui.usage.dimensionCallKindNoun" };
+        private static readonly string[] _MetricLabels = { "tui.usage.metricTokens", "tui.usage.metricCalls", "tui.usage.metricCost" };
+        private static readonly string[] _MetricNouns = { "tui.usage.metricTokensNoun", "tui.usage.metricCallsNoun", "tui.usage.metricCostNoun" };
 
         // Braille dot bits by (column, row) within a cell: the left column is dots 1, 2, 3, 7 and the right 4, 5, 6, 8.
         private static readonly int[,] _BrailleBits = { { 0x01, 0x02, 0x04, 0x40 }, { 0x08, 0x10, 0x20, 0x80 } };
@@ -221,7 +224,7 @@ namespace Mux.Cli.App
             _MetricIndex = Math.Max(0, UsageCsv.Metrics.ToList().IndexOf(UsageCsv.NormalizeMetric(initialMetric)));
             _Lines = initialLines;
             _ExportDirectory = exportDirectory;
-            _Title = title ?? "Usage";
+            _Title = title ?? Loc.T("tui.usage.title");
             _Provider = provider ?? throw new ArgumentNullException(nameof(provider));
             _DimensionProvider = dimensionProvider;
             _CallsProvider = callsProvider;
@@ -374,9 +377,9 @@ namespace Mux.Cli.App
             CellStyle heading = CellStyle.Default.WithForeground(Color.FromPalette(6));
             CellStyle muted = CellStyle.Default.WithForeground(Color.FromPalette(8));
 
-            string header = PageTitle(_Page) + "   ·   " + RangeLabel() + "   ·   page " + (_Page + 1) + "/" + PageTotal;
+            string header = Loc.T("tui.usage.chartHeader", PageTitle(_Page), RangeLabel(), _Page + 1, PageTotal);
             surface.DrawText(contentX, firstRow, Trim(header, contentW), heading);
-            string kpi = _Error.Length > 0 ? _Error : (_Data.HeaderLines.Count > 0 ? _Data.HeaderLines[0] : "No usage in this range.");
+            string kpi = _Error.Length > 0 ? _Error : (_Data.HeaderLines.Count > 0 ? _Data.HeaderLines[0] : Loc.T("tui.usage.noUsage"));
             surface.DrawText(contentX, firstRow + 1, Trim(kpi, contentW), _Error.Length > 0 ? CellStyle.Default.WithForeground(Color.FromPalette(9)) : CellStyle.Default);
 
             int chartTop = firstRow + 3;
@@ -428,7 +431,7 @@ namespace Mux.Cli.App
             catch (Exception ex)
             {
                 _Data = new UsageChartData();
-                _Error = "Failed to read usage: " + ex.Message;
+                _Error = Loc.T("tui.usage.readFailed", ex.Message);
             }
 
             _Cursor = _Data.Buckets.Count - 1;
@@ -447,7 +450,7 @@ namespace Mux.Cli.App
             catch (Exception ex)
             {
                 _Dim = new UsageDimensionData();
-                _DimError = "Failed to read usage by " + DimensionLabel().ToLowerInvariant() + ": " + ex.Message;
+                _DimError = Loc.T("tui.usage.readByFailed", Loc.T(_DimensionNouns[_DimensionIndex]), ex.Message);
             }
 
             AlignDimension();
@@ -457,7 +460,6 @@ namespace Mux.Cli.App
         // selected metric.
         private void AlignDimension()
         {
-
             Dictionary<long, int> index = new Dictionary<long, int>();
             for (int i = 0; i < _Data.BucketStartsUnixMs.Count; i++) index[_Data.BucketStartsUnixMs[i]] = i;
             _DimValues = new double[_Dim.Series.Count][];
@@ -480,12 +482,12 @@ namespace Mux.Cli.App
             if (_Cursor < 0 || _Cursor >= _Data.Buckets.Count) return;
             long width = BucketWidthMs();
             long start = _Cursor < _Data.BucketStartsUnixMs.Count ? _Data.BucketStartsUnixMs[_Cursor] : 0;
-            string title = start > 0 ? "Calls " + UsageChartFormat.BucketWindow(start, width) : "Calls " + BucketLabel(_Cursor);
+            string title = Loc.T("tui.usage.callsInWindow", start > 0 ? UsageChartFormat.BucketWindow(start, width) : BucketLabel(_Cursor));
             UsageEventPage? page = null;
             string? error = null;
             if (_CallsProvider == null || start <= 0)
             {
-                error = "Call history is unavailable for this bucket.";
+                error = Loc.T("tui.usage.callHistoryUnavailable");
             }
             else
             {
@@ -495,7 +497,7 @@ namespace Mux.Cli.App
                 }
                 catch (Exception ex)
                 {
-                    error = "Failed to read calls: " + ex.Message;
+                    error = Loc.T("tui.usage.readCallsFailed", ex.Message);
                 }
             }
 
@@ -524,24 +526,24 @@ namespace Mux.Cli.App
             return BucketLabel(bucket);
         }
 
-        private string DimensionLabel() => _DimensionLabels[_DimensionIndex];
+        private string DimensionLabel() => Loc.T(_DimensionLabels[_DimensionIndex]);
 
-        private string MetricLabel() => _MetricLabels[_MetricIndex];
+        private string MetricLabel() => Loc.T(_MetricLabels[_MetricIndex]);
 
         private string PageTitle(int page)
         {
             switch (page)
             {
-                case PageCalls: return "Calls over time";
-                case PageTokens: return "Tokens by type";
-                case PageTokensBy: return MetricLabel() + " by " + DimensionLabel().ToLowerInvariant();
-                case PageCost: return "Cost over time";
-                case PageLatency: return "Latency (ms)";
-                case PageTtft: return "Time to first token (ms)";
-                case PageStream: return "Streaming time (ms)";
-                case PageThroughput: return "Throughput (tokens/s)";
-                case PageUsageBy: return "Usage by " + DimensionLabel().ToLowerInvariant();
-                default: return "Token activity heatmap";
+                case PageCalls: return Loc.T("tui.usage.pageCalls");
+                case PageTokens: return Loc.T("tui.usage.pageTokens");
+                case PageTokensBy: return Loc.T("tui.usage.pageMetricBy", MetricLabel(), Loc.T(_DimensionNouns[_DimensionIndex]));
+                case PageCost: return Loc.T("tui.usage.pageCost");
+                case PageLatency: return Loc.T("tui.usage.pageLatency");
+                case PageTtft: return Loc.T("tui.usage.pageTtft");
+                case PageStream: return Loc.T("tui.usage.pageStream");
+                case PageThroughput: return Loc.T("tui.usage.pageThroughput");
+                case PageUsageBy: return Loc.T("tui.usage.pageUsageBy", Loc.T(_DimensionNouns[_DimensionIndex]));
+                default: return Loc.T("tui.usage.pageHeatmap");
             }
         }
 
@@ -549,14 +551,14 @@ namespace Mux.Cli.App
         {
             switch (_Range)
             {
-                case UsageRange.Hour: return "Last hour";
-                case UsageRange.Day: return "Last day";
-                case UsageRange.Week: return "Last week";
-                case UsageRange.Month: return "Last month";
-                case UsageRange.Quarter: return "Last quarter";
-                case UsageRange.Year: return "Last year";
+                case UsageRange.Hour: return Loc.T("tui.usage.rangeHour");
+                case UsageRange.Day: return Loc.T("tui.usage.rangeDay");
+                case UsageRange.Week: return Loc.T("tui.usage.rangeWeek");
+                case UsageRange.Month: return Loc.T("tui.usage.rangeMonth");
+                case UsageRange.Quarter: return Loc.T("tui.usage.rangeQuarter");
+                case UsageRange.Year: return Loc.T("tui.usage.rangeYear");
                 default:
-                    return _Data.Buckets.Count > 0 ? "All time (" + UsageChartFormat.Interval(BucketWidthMs()) + " buckets)" : "All time";
+                    return _Data.Buckets.Count > 0 ? Loc.T("tui.usage.rangeAllBuckets", UsageChartFormat.Interval(BucketWidthMs())) : Loc.T("tui.usage.rangeAll");
             }
         }
 
@@ -566,27 +568,27 @@ namespace Mux.Cli.App
         {
             List<(int Priority, string[] Forms)> parts = new List<(int, string[])>
             {
-                (1, new[] { "←/→ page", "←/→" }),
-                (3, new[] { "1-7 hour/day/week/month/quarter/year/all", "1-7 range", "1-7" })
+                (1, new[] { Loc.T("tui.usage.footerPage"), "←/→" }),
+                (3, new[] { Loc.T("tui.usage.footerRanges"), Loc.T("tui.usage.footerRange"), "1-7" })
             };
             if (IsOverTimePage(_Page))
             {
-                parts.Add((2, new[] { "[ ] bucket", "[ ]" }));
-                parts.Add((2, new[] { "Enter calls in bucket", "Enter calls", "Enter" }));
-                parts.Add((5, new[] { "PgUp/PgDn scroll", "PgUp/PgDn" }));
+                parts.Add((2, new[] { Loc.T("tui.usage.footerBucket"), "[ ]" }));
+                parts.Add((2, new[] { Loc.T("tui.usage.footerCallsInBucket"), Loc.T("tui.usage.footerCalls"), "Enter" })); // i18n: ignore (key name)
+                parts.Add((5, new[] { Loc.T("tui.usage.footerScroll"), "PgUp/PgDn" })); // i18n: ignore (key name)
             }
 
             if (_Page == PageTokensBy || _Page == PageUsageBy)
             {
-                parts.Add((2, new[] { "d dimension (" + DimensionLabel() + ")", "d dimension", "d dim" }));
-                parts.Add((2, new[] { "m metric (" + MetricLabel() + ")", "m metric", "m" }));
+                parts.Add((2, new[] { Loc.T("tui.usage.footerDimensionNamed", DimensionLabel()), Loc.T("tui.usage.footerDimension"), Loc.T("tui.usage.footerDimensionShort") }));
+                parts.Add((2, new[] { Loc.T("tui.usage.footerMetricNamed", MetricLabel()), Loc.T("tui.usage.footerMetric"), "m" }));
             }
 
-            if (IsStackedPage(_Page)) parts.Add((4, new[] { "l " + (_Lines ? "bars" : "lines") }));
-            parts.Add((5, new[] { "e export CSV", "e export" }));
-            if (_Page == PageHeatmap && _HeatmapVisibleColumns < _HeatmapColumns) parts.Add((4, new[] { "PgUp/PgDn scroll", "PgUp/PgDn" }));
-            if (_Page == PageCalls || _Page == PageTokensBy || _Page == PageUsageBy) parts.Add((6, new[] { "↑/↓ list", "↑/↓" }));
-            parts.Add((0, new[] { "Esc close", "Esc" }));
+            if (IsStackedPage(_Page)) parts.Add((4, new[] { Loc.T(_Lines ? "tui.usage.footerBars" : "tui.usage.footerLines") }));
+            parts.Add((5, new[] { Loc.T("tui.usage.footerExportCsv"), Loc.T("tui.usage.footerExport") }));
+            if (_Page == PageHeatmap && _HeatmapVisibleColumns < _HeatmapColumns) parts.Add((4, new[] { Loc.T("tui.usage.footerScroll"), "PgUp/PgDn" })); // i18n: ignore (key name)
+            if (_Page == PageCalls || _Page == PageTokensBy || _Page == PageUsageBy) parts.Add((6, new[] { Loc.T("tui.usage.footerList"), "↑/↓" }));
+            parts.Add((0, new[] { Loc.T("tui.usage.footerClose"), "Esc" })); // i18n: ignore (key name)
 
             int[] form = new int[parts.Count];
             bool[] dropped = new bool[parts.Count];
@@ -653,13 +655,13 @@ namespace Mux.Cli.App
 
             if (!HasUsage())
             {
-                surface.DrawText(x, y, Trim("No usage in this range.", w), muted);
+                surface.DrawText(x, y, Trim(Loc.T("tui.usage.noUsage"), w), muted);
                 return;
             }
 
             if (w <= YAxisWidth + 4 || h < 7)
             {
-                surface.DrawText(x, y, Trim("Enlarge the terminal to see this chart.", w), muted);
+                surface.DrawText(x, y, Trim(Loc.T("tui.usage.enlargeChart"), w), muted);
                 return;
             }
 
@@ -669,8 +671,8 @@ namespace Mux.Cli.App
                     RenderCalls(surface, x, y, w, h, muted);
                     break;
                 case PageTokens:
-                    RenderStacked(surface, x, y, w, h, "Tokens ↑ · Time (local) →",
-                        new[] { ("uncached input", _UncachedColor), ("cached input", _CachedColor), ("output", _OutputColor) },
+                    RenderStacked(surface, x, y, w, h, Loc.T("tui.usage.axisTokens"),
+                        new[] { (Loc.T("tui.usage.seriesUncached"), _UncachedColor), (Loc.T("tui.usage.seriesCached"), _CachedColor), (Loc.T("tui.usage.seriesOutput"), _OutputColor) },
                         (s, b) =>
                         {
                             UsageMetrics m = _Data.Buckets[b];
@@ -680,8 +682,7 @@ namespace Mux.Cli.App
                         b =>
                         {
                             UsageMetrics m = _Data.Buckets[b];
-                            return "uncached " + UsageChartFormat.Tokens(Math.Max(0, m.InputTokens - m.CachedTokens)) + " · cached " + UsageChartFormat.Tokens(m.CachedTokens)
-                                + " · output " + UsageChartFormat.Tokens(m.OutputTokens);
+                            return Loc.T("tui.usage.detailTokens", UsageChartFormat.Tokens(Math.Max(0, m.InputTokens - m.CachedTokens)), UsageChartFormat.Tokens(m.CachedTokens), UsageChartFormat.Tokens(m.OutputTokens));
                         },
                         muted);
                     break;
@@ -689,24 +690,24 @@ namespace Mux.Cli.App
                     RenderTokensBy(surface, x, y, w, h, muted);
                     break;
                 case PageCost:
-                    RenderStacked(surface, x, y, w, h, "Cost (USD) ↑ · Time (local) →",
-                        new[] { ("cost (USD)", _CostColor) },
+                    RenderStacked(surface, x, y, w, h, Loc.T("tui.usage.axisCost"),
+                        new[] { (Loc.T("tui.usage.seriesCost"), _CostColor) },
                         (s, b) => _Data.Buckets[b].CostUsd,
                         UsageChartFormat.Usd,
-                        b => UsageChartFormat.Usd(_Data.Buckets[b].CostUsd) + " · " + _Data.Buckets[b].Calls + " calls",
+                        b => Loc.Plural("tui.usage.detailCost", _Data.Buckets[b].Calls, UsageChartFormat.Usd(_Data.Buckets[b].CostUsd)),
                         muted);
                     break;
                 case PageLatency:
-                    RenderBoxes(surface, x, y, w, h, "Total latency (ms / s) ↑ · Time (local) →", m => m.TotalMsDist, UsageChartFormat.Ms, _Palette[0], muted);
+                    RenderBoxes(surface, x, y, w, h, Loc.T("tui.usage.axisLatency"), m => m.TotalMsDist, UsageChartFormat.Ms, _Palette[0], muted);
                     break;
                 case PageTtft:
-                    RenderBoxes(surface, x, y, w, h, "Time to first token (ms / s) ↑ · Time (local) →", m => m.TtftMsDist, UsageChartFormat.Ms, _Palette[1], muted);
+                    RenderBoxes(surface, x, y, w, h, Loc.T("tui.usage.axisTtft"), m => m.TtftMsDist, UsageChartFormat.Ms, _Palette[1], muted);
                     break;
                 case PageStream:
-                    RenderBoxes(surface, x, y, w, h, "Streaming time (ms / s) ↑ · Time (local) →", m => m.StreamMsDist, UsageChartFormat.Ms, _Palette[3], muted);
+                    RenderBoxes(surface, x, y, w, h, Loc.T("tui.usage.axisStream"), m => m.StreamMsDist, UsageChartFormat.Ms, _Palette[3], muted);
                     break;
                 default:
-                    RenderBoxes(surface, x, y, w, h, "Throughput (tokens/s) ↑ · Time (local) →", m => m.ThroughputDist, UsageChartFormat.Rate, _Palette[5], muted);
+                    RenderBoxes(surface, x, y, w, h, Loc.T("tui.usage.axisThroughput"), m => m.ThroughputDist, UsageChartFormat.Rate, _Palette[5], muted);
                     break;
             }
         }
@@ -732,24 +733,24 @@ namespace Mux.Cli.App
             int panelX = side ? x + chartW + 2 : x;
             int panelY = side ? y : y + chartH;
 
-            RenderStacked(surface, x, y, chartW, chartH, "Calls ↑ · Time (local) →",
-                new[] { ("succeeded", _SucceededColor), ("failed", _FailedColor) },
+            RenderStacked(surface, x, y, chartW, chartH, Loc.T("tui.usage.axisCalls"),
+                new[] { (Loc.T("tui.usage.seriesSucceeded"), _SucceededColor), (Loc.T("tui.usage.failed"), _FailedColor) },
                 (s, b) => s == 0 ? Math.Max(0, _Data.Buckets[b].Calls - _Data.Buckets[b].Errors) : _Data.Buckets[b].Errors,
                 v => v.ToString("0", CultureInfo.InvariantCulture),
                 b =>
                 {
                     UsageMetrics m = _Data.Buckets[b];
                     double rate = m.Calls > 0 ? (double)m.Errors / m.Calls : 0;
-                    return "succeeded " + Math.Max(0, m.Calls - m.Errors) + " · failed " + m.Errors + " · " + UsageChartFormat.Percent(rate) + " errors";
+                    return Loc.T("tui.usage.detailCalls", Math.Max(0, m.Calls - m.Errors), m.Errors, UsageChartFormat.Percent(rate));
                 },
                 muted);
 
             if (panelY >= y + h) return;
-            surface.DrawText(panelX, panelY, Trim("Failure reasons", panelW), CellStyle.Default.WithForeground(Color.FromPalette(6)));
+            surface.DrawText(panelX, panelY, Trim(Loc.T("tui.usage.failureReasons"), panelW), CellStyle.Default.WithForeground(Color.FromPalette(6)));
             if (errors.Count == 0)
             {
                 _ListRows = 0;
-                surface.DrawText(panelX, panelY + 1, Trim("No failures in this range.", panelW), muted);
+                surface.DrawText(panelX, panelY + 1, Trim(Loc.T("tui.usage.noFailures"), panelW), muted);
                 return;
             }
 
@@ -760,14 +761,14 @@ namespace Mux.Cli.App
             {
                 UsageErrorCount error = errors[_ListOffset + i];
                 string count = error.Count.ToString(CultureInfo.InvariantCulture);
-                string code = string.IsNullOrWhiteSpace(error.ErrorCode) ? "unknown" : error.ErrorCode;
+                string code = string.IsNullOrWhiteSpace(error.ErrorCode) ? Loc.T("tui.usage.unknownError") : error.ErrorCode;
                 surface.DrawText(panelX, panelY + 1 + i, Trim(code, panelW - count.Length - 1), CellStyle.Default.WithForeground(_FailedColor));
                 DrawRightAligned(surface, panelX, panelY + 1 + i, panelW, count, CellStyle.Default);
             }
 
             if (_ListVisibleRows < errors.Count && side && panelY + 1 + _ListVisibleRows < y + h)
             {
-                surface.DrawText(panelX, panelY + 1 + _ListVisibleRows, Trim("↑/↓ " + (_ListOffset + 1) + "–" + (_ListOffset + _ListVisibleRows) + " of " + errors.Count, panelW), muted);
+                surface.DrawText(panelX, panelY + 1 + _ListVisibleRows, Trim(Loc.T("tui.usage.listPosition", _ListOffset + 1, _ListOffset + _ListVisibleRows, errors.Count), panelW), muted);
             }
         }
 
@@ -781,7 +782,7 @@ namespace Mux.Cli.App
 
             if (_Dim.Series.Count == 0)
             {
-                surface.DrawText(x, y, Trim("No usage in this range.", w), muted);
+                surface.DrawText(x, y, Trim(Loc.T("tui.usage.noUsage"), w), muted);
                 return;
             }
 
@@ -790,12 +791,12 @@ namespace Mux.Cli.App
             for (int i = 0; i < _Dim.Series.Count; i++)
             {
                 UsageSeries s = _Dim.Series[i];
-                series[i] = s.IsOther ? ("Other", _OtherColor) : (ValueLabel(s.Key), _Palette[rank++ % _Palette.Length]);
+                series[i] = s.IsOther ? (Loc.T("tui.usage.seriesOther"), _OtherColor) : (ValueLabel(s.Key), _Palette[rank++ % _Palette.Length]);
             }
 
             Func<double, string> fmt = MetricFormat();
-            string axis = Metric == UsageCsv.MetricCost ? "Cost (USD)" : MetricLabel();
-            RenderStacked(surface, x, y, w, h, axis + " ↑ · Time (local) → · color = " + DimensionLabel().ToLowerInvariant(), series,
+            string axis = Metric == UsageCsv.MetricCost ? Loc.T("tui.usage.axisCostUnit") : MetricLabel();
+            RenderStacked(surface, x, y, w, h, Loc.T("tui.usage.axisMetricBy", axis, Loc.T(_DimensionNouns[_DimensionIndex])), series,
                 (s, b) => b < _DimValues[s].Length ? _DimValues[s][b] : 0,
                 fmt,
                 b =>
@@ -803,7 +804,7 @@ namespace Mux.Cli.App
                     int top = -1;
                     for (int s = 0; s < _DimValues.Length; s++) if (b < _DimValues[s].Length && _DimValues[s][b] > 0 && (top < 0 || _DimValues[s][b] > _DimValues[top][b])) top = s;
                     string total = MetricTotal(_Data.Buckets[b]);
-                    return "total " + total + (top >= 0 ? " · top " + series[top].Item1 + " " + fmt(_DimValues[top][b]) : string.Empty);
+                    return top >= 0 ? Loc.T("tui.usage.detailTotalTop", total, series[top].Item1, fmt(_DimValues[top][b])) : Loc.T("tui.usage.detailTotal", total);
                 },
                 muted, true);
         }
@@ -824,15 +825,15 @@ namespace Mux.Cli.App
         {
             switch (Metric)
             {
-                case UsageCsv.MetricCalls: return m.Calls.ToString(CultureInfo.InvariantCulture) + " calls";
+                case UsageCsv.MetricCalls: return Loc.Plural("tui.usage.totalCalls", m.Calls);
                 case UsageCsv.MetricCost: return UsageChartFormat.Usd(m.CostUsd);
-                default: return UsageChartFormat.Tokens(m.TotalTokens) + " tok";
+                default: return Loc.T("tui.usage.totalTokens", UsageChartFormat.Tokens(m.TotalTokens));
             }
         }
 
         private string ValueLabel(string value)
         {
-            if (string.IsNullOrWhiteSpace(value)) return "Unknown " + DimensionLabel().ToLowerInvariant();
+            if (string.IsNullOrWhiteSpace(value)) return Loc.T("tui.usage.unknownValue", Loc.T(_DimensionNouns[_DimensionIndex]));
             return value;
         }
 
@@ -852,7 +853,7 @@ namespace Mux.Cli.App
             CellStyle muted,
             bool scrollLegend = false)
         {
-            surface.DrawText(x, y, Trim(_Lines ? caption + " · lines" : caption, w), muted);
+            surface.DrawText(x, y, Trim(_Lines ? Loc.T("tui.usage.captionLines", caption) : caption, w), muted);
             y++;
             h -= 1;
 
@@ -861,7 +862,7 @@ namespace Mux.Cli.App
             int plotH = h - 2 - legendVisible;
             if (plotH < 2)
             {
-                surface.DrawText(x, y, Trim("Enlarge the terminal to see this chart.", w), muted);
+                surface.DrawText(x, y, Trim(Loc.T("tui.usage.enlargeChart"), w), muted);
                 return;
             }
 
@@ -908,7 +909,7 @@ namespace Mux.Cli.App
                 }
             }
 
-            if (max <= 0) surface.DrawText(plotX, y + plotH / 2, Trim("No activity in this range.", plotW), muted);
+            if (max <= 0) surface.DrawText(plotX, y + plotH / 2, Trim(Loc.T("tui.usage.noActivity"), plotW), muted);
             DrawXAxis(surface, plotX, y + plotH, plotW, muted);
             DrawDetail(surface, x, y + plotH + 1, w, detail, muted);
 
@@ -1067,7 +1068,7 @@ namespace Mux.Cli.App
             surface.DrawText(x, y, Trim(caption, w), muted);
             if (!any)
             {
-                surface.DrawText(x, y + 1, Trim("No timing samples in this range.", w), muted);
+                surface.DrawText(x, y + 1, Trim(Loc.T("tui.usage.noTimingSamples"), w), muted);
                 return;
             }
 
@@ -1076,7 +1077,7 @@ namespace Mux.Cli.App
             int plotH = h - 3;
             if (plotH < 2)
             {
-                surface.DrawText(x, y, Trim("Enlarge the terminal to see this chart.", w), muted);
+                surface.DrawText(x, y, Trim(Loc.T("tui.usage.enlargeChart"), w), muted);
                 return;
             }
 
@@ -1110,17 +1111,16 @@ namespace Mux.Cli.App
             DrawDetail(surface, x, y + plotH + 1, w, b =>
             {
                 UsageDistribution? d = pick(_Data.Buckets[b]);
-                if (d == null || d.Count <= 0) return "no samples";
-                return "n=" + d.Count + " · min " + fmt(d.Min) + " · avg " + fmt(d.Avg) + " · p95 " + fmt(d.P95) + " · p99 " + fmt(d.P99) + " · max " + fmt(d.Max);
+                return d == null || d.Count <= 0 ? Loc.T("tui.usage.noSamples") : Loc.T("tui.usage.boxDetail", d.Count, fmt(d.Min), fmt(d.Avg), fmt(d.P95), fmt(d.P99), fmt(d.Max));
             }, muted);
 
             int ky = y + plotH + 2, kx = x;
             foreach ((string glyph, CellStyle style, string label) in new[]
             {
-                ("│", CellStyle.Default.WithForeground(color), "min–max"),
-                ("█", CellStyle.Default.WithForeground(color), "avg–p95"),
-                ("━", CellStyle.Default.WithForeground(_AvgColor).WithBackground(color), "avg"),
-                ("┼", CellStyle.Default.WithForeground(_P99Color), "p99")
+                ("│", CellStyle.Default.WithForeground(color), Loc.T("tui.usage.legendMinMax")),
+                ("█", CellStyle.Default.WithForeground(color), Loc.T("tui.usage.legendAvgP95")),
+                ("━", CellStyle.Default.WithForeground(_AvgColor).WithBackground(color), Loc.T("tui.usage.legendAvg")),
+                ("┼", CellStyle.Default.WithForeground(_P99Color), Loc.T("tui.usage.legendP99"))
             })
             {
                 if (kx + 2 + label.Length > x + w) break;
@@ -1171,7 +1171,7 @@ namespace Mux.Cli.App
         private void DrawDetail(ISurface surface, int x, int row, int w, Func<int, string> detail, CellStyle muted)
         {
             int count = _Data.Buckets.Count;
-            string paging = " · buckets " + (_BarBucketOffset + 1) + "–" + (_BarBucketOffset + _VisibleBuckets) + "/" + count;
+            string paging = Loc.T("tui.usage.bucketsPaging", _BarBucketOffset + 1, _BarBucketOffset + _VisibleBuckets, count);
             string text = _Cursor >= 0 && _Cursor < count ? "▸ " + BucketWindowLabel(_Cursor) + " · " + detail(_Cursor) : string.Empty;
             if (text.Length + paging.Length <= w) text += paging;
             surface.DrawText(x, row, Trim(text, w), CellStyle.Default);
@@ -1188,18 +1188,18 @@ namespace Mux.Cli.App
             List<UsageBreakdownRow> rows = UsageByRows(UsageChartQueries.BreakdownRows);
             if (rows.Count == 0)
             {
-                surface.DrawText(x, y, Trim("No usage in this range.", w), muted);
+                surface.DrawText(x, y, Trim(Loc.T("tui.usage.noUsage"), w), muted);
                 return;
             }
 
             string metric = Metric;
-            string axis = metric == UsageCsv.MetricCost ? "Cost (USD)" : MetricLabel();
-            surface.DrawText(x, y, Trim(DimensionLabel() + " ↓ · " + axis + " → · sorted by " + MetricLabel().ToLowerInvariant(), w), muted);
+            string axis = metric == UsageCsv.MetricCost ? Loc.T("tui.usage.axisCostUnit") : MetricLabel();
+            surface.DrawText(x, y, Trim(Loc.T("tui.usage.usageByCaption", DimensionLabel(), axis, Loc.T(_MetricNouns[_MetricIndex])), w), muted);
             (string Name, Color Color)[] keys = metric == UsageCsv.MetricCalls
-                ? new[] { ("succeeded", _SucceededColor), ("failed", _FailedColor) }
+                ? new[] { (Loc.T("tui.usage.seriesSucceeded"), _SucceededColor), (Loc.T("tui.usage.failed"), _FailedColor) }
                 : metric == UsageCsv.MetricCost
-                    ? new[] { ("cost (USD)", _CostColor) }
-                    : new[] { ("uncached input", _UncachedColor), ("cached input", _CachedColor), ("output", _OutputColor) };
+                    ? new[] { (Loc.T("tui.usage.seriesCost"), _CostColor) }
+                    : new[] { (Loc.T("tui.usage.seriesUncached"), _UncachedColor), (Loc.T("tui.usage.seriesCached"), _CachedColor), (Loc.T("tui.usage.seriesOutput"), _OutputColor) };
             int kx = x;
             foreach ((string name, Color color) in keys)
             {
@@ -1215,7 +1215,7 @@ namespace Mux.Cli.App
             _ListOffset = Math.Clamp(_ListOffset, 0, Math.Max(0, rows.Count - _ListVisibleRows));
             if (top >= y + h) return;
 
-            List<string> stats = rows.Select(r => UsageChartFormat.Tokens(r.Metrics.TotalTokens) + " tok · " + UsageChartFormat.Usd(r.Metrics.CostUsd) + " · " + r.Metrics.Calls + " calls").ToList();
+            List<string> stats = rows.Select(r => Loc.Plural("tui.usage.rowStats", r.Metrics.Calls, UsageChartFormat.Tokens(r.Metrics.TotalTokens), UsageChartFormat.Usd(r.Metrics.CostUsd))).ToList();
             int statsW = Math.Min(w / 2, stats.Max(s => s.Length));
             int labelW = Math.Min(32, Math.Max(8, w / 4));
             int barW = Math.Max(1, w - labelW - statsW - 2);
@@ -1315,7 +1315,7 @@ namespace Mux.Cli.App
 
             if (csv == null)
             {
-                SetNotice("Nothing to export: no usage in this range.", true);
+                SetNotice(Loc.T("tui.usage.nothingToExport"), true);
                 return;
             }
 
@@ -1326,11 +1326,11 @@ namespace Mux.Cli.App
                 string path = Path.GetFullPath(Path.Combine(directory, UsageCsv.FileName(chart, UsageWindow.KeyOf(_Range), DateTime.Now)));
                 File.WriteAllText(path, csv, new UTF8Encoding(false));
                 _LastExportPath = path;
-                SetNotice("Saved CSV: " + path, false);
+                SetNotice(Loc.T("tui.usage.savedCsv", path), false);
             }
             catch (Exception ex)
             {
-                SetNotice("Export failed: " + ex.Message, true);
+                SetNotice(Loc.T("tui.usage.exportFailed", ex.Message), true);
             }
         }
 
@@ -1345,7 +1345,7 @@ namespace Mux.Cli.App
             UsageHeatmap? heatmap = _Data.Heatmap;
             if (heatmap == null || !heatmap.HasUsage())
             {
-                surface.DrawText(x, y, Trim("No usage in this range.", w), muted);
+                surface.DrawText(x, y, Trim(Loc.T("tui.usage.noUsage"), w), muted);
                 return;
             }
 
@@ -1355,7 +1355,7 @@ namespace Mux.Cli.App
             int plotX = x + axisWidth, plotWidth = w - axisWidth, plotHeight = h - 6;
             if (plotHeight < rows || plotWidth < 8)
             {
-                surface.DrawText(x, y, Trim("Enlarge the terminal to see the heatmap.", w), muted);
+                surface.DrawText(x, y, Trim(Loc.T("tui.usage.enlargeHeatmap"), w), muted);
                 return;
             }
 
@@ -1373,7 +1373,7 @@ namespace Mux.Cli.App
             double[] values = heatmap.TotalTokens.Select(v => (double)v).ToArray();
             double max = values.Length > 0 ? values.Max() : 0;
             UsageHeatmapScale scale = UsageHeatmapScale.FromValues(values);
-            surface.DrawText(x, y, Trim(layout.Caption + " (local time)", w), muted);
+            surface.DrawText(x, y, Trim(Loc.T("tui.usage.heatmapCaption", layout.Caption), w), muted);
 
             // Column labels, thinned so they never collide, each left-justified at the first column it names (a weekday
             // at its AM column); one that would run past the grid is dropped, never moved.
@@ -1414,12 +1414,12 @@ namespace Mux.Cli.App
             }
 
             // When the grid scrolls, the visible columns lead the line so they survive a narrow terminal.
-            string navigation = visible < columns ? "columns " + (offset + 1) + "–" + (offset + visible) + "/" + columns + " · PgUp/PgDn · " : string.Empty;
-            surface.DrawText(x, y + h - 4, Trim(navigation + count + " spots · " + UsageChartFormat.Interval(layout.BucketMs) + "/spot", w), muted);
-            string order = layout.ColumnKind == UsageHeatmapLayout.ColumnKindHalfDay ? "Oldest at the top-left, newest at the bottom-right" : "Oldest at the left, newest at the right";
-            surface.DrawText(x, y + h - 3, Trim(order + " · peak " + UsageChartFormat.Tokens(max) + " tokens", w), muted);
+            string navigation = visible < columns ? Loc.T("tui.usage.heatmapColumns", offset + 1, offset + visible, columns) : string.Empty;
+            surface.DrawText(x, y + h - 4, Trim(navigation + Loc.Plural("tui.usage.heatmapSpots", count, UsageChartFormat.Interval(layout.BucketMs)), w), muted);
+            string order = layout.ColumnKind == UsageHeatmapLayout.ColumnKindHalfDay ? Loc.T("tui.usage.heatmapOrderHalfDay") : Loc.T("tui.usage.heatmapOrder");
+            surface.DrawText(x, y + h - 3, Trim(Loc.T("tui.usage.heatmapPeak", order, UsageChartFormat.Tokens(max)), w), muted);
             // Legend: "· none  less ▇▇ ▇▇ ▇▇ ▇▇ more (quartiles) · peak".
-            surface.DrawText(x, y + h - 2, Trim("· none  less", w), muted);
+            surface.DrawText(x, y + h - 2, Trim(Loc.T("tui.usage.heatmapLegendLess"), w), muted);
             for (int i = 0; i < _HeatColors.Length; i++)
             {
                 int left = x + 13 + i * 3;
@@ -1427,7 +1427,7 @@ namespace Mux.Cli.App
                 surface.Fill(new Rect(left, y + h - 2, 2, 1), Cell.Blank(CellStyle.Default.WithBackground(_HeatColors[i])));
             }
 
-            if (w > 26) surface.DrawText(x + 25, y + h - 2, Trim("more (quartiles) · peak " + UsageChartFormat.Tokens(max), w - 25), muted);
+            if (w > 26) surface.DrawText(x + 25, y + h - 2, Trim(Loc.T("tui.usage.heatmapLegendMore", UsageChartFormat.Tokens(max)), w - 25), muted);
         }
 
         // The labeled columns of the visible part of the grid, relative to its first visible column. The whole grid

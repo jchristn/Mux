@@ -9,6 +9,7 @@ namespace Mux.Cli.Commands
     using Mux.Core.Models;
     using Mux.Core.Settings;
     using Mux.Core.Sessions;
+    using Mux.Localization;
     using Mux.Server;
 
     /// <summary>
@@ -33,7 +34,7 @@ namespace Mux.Cli.Commands
             do
             {
                 code = await RunOnceAsync(args, cancellationToken).ConfigureAwait(false);
-                if (code == RestartRequested) Console.WriteLine("mux server restarting.");
+                if (code == RestartRequested) Console.WriteLine(Loc.T("cli.serve.restarting"));
             }
             while (code == RestartRequested && !cancellationToken.IsCancellationRequested);
 
@@ -50,11 +51,11 @@ namespace Mux.Cli.Commands
             ServeOptions options = ServeOptions.Parse(args);
             if (options.Error != null)
             {
-                Console.Error.WriteLine("mux serve: " + options.Error);
+                Console.Error.WriteLine(Loc.T("cli.serve.error", options.Error));
                 return 2;
             }
 
-            foreach (string warning in options.Warnings) Console.Error.WriteLine("mux serve: warning: " + warning);
+            foreach (string warning in options.Warnings) Console.Error.WriteLine(Loc.T("cli.serve.warning", warning));
             if (options.Host != null) rest.Hostname = options.Host;
             if (options.Port.HasValue) rest.Port = options.Port.Value;
             bool allowTools = options.AllowTools;
@@ -65,7 +66,7 @@ namespace Mux.Cli.Commands
             }
             catch (IOException e)
             {
-                Console.Error.WriteLine("mux serve: " + e.Message);
+                Console.Error.WriteLine(Loc.T("cli.serve.error", e.Message));
                 return 2;
             }
 
@@ -73,11 +74,11 @@ namespace Mux.Cli.Commands
             SessionStore sessionStore = new SessionStore(sessionsDir);
 
             // Usage telemetry: open the shared store (written by every mux instance) so the dashboard can
-            // query it, and hand the server a recorder so its own chat calls are captured too. Best-effort —
+            // query it, and hand the server a recorder so its own chat calls are captured too. Best-effort:
             // a disabled/unopenable store yields empty dashboard data and a no-op recorder.
             Mux.Hosting.MuxObservabilityHost? observability = Mux.Hosting.MuxObservabilityHost.Current;
             using Mux.Core.Telemetry.UsageTelemetry usageTelemetry = Mux.Core.Telemetry.UsageTelemetry.Create(
-                settings, SettingsLoader.GetConfigDirectory(), observability?.CreateLogSink("Mux.UsageTelemetry"));
+                settings, SettingsLoader.GetConfigDirectory(), observability?.CreateLogSink("Mux.UsageTelemetry")); // i18n: ignore
             Mux.Core.Telemetry.UsageQueryService? usageQuery = usageTelemetry.CreateQueryService(
                 () => SettingsLoader.LoadPricing(),
                 new Mux.Core.Telemetry.SessionStoreMetadataIndex(sessionStore));
@@ -87,7 +88,7 @@ namespace Mux.Cli.Commands
                 Defaults.ProductVersion,
                 sessionStore,
                 () => SettingsLoader.LoadEndpoints(),
-                logger: observability?.CreateLogSink("Mux.Server"),
+                logger: observability?.CreateLogSink("Mux.Server"), // i18n: ignore
                 usageQuery: usageQuery,
                 usageRecorder: usageTelemetry.Recorder,
                 allowInteractiveTools: allowTools);
@@ -98,7 +99,7 @@ namespace Mux.Cli.Commands
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine("mux serve: failed to start server: " + ex.Message);
+                Console.Error.WriteLine(Loc.T("cli.serve.startFailed", ex.Message));
                 return 1;
             }
 
@@ -111,40 +112,53 @@ namespace Mux.Cli.Commands
                 : MuxBanner.ScrollbackLines(Mux.Core.Branding.BlockArt.TerminalMode());
             foreach (string line in wordmark) Console.WriteLine(line);
             Console.WriteLine();
-            // Two-space indent, each label padded to the widest one ("dashboard"/"websocket") so every colon
-            // lines up in the same column with a space on either side of it.
-            const int labelWidth = 9;
+            // Two-space indent, each label padded to the widest one so every colon lines up in the same column with
+            // a space on either side of it.
+            string[] labels = new string[]
+            {
+                Loc.T("cli.serve.labelDashboard"),
+                Loc.T("cli.serve.labelHealth"),
+                Loc.T("cli.serve.labelWebsocket"),
+                Loc.T("cli.serve.labelApiKey"),
+                Loc.T("cli.serve.labelTelemetry"),
+                Loc.T("cli.serve.labelCloud"),
+                Loc.T("cli.serve.labelTools")
+            };
+            int labelWidth = 0;
+            foreach (string label in labels) labelWidth = Math.Max(labelWidth, label.Length);
             string valueIndent = new string(' ', 2 + labelWidth + 3); // aligns continuation lines under the values
-            Console.WriteLine("mux server listening on " + server.BaseUrl);
-            Console.WriteLine("  " + "dashboard".PadRight(labelWidth) + " : " + server.BaseUrl + "/dashboard");
-            Console.WriteLine("  " + "health".PadRight(labelWidth) + " : " + server.BaseUrl + "/v3.0/api/health");
-            Console.WriteLine("  " + "websocket".PadRight(labelWidth) + " : " + server.BaseUrl.Replace("http", "ws") + "/v3.0/ws");
-            Console.WriteLine("  " + "api key".PadRight(labelWidth) + " : " + (options.KeyGenerated ? apiKey + " (new; shown once)" : MaskKey(apiKey)));
-            Console.WriteLine(valueIndent + "send as 'Authorization: Bearer <key>'; the full key is rest.apiKey in settings.json");
-            Console.WriteLine(valueIndent + "run with --open to open the dashboard signed in");
+            Console.WriteLine(Loc.T("cli.serve.listening", server.BaseUrl));
+            Console.WriteLine("  " + labels[0].PadRight(labelWidth) + " : " + server.BaseUrl + "/dashboard");
+            Console.WriteLine("  " + labels[1].PadRight(labelWidth) + " : " + server.BaseUrl + "/v3.0/api/health");
+            Console.WriteLine("  " + labels[2].PadRight(labelWidth) + " : " + server.BaseUrl.Replace("http", "ws") + "/v3.0/ws");
+            Console.WriteLine("  " + labels[3].PadRight(labelWidth) + " : " + (options.KeyGenerated ? Loc.T("cli.serve.apiKeyNew", apiKey) : MaskKey(apiKey)));
+            Console.WriteLine(valueIndent + Loc.T("cli.serve.apiKeyHint"));
+            Console.WriteLine(valueIndent + Loc.T("cli.serve.openHint"));
             if (observability != null && observability.IsEnabled)
             {
                 ObservabilitySettings otel = settings.Observability;
-                Console.WriteLine("  " + "telemetry".PadRight(labelWidth) + " : exporting as '" + otel.ServiceName + "'"
-                    + (otel.OtlpEnabled ? " via OTLP " + otel.OtlpEndpoint : string.Empty));
+                string telemetryLine = otel.OtlpEnabled
+                    ? Loc.T("cli.serve.telemetryOtlp", otel.ServiceName, otel.OtlpEndpoint)
+                    : Loc.T("cli.serve.telemetry", otel.ServiceName);
+                Console.WriteLine("  " + labels[4].PadRight(labelWidth) + " : " + telemetryLine);
                 if (observability.PrometheusScrapeUrl != null)
                 {
-                    Console.WriteLine(valueIndent + "metrics at " + observability.PrometheusScrapeUrl);
+                    Console.WriteLine(valueIndent + Loc.T("cli.serve.metrics", observability.PrometheusScrapeUrl));
                 }
             }
-            Console.WriteLine("  " + "cloud".PadRight(labelWidth) + " : " + cloud.Status.Describe());
+            Console.WriteLine("  " + labels[5].PadRight(labelWidth) + " : " + cloud.Status.Describe());
             bool cloudApprovals = settings.Cloud.IsEnrolled && settings.Cloud.Enabled && settings.Cloud.AllowRemoteToolApproval;
             string toolsLine;
-            if (allowTools) toolsLine = "interactive (mutating tools prompt the browser for approval)";
-            else if (cloudApprovals) toolsLine = "interactive while connected to Mux Cloud (mutating tools prompt for approval); read-only otherwise";
-            else toolsLine = "read-only (mutating tools denied; enable with --allow-tools)";
-            Console.WriteLine("  " + "tools".PadRight(labelWidth) + " : " + toolsLine);
+            if (allowTools) toolsLine = Loc.T("cli.serve.toolsInteractive");
+            else if (cloudApprovals) toolsLine = Loc.T("cli.serve.toolsCloud");
+            else toolsLine = Loc.T("cli.serve.toolsReadOnly");
+            Console.WriteLine("  " + labels[6].PadRight(labelWidth) + " : " + toolsLine);
             Console.WriteLine();
-            Console.WriteLine("Press Ctrl+C to stop.");
+            Console.WriteLine(Loc.T("cli.serve.pressCtrlC"));
             Console.WriteLine();
             if (options.Open && !Mux.Core.Utility.SystemBrowser.Open(DashboardLaunch.CreateUrl(server, null)))
             {
-                Console.Error.WriteLine("mux serve: could not open a browser; open " + server.BaseUrl + "/dashboard and sign in with the API key.");
+                Console.Error.WriteLine(Loc.T("cli.serve.browserFailed", server.BaseUrl));
             }
 
             using ManualResetEventSlim stopped = new ManualResetEventSlim(false);
@@ -176,7 +190,7 @@ namespace Mux.Cli.Commands
             }
 
             if (restart) return RestartRequested;
-            Console.WriteLine("mux server stopped.");
+            Console.WriteLine(Loc.T("cli.serve.stopped"));
             return 0;
         }
 

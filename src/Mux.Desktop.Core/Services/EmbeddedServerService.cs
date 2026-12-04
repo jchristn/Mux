@@ -8,6 +8,7 @@ namespace Mux.Desktop.Services
     using Mux.Core.Sessions;
     using Mux.Core.Settings;
     using Mux.Core.Telemetry;
+    using Mux.Localization;
     using Mux.Server;
 
     /// <summary>
@@ -211,7 +212,7 @@ namespace Mux.Desktop.Services
                     // process already bound) surfaces a clear message instead of a raw socket exception.
                     if (!IsPortAvailable(rest.Hostname, rest.Port))
                     {
-                        _LastError = "Port " + rest.Port + " on " + rest.Hostname + " is already in use — another mux server (or the tray agent) may already be running. Change the REST port in Settings or stop the other server.";
+                        _LastError = Loc.T("localServer.portInUse", rest.Port, rest.Hostname);
                         return false;
                     }
 

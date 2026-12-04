@@ -7,10 +7,11 @@ namespace Mux.Cli.Commands
     using System.Threading.Tasks;
     using Mux.Core.Settings;
     using Mux.Core.Sessions;
+    using Mux.Localization;
 
     /// <summary>
     /// Implements <c>mux export</c>: renders a persisted session to a self-contained Markdown or HTML
-    /// document and writes it to a file or stdout. This is the local, server-free session-sharing tier —
+    /// document and writes it to a file or stdout. This is the local, server-free session-sharing tier:
     /// it reads the same snapshots the session store persists and needs no running server or network.
     /// </summary>
     public sealed class ExportCommand
@@ -65,7 +66,7 @@ namespace Mux.Cli.Commands
 
             if (!SessionExporter.TryNormalizeFormat(format, out string extension))
             {
-                Console.Error.WriteLine($"mux export: unknown format '{format}'. Use 'md' or 'html'.");
+                Console.Error.WriteLine(Loc.T("cli.export.unknownFormat", format));
                 return 1;
             }
 
@@ -81,15 +82,14 @@ namespace Mux.Cli.Commands
 
             if (string.IsNullOrWhiteSpace(id))
             {
-                Console.Error.WriteLine("Usage: mux export <session-id> [--format md|html] [--output <path>] [--sessions-dir <path>]");
-                Console.Error.WriteLine("       mux export --list");
+                Console.Error.WriteLine(Loc.T("cli.export.usage"));
                 return 1;
             }
 
             SessionSnapshot? snapshot = await ResolveSessionAsync(store, id!, cancellationToken).ConfigureAwait(false);
             if (snapshot == null)
             {
-                Console.Error.WriteLine($"mux export: no session matching '{id}' in {resolvedSessionsDir}.");
+                Console.Error.WriteLine(Loc.T("cli.export.notFound", id, resolvedSessionsDir));
                 return 1;
             }
 
@@ -109,7 +109,7 @@ namespace Mux.Cli.Commands
             }
 
             await File.WriteAllTextAsync(fullPath, document, cancellationToken).ConfigureAwait(false);
-            Console.WriteLine($"Exported session '{snapshot.Id}' to {fullPath}");
+            Console.WriteLine(Loc.T("cli.export.exported", snapshot.Id, fullPath));
             return 0;
         }
 
@@ -118,14 +118,14 @@ namespace Mux.Cli.Commands
             IReadOnlyList<SessionSnapshot> sessions = await store.ListAsync(cancellationToken).ConfigureAwait(false);
             if (sessions.Count == 0)
             {
-                Console.WriteLine("No saved sessions.");
+                Console.WriteLine(Loc.T("cli.session.noSessions"));
                 return 0;
             }
 
             foreach (SessionSnapshot session in sessions)
             {
                 string title = string.IsNullOrWhiteSpace(session.Title) ? session.Id : session.Title;
-                Console.WriteLine($"{session.Id}\t{title}\t{session.ConversationHistory.Count} msg");
+                Console.WriteLine(session.Id + "\t" + title + "\t" + Loc.Plural("cli.export.messageCount", session.ConversationHistory.Count));
             }
 
             return 0;

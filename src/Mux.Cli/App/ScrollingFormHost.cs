@@ -1,6 +1,7 @@
 namespace Mux.Cli.App
 {
     using System;
+    using Mux.Localization;
     using TUIKit;
     using TUIKit.Input;
     using TUIKit.Widgets;
@@ -72,7 +73,7 @@ namespace Mux.Cli.App
                     return null;
                 }
 
-                return count == 1 ? "1 field needs fixing" : count + " fields need fixing";
+                return Loc.Plural("tui.settings.fieldsNeedFixing", count);
             }
         }
 

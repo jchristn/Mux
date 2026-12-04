@@ -3,6 +3,7 @@ namespace Mux.Cli.App
     using System;
     using System.Collections.Generic;
     using System.Threading.Tasks;
+    using Mux.Localization;
 
     /// <summary>
     /// The <c>/worktrees</c> and <c>/processes</c> commands of the interactive shell.
@@ -51,7 +52,7 @@ namespace Mux.Cli.App
         {
             if (_Context.Processes == null)
             {
-                _Shell.WriteNotice("Background processes are not available in this shell.");
+                _Shell.WriteNotice(Loc.T("tui.processes.unavailable"));
                 return;
             }
 
@@ -65,7 +66,7 @@ namespace Mux.Cli.App
                     return;
                 case "clear":
                     int removed = _Context.Processes.RemoveExited();
-                    _Shell.WriteNotice(removed == 0 ? "No exited processes to clear." : "✓ Cleared " + removed + (removed == 1 ? " exited process." : " exited processes."));
+                    _Shell.WriteNotice(removed == 0 ? Loc.T("tui.processes.noExited") : Loc.Plural("tui.processes.cleared", removed));
                     return;
                 case "stop":
                 case "kill":
@@ -73,41 +74,43 @@ namespace Mux.Cli.App
                 case "tail":
                     break;
                 default:
-                    _Shell.WriteNotice("Usage: /processes [list | output <id> | stop <id|all> | clear]");
+                    _Shell.WriteNotice(Loc.T("tui.processes.usage"));
                     return;
             }
 
             if (string.IsNullOrWhiteSpace(target))
             {
-                _Shell.WriteNotice("⚠ Name a process: /processes " + verb + " <id>" + (verb == "stop" || verb == "kill" ? " (or all)" : string.Empty) + ".");
+                _Shell.WriteNotice(Loc.T(verb == "stop" || verb == "kill" ? "tui.processes.nameProcessOrAll" : "tui.processes.nameProcess", verb));
                 return;
             }
 
             if ((verb == "stop" || verb == "kill") && string.Equals(target, "all", StringComparison.OrdinalIgnoreCase))
             {
                 int stopped = _Context.Processes.StopAll();
-                _Shell.WriteNotice(stopped == 0 ? "No running processes." : "✓ Stopped " + stopped + (stopped == 1 ? " process." : " processes."));
+                _Shell.WriteNotice(stopped == 0 ? Loc.T("tui.processes.noRunning") : Loc.Plural("tui.processes.stoppedAll", stopped));
                 return;
             }
 
             Mux.Core.Processes.BackgroundProcessInfo? info = _Context.Processes.Get(target);
             if (info == null)
             {
-                _Shell.WriteNotice("⚠ No background process has the id '" + target + "'. /processes lists them.");
+                _Shell.WriteNotice(Loc.T("tui.processes.notFound", target));
                 return;
             }
 
             if (verb == "output" || verb == "tail")
             {
                 string tail = _Context.Processes.Tail(info.Id, 4000) ?? string.Empty;
-                _Shell.WriteNotice("── " + info.Id + " " + info.Command + " (last output) ──");
-                _Shell.WriteNotice(string.IsNullOrWhiteSpace(tail) ? "(no output yet)" : tail.TrimEnd());
+                _Shell.WriteNotice(Loc.T("tui.processes.outputHeader", info.Id, info.Command));
+                _Shell.WriteNotice(string.IsNullOrWhiteSpace(tail) ? Loc.T("tui.processes.noOutput") : tail.TrimEnd());
                 return;
             }
 
             if (!info.Running)
             {
-                _Shell.WriteNotice("Process " + info.Id + " already exited" + (info.ExitCode.HasValue ? " with code " + info.ExitCode.Value : string.Empty) + ".");
+                _Shell.WriteNotice(info.ExitCode.HasValue
+                    ? Loc.T("tui.processes.alreadyExitedCode", info.Id, info.ExitCode.Value.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                    : Loc.T("tui.processes.alreadyExited", info.Id));
                 return;
             }
 
@@ -151,44 +154,44 @@ namespace Mux.Cli.App
                         IReadOnlyList<Mux.Core.Worktrees.WorktreeInfo> worktrees = await manager.ListAsync(_Context.HookWorkingDirectory, _Shell.ShutdownToken).ConfigureAwait(false);
                         if (worktrees.Count == 0)
                         {
-                            _Shell.WriteNotice("No mux worktrees. Isolated subagents and jobs leave one only when they changed something.");
+                            _Shell.WriteNotice(Loc.T("tui.processes.noWorktrees"));
                             return;
                         }
 
-                        _Shell.WriteNotice("Worktrees (name, branch, state, path):");
+                        _Shell.WriteNotice(Loc.T("tui.processes.worktreesHeader"));
                         foreach (Mux.Core.Worktrees.WorktreeInfo info in worktrees)
                         {
                             _Shell.WriteNotice("  " + Mux.Cli.Commands.WorktreeCommand.Describe(info));
                         }
 
-                        _Shell.WriteNotice("Merge a branch with git merge <branch>; /worktrees remove <name> discards one; /worktrees prune removes the unchanged ones.");
+                        _Shell.WriteNotice(Loc.T("tui.processes.worktreesHint"));
                         return;
                     case "prune":
                         IReadOnlyList<string> pruned = await manager.PruneAsync(_Context.HookWorkingDirectory, _Shell.ShutdownToken).ConfigureAwait(false);
-                        _Shell.WriteNotice(pruned.Count == 0 ? "Nothing to prune." : "✓ Pruned " + string.Join(", ", pruned) + ".");
+                        _Shell.WriteNotice(pruned.Count == 0 ? Loc.T("tui.processes.nothingToPrune") : Loc.T("tui.processes.pruned", LocaleFormatters.FormatList(pruned, Loc.Current)));
                         return;
                     case "remove":
                     case "rm":
                         string target = parts.Length > 1 && !parts[1].StartsWith("--", StringComparison.Ordinal) ? parts[1] : string.Empty;
                         if (target.Length == 0)
                         {
-                            _Shell.WriteNotice("⚠ Name a worktree: /worktrees remove <name> [--force] [--keep-branch].");
+                            _Shell.WriteNotice(Loc.T("tui.processes.nameWorktree"));
                             return;
                         }
 
                         bool force = Array.IndexOf(parts, "--force") >= 0;
                         bool keepBranch = Array.IndexOf(parts, "--keep-branch") >= 0;
                         Mux.Core.Worktrees.WorktreeInfo removed = await manager.RemoveAsync(_Context.HookWorkingDirectory, target, force, keepBranch, _Shell.ShutdownToken).ConfigureAwait(false);
-                        _Shell.WriteNotice("✓ Removed worktree " + removed.Name + (keepBranch ? " (kept branch " + removed.Branch + ")." : " and branch " + removed.Branch + "."));
+                        _Shell.WriteNotice(Loc.T(keepBranch ? "tui.processes.removedWorktreeKeptBranch" : "tui.processes.removedWorktree", removed.Name, removed.Branch));
                         return;
                     default:
-                        _Shell.WriteNotice("Usage: /worktrees [list | prune | remove <name> [--force] [--keep-branch]]");
+                        _Shell.WriteNotice(Loc.T("tui.processes.worktreesUsage"));
                         return;
                 }
             }
             catch (InvalidOperationException ex)
             {
-                _Shell.WriteNotice("⚠ " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.presentation.warning", ex.Message));
             }
         }
 
@@ -197,11 +200,13 @@ namespace Mux.Cli.App
             try
             {
                 Mux.Core.Processes.BackgroundProcessOutput output = await _Context.Processes!.StopAsync(id, _Shell.ShutdownToken).ConfigureAwait(false);
-                _Shell.WriteNotice("✓ Stopped " + id + (output.ExitCode.HasValue ? " (exit " + output.ExitCode.Value + ")" : string.Empty) + ".");
+                _Shell.WriteNotice(output.ExitCode.HasValue
+                    ? Loc.T("tui.processes.stoppedExit", id, output.ExitCode.Value.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                    : Loc.T("tui.processes.stopped", id));
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("⚠ Could not stop " + id + ": " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.processes.stopFailed", id, ex.Message));
             }
         }
 
@@ -210,21 +215,21 @@ namespace Mux.Cli.App
             IReadOnlyList<Mux.Core.Processes.BackgroundProcessInfo> processes = _Context.Processes!.List();
             if (processes.Count == 0)
             {
-                _Shell.WriteNotice("No background processes. The model starts them with process_start (dev servers, watchers, docker compose up).");
+                _Shell.WriteNotice(Loc.T("tui.processes.empty"));
                 return;
             }
 
-            _Shell.WriteNotice("Background processes (id, state, pid, command):");
+            _Shell.WriteNotice(Loc.T("tui.processes.listHeader"));
             foreach (Mux.Core.Processes.BackgroundProcessInfo info in processes)
             {
                 string state = info.Running
-                    ? "running"
-                    : (info.StoppedByUser ? "stopped" : "exited " + (info.ExitCode?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "?"));
+                    ? Loc.T("tui.processes.stateRunning")
+                    : (info.StoppedByUser ? Loc.T("tui.processes.stateStopped") : Loc.T("tui.processes.stateExited", info.ExitCode?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "?"));
                 string label = string.IsNullOrEmpty(info.Name) ? string.Empty : " [" + info.Name + "]";
-                _Shell.WriteNotice("  " + info.Id + "  " + state + "  pid " + info.ProcessId + "  " + TuiPresentation.Truncate(info.Command, 70) + label);
+                _Shell.WriteNotice(Loc.T("tui.processes.listRow", info.Id, state, info.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture), TuiPresentation.Truncate(info.Command, 70), label));
             }
 
-            _Shell.WriteNotice("/processes output <id> shows recent output; /processes stop <id|all> stops; /processes clear removes exited ones.");
+            _Shell.WriteNotice(Loc.T("tui.processes.listHint"));
         }
 
         #endregion

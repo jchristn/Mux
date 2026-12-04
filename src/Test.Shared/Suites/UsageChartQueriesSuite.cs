@@ -61,7 +61,7 @@ namespace Test.Shared.Suites
                         MuxAssert.AreEqual(91, data.Buckets.Count, "every bucket kept");
                         MuxAssert.AreEqual(91, data.BucketLabels.Count, "every bucket labeled");
                         MuxAssert.AreEqual(UsageChartQueries.FormatBucketLabel(window.FromUnixMs, UsageRange.Quarter, DayMs), data.BucketLabels[0], "label format");
-                        MuxAssert.AreEqual("label:wip — 12.5k tok · $1.50 · 40 calls · 2 err (5%)", data.HeaderLines[0], "header with scope and error rate");
+                        MuxAssert.AreEqual("label:wip: 12.5k tok · $1.50 · 40 calls · 2 err (5%)", data.HeaderLines[0], "header with scope and error rate");
                         MuxAssert.AreEqual(2, data.ErrorCounts.Count, "zero counts dropped");
                         MuxAssert.AreEqual("rate_limited", data.ErrorCounts[0].ErrorCode, "most frequent first");
                         MuxAssert.IsTrue(ReferenceEquals(heat, data.Heatmap), "heatmap kept");

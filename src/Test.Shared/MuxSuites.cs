@@ -4,6 +4,7 @@ namespace Test.Shared
     using System.Collections.Generic;
     using System.Threading;
     using Test.Shared.Suites;
+    using Test.Shared.Support;
     using Touchstone.Core;
 
     /// <summary>
@@ -31,7 +32,7 @@ namespace Test.Shared
         {
             get
             {
-                return new List<TestSuiteDescriptor>
+                return LocaleIsolation.Wrap(new List<TestSuiteDescriptor>
                 {
                     SingleTurnSuite.Create(),
                     ToolUseSuite.Create(),
@@ -118,6 +119,10 @@ namespace Test.Shared
                     // Mux.Desktop.Core logic suites (localization, formatters, thread/usage/conversation services).
                     DesktopLocalizationSuite.Create(),
                     I18nCatalogsSuite.Create(),
+                    LocalizationLibrarySuite.Create(),
+                    LocalizedErrorsSuite.Create(),
+                    MachineOutputLocaleSuite.Create(),
+                    PseudoLocaleRenderSuite.Create(),
                     DesktopFormattersSuite.Create(),
                     DesktopTurnInfoSuite.Create(),
                     DesktopEndpointSelectionSuite.Create(),
@@ -379,7 +384,7 @@ namespace Test.Shared
 
                     // Every suite class in Test.Shared is registered here, once, with valid identifiers.
                     SuiteRegistrationSuite.Create()
-                };
+                });
             }
         }
     }

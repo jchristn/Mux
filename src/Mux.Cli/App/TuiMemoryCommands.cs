@@ -3,6 +3,7 @@ namespace Mux.Cli.App
     using System;
     using System.Collections.Generic;
     using System.Threading.Tasks;
+    using Mux.Localization;
 
     /// <summary>
     /// The <c>#</c> quick-add and <c>/memory</c> commands of the interactive shell.
@@ -47,11 +48,11 @@ namespace Mux.Cli.App
 
             try
             {
-                _Shell.WriteNotice("🧠 " + Mux.Core.Memory.MemoryQuickAdd.Save(_Context.Memory, scope, text, _Context.HookWorkingDirectory) + " /memory lists memories.");
+                _Shell.WriteNotice(Loc.T("tui.memory.quickAdded", Mux.Core.Memory.MemoryQuickAdd.Save(_Context.Memory, scope, text, _Context.HookWorkingDirectory)));
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("⚠ Could not save the memory: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.memory.saveFailed", ex.Message));
             }
 
             return true;
@@ -65,7 +66,7 @@ namespace Mux.Cli.App
         {
             if (_Context.Memory == null)
             {
-                _Shell.WriteNotice("Memory is turned off (settings.json: memoryEnabled).");
+                _Shell.WriteNotice(Loc.T("tui.memory.disabled"));
                 return;
             }
 
@@ -85,20 +86,20 @@ namespace Mux.Cli.App
                     case "edit":
                         if (string.IsNullOrWhiteSpace(rest))
                         {
-                            _Shell.WriteNotice("⚠ Name a memory: /memory " + verb + " <name>.");
+                            _Shell.WriteNotice(Loc.T("tui.memory.nameRequired", verb));
                             return;
                         }
 
                         Mux.Core.Memory.MemoryEntry? entry = _Context.Memory.Get(rest, null, _Context.HookWorkingDirectory);
                         if (entry == null)
                         {
-                            _Shell.WriteNotice("⚠ No memory named '" + rest + "'. /memory lists them.");
+                            _Shell.WriteNotice(Loc.T("tui.memory.notFound", rest));
                             return;
                         }
 
                         if (verb == "show")
                         {
-                            _Shell.WriteNotice("── " + entry.Slug + " (" + TuiPresentation.ScopeLabel(entry.Scope) + ", updated " + entry.UpdatedUtc.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) + " UTC) ──");
+                            _Shell.WriteNotice(Loc.T("tui.memory.showHeader", entry.Slug, TuiPresentation.ScopeLabel(entry.Scope), entry.UpdatedUtc.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)));
                             _Shell.WriteNotice(entry.Description);
                             if (!string.Equals(entry.Content, entry.Description, StringComparison.Ordinal))
                             {
@@ -115,7 +116,7 @@ namespace Mux.Cli.App
                         }
 
                         _Context.Memory.Delete(entry.Slug, entry.Scope, _Context.HookWorkingDirectory);
-                        _Shell.WriteNotice("✓ Deleted " + TuiPresentation.ScopeLabel(entry.Scope) + " memory '" + entry.Slug + "'.");
+                        _Shell.WriteNotice(Loc.T(entry.Scope == Mux.Core.Memory.MemoryScopeEnum.Global ? "tui.memory.deletedGlobal" : "tui.memory.deletedProject", entry.Slug));
                         return;
                     case "clear":
                         bool confirmed = rest.IndexOf("--yes", StringComparison.OrdinalIgnoreCase) >= 0;
@@ -125,26 +126,26 @@ namespace Mux.Cli.App
                         int count = _Context.Memory.List(scope, _Context.HookWorkingDirectory).Count;
                         if (count == 0)
                         {
-                            _Shell.WriteNotice("No " + TuiPresentation.ScopeLabel(scope) + " memories to clear.");
+                            _Shell.WriteNotice(Loc.T(scope == Mux.Core.Memory.MemoryScopeEnum.Global ? "tui.memory.noneToClearGlobal" : "tui.memory.noneToClearProject"));
                             return;
                         }
 
                         if (!confirmed)
                         {
-                            _Shell.WriteNotice("⚠ This deletes " + count + " " + TuiPresentation.ScopeLabel(scope) + (count == 1 ? " memory" : " memories") + ". Confirm with /memory clear " + (scope == Mux.Core.Memory.MemoryScopeEnum.Global ? "global " : string.Empty) + "--yes");
+                            _Shell.WriteNotice(Loc.Plural(scope == Mux.Core.Memory.MemoryScopeEnum.Global ? "tui.memory.confirmClearGlobal" : "tui.memory.confirmClearProject", count));
                             return;
                         }
 
-                        _Shell.WriteNotice("✓ Cleared " + _Context.Memory.Clear(scope, _Context.HookWorkingDirectory) + " " + TuiPresentation.ScopeLabel(scope) + " memories.");
+                        _Shell.WriteNotice(Loc.Plural(scope == Mux.Core.Memory.MemoryScopeEnum.Global ? "tui.memory.clearedGlobal" : "tui.memory.clearedProject", _Context.Memory.Clear(scope, _Context.HookWorkingDirectory)));
                         return;
                     default:
-                        _Shell.WriteNotice("Usage: /memory [list | show <name> | edit <name> | delete <name> | clear [global] [--yes]]. Start a prompt with # to remember a line (#global for every project).");
+                        _Shell.WriteNotice(Loc.T("tui.memory.usage"));
                         return;
                 }
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("⚠ Memory error: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.memory.error", ex.Message));
             }
         }
 
@@ -157,22 +158,22 @@ namespace Mux.Cli.App
             List<Mux.Core.Memory.MemoryEntry> entries = _Context.Memory!.ListAll(_Context.HookWorkingDirectory);
             if (entries.Count == 0)
             {
-                _Shell.WriteNotice("No memories yet. Start a prompt with # to remember a line, or ask the model to remember something.");
+                _Shell.WriteNotice(Loc.T("tui.memory.empty"));
                 return;
             }
 
-            _Shell.WriteNotice("Memories (" + entries.Count + "):");
+            _Shell.WriteNotice(Loc.T("tui.memory.listTitle", entries.Count));
             foreach (Mux.Core.Memory.MemoryEntry entry in entries)
             {
                 _Shell.WriteNotice("  [" + TuiPresentation.ScopeLabel(entry.Scope) + "] " + entry.Slug + ": " + TuiPresentation.Truncate(entry.Description, 90));
             }
 
-            _Shell.WriteNotice("/memory show|edit|delete <name>; /memory clear [global] --yes.");
+            _Shell.WriteNotice(Loc.T("tui.memory.listFooter"));
         }
 
         private async Task EditMemoryAsync(Mux.Core.Memory.MemoryEntry entry)
         {
-            SkillEditorModal editor = new SkillEditorModal(entry.Slug + " (memory)", entry.Content);
+            SkillEditorModal editor = new SkillEditorModal(Loc.T("tui.memory.editorTitle", entry.Slug), entry.Content);
             _Shell.App.Modals.Push(editor);
             object? result = await editor.Completion.ConfigureAwait(false);
             if (!(result is string edited) || string.Equals(edited, entry.Content, StringComparison.Ordinal))
@@ -183,11 +184,11 @@ namespace Mux.Cli.App
             try
             {
                 _Context.Memory!.Save(entry.Slug, entry.Description, edited, entry.Scope, _Context.HookWorkingDirectory, out _);
-                _Shell.WriteNotice("✓ Saved memory '" + entry.Slug + "'.");
+                _Shell.WriteNotice(Loc.T("tui.memory.saved", entry.Slug));
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("⚠ Could not save the memory: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.memory.saveFailed", ex.Message));
             }
         }
 

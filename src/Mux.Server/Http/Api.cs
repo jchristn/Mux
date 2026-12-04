@@ -46,6 +46,7 @@ namespace Mux.Server.Http
         {
             if (ctx == null) throw new ArgumentNullException(nameof(ctx));
             if (ctx.Response.ResponseStarted) return;
+            if (value is ErrorResponse error) ErrorLocalizer.Apply(ctx, error);
             ctx.Response.StatusCode = status;
             ctx.Response.ContentType = "application/json; charset=utf-8";
             await ctx.Response.Send(ServerJson.Serialize(value), ctx.Token).ConfigureAwait(false);

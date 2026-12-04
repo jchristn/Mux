@@ -5,6 +5,7 @@ namespace Mux.Cli.App
     using Mux.Core.Endpoints;
     using Mux.Core.Models;
     using Mux.Core.Settings;
+    using Mux.Localization;
 
     /// <summary>
     /// The stored endpoint the interactive shell's session runs on, kept so a change to <c>endpoints.json</c> made
@@ -106,7 +107,7 @@ namespace Mux.Cli.App
                     _MissingNotified = true;
                 }
 
-                if (notify) _Shell.WriteNotice($"Endpoint {name} was removed elsewhere; this session keeps using it until you switch.");
+                if (notify) _Shell.WriteNotice(Loc.T("tui.endpoints.removedElsewhere", name));
                 return;
             }
 
@@ -118,10 +119,10 @@ namespace Mux.Cli.App
                 _Context.EndpointName = stored.Name;
                 _Context.Model = stored.Model;
                 _Context.EffortLabel = TuiPresentation.EffortLabelFor(stored);
-                _Context.ThinkingLabel = stored.ShowThinking ? "on" : "off";
+                _Context.ThinkingLabel = stored.ShowThinking ? Loc.T("tui.model.thinkingOn") : Loc.T("tui.model.thinkingOff");
             }
 
-            _Shell.WriteNotice($"Endpoint {stored.Name} changed elsewhere; the next turn uses the stored settings.");
+            _Shell.WriteNotice(Loc.T("tui.endpoints.changedElsewhere", stored.Name));
             _Controllers.Completion.RefreshFooter();
             _Shell.RefreshSidebar();
         }

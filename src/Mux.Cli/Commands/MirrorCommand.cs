@@ -8,6 +8,7 @@ namespace Mux.Cli.Commands
     using System.Threading.Tasks;
     using Mux.Core.Models;
     using Mux.Core.Settings;
+    using Mux.Localization;
 
     /// <summary>
     /// Implements <c>mux mirror</c>: connects to a running <c>mux serve</c> (or another surface's embedded
@@ -68,7 +69,7 @@ namespace Mux.Cli.Commands
 
             if (string.IsNullOrWhiteSpace(sessionId) && string.IsNullOrWhiteSpace(runId))
             {
-                Console.Error.WriteLine("mux mirror: a session id (positional or --session) or --run id is required.");
+                Console.Error.WriteLine(Loc.T("cli.mirror.targetRequired"));
                 PrintUsage();
                 return 2;
             }
@@ -102,7 +103,7 @@ namespace Mux.Cli.Commands
                 for (int attempt = 0; attempt < 20 && socket == null && !cts.Token.IsCancellationRequested; attempt++)
                 {
                     ClientWebSocket candidate = new ClientWebSocket();
-                    if (!string.IsNullOrEmpty(apiKey)) candidate.Options.SetRequestHeader("Authorization", "Bearer " + apiKey);
+                    if (!string.IsNullOrEmpty(apiKey)) candidate.Options.SetRequestHeader("Authorization", "Bearer " + apiKey); // i18n: ignore
                     try
                     {
                         await candidate.ConnectAsync(wsUri, cts.Token).ConfigureAwait(false);
@@ -118,7 +119,7 @@ namespace Mux.Cli.Commands
 
                 if (socket == null)
                 {
-                    Console.Error.WriteLine("mux mirror: could not connect to " + baseUrl + " — " + (lastError?.Message ?? "no server is reachable."));
+                    Console.Error.WriteLine(Loc.T("cli.mirror.connectFailed", baseUrl, lastError?.Message ?? Loc.T("cli.mirror.noServer")));
                     return 1;
                 }
 
@@ -129,14 +130,14 @@ namespace Mux.Cli.Commands
                     : "{\"action\":\"subscribe\",\"sessionId\":" + JsonSerializer.Serialize(sessionId) + "}";
                 await activeSocket.SendAsync(Encoding.UTF8.GetBytes(subscribe), WebSocketMessageType.Text, true, cts.Token).ConfigureAwait(false);
 
-                Console.WriteLine("Mirroring " + (runId != null ? "run " + runId : "session " + sessionId) + " on " + baseUrl + " — Ctrl+C to stop.");
+                Console.WriteLine(runId != null ? Loc.T("cli.mirror.mirroringRun", runId, baseUrl) : Loc.T("cli.mirror.mirroringSession", sessionId, baseUrl));
                 await ReceiveLoopAsync(activeSocket, cts.Token).ConfigureAwait(false);
                 return 0;
             }
             catch (OperationCanceledException)
             {
                 Console.WriteLine();
-                Console.WriteLine("· mirror stopped.");
+                Console.WriteLine(Loc.T("cli.mirror.stopped"));
                 return 0;
             }
             finally
@@ -205,11 +206,11 @@ namespace Mux.Cli.Commands
             switch (eventType)
             {
                 case "server_connected":
-                    Console.WriteLine("· connected (mux " + GetString(root, "version") + ")");
+                    Console.WriteLine(Loc.T("cli.mirror.connected", GetString(root, "version")));
                     return false;
                 case "error":
                     Console.WriteLine();
-                    Console.WriteLine("! error: " + GetString(root, "message"));
+                    Console.WriteLine(Loc.T("cli.mirror.error", GetString(root, "message")));
                     return false;
                 case "assistant_text":
                     Console.Write(GetString(root, "text"));
@@ -219,7 +220,7 @@ namespace Mux.Cli.Commands
                     return false;
                 case "tool_call_proposed":
                     Console.WriteLine();
-                    Console.WriteLine("→ tool " + (root.TryGetProperty("toolCall", out JsonElement tc) ? GetString(tc, "name") : string.Empty));
+                    Console.WriteLine(Loc.T("cli.mirror.tool", root.TryGetProperty("toolCall", out JsonElement tc) ? GetString(tc, "name") : string.Empty));
                     return false;
                 case "tool_call_completed":
                     bool ok = root.TryGetProperty("result", out JsonElement res) && res.TryGetProperty("success", out JsonElement s) && s.ValueKind == JsonValueKind.True;
@@ -227,7 +228,7 @@ namespace Mux.Cli.Commands
                     return false;
                 case "run_completed":
                     Console.WriteLine();
-                    Console.WriteLine("· run " + GetString(root, "status"));
+                    Console.WriteLine(Loc.T("cli.mirror.runFinished", GetString(root, "status")));
                     return true;
                 default:
                     return false;
@@ -261,9 +262,7 @@ namespace Mux.Cli.Commands
 
         private static void PrintUsage()
         {
-            Console.WriteLine("Usage: mux mirror <sessionId> [--session <id>] [--run <id>] [--url <baseUrl>] [--api-key <key>]");
-            Console.WriteLine("Live-tails a run happening on a running mux server (read-only). Defaults to the configured");
-            Console.WriteLine("rest host/port and API key. Subscribe by session id (positional or --session) or by --run id.");
+            Console.WriteLine(Loc.T("cli.mirror.usage"));
         }
     }
 }

@@ -4,6 +4,7 @@ namespace Mux.Cli.App
     using System.Collections.Generic;
     using Mux.Core.Prompting;
     using Mux.Core.Settings;
+    using Mux.Localization;
     using TUIKit;
     using TUIKit.Content;
     using TUIKit.Input;
@@ -147,7 +148,7 @@ namespace Mux.Cli.App
             Rect box = new Rect(boxX, boxY, boxWidth, boxHeight);
 
             surface.Fill(box, Cell.Blank(CellStyle.Default));
-            surface.DrawBox(box, CellStyle.Default.WithForeground(Color.FromPalette(8)), "Operational Prompts");
+            surface.DrawBox(box, CellStyle.Default.WithForeground(Color.FromPalette(8)), Loc.T("tui.prompts.catalogTitle"));
 
             int contentX = boxX + 1 + PadX;
             int contentWidth = Math.Max(1, boxWidth - 2 - (2 * PadX));
@@ -159,15 +160,15 @@ namespace Mux.Cli.App
             string hint;
             if (_Editing)
             {
-                hint = "editing — Esc save · Enter newline";
+                hint = Loc.T("tui.prompts.catalogEditingHint");
             }
             else if (selected != null && selected.Scope == PromptScope.Global)
             {
-                hint = "↑↓ select · e/Enter edit · r reset · Esc close";
+                hint = Loc.T("tui.prompts.catalogHint");
             }
             else
             {
-                hint = "↑↓ select · (persona rows are edited in the profile editor) · Esc close";
+                hint = Loc.T("tui.prompts.catalogPersonaHint");
             }
 
             IReadOnlyList<string> hintLines = HintText.Wrap(hint, contentWidth);
@@ -282,7 +283,7 @@ namespace Mux.Cli.App
 
             if (_Entries[_Selected].Scope != PromptScope.Global)
             {
-                _Status = "This prompt is edited in the profile editor.";
+                _Status = Loc.T("tui.prompts.editedInProfileEditor");
                 return;
             }
 
@@ -303,7 +304,7 @@ namespace Mux.Cli.App
             {
                 PromptResolver.SetOverride(entry.Key, _Editor.Text);
                 _Resolver = new PromptResolver(SettingsLoader.LoadOperationalPrompts());
-                _Status = "Saved override for " + entry.DisplayName + ".";
+                _Status = Loc.T("tui.prompts.savedOverride", entry.DisplayName);
             }
             catch (ArgumentException exception)
             {
@@ -330,7 +331,7 @@ namespace Mux.Cli.App
             PromptResolver.ResetToDefault(entry.Key);
             _Resolver = new PromptResolver(SettingsLoader.LoadOperationalPrompts());
             LoadSelectedIntoEditor();
-            _Status = "Reset " + entry.DisplayName + " to its default.";
+            _Status = Loc.T("tui.prompts.resetToDefault", entry.DisplayName);
         }
 
         private void LoadSelectedIntoEditor()
@@ -397,7 +398,7 @@ namespace Mux.Cli.App
             row++;
 
             bool overridden = entry.Scope == PromptScope.Global && _Resolver.IsOverridden(entry.Key);
-            string sub = entry.Key + " · " + entry.Kind.ToWireString() + " · " + (overridden ? "custom" : "default");
+            string sub = entry.Key + " · " + entry.Kind.ToWireString() + " · " + Loc.T(overridden ? "tui.prompts.sourceCustom" : "tui.prompts.sourceDefault");
             surface.DrawText(x, row, Trim(sub, width), dim);
             row++;
 
@@ -410,13 +411,13 @@ namespace Mux.Cli.App
 
             if (entry.Placeholders.Count > 0 && row < top + height - 1)
             {
-                surface.DrawText(x, row, Trim("Keep: " + string.Join(", ", entry.Placeholders), width), dim);
+                surface.DrawText(x, row, Trim(Loc.T("tui.prompts.keepPlaceholders", string.Join(", ", entry.Placeholders)), width), dim);
                 row++;
             }
 
             if (entry.Scope != PromptScope.Global && row < top + height - 1)
             {
-                surface.DrawText(x, row, Trim("(edited in the profile editor)", width), dim);
+                surface.DrawText(x, row, Trim(Loc.T("tui.prompts.personaRowNote"), width), dim);
                 row++;
             }
 

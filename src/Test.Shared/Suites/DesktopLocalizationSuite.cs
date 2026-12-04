@@ -5,6 +5,7 @@ namespace Test.Shared.Suites
     using System.Threading;
     using System.Threading.Tasks;
     using Mux.Desktop.I18n;
+    using Mux.Localization;
     using Touchstone.Core;
 
     /// <summary>
@@ -24,10 +25,10 @@ namespace Test.Shared.Suites
                 "Desktop localization service",
                 new List<TestCaseDescriptor>
                 {
-                    new TestCaseDescriptor("DesktopLocalization", "RegistryAndDefaults", "Eleven locales (dashboard parity); English default resolves a known key", (CancellationToken ct) =>
+                    new TestCaseDescriptor("DesktopLocalization", "RegistryAndDefaults", "Twelve product locales; English default resolves a known key", (CancellationToken ct) =>
                     {
                         LocalizationService service = new LocalizationService();
-                        MuxAssert.AreEqual(11, service.SupportedLocales.Count, "locale count");
+                        MuxAssert.AreEqual(12, service.SupportedLocales.Count, "locale count");
                         MuxAssert.AreEqual("en", service.CurrentLocale, "default locale");
                         MuxAssert.AreEqual("mux", service.Get(StringKeys.AppTitle), "known key");
                         return Task.CompletedTask;
@@ -111,10 +112,8 @@ namespace Test.Shared.Suites
                     {
                         LocalizationService service = new LocalizationService();
 
-                        // The complete key universe = dashboard-shared pack ∪ desktop-specific pack (English side).
-                        HashSet<string> keys = new HashSet<string>(StringComparer.Ordinal);
-                        foreach (string k in DashboardStrings.Build()["en"].Keys) { keys.Add(k); }
-                        foreach (string k in DesktopStrings.Build()["en"].Keys) { keys.Add(k); }
+                        // The complete key universe: the English side of the shared catalog.
+                        HashSet<string> keys = new HashSet<string>(TextCatalog.ForLocale("en").Keys, StringComparer.Ordinal);
                         MuxAssert.IsTrue(keys.Count > 600, "catalog key count sanity (" + keys.Count + ")");
 
                         foreach (LocaleInfo locale in service.SupportedLocales)

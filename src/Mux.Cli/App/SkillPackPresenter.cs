@@ -3,6 +3,7 @@ namespace Mux.Cli.App
     using System;
     using System.Collections.Generic;
     using Mux.Core.Skills.Packaging;
+    using Mux.Localization;
 
     /// <summary>
     /// The terminal's <c>/packs</c> command: turns <c>list</c>, <c>show &lt;pack&gt;</c>,
@@ -13,8 +14,8 @@ namespace Mux.Cli.App
     {
         #region Internal-Members
 
-        /// <summary>The usage line.</summary>
-        internal const string Usage = "Usage: /packs [list | show <pack> | install <pack> [skill] [--force] | remove <pack> [skill] [--force]]";
+        /// <summary>The usage line, in the current locale.</summary>
+        internal static string Usage => Loc.T("tui.packs.usage");
 
         #endregion
 
@@ -42,33 +43,33 @@ namespace Mux.Cli.App
                     case "list":
                         return ListLines(installer);
                     case "show":
-                        return pack == null ? new List<string> { "Name a pack: /packs show <pack>." } : ShowLines(installer, pack);
+                        return pack == null ? new List<string> { Loc.T("tui.packs.nameRequiredShow") } : ShowLines(installer, pack);
                     case "install":
-                        if (pack == null) return new List<string> { "Name a pack: /packs install <pack> [skill]." };
+                        if (pack == null) return new List<string> { Loc.T("tui.packs.nameRequiredInstall") };
                         SkillPackResult installed = installer.Install(pack, skill, force);
                         changed = installed.Installed.Count > 0;
-                        return ResultLines(installed, installed.Installed, "Installed");
+                        return ResultLines(installed, installed.Installed, true);
                     case "remove":
                     case "uninstall":
-                        if (pack == null) return new List<string> { "Name a pack: /packs remove <pack> [skill]." };
+                        if (pack == null) return new List<string> { Loc.T("tui.packs.nameRequiredRemove") };
                         SkillPackResult removed = installer.Remove(pack, skill, force);
                         changed = removed.Removed.Count > 0;
-                        return ResultLines(removed, removed.Removed, "Removed");
+                        return ResultLines(removed, removed.Removed, false);
                     default:
                         return new List<string> { Usage };
                 }
             }
             catch (KeyNotFoundException ex)
             {
-                return new List<string> { "⚠ " + ex.Message };
+                return new List<string> { Loc.T("tui.packs.error", ex.Message) };
             }
             catch (InvalidOperationException ex)
             {
-                return new List<string> { "⚠ " + ex.Message };
+                return new List<string> { Loc.T("tui.packs.error", ex.Message) };
             }
             catch (System.IO.IOException ex)
             {
-                return new List<string> { "⚠ " + ex.Message };
+                return new List<string> { Loc.T("tui.packs.error", ex.Message) };
             }
         }
 
@@ -82,17 +83,17 @@ namespace Mux.Cli.App
             List<string> lines = new List<string>();
             if (installer.Catalog.Packs.Count == 0)
             {
-                lines.Add("No skill packs are bundled with this build.");
+                lines.Add(Loc.T("tui.packs.noneBundled"));
                 return lines;
             }
 
-            lines.Add("Skill packs (installed/total):");
+            lines.Add(Loc.T("tui.packs.listTitle"));
             foreach (SkillPack pack in installer.Catalog.Packs)
             {
                 lines.Add("  " + pack.Id + "  " + installer.InstalledCount(pack.Id) + "/" + pack.Skills.Count + "  " + pack.Title + (pack.Description.Length > 0 ? ": " + pack.Description : string.Empty));
             }
 
-            lines.Add("/packs show <pack> lists its skills; /packs install <pack> [skill] adds them.");
+            lines.Add(Loc.T("tui.packs.listFooter"));
             return lines;
         }
 
@@ -105,7 +106,7 @@ namespace Mux.Cli.App
         /// <exception cref="KeyNotFoundException">Thrown when the pack does not exist.</exception>
         internal static List<string> ShowLines(SkillPackInstaller installer, string packId)
         {
-            SkillPack pack = installer.Catalog.Find(packId) ?? throw new KeyNotFoundException("No skill pack named '" + packId + "'. /packs lists them.");
+            SkillPack pack = installer.Catalog.Find(packId) ?? throw new KeyNotFoundException(Loc.T("tui.packs.notFound", packId));
             List<string> lines = new List<string> { pack.Title + " (" + pack.Id + ")" + (pack.Description.Length > 0 ? ": " + pack.Description : string.Empty) };
             foreach (BundledSkill skill in pack.Skills)
             {
@@ -120,15 +121,22 @@ namespace Mux.Cli.App
 
         #region Private-Methods
 
-        private static List<string> ResultLines(SkillPackResult result, List<string> changed, string verb)
+        private static List<string> ResultLines(SkillPackResult result, List<string> changed, bool install)
         {
-            List<string> lines = new List<string>
+            string summary;
+            if (changed.Count == 0)
             {
-                (changed.Count > 0 ? "✓ " : string.Empty) + verb + " " + changed.Count + " skill(s) from the " + result.Pack + " pack" + (changed.Count > 0 ? ": " + string.Join(", ", changed) : ".")
-            };
+                summary = Loc.T(install ? "tui.packs.installedNone" : "tui.packs.removedNone", result.Pack);
+            }
+            else
+            {
+                summary = Loc.Plural(install ? "tui.packs.installed" : "tui.packs.removed", changed.Count, result.Pack, string.Join(", ", changed));
+            }
+
+            List<string> lines = new List<string> { summary };
             foreach (string skipped in result.Skipped)
             {
-                lines.Add("  skipped " + skipped);
+                lines.Add(Loc.T("tui.packs.skipped", skipped));
             }
 
             return lines;

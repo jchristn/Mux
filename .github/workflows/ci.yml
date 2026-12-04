@@ -10,6 +10,8 @@ name: CI
 # - python-sdk, typescript-sdk: the SDK test harnesses under sdk/.
 # - serve-smoke: scripts/smoke-serve.sh starts `mux serve` on 127.0.0.1 and polls /v3.0/api/health.
 # - guardrails: scripts/check-source.sh (size budget, em-dashes, loopback by name).
+# - i18n: scripts/check-i18n.sh (catalog completeness, orphan and missing keys, hard-coded user-facing literals in C#)
+#   and tools/i18n/gen.js --check (the VS Code string files match the catalog). See docs/I18N.md.
 # The VS Code extension builds and tests in vscode-extension.yml, which also runs on every push and pull request.
 #
 # Mux 3.0.0 (feature/v3.0.0) builds against an unpublished MuxCloud.Protocol, so every job that builds checks out
@@ -112,6 +114,24 @@ jobs:
 
       - name: check-source
         run: scripts/check-source.sh
+
+  i18n:
+    name: Localization (catalogs, literals, generated files)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up .NET 10.0
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: check-i18n
+        run: scripts/check-i18n.sh
+
+      - name: Generated VS Code string files are current
+        run: node tools/i18n/gen.js --check
 
   adapters:
     name: xUnit v3 and NUnit adapters (${{ matrix.os }})

@@ -3,6 +3,7 @@ namespace Mux.Cli.App
     using System;
     using System.Collections.Generic;
     using Mux.Core.Models;
+    using Mux.Localization;
     using TUIKit;
     using TUIKit.Content;
     using TUIKit.Input;
@@ -103,7 +104,7 @@ namespace Mux.Cli.App
 
             if (_Profiles.Count == 0)
             {
-                _Profiles.Add(new PromptProfile { Name = "Default", IsActive = true });
+                _Profiles.Add(new PromptProfile { Name = "Default", IsActive = true }); // i18n: ignore
             }
 
             _SelectedProfile = 0;
@@ -220,7 +221,7 @@ namespace Mux.Cli.App
             Rect box = new Rect(boxX, boxY, boxWidth, boxHeight);
 
             surface.Fill(box, Cell.Blank(CellStyle.Default));
-            surface.DrawBox(box, CellStyle.Default.WithForeground(Color.FromPalette(8)), "Prompts");
+            surface.DrawBox(box, CellStyle.Default.WithForeground(Color.FromPalette(8)), Loc.T("tui.prompts.editorTitle"));
 
             int contentX = boxX + 1 + PadX;
             int contentWidth = Math.Max(1, boxWidth - 2 - (2 * PadX));
@@ -232,15 +233,15 @@ namespace Mux.Cli.App
             string hint;
             if (_Naming)
             {
-                hint = "name — Enter to confirm · Esc cancel";
+                hint = Loc.T("tui.prompts.namingHint");
             }
             else if (_Editing)
             {
-                hint = "editing — Esc to stop";
+                hint = Loc.T("tui.prompts.editingHint");
             }
             else
             {
-                hint = "←→ profile · Tab field · e/Enter edit · Space activate · a add · r rename · x remove · Esc save & close";
+                hint = Loc.T("tui.prompts.editorHint");
             }
 
             IReadOnlyList<string> hintLines = HintText.Wrap(hint, contentWidth);
@@ -545,12 +546,13 @@ namespace Mux.Cli.App
         private void RenderProfileList(ISurface surface, int contentX, int y, int width)
         {
             CellStyle label = CellStyle.Default.WithForeground(Color.FromPalette(8));
-            surface.DrawText(contentX, y, "Profiles:", label);
+            string profilesLabel = Loc.T("tui.prompts.profilesLabel");
+            surface.DrawText(contentX, y, profilesLabel, label);
 
             _ProfileRowY = y;
             _ProfileHits.Clear();
 
-            int x = contentX + 10;
+            int x = contentX + profilesLabel.Length + 1;
             int limit = contentX + width;
             for (int i = 0; i < _Profiles.Count; i++)
             {
@@ -561,7 +563,7 @@ namespace Mux.Cli.App
 
                 bool selected = i == _SelectedProfile;
                 string marker = _Profiles[i].IsActive ? "● " : "  ";
-                string name = string.IsNullOrEmpty(_Profiles[i].Name) ? "(unnamed)" : _Profiles[i].Name;
+                string name = string.IsNullOrEmpty(_Profiles[i].Name) ? Loc.T("tui.prompts.unnamed") : _Profiles[i].Name;
                 string chunk = marker + name + "  ";
 
                 int room = limit - x;
@@ -579,24 +581,25 @@ namespace Mux.Cli.App
         private void RenderFieldTabs(ISurface surface, int contentX, int y, int width)
         {
             CellStyle label = CellStyle.Default.WithForeground(Color.FromPalette(8));
-            surface.DrawText(contentX, y, "Field:", label);
+            string fieldLabel = Loc.T("tui.prompts.fieldLabel");
+            surface.DrawText(contentX, y, fieldLabel, label);
 
             _FieldRowY = y;
             _FieldHits.Clear();
 
-            int x = contentX + 7;
+            int x = contentX + fieldLabel.Length + 1;
             int limit = contentX + width;
 
             int start = x;
-            RenderFieldTab(surface, ref x, limit, y, "System", _Field == PromptField.System);
+            RenderFieldTab(surface, ref x, limit, y, Loc.T("tui.prompts.fieldSystem"), _Field == PromptField.System);
             _FieldHits.Add(new Hit(start, x, (int)PromptField.System));
 
             start = x;
-            RenderFieldTab(surface, ref x, limit, y, "Tools-disabled", _Field == PromptField.ToolsDisabled);
+            RenderFieldTab(surface, ref x, limit, y, Loc.T("tui.prompts.fieldToolsDisabled"), _Field == PromptField.ToolsDisabled);
             _FieldHits.Add(new Hit(start, x, (int)PromptField.ToolsDisabled));
 
             start = x;
-            RenderFieldTab(surface, ref x, limit, y, "Compaction", _Field == PromptField.Compaction);
+            RenderFieldTab(surface, ref x, limit, y, Loc.T("tui.prompts.fieldCompaction"), _Field == PromptField.Compaction);
             _FieldHits.Add(new Hit(start, x, (int)PromptField.Compaction));
         }
 
@@ -638,10 +641,11 @@ namespace Mux.Cli.App
         private void RenderNaming(ISurface surface, int contentX, int top, int width, int height)
         {
             CellStyle label = CellStyle.Default.WithForeground(Color.FromPalette(11)).WithAttribute(CellAttributes.Bold, true);
-            surface.DrawText(contentX, top, "Name:", label);
+            string nameLabel = Loc.T("tui.prompts.nameLabel");
+            surface.DrawText(contentX, top, nameLabel, label);
 
-            int fieldX = contentX + 6;
-            int fieldWidth = Math.Max(1, width - 6);
+            int fieldX = contentX + nameLabel.Length + 1;
+            int fieldWidth = Math.Max(1, width - nameLabel.Length - 1);
 
             _Name.IsFocused = true;
             CellBuffer buffer = new CellBuffer(fieldWidth, 1);

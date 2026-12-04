@@ -3,6 +3,7 @@ namespace Mux.Cli.App
     using System;
     using System.Collections.Generic;
     using Mux.Core.Theming;
+    using Mux.Localization;
     using TUIKit;
     using TUIKit.Input;
     using TUIKit.Modals;
@@ -46,7 +47,7 @@ namespace Mux.Cli.App
         public PaletteFormModal(string title, ColorPalette seed, bool editing, IEnumerable<ColorPalette>? customPalettes)
         {
             if (seed == null) throw new ArgumentNullException(nameof(seed));
-            _Title = title ?? "Color palette";
+            _Title = title ?? Loc.T("tui.palette.title");
             _OtherCustom = new List<ColorPalette>();
             if (customPalettes != null)
             {
@@ -61,14 +62,14 @@ namespace Mux.Cli.App
 
             _Id = new TextField { Value = editing ? seed.Id : string.Empty };
             _Name = new TextField { Value = editing ? seed.Name : string.Empty };
-            _Dark = new Checkbox("Dark palette (light text on a dark background)", seed.Dark);
+            _Dark = new Checkbox(Loc.T("tui.palette.darkCheckbox"), seed.Dark);
             _Base = new TextField { Value = editing ? (seed.Base ?? string.Empty) : (seed.BuiltIn ? seed.Id : seed.Base ?? string.Empty) };
 
             _Form = new Form();
-            _Form.Add("Id (kebab-case, e.g. my-palette)", _Id, ValidateId);
-            _Form.Add("Name", _Name, () => _Name.Value.Trim().Length == 0 ? "Name is required." : null);
-            _Form.Add("Dark", _Dark);
-            _Form.Add("Base palette (fills blank colors; blank = mux / mux-light)", _Base, ValidateBase);
+            _Form.Add(Loc.T("tui.palette.id"), _Id, ValidateId);
+            _Form.Add(Loc.T("tui.palette.name"), _Name, () => _Name.Value.Trim().Length == 0 ? Loc.T("tui.palette.nameRequired") : null);
+            _Form.Add(Loc.T("tui.palette.dark"), _Dark);
+            _Form.Add(Loc.T("tui.palette.base"), _Base, ValidateBase);
             if (editing)
             {
                 _Form.SetFieldEnabled(0, false);
@@ -79,7 +80,7 @@ namespace Mux.Cli.App
                 TextField field = new TextField { Value = seed.Colors.Get(role) ?? string.Empty };
                 _Colors[role] = field;
                 string label = role;
-                _Form.Add(label + " (hex, blank = inherit)", field, () => ValidateHex(label, field.Value));
+                _Form.Add(Loc.T("tui.palette.colorField", label), field, () => ValidateHex(label, field.Value));
             }
 
             _Form.SubmitRequested += (sender, e) => Complete();
@@ -155,7 +156,7 @@ namespace Mux.Cli.App
 
             int hintRow = boxY + boxHeight - 2;
             string? errors = _Host.ErrorSummary;
-            string hint = errors ?? "Tab/↑↓ move · Space toggle · Enter save · Esc cancel";
+            string hint = errors ?? Loc.T("tui.settings.footerHint");
             Color hintColor = Color.FromPalette(errors != null ? (byte)9 : (byte)8);
             surface.DrawText(contentX, hintRow, hint.Length <= contentWidth ? hint : hint.Substring(0, Math.Max(0, contentWidth - 1)) + "…", CellStyle.Default.WithForeground(hintColor));
         }
@@ -198,7 +199,7 @@ namespace Mux.Cli.App
             {
                 if (other.Id == probe.Id)
                 {
-                    return "A custom palette with id '" + probe.Id + "' already exists.";
+                    return Loc.T("tui.palette.idExists", probe.Id);
                 }
             }
 
@@ -229,7 +230,7 @@ namespace Mux.Cli.App
                 return null;
             }
 
-            return role + " must be a hex color such as #1e293b.";
+            return Loc.T("tui.palette.hexInvalid", role);
         }
 
         private void Complete()

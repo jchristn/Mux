@@ -10,6 +10,7 @@ namespace Mux.Desktop.Views
     using Avalonia.Media;
     using Mux.Core.Models;
     using Mux.Desktop.I18n;
+    using Mux.Localization;
 
     /// <summary>
     /// A modal dialog asking the user to approve a proposed mutating tool call. Returns "y" (approve once),
@@ -100,7 +101,7 @@ namespace Mux.Desktop.Views
             {
                 if (cancellationToken.IsCancellationRequested) { Close("n"); return; }
                 if (countdown.Update(IsActive)) { Close("y"); return; }
-                countdownText.Text = seconds > 0 ? "Auto-approve in " + countdown.RemainingSeconds + "s" : "Automatic approval disabled";
+                countdownText.Text = seconds > 0 ? Loc.T("approval.autoApproveIn", countdown.RemainingSeconds) : Localizer.T("approval.autoApproveDisabled");
             }
             timer.Tick += (_, _) => Tick();
             Opened += (_, _) =>

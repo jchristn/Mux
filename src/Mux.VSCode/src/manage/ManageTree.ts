@@ -115,7 +115,7 @@ export class ManageTreeProvider implements vscode.TreeDataProvider<ManageNode> {
             }
         } catch (error) {
             logError(`Failed to load ${element.kind}.`, error);
-            return [new ManageNode(vscode.l10n.t('Failed to load — is mux connected?'), 'info', vscode.TreeItemCollapsibleState.None)];
+            return [new ManageNode(vscode.l10n.t('Failed to load. Is mux connected?'), 'info', vscode.TreeItemCollapsibleState.None)];
         }
     }
 
@@ -130,7 +130,7 @@ export class ManageTreeProvider implements vscode.TreeDataProvider<ManageNode> {
         status.iconPath = new vscode.ThemeIcon(state.connected ? 'pass-filled' : 'warning');
         status.tooltip = state.connected
             ? vscode.l10n.t('{0} (contract {1}) at {2}', state.productVersion, state.contractVersion, state.baseUrl)
-            : vscode.l10n.t('{0} — click for help connecting.', state.detail);
+            : vscode.l10n.t('{0}: click for help connecting.', state.detail);
         // When connected the status row opens About (versions + dashboard); when not, it opens the help flow.
         status.command = state.connected
             ? { command: 'mux.about', title: vscode.l10n.t('About') }
@@ -174,7 +174,7 @@ export class ManageTreeProvider implements vscode.TreeDataProvider<ManageNode> {
     private async endpointNodes(): Promise<ManageNode[]> {
         const endpoints = await (await this.client()).getEndpoints();
         if (endpoints.length === 0) {
-            return [this.emptyNode(vscode.l10n.t('No endpoints — add one'))];
+            return [this.emptyNode(vscode.l10n.t('No endpoints: add one'))];
         }
 
         return endpoints.map((endpoint) => {
@@ -190,7 +190,7 @@ export class ManageTreeProvider implements vscode.TreeDataProvider<ManageNode> {
     private async mcpNodes(): Promise<ManageNode[]> {
         const servers = await (await this.client()).getMcpServers();
         if (servers.length === 0) {
-            return [this.emptyNode(vscode.l10n.t('No MCP servers — add one'))];
+            return [this.emptyNode(vscode.l10n.t('No MCP servers: add one'))];
         }
 
         return servers.map((server) => {

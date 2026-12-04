@@ -8,6 +8,7 @@ namespace Mux.Desktop.Views
     using Avalonia.Layout;
     using Avalonia.Media;
     using Mux.Core.Interaction;
+    using Mux.Desktop.I18n;
 
     /// <summary>
     /// A dialog for the model's <c>ask_user</c> tool: the question, 2 to 4 options (radio buttons, or check boxes when
@@ -27,7 +28,7 @@ namespace Mux.Desktop.Views
         {
             ArgumentNullException.ThrowIfNull(request);
 
-            Title = "The agent has a question";
+            Title = Localizer.T("askUser.title");
             Icon = IconResources.LoadWindowIcon();
             Width = 520;
             SizeToContent = SizeToContent.Height;
@@ -48,14 +49,14 @@ namespace Mux.Desktop.Views
                 panel.Children.Add(toggle);
             }
 
-            TextBox other = new TextBox { PlaceholderText = "Other: type your own answer (optional)", AcceptsReturn = false };
+            TextBox other = new TextBox { PlaceholderText = Localizer.T("askUser.other"), AcceptsReturn = false };
             panel.Children.Add(other);
 
             StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 8 };
-            Button skip = new Button { Content = "Skip" };
+            Button skip = new Button { Content = Localizer.T("askUser.skip") };
             skip.Click += (sender, args) => Close(AskUserResponse.Dismiss());
             buttons.Children.Add(skip);
-            Button answer = new Button { Content = "Answer", Background = AppTheme.Current.AccentButton, Foreground = AppTheme.Current.AccentText };
+            Button answer = new Button { Content = Localizer.T("askUser.answer"), Background = AppTheme.Current.AccentButton, Foreground = AppTheme.Current.AccentText };
             answer.Click += (sender, args) =>
             {
                 AskUserResponse response = new AskUserResponse { OtherText = string.IsNullOrWhiteSpace(other.Text) ? null : other.Text!.Trim() };

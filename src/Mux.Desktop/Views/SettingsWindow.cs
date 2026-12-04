@@ -206,7 +206,7 @@ namespace Mux.Desktop.Views
                 }
             };
             form.Children.Add(LabeledRow(string.Empty, customize, Localizer.T("settings.theme.customize.tip")));
-            form.Children.Add(LabeledRow("Tool auto-approve seconds", _ToolAutoApproveSeconds, "0 disables timed approval. Endpoints can override this value."));
+            form.Children.Add(LabeledRow(Localizer.T("settings.toolAutoApprove"), _ToolAutoApproveSeconds, Localizer.T("settings.toolAutoApprove.tip")));
             form.Children.Add(LabeledRow(Localizer.T("settings.approval"), _ApprovalPolicy, Localizer.T("settings.approval.tip")));
             form.Children.Add(LabeledRow(Localizer.T("settings.maxIter"), _MaxIterations, Localizer.T("settings.maxIter.tip")));
             form.Children.Add(LabeledRow(Localizer.T("settings.maxBudget"), _MaxTokenBudget, Localizer.T("settings.maxBudget.tip")));

@@ -177,7 +177,7 @@ namespace Mux.Desktop.Views
             body.Children.Add(TwoColumn(
                 Field(Localizer.T("endpoint.form.reasoning"), _ReasoningEffort, Localizer.T("endpoint.form.reasoning.tip")),
                 Field(Localizer.T("endpoint.form.geminiBudget"), _GeminiThinkingBudget, Localizer.T("endpoint.form.geminiBudget.tip"))));
-            body.Children.Add(Field("Tool auto-approve seconds", _ToolAutoApproveSeconds, "Blank inherits global; 0 disables timed approval."));
+            body.Children.Add(Field(Localizer.T("endpoint.form.toolAutoApprove"), _ToolAutoApproveSeconds, Localizer.T("endpoint.form.toolAutoApprove.tip")));
             body.Children.Add(Field(Localizer.T("endpoint.form.maxIterations"), _MaxAgentIterations, Localizer.T("endpoint.form.maxIterations.tip")));
 
             body.Children.Add(Section(Localizer.T("endpoint.form.section.behavior")));
@@ -366,7 +366,7 @@ namespace Mux.Desktop.Views
             {
                 if (!int.TryParse(approvalText, out int seconds) || seconds < 0)
                 {
-                    _Error.Text = "Tool auto-approve seconds must be a non-negative integer, or blank to inherit.";
+                    _Error.Text = Localizer.T("endpoint.form.err.toolAutoApprove");
                     return;
                 }
                 approvalSeconds = seconds;

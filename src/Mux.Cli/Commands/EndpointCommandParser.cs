@@ -3,6 +3,7 @@ namespace Mux.Cli.Commands
     using System;
     using System.Collections.Generic;
     using System.Text;
+    using Mux.Localization;
 
     /// <summary>
     /// Supported interactive endpoint command actions.
@@ -91,8 +92,10 @@ namespace Mux.Cli.Commands
         /// <summary>
         /// Usage for interactive endpoint commands.
         /// </summary>
-        public const string BasicUsage =
-            "Usage: /endpoint, /endpoint list|ls, /endpoint <name>, /endpoint show <name>, /endpoint add, /endpoint edit <name>, or /endpoint remove|delete|rm <name>";
+        public static string BasicUsage
+        {
+            get { return Loc.T("cli.endpoint.slashUsage", CanonicalCommand); }
+        }
 
         /// <summary>
         /// Parses the argument text that follows <c>/endpoint</c> or <c>/model</c>.
@@ -135,7 +138,7 @@ namespace Mux.Cli.Commands
                 case "show":
                     if (tokens.Count != 2)
                     {
-                        return Error($"Usage: {normalizedCommandName} show <name>");
+                        return Error(Loc.T("cli.endpoint.slashShowUsage", normalizedCommandName));
                     }
 
                     return Success(new EndpointCommandRequest
@@ -147,7 +150,7 @@ namespace Mux.Cli.Commands
                 case "add":
                     if (tokens.Count > 2)
                     {
-                        return Error($"Usage: {normalizedCommandName} add");
+                        return Error(Loc.T("cli.endpoint.slashAddUsage", normalizedCommandName));
                     }
 
                     return Success(new EndpointCommandRequest
@@ -159,7 +162,7 @@ namespace Mux.Cli.Commands
                 case "edit":
                     if (tokens.Count != 2)
                     {
-                        return Error($"Usage: {normalizedCommandName} edit <name>");
+                        return Error(Loc.T("cli.endpoint.slashEditUsage", normalizedCommandName));
                     }
 
                     return Success(new EndpointCommandRequest
@@ -173,7 +176,7 @@ namespace Mux.Cli.Commands
                 case "rm":
                     if (tokens.Count != 2)
                     {
-                        return Error($"Usage: {normalizedCommandName} remove|delete|rm <name>");
+                        return Error(Loc.T("cli.endpoint.slashRemoveUsage", normalizedCommandName));
                     }
 
                     return Success(new EndpointCommandRequest
@@ -198,9 +201,7 @@ namespace Mux.Cli.Commands
 
         private static string GetBasicUsage(string commandName)
         {
-            return string.Equals(commandName, CanonicalCommand, StringComparison.Ordinal)
-                ? BasicUsage
-                : $"Usage: {commandName}, {commandName} list|ls, {commandName} <name>, {commandName} show <name>, {commandName} add, {commandName} edit <name>, or {commandName} remove|delete|rm <name>";
+            return Loc.T("cli.endpoint.slashUsage", commandName);
         }
 
         private static string NormalizeCommandName(string commandName)
@@ -268,7 +269,7 @@ namespace Mux.Cli.Commands
 
             if (quote != '\0')
             {
-                errorMessage = $"Unterminated quote in {commandName} command.";
+                errorMessage = Loc.T("cli.endpoint.unterminatedQuote", commandName);
                 return false;
             }
 

@@ -6,6 +6,7 @@ namespace Mux.Cli.Rendering
     using System.Threading.Tasks;
     using Mux.Core.Agent;
     using Mux.Core.Utility;
+    using Mux.Localization;
 
     /// <summary>
     /// Renders agent events to the terminal.
@@ -92,7 +93,7 @@ namespace Mux.Cli.Rendering
                         case HeartbeatEvent heartbeatEvent:
                             if (verbose)
                             {
-                                Console.Error.WriteLine(ConsoleMessageStyler.Notification($"Step {heartbeatEvent.StepNumber}"));
+                                Console.Error.WriteLine(ConsoleMessageStyler.Notification(Loc.T("cli.render.step", heartbeatEvent.StepNumber)));
                             }
                             break;
 
@@ -170,14 +171,14 @@ namespace Mux.Cli.Rendering
 
             if (completedEvent.Result.Success)
             {
-                string line = ToolCallRenderer.FormatToolExecutionLine(name, summary, "ok", elapsed);
+                string line = ToolCallRenderer.FormatToolExecutionLine(name, summary, Loc.T("cli.render.statusOk"), elapsed);
                 AnsiConsole.MarkupLine(
                     $"[green]{Markup.Escape(line)}[/]");
                 Console.WriteLine();
             }
             else
             {
-                string line = ToolCallRenderer.FormatToolExecutionLine(name, summary, "failed", elapsed);
+                string line = ToolCallRenderer.FormatToolExecutionLine(name, summary, Loc.T("cli.render.statusFailed"), elapsed);
                 AnsiConsole.MarkupLine(
                     $"[red]{Markup.Escape(line)}[/]");
                 RenderCertificateWarningHintIfNeeded(null, completedEvent.Result.Content, ignoreCertErrors);
@@ -192,7 +193,7 @@ namespace Mux.Cli.Rendering
         /// <param name="ignoreCertErrors">True when mux is already bypassing certificate validation.</param>
         private static void RenderError(ErrorEvent errorEvent, bool ignoreCertErrors)
         {
-            AnsiConsole.MarkupLine($"[red]Error: {Markup.Escape(errorEvent.Code)}: {Markup.Escape(errorEvent.Message)}[/]");
+            AnsiConsole.MarkupLine($"[red]{Markup.Escape(Loc.T("cli.render.error", errorEvent.Code, errorEvent.Message))}[/]");
             RenderCertificateWarningHintIfNeeded(errorEvent.Code, errorEvent.Message, ignoreCertErrors);
         }
 
@@ -202,8 +203,11 @@ namespace Mux.Cli.Rendering
         /// <param name="contextStatusEvent">The context status event.</param>
         private static void RenderContextStatus(ContextStatusEvent contextStatusEvent)
         {
-            string line =
-                $"Context usage: est. {contextStatusEvent.EstimatedTokens} / {contextStatusEvent.UsableInputLimit} tokens | {contextStatusEvent.RemainingTokens} remaining.";
+            string line = Loc.T(
+                "cli.render.contextUsage",
+                contextStatusEvent.EstimatedTokens,
+                contextStatusEvent.UsableInputLimit,
+                contextStatusEvent.RemainingTokens);
 
             if (string.Equals(contextStatusEvent.WarningLevel, "critical", StringComparison.Ordinal))
             {
@@ -221,8 +225,11 @@ namespace Mux.Cli.Rendering
         /// <param name="contextCompactedEvent">The compaction event.</param>
         private static void RenderContextCompacted(ContextCompactedEvent contextCompactedEvent)
         {
-            string line =
-                $"Auto-compacted context ({contextCompactedEvent.Strategy}): est. {contextCompactedEvent.EstimatedTokensBefore} -> {contextCompactedEvent.EstimatedTokensAfter} tokens.";
+            string line = Loc.T(
+                "cli.render.contextCompacted",
+                contextCompactedEvent.Strategy,
+                contextCompactedEvent.EstimatedTokensBefore,
+                contextCompactedEvent.EstimatedTokensAfter);
             AnsiConsole.MarkupLine($"[dim]{Markup.Escape(line)}[/]");
         }
 
@@ -240,7 +247,7 @@ namespace Mux.Cli.Rendering
                 {
                     if (string.Equals(task.Id, taskPlanEvent.ChangedTaskId, StringComparison.Ordinal))
                     {
-                        AnsiConsole.MarkupLine($"[dim]{Markup.Escape($"task {TaskStatusGlyph(task.Status)} {task.Title}: {TaskStatusLabel(task.Status)}")}[/]");
+                        AnsiConsole.MarkupLine($"[dim]{Markup.Escape(Loc.T("cli.render.taskStatus", TaskStatusGlyph(task.Status), task.Title, TaskStatusLabel(task.Status)))}[/]");
                         break;
                     }
                 }
@@ -248,7 +255,7 @@ namespace Mux.Cli.Rendering
                 return;
             }
 
-            AnsiConsole.MarkupLine($"[dim]{Markup.Escape($"plan: {taskPlanEvent.CompletedCount}/{taskPlanEvent.TotalCount} tasks")}[/]");
+            AnsiConsole.MarkupLine($"[dim]{Markup.Escape(Loc.Plural("cli.render.planProgress", taskPlanEvent.TotalCount, taskPlanEvent.CompletedCount))}[/]");
             foreach (Mux.Core.Tasks.AgentTask task in taskPlanEvent.Tasks)
             {
                 AnsiConsole.MarkupLine($"[dim]{Markup.Escape($"  {TaskStatusGlyph(task.Status)} {task.Title}")}[/]");
@@ -272,12 +279,12 @@ namespace Mux.Cli.Rendering
         {
             return status switch
             {
-                Mux.Core.Enums.AgentTaskStatusEnum.Pending => "pending",
-                Mux.Core.Enums.AgentTaskStatusEnum.InProgress => "in progress",
-                Mux.Core.Enums.AgentTaskStatusEnum.Completed => "completed",
-                Mux.Core.Enums.AgentTaskStatusEnum.Failed => "failed",
-                Mux.Core.Enums.AgentTaskStatusEnum.Skipped => "skipped",
-                Mux.Core.Enums.AgentTaskStatusEnum.Blocked => "blocked",
+                Mux.Core.Enums.AgentTaskStatusEnum.Pending => Loc.T("cli.render.taskPending"),
+                Mux.Core.Enums.AgentTaskStatusEnum.InProgress => Loc.T("cli.render.taskInProgress"),
+                Mux.Core.Enums.AgentTaskStatusEnum.Completed => Loc.T("cli.render.taskCompleted"),
+                Mux.Core.Enums.AgentTaskStatusEnum.Failed => Loc.T("cli.render.taskFailed"),
+                Mux.Core.Enums.AgentTaskStatusEnum.Skipped => Loc.T("cli.render.taskSkipped"),
+                Mux.Core.Enums.AgentTaskStatusEnum.Blocked => Loc.T("cli.render.taskBlocked"),
                 _ => status.ToString()
             };
         }
@@ -289,7 +296,7 @@ namespace Mux.Cli.Rendering
         {
             if (string.IsNullOrEmpty(content))
             {
-                return "(empty)";
+                return Loc.T("cli.render.empty");
             }
 
             try
@@ -304,11 +311,11 @@ namespace Mux.Cli.Rendering
                         string fileName = System.IO.Path.GetFileName(path);
                         if (root.LineCount.HasValue)
                         {
-                            return $"{fileName} ({root.LineCount.Value} lines)";
+                            return Loc.Plural("cli.render.fileLines", root.LineCount.Value, fileName);
                         }
                         if (root.EditsApplied.HasValue)
                         {
-                            return $"{fileName} ({root.EditsApplied.Value} edits)";
+                            return Loc.Plural("cli.render.fileEdits", root.EditsApplied.Value, fileName);
                         }
                         return fileName;
                     }
@@ -346,7 +353,7 @@ namespace Mux.Cli.Rendering
 
             if (lineCount > 10)
             {
-                return $"({lineCount} lines)";
+                return Loc.Plural("cli.render.lineCount", lineCount);
             }
 
             return TruncateString(content.Replace("\r\n", " ").Replace("\n", " "), _MaxResultPreview);

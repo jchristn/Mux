@@ -5,7 +5,7 @@ namespace Test.Shared.Suites
     using System.Globalization;
     using System.Threading;
     using System.Threading.Tasks;
-    using Mux.Desktop.I18n;
+    using Mux.Localization;
     using Touchstone.Core;
 
     /// <summary>
@@ -67,7 +67,7 @@ namespace Test.Shared.Suites
 
                     new TestCaseDescriptor("DesktopFormatters", "ListAndPercent", "List joins and percent formats", (CancellationToken ct) =>
                     {
-                        MuxAssert.AreEqual("a, b, c", LocaleFormatters.FormatList(new List<string> { "a", "b", "c" }, invariant), "list join");
+                        MuxAssert.AreEqual("a, b, and c", LocaleFormatters.FormatList(new List<string> { "a", "b", "c" }, invariant), "list join");
                         MuxAssert.AreEqual(string.Empty, LocaleFormatters.FormatList(null, invariant), "null list");
                         MuxAssert.Contains("25", LocaleFormatters.FormatPercent(0.25, invariant), "percent");
                         return Task.CompletedTask;

@@ -2,6 +2,7 @@ namespace Mux.Cli.App
 {
     using System;
     using System.Collections.Generic;
+    using Mux.Localization;
     using TUIKit;
     using TUIKit.Content;
     using TUIKit.Input;
@@ -116,8 +117,8 @@ namespace Mux.Cli.App
 
             int total = _View.ContentHeight;
             string hint = total > bodyRows
-                ? $"↑↓ PgUp PgDn scroll · {Math.Min(total, _View.ScrollOffset + bodyRows)}/{total} · Enter / Esc to close"
-                : "Enter / Esc to close";
+                ? Loc.T("tui.dialog.scrollHint", Math.Min(total, _View.ScrollOffset + bodyRows), total)
+                : Loc.T("tui.dialog.closeHint");
             int hintRow = boxY + boxHeight - 1 - PadY;
             if (hintRow > _ViewRect.Y + bodyRows - 1)
             {

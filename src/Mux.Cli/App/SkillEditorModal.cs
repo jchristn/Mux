@@ -1,6 +1,7 @@
 namespace Mux.Cli.App
 {
     using System;
+    using Mux.Localization;
     using TUIKit;
     using TUIKit.Input;
     using TUIKit.Modals;
@@ -64,9 +65,9 @@ namespace Mux.Cli.App
         public string Status => _Status;
 
         /// <summary>
-        /// The key hints shown at the bottom of the box.
+        /// The key hints shown at the bottom of the box, in the current locale.
         /// </summary>
-        public const string Hint = "Ctrl+S save · Ctrl+T copy · Esc cancel · Enter newline";
+        public static string Hint => Loc.T("tui.skills.editorHint");
 
         #endregion
 
