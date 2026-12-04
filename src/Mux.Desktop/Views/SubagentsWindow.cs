@@ -6,17 +6,22 @@ namespace Mux.Desktop.Views
     using Avalonia.Controls;
     using Avalonia.Layout;
     using Avalonia.Media;
+    using Mux.Core.ConfigRecords;
+    using Mux.Core.Enums;
     using Mux.Core.Settings;
     using Mux.Core.Subagents;
     using Mux.Desktop.I18n;
+    using Mux.Desktop.Services;
 
     /// <summary>
     /// A manager for subagent definitions (parity with the TUI's subagents surface): a sortable table with
-    /// per-row actions (edit, delete). Persists through <see cref="SettingsLoader.SaveSubagents"/>.
+    /// per-row actions (edit, delete). Each action is one <see cref="SubagentMutations"/> change against
+    /// <c>subagents.json</c> as it is now, so subagents changed elsewhere while the window is open are kept.
     /// </summary>
     public sealed class SubagentsWindow : Window
     {
-        private readonly List<SubagentDefinition> _Subagents;
+        private readonly List<SubagentDefinition> _Subagents = new List<SubagentDefinition>();
+        private readonly ConfigRecordEditor<SubagentsFile, SubagentDefinition> _Editor;
         private readonly DataTableView<SubagentDefinition> _Table;
 
         /// <summary>
@@ -24,7 +29,8 @@ namespace Mux.Desktop.Views
         /// </summary>
         public SubagentsWindow()
         {
-            _Subagents = SettingsLoader.LoadSubagents();
+            _Editor = new ConfigRecordEditor<SubagentsFile, SubagentDefinition>(new SubagentMutations(SettingsLoader.GetConfigDirectory(), EndpointChangeOriginEnum.Local));
+            DesktopConfigEdit.Show(_Subagents, DesktopConfigEdit.Reload(_Editor.Load));
 
             AppTheme theme = AppTheme.Current;
 
@@ -86,6 +92,16 @@ namespace Mux.Desktop.Views
             return root;
         }
 
+        /// <summary>
+        /// Reload the subagents from <c>subagents.json</c>, after a change made elsewhere. A file that does not parse
+        /// leaves the list as shown.
+        /// </summary>
+        public void ReloadFromDisk()
+        {
+            DesktopConfigEdit.Show(_Subagents, DesktopConfigEdit.Reload(_Editor.Load));
+            Refresh();
+        }
+
         private void Refresh()
         {
             _Table.SetRows(_Subagents);
@@ -96,16 +112,16 @@ namespace Mux.Desktop.Views
             SubagentDefinition subagent = new SubagentDefinition();
             if (await new SubagentFormDialog(subagent, isNew: true).ShowDialog<bool>(this))
             {
-                _Subagents.Add(subagent);
-                Persist();
+                Persist(() => _Editor.Add(subagent));
             }
         }
 
         private async void OnEdit(SubagentDefinition subagent)
         {
+            SubagentDefinition before = _Editor.Snapshot(subagent);
             if (await new SubagentFormDialog(subagent, isNew: false).ShowDialog<bool>(this))
             {
-                Persist();
+                Persist(() => _Editor.Edit(before, subagent));
             }
         }
 
@@ -114,22 +130,14 @@ namespace Mux.Desktop.Views
             bool confirmed = await new ConfirmDialog(Localizer.T("subagent.delete.title"), Localizer.T("act.delete") + " \"" + subagent.Name + "\"?", Localizer.T("act.delete"), destructive: true).ShowDialog<bool>(this);
             if (confirmed)
             {
-                _Subagents.Remove(subagent);
-                Persist();
+                Persist(() => _Editor.Delete(subagent.Id));
             }
         }
 
-        private void Persist()
+        // Runs one mutation and redisplays the subagents as saved (or as stored, when it failed).
+        private void Persist(Func<List<SubagentDefinition>> mutation)
         {
-            try
-            {
-                SettingsLoader.SaveSubagents(_Subagents);
-            }
-            catch (Exception)
-            {
-                // Best-effort.
-            }
-
+            DesktopConfigEdit.Show(_Subagents, DesktopConfigEdit.Apply(mutation, _Editor.Load));
             Refresh();
         }
     }

@@ -30,6 +30,7 @@ namespace Mux.Cli.App
         private TuiCloudCommands? _Cloud;
         private TuiProcessesController? _Processes;
         private TuiUsageView? _Usage;
+        private TuiConfigWatch? _ConfigWatch;
 
         #endregion
 
@@ -193,6 +194,14 @@ namespace Mux.Cli.App
         {
             get => _Usage ?? throw new InvalidOperationException("Usage has not been created.");
             set => _Usage = value ?? throw new ArgumentNullException(nameof(value));
+        }
+
+        /// <summary>The configuration-change subscription (P2.14).</summary>
+        /// <exception cref="InvalidOperationException">Thrown when read before the shell assigned it.</exception>
+        internal TuiConfigWatch ConfigWatch
+        {
+            get => _ConfigWatch ?? throw new InvalidOperationException("ConfigWatch has not been created.");
+            set => _ConfigWatch = value ?? throw new ArgumentNullException(nameof(value));
         }
 
         #endregion

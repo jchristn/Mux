@@ -118,6 +118,8 @@ namespace Test.Shared
                     DesktopTurnInfoSuite.Create(),
                     DesktopEndpointSelectionSuite.Create(),
                     DesktopEndpointEditorSuite.Create(),
+                    ConfigRecordEditorSuite.Create(),
+                    TuiConfigWritersSuite.Create(),
                     ThreadServiceSuite.Create(),
                     UsageWindowSuite.Create(),
                     UsageAnalyticsSuite.Create(),

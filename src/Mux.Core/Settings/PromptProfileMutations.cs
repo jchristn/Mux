@@ -57,5 +57,23 @@ namespace Mux.Core.Settings
         }
 
         #endregion
+
+        #region Protected-Methods
+
+        /// <summary>
+        /// When the record just stored is active, the others are deactivated.
+        /// </summary>
+        /// <param name="list">The records, changed in place.</param>
+        /// <param name="index">The index of the record just stored.</param>
+        protected override void OnRecordWritten(List<PromptProfile> list, int index)
+        {
+            if (list == null || index < 0 || index >= list.Count || !list[index].IsActive) return;
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (i != index) list[i].IsActive = false;
+            }
+        }
+
+        #endregion
     }
 }

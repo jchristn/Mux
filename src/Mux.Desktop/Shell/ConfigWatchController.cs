@@ -1,6 +1,7 @@
 namespace Mux.Desktop.Shell
 {
     using System;
+    using Avalonia.Controls;
     using Avalonia.Threading;
     using Mux.Core.Endpoints;
     using Mux.Core.Settings;
@@ -9,7 +10,8 @@ namespace Mux.Desktop.Shell
     /// <summary>
     /// Keeps the desktop in step with configuration changes made anywhere (another surface, another process, a hand
     /// edit): watches the active configuration directory through a <see cref="ConfigChangeSubscription"/>, reloads the
-    /// header model picker when the endpoint list changes, and reloads an open Endpoints window. Events arrive on the
+    /// header model picker when the endpoint list changes, and reloads an open Endpoints window or other configuration
+    /// window when its file changes. Events arrive on the
     /// UI thread.
     /// </summary>
     internal sealed class ConfigWatchController : IDisposable
@@ -71,6 +73,34 @@ namespace Mux.Desktop.Shell
             window.Closed += (sender, args) =>
             {
                 EndpointsChanged -= handler;
+                window.Activated -= activated;
+            };
+        }
+
+        // Reloads an open configuration window whenever its file changes (config_changed for its section), until it
+        // closes. While a dialog of the window is open (a record being edited), the reload waits until the window is
+        // active again, so the edit in progress is never replaced under the user.
+        internal void Track(Window window, string section, Action reload)
+        {
+            if (window == null || reload == null) return;
+            bool pending = false;
+            EventHandler<ConfigChangedEventArgs> handler = (sender, args) =>
+            {
+                if (!string.Equals(args.Section, section, StringComparison.OrdinalIgnoreCase)) return;
+                if (window.OwnedWindows.Count > 0) { pending = true; return; }
+                reload();
+            };
+            EventHandler activated = (sender, args) =>
+            {
+                if (!pending || window.OwnedWindows.Count > 0) return;
+                pending = false;
+                Dispatcher.UIThread.Post(reload, DispatcherPriority.Background);
+            };
+            ConfigChanged += handler;
+            window.Activated += activated;
+            window.Closed += (sender, args) =>
+            {
+                ConfigChanged -= handler;
                 window.Activated -= activated;
             };
         }

@@ -6,6 +6,7 @@ namespace Mux.Desktop.Views
     using Avalonia.Controls;
     using Avalonia.Layout;
     using Avalonia.Media;
+    using Mux.Core.Enums;
     using Mux.Core.Keybindings;
     using Mux.Core.Settings;
     using Mux.Desktop.I18n;
@@ -14,12 +15,14 @@ namespace Mux.Desktop.Views
     /// <summary>
     /// The keybindings editor (parity row 30): a sortable table of the shared command catalog showing each
     /// command's effective key chord, with rebind / unbind / reset-to-default row actions. Edits layer over the
-    /// defaults through a <see cref="KeybindingEditorModel"/> and persist to <c>keybindings.json</c> via
-    /// <see cref="SettingsLoader.SaveKeybindings"/>, so the overrides apply to the TUI as well.
+    /// defaults through a <see cref="KeybindingEditorModel"/> and persist to <c>keybindings.json</c> (shared with the
+    /// TUI) through <see cref="KeybindingMutations"/>: each action saves only the commands it changed, against the
+    /// file as it is now, so bindings changed elsewhere while the window is open are kept.
     /// </summary>
     public sealed class KeybindingsWindow : Window
     {
-        private readonly KeybindingEditorModel _Model;
+        private readonly KeybindingMutations _Mutations;
+        private KeybindingEditorModel _Model;
         private readonly DataTableView<KeybindingCommand> _Table;
 
         /// <summary>
@@ -27,6 +30,7 @@ namespace Mux.Desktop.Views
         /// </summary>
         public KeybindingsWindow()
         {
+            _Mutations = new KeybindingMutations(SettingsLoader.GetConfigDirectory(), EndpointChangeOriginEnum.Local);
             _Model = new KeybindingEditorModel(SettingsLoader.LoadKeybindings());
 
             AppTheme theme = AppTheme.Current;
@@ -129,20 +133,23 @@ namespace Mux.Desktop.Views
                 }
             }
 
+            Dictionary<string, string?> before = Overrides();
             _Model.SetChord(command.Id, chord);
-            Persist();
+            Persist(before);
         }
 
         private void OnUnbind(KeybindingCommand command)
         {
+            Dictionary<string, string?> before = Overrides();
             _Model.Unbind(command.Id);
-            Persist();
+            Persist(before);
         }
 
         private void OnReset(KeybindingCommand command)
         {
+            Dictionary<string, string?> before = Overrides();
             _Model.Reset(command.Id);
-            Persist();
+            Persist(before);
         }
 
         private async void OnResetAll()
@@ -152,25 +159,38 @@ namespace Mux.Desktop.Views
                 return;
             }
 
+            Dictionary<string, string?> before = Overrides();
             foreach (KeybindingCommand command in KeybindingCatalog.Commands)
             {
                 _Model.Reset(command.Id);
             }
 
-            Persist();
+            Persist(before);
         }
 
-        private void Persist()
+        /// <summary>
+        /// Reload the overrides from <c>keybindings.json</c>, after a change made elsewhere. A file that does not parse
+        /// leaves the table as shown.
+        /// </summary>
+        public void ReloadFromDisk()
         {
-            try
-            {
-                SettingsLoader.SaveKeybindings(new Dictionary<string, string?>(_Model.Overrides, StringComparer.Ordinal));
-            }
-            catch (Exception)
-            {
-                // Best-effort persistence.
-            }
+            Dictionary<string, string?>? stored = DesktopConfigEdit.Reload(_Mutations.Store.LoadEntries);
+            if (stored != null) _Model = new KeybindingEditorModel(stored);
+            Refresh();
+        }
 
+        private Dictionary<string, string?> Overrides()
+        {
+            return new Dictionary<string, string?>(_Model.Overrides, StringComparer.Ordinal);
+        }
+
+        // Saves only the commands the action changed, then redisplays the bindings as saved (or as stored, when the
+        // save failed).
+        private void Persist(Dictionary<string, string?> before)
+        {
+            Dictionary<string, string?> after = Overrides();
+            Dictionary<string, string?>? saved = DesktopConfigEdit.Apply(() => _Mutations.ApplyEdits(before, after).Saved ?? new Dictionary<string, string?>(), _Mutations.Store.LoadEntries);
+            if (saved != null) _Model = new KeybindingEditorModel(saved);
             Refresh();
         }
     }

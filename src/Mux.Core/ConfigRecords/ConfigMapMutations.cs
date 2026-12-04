@@ -94,6 +94,34 @@ namespace Mux.Core.ConfigRecords
         }
 
         /// <summary>
+        /// Save the edits a caller made to a copy of the entries as one locked change against the file as it is now:
+        /// a key of <paramref name="before"/> missing from <paramref name="after"/> is removed (when still present), and
+        /// a key of <paramref name="after"/> that is new or whose value differs from <paramref name="before"/> is set.
+        /// Entries the caller did not change, including ones added or changed elsewhere, keep their stored values.
+        /// </summary>
+        /// <param name="before">The entries as the caller read them; not changed.</param>
+        /// <param name="after">The entries as the caller edited them; not changed. Blank keys are ignored.</param>
+        /// <returns>The change set.</returns>
+        /// <exception cref="ArgumentNullException">An argument is null.</exception>
+        public ConfigChangeSet<Dictionary<string, TValue>> ApplyEdits(IDictionary<string, TValue> before, IDictionary<string, TValue> after)
+        {
+            List<KeyValuePair<string, TValue>> changed = ChangedEntries(before, after, out List<string> removed);
+            return Run(ConfigChangeKindEnum.Set, (document, map) => ApplyEditsIn(map, changed, removed));
+        }
+
+        /// <summary>Save the edits made to a copy of the entries (see <see cref="ApplyEdits"/>).</summary>
+        /// <param name="before">The entries as the caller read them; not changed.</param>
+        /// <param name="after">The entries as the caller edited them; not changed.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The change set.</returns>
+        /// <exception cref="ArgumentNullException">An argument is null.</exception>
+        public Task<ConfigChangeSet<Dictionary<string, TValue>>> ApplyEditsAsync(IDictionary<string, TValue> before, IDictionary<string, TValue> after, CancellationToken token)
+        {
+            List<KeyValuePair<string, TValue>> changed = ChangedEntries(before, after, out List<string> removed);
+            return RunAsync(ConfigChangeKindEnum.Set, (document, map) => ApplyEditsIn(map, changed, removed), token);
+        }
+
+        /// <summary>
         /// Replace every entry. Used by the whole-collection routes until P3.1 removes them.
         /// </summary>
         /// <param name="entries">The new entries; blank keys are dropped. Not changed.</param>
@@ -208,6 +236,40 @@ namespace Mux.Core.ConfigRecords
             {
                 if (!string.IsNullOrWhiteSpace(entry.Key)) map[entry.Key.Trim()] = entry.Value;
             }
+        }
+
+        private List<KeyValuePair<string, TValue>> ChangedEntries(IDictionary<string, TValue> before, IDictionary<string, TValue> after, out List<string> removed)
+        {
+            if (before == null) throw new ArgumentNullException(nameof(before));
+            if (after == null) throw new ArgumentNullException(nameof(after));
+            Dictionary<string, TValue> original = new Dictionary<string, TValue>(Store.KeyComparer);
+            foreach (KeyValuePair<string, TValue> entry in before)
+            {
+                if (!string.IsNullOrWhiteSpace(entry.Key)) original[entry.Key.Trim()] = entry.Value;
+            }
+
+            Dictionary<string, TValue> edited = new Dictionary<string, TValue>(Store.KeyComparer);
+            foreach (KeyValuePair<string, TValue> entry in after)
+            {
+                if (!string.IsNullOrWhiteSpace(entry.Key)) edited[entry.Key.Trim()] = entry.Value;
+            }
+
+            removed = original.Keys.Where(k => !edited.ContainsKey(k)).ToList();
+            List<KeyValuePair<string, TValue>> changed = new List<KeyValuePair<string, TValue>>();
+            foreach (KeyValuePair<string, TValue> entry in edited)
+            {
+                bool same = original.TryGetValue(entry.Key, out TValue? previous)
+                    && string.Equals(ConfigJson.Serialize(previous), ConfigJson.Serialize(entry.Value), StringComparison.Ordinal);
+                if (!same) changed.Add(entry);
+            }
+
+            return changed;
+        }
+
+        private static void ApplyEditsIn(Dictionary<string, TValue> map, List<KeyValuePair<string, TValue>> changed, List<string> removed)
+        {
+            foreach (string key in removed) map.Remove(key);
+            foreach (KeyValuePair<string, TValue> entry in changed) map[entry.Key] = entry.Value;
         }
 
         private static string RequireKey(string key)

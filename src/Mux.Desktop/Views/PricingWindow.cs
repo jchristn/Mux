@@ -7,17 +7,21 @@ namespace Mux.Desktop.Views
     using Avalonia.Controls;
     using Avalonia.Layout;
     using Avalonia.Media;
+    using Mux.Core.ConfigRecords;
+    using Mux.Core.Enums;
     using Mux.Core.Settings;
     using Mux.Core.Telemetry;
     using Mux.Desktop.I18n;
+    using Mux.Desktop.Services;
 
     /// <summary>
     /// An editor for the model pricing table (parity row 40): a sortable table of per-model input/cached/
-    /// output rates, with add, edit, and delete. Persists through <see cref="SettingsLoader.SavePricing"/>.
+    /// output rates, with add, edit, and delete. Each action saves only the models it changed, through
+    /// <see cref="PricingMutations"/> against <c>pricing.json</c> as it is now, so prices changed elsewhere are kept.
     /// </summary>
     public sealed class PricingWindow : Window
     {
-        private readonly PricingTable _Table;
+        private readonly PricingMutations _Mutations;
         private readonly List<PricingRow> _Rows = new List<PricingRow>();
         private readonly DataTableView<PricingRow> _View;
 
@@ -26,11 +30,8 @@ namespace Mux.Desktop.Views
         /// </summary>
         public PricingWindow()
         {
-            _Table = SettingsLoader.LoadPricing();
-            foreach (KeyValuePair<string, ModelPricing> pair in _Table.Models)
-            {
-                _Rows.Add(new PricingRow(pair.Key, pair.Value));
-            }
+            _Mutations = new PricingMutations(SettingsLoader.GetConfigDirectory(), EndpointChangeOriginEnum.Local);
+            ShowEntries(SettingsLoader.LoadPricing().Models);
 
             AppTheme theme = AppTheme.Current;
 
@@ -96,6 +97,16 @@ namespace Mux.Desktop.Views
             return root;
         }
 
+        /// <summary>
+        /// Reload the prices from <c>pricing.json</c>, after a change made elsewhere. A file that does not parse leaves
+        /// the table as shown.
+        /// </summary>
+        public void ReloadFromDisk()
+        {
+            ShowEntries(DesktopConfigEdit.Reload(_Mutations.Store.LoadEntries));
+            Refresh();
+        }
+
         private void Refresh()
         {
             _View.SetRows(_Rows);
@@ -103,22 +114,24 @@ namespace Mux.Desktop.Views
 
         private async void OnAdd()
         {
+            Dictionary<string, ModelPricing> before = Snapshot();
             ModelPricing pricing = new ModelPricing();
             PricingFormDialog dialog = new PricingFormDialog(string.Empty, pricing, isNew: true);
             if (await dialog.ShowDialog<bool>(this))
             {
                 _Rows.Add(new PricingRow(dialog.ModelName, pricing));
-                Persist();
+                Persist(before);
             }
         }
 
         private async void OnEdit(PricingRow row)
         {
+            Dictionary<string, ModelPricing> before = Snapshot();
             PricingFormDialog dialog = new PricingFormDialog(row.Model, row.Pricing, isNew: false);
             if (await dialog.ShowDialog<bool>(this))
             {
                 row.Model = dialog.ModelName;
-                Persist();
+                Persist(before);
             }
         }
 
@@ -127,32 +140,41 @@ namespace Mux.Desktop.Views
             bool confirmed = await new ConfirmDialog(Localizer.T("pricing.delete.title"), string.Format(Localizer.T("pricing.delete.confirm"), row.Model), Localizer.T("act.delete"), destructive: true).ShowDialog<bool>(this);
             if (confirmed)
             {
+                Dictionary<string, ModelPricing> before = Snapshot();
                 _Rows.Remove(row);
-                Persist();
+                Persist(before);
             }
         }
 
-        private void Persist()
+        // A deep copy of the rows as shown, keyed by model.
+        private Dictionary<string, ModelPricing> Snapshot()
         {
-            _Table.Models.Clear();
+            Dictionary<string, ModelPricing> entries = new Dictionary<string, ModelPricing>(StringComparer.OrdinalIgnoreCase);
             foreach (PricingRow row in _Rows)
             {
-                if (!string.IsNullOrWhiteSpace(row.Model))
-                {
-                    _Table.Models[row.Model] = row.Pricing;
-                }
+                if (!string.IsNullOrWhiteSpace(row.Model)) entries[row.Model] = ConfigRecordFields.Copy(row.Pricing);
             }
 
-            try
-            {
-                SettingsLoader.SavePricing(_Table);
-            }
-            catch (Exception)
-            {
-                // Best-effort.
-            }
+            return entries;
+        }
 
+        // Saves only the models the action added, changed, renamed, or removed, then redisplays the table as saved
+        // (or as stored, when the save failed).
+        private void Persist(Dictionary<string, ModelPricing> before)
+        {
+            Dictionary<string, ModelPricing> after = Snapshot();
+            ShowEntries(DesktopConfigEdit.Apply(() => _Mutations.ApplyEdits(before, after).Saved ?? new Dictionary<string, ModelPricing>(), _Mutations.Store.LoadEntries));
             Refresh();
+        }
+
+        private void ShowEntries(Dictionary<string, ModelPricing>? entries)
+        {
+            if (entries == null) return;
+            _Rows.Clear();
+            foreach (KeyValuePair<string, ModelPricing> pair in entries)
+            {
+                _Rows.Add(new PricingRow(pair.Key, pair.Value));
+            }
         }
 
         private sealed class PricingRow
