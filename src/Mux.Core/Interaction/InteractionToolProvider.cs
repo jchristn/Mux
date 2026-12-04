@@ -9,7 +9,7 @@ namespace Mux.Core.Interaction
     using Mux.Core.Tools;
 
     /// <summary>
-    /// The tools through which the model talks to the user mid-turn: <c>ask_user</c> (a multiple-choice question,
+    /// The tools through which the model talks to the user mid-turn: <c>ask_user</c> (a multiple-choice or yes/no question,
     /// always offered) and <c>exit_plan</c> (present a plan for approval, offered only in plan mode). Both are
     /// read-only and never need approval themselves. The surface supplies the callbacks that show the question or the
     /// plan; without one (for example in <c>mux print</c>), <c>ask_user</c> tells the model to choose a sensible
@@ -59,6 +59,9 @@ namespace Mux.Core.Interaction
         /// <summary>The answer given when no user can respond.</summary>
         public const string NoUserMessage = "No user is available to answer; choose a sensible default, state the assumption, and continue.";
 
+        /// <summary>The answer given to a yes/no (<c>confirm</c>) question when no user can respond.</summary>
+        public const string NoUserConfirmMessage = "No user is available to answer this yes/no question; take the safer choice (usually No for anything destructive or hard to undo), state the assumption, and continue.";
+
         /// <summary>
         /// The system-prompt section added in plan mode.
         /// </summary>
@@ -91,19 +94,25 @@ namespace Mux.Core.Interaction
                 new ToolDefinition
                 {
                     Name = AskUserToolName,
-                    Description = "Ask the user a multiple-choice question when a decision is genuinely theirs and cannot be settled from the request, the code, or a sensible default. Give 2 to 4 short options; the user can always type another answer instead.",
+                    Description = "Ask the user a question when a decision is genuinely theirs and cannot be settled from the request, the code, or a sensible default. For a yes/no or true/false question use kind \"confirm\" and send no options: the user answers Yes or No and the result carries confirmed true or false. Otherwise use kind \"choice\" (the default) with 2 to 4 short options. The user can always type another answer instead.",
                     ParametersSchema = new
                     {
                         type = "object",
                         properties = new
                         {
                             question = new { type = "string", description = "The question, ending with a question mark." },
+                            kind = new
+                            {
+                                type = "string",
+                                @enum = new[] { AskUserRequest.ChoiceKindName, AskUserRequest.ConfirmKindName },
+                                description = "\"choice\" (default): pick from 2 to 4 options. \"confirm\": a yes/no or true/false question; send no options and leave multi_select false."
+                            },
                             options = new
                             {
                                 type = "array",
                                 minItems = 2,
                                 maxItems = 4,
-                                description = "2 to 4 distinct choices.",
+                                description = "2 to 4 distinct choices (kind \"choice\" only; omit for \"confirm\").",
                                 items = new
                                 {
                                     type = "object",
@@ -115,9 +124,9 @@ namespace Mux.Core.Interaction
                                     required = new[] { "label" }
                                 }
                             },
-                            multi_select = new { type = "boolean", description = "True to let the user pick several options." }
+                            multi_select = new { type = "boolean", description = "True to let the user pick several options (kind \"choice\" only)." }
                         },
-                        required = new[] { "question", "options" }
+                        required = new[] { "question" }
                     }
                 }
             };
@@ -179,7 +188,10 @@ namespace Mux.Core.Interaction
         }
 
         /// <summary>
-        /// Parses and validates <c>ask_user</c> arguments.
+        /// Parses and validates <c>ask_user</c> arguments. <c>kind</c> is <c>choice</c> (the default when absent or
+        /// empty) or <c>confirm</c>, case-insensitive. A choice question needs 2 to 4 distinct options. A confirm
+        /// question takes no options (an empty array is accepted), gets the options <see cref="AskUserRequest.YesLabel"/>
+        /// and <see cref="AskUserRequest.NoLabel"/>, and is invalid with <c>multi_select</c> true.
         /// </summary>
         /// <param name="arguments">The tool arguments.</param>
         /// <param name="request">The parsed request.</param>
@@ -191,7 +203,7 @@ namespace Mux.Core.Interaction
             error = string.Empty;
             if (arguments.ValueKind != JsonValueKind.Object)
             {
-                error = "Arguments must be an object with question and options.";
+                error = "Arguments must be an object with a question (and options for kind choice).";
                 return false;
             }
 
@@ -199,6 +211,19 @@ namespace Mux.Core.Interaction
             if (request.Question.Length == 0)
             {
                 error = "question is required.";
+                return false;
+            }
+
+            string kind = ReadString(arguments, "kind").Trim();
+            bool multiSelect = arguments.TryGetProperty("multi_select", out JsonElement multi) && multi.ValueKind == JsonValueKind.True;
+            if (string.Equals(kind, AskUserRequest.ConfirmKindName, StringComparison.OrdinalIgnoreCase))
+            {
+                return TryParseConfirm(arguments, multiSelect, request, out error);
+            }
+
+            if (kind.Length > 0 && !string.Equals(kind, AskUserRequest.ChoiceKindName, StringComparison.OrdinalIgnoreCase))
+            {
+                error = "kind must be \"choice\" or \"confirm\" (got '" + kind + "').";
                 return false;
             }
 
@@ -243,13 +268,37 @@ namespace Mux.Core.Interaction
                 return false;
             }
 
-            request.MultiSelect = arguments.TryGetProperty("multi_select", out JsonElement multi) && multi.ValueKind == JsonValueKind.True;
+            request.MultiSelect = multiSelect;
             return true;
         }
 
         #endregion
 
         #region Private-Methods
+
+        private static bool TryParseConfirm(JsonElement arguments, bool multiSelect, AskUserRequest request, out string error)
+        {
+            error = string.Empty;
+            if (multiSelect)
+            {
+                error = "kind \"confirm\" is a single yes/no answer; multi_select must be false.";
+                return false;
+            }
+
+            if (arguments.TryGetProperty("options", out JsonElement options)
+                && options.ValueKind != JsonValueKind.Null
+                && !(options.ValueKind == JsonValueKind.Array && options.GetArrayLength() == 0))
+            {
+                error = "kind \"confirm\" takes no options (the user answers Yes or No); omit options, or use kind \"choice\" with 2 to 4 options.";
+                return false;
+            }
+
+            AskUserRequest confirm = AskUserRequest.Confirm(request.Question);
+            request.Kind = confirm.Kind;
+            request.Options = confirm.Options;
+            request.MultiSelect = false;
+            return true;
+        }
 
         private async Task<ToolResult> AskAsync(string toolName, JsonElement arguments, CancellationToken cancellationToken)
         {
@@ -260,7 +309,7 @@ namespace Mux.Core.Interaction
 
             if (_AskUser == null)
             {
-                return Result(toolName, true, new { answered = false, message = NoUserMessage });
+                return Result(toolName, true, new { answered = false, message = request.Kind == AskUserKindEnum.Confirm ? NoUserConfirmMessage : NoUserMessage });
             }
 
             AskUserResponse response;
@@ -298,6 +347,13 @@ namespace Mux.Core.Interaction
             }
 
             string? other = string.IsNullOrWhiteSpace(response.OtherText) ? null : response.OtherText!.Trim();
+            if (request.Kind == AskUserKindEnum.Confirm)
+            {
+                // confirmed is null when the user typed an answer under "Other" instead of picking Yes or No.
+                bool? confirmed = valid.Count == 0 ? null : string.Equals(valid[0], AskUserRequest.YesLabel, StringComparison.Ordinal);
+                return Result(toolName, true, new { answered = true, question = request.Question, kind = request.KindName, answers = valid, confirmed, other });
+            }
+
             return Result(toolName, true, new { answered = true, question = request.Question, answers = valid, other });
         }
 
