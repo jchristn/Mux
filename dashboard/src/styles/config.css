@@ -1,1 +1,81 @@
-/* Styles for the config page group. */
+/* Styles for the Configure page group (MCP servers, prompts, subagents, hooks, commands, keybindings). */
+
+.record-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.config-tab-panel {
+  margin-top: var(--space-3);
+}
+.config-inline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.config-stack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.config-error {
+  color: var(--color-danger);
+  font-weight: 600;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.config-tool-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  max-height: 50vh;
+  overflow: auto;
+}
+.config-tool-checks {
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  max-height: none;
+}
+.config-pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+  max-height: 40vh;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+.config-kbd {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  padding: 1px 6px;
+  border: 1px solid var(--color-border-strong);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-alt);
+  white-space: nowrap;
+}
+.config-capture {
+  cursor: text;
+  caret-color: transparent;
+}
+.config-capture:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-accent-soft);
+}
+@media (max-width: 479px) {
+  .config-tool-checks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.field > legend.field-label {
+  padding: 0;
+  margin-bottom: var(--space-1);
+}
+.config-tool-checks .checkbox {
+  font-weight: 400;
+}
