@@ -33,12 +33,6 @@ namespace Mux.Server.Documentation
                 ["args"] = Parr(Pstr("An argument."), "Command arguments."),
                 ["timeoutMs"] = Pint("Per-run timeout in milliseconds.")
             }, new Dictionary<string, object?> { ["name"] = "build", ["description"] = "Build the solution", ["command"] = "dotnet", ["args"] = new object[] { "build" }, ["timeoutMs"] = 30000 });
-
-            s["PluginConfigDto"] = Obj(new Dictionary<string, M>
-            {
-                ["hooks"] = Parr(Ref("HookDto"), "Event hooks."),
-                ["commands"] = Parr(Ref("CustomCommandDto"), "Custom commands.")
-            }, new Dictionary<string, object?> { ["hooks"] = new object[0], ["commands"] = new object[0] });
         }
     }
 }
