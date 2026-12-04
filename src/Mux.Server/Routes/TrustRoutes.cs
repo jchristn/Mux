@@ -8,6 +8,7 @@ namespace Mux.Server.Routes
     using Mux.Core.Settings;
     using Mux.Core.Skills;
     using Mux.Core.Utility;
+    using Mux.Server.Http;
     using Mux.Server.Models;
     using WatsonWebserver;
     using WatsonWebserver.Core;
@@ -45,15 +46,14 @@ namespace Mux.Server.Routes
         #region Public-Methods
 
         /// <summary>Register routes.</summary>
-        /// <param name="app">Watson webserver.</param>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="app"/> is null.</exception>
-        public void Register(Webserver app)
+        /// <param name="routes">The route builder.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="routes"/> is null.</exception>
+        public void Register(RouteBuilder routes)
         {
-            if (app == null) throw new ArgumentNullException(nameof(app));
+            if (routes == null) throw new ArgumentNullException(nameof(routes));
 
-            app.Get("/v3.0/api/trust", async (req) =>
+            routes.Get("/v3.0/api/trust", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 string? requested = req.Http.Request.Query.Elements["workingDirectory"];
                 string directory = string.IsNullOrWhiteSpace(requested) ? Directory.GetCurrentDirectory() : Uri.UnescapeDataString(requested!);
                 if (!Directory.Exists(directory))
@@ -66,11 +66,10 @@ namespace Mux.Server.Routes
                 ProjectTrustLevelEnum level = new ProjectTrustStore(SettingsLoader.GetTrustedProjectsPath()).GetLevel(root);
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(new ProjectTrustDto { WorkingDirectory = directory, ProjectRoot = root, Level = ProjectTrustStore.ToWireName(level) }).ConfigureAwait(false);
-            }, Documentation.SkillsApiDoc.TrustGet, true);
+            }, Documentation.SkillsApiDoc.TrustGet);
 
-            app.Put("/v3.0/api/trust", async (req) =>
+            routes.Put("/v3.0/api/trust", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 ProjectTrustRequest? body;
                 try
                 {
@@ -116,7 +115,7 @@ namespace Mux.Server.Routes
                     req.Http.Response.StatusCode = 500;
                     return new ApiError("SaveFailed", "Could not record trust: " + ex.Message);
                 }
-            }, Documentation.SkillsApiDoc.TrustPut, true);
+            }, Documentation.SkillsApiDoc.TrustPut);
         }
 
         #endregion

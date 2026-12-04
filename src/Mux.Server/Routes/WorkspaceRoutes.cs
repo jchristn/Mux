@@ -5,6 +5,7 @@ namespace Mux.Server.Routes
     using System.IO;
     using System.Linq;
     using Mux.Core.Sessions;
+    using Mux.Server.Http;
     using Mux.Server.Models;
     using WatsonWebserver;
 
@@ -54,20 +55,18 @@ namespace Mux.Server.Routes
         #region Public-Methods
 
         /// <summary>Register routes.</summary>
-        /// <param name="app">Watson webserver.</param>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="app"/> is null.</exception>
-        public void Register(Webserver app)
+        /// <param name="routes">The route builder.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="routes"/> is null.</exception>
+        public void Register(RouteBuilder routes)
         {
-            if (app == null) throw new ArgumentNullException(nameof(app));
+            if (routes == null) throw new ArgumentNullException(nameof(routes));
 
-            app.Get("/v3.0/api/workspaces", async (req) =>
+            routes.Get("/v3.0/api/workspaces", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return (object)new ApiError("Unauthorized", "Authentication required.");
-
                 IReadOnlyList<SessionSnapshot> snapshots = await _SessionStore.ListAsync(req.Http.Token).ConfigureAwait(false);
                 req.Http.Response.StatusCode = 200;
                 return (object)new ListResponse<WorkspaceDto>(Build(snapshots, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), _MaxSuggestions));
-            }, Documentation.SessionsApiDoc.WorkspacesGet, true);
+            }, Documentation.SessionsApiDoc.WorkspacesGet);
         }
 
         /// <summary>

@@ -43,6 +43,9 @@ namespace Mux.Server.Http
                     return new PreconditionFailedException(ErrorCodes.PreconditionFailed, exception.Message, exception);
                 case ConfigFileJsonException:
                     return new ConflictException(ErrorCodes.Conflict, exception.Message, exception) { DetailCode = "ConfigFileInvalid" };
+                case ArgumentException argument when !(argument is ArgumentNullException) && !(argument is ArgumentOutOfRangeException):
+                    // The stores and mutations validate input (a blank name, a bad value) with ArgumentException.
+                    return new InvalidInputException(ErrorCodes.ValidationFailed, argument.Message) { Field = argument.ParamName };
                 default:
                     return null;
             }

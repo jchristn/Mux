@@ -6,14 +6,16 @@ namespace Mux.Desktop.Views
     using Avalonia.Controls;
     using Avalonia.Layout;
     using Avalonia.Media;
+    using Mux.Core.Enums;
     using Mux.Core.Models;
     using Mux.Core.Settings;
     using Mux.Desktop.I18n;
 
     /// <summary>
     /// A manager for external web-search providers (parity row 34): the master enable/fallback toggles plus a
-    /// sortable table of providers with add, edit, delete, and set-default. Persists through
-    /// <see cref="SettingsLoader.SaveSettings"/> (the providers live under <c>settings.externalSearch</c>).
+    /// sortable table of providers with add, edit, delete, and set-default. Each change is one locked write through
+    /// <see cref="SearchProviderMutations"/> against <c>settings.json</c> as it is now, so changes made elsewhere are
+    /// kept.
     /// </summary>
     public sealed class SearchProvidersWindow : Window
     {
@@ -95,7 +97,7 @@ namespace Mux.Desktop.Views
             enabled.IsCheckedChanged += (sender, args) =>
             {
                 _Settings.ExternalSearch.Enabled = enabled.IsChecked ?? false;
-                Persist();
+                Persist(m => m.SetOptions(_Settings.ExternalSearch.Enabled, _Settings.ExternalSearch.AllowFallback));
             };
             header.Children.Add(enabled);
 
@@ -104,7 +106,7 @@ namespace Mux.Desktop.Views
             fallback.IsCheckedChanged += (sender, args) =>
             {
                 _Settings.ExternalSearch.AllowFallback = fallback.IsChecked ?? true;
-                Persist();
+                Persist(m => m.SetOptions(_Settings.ExternalSearch.Enabled, _Settings.ExternalSearch.AllowFallback));
             };
             header.Children.Add(fallback);
 
@@ -126,9 +128,11 @@ namespace Mux.Desktop.Views
             ExternalSearchProviderConfig provider = new ExternalSearchProviderConfig { ProviderType = "tavily", Enabled = true };
             if (await new SearchProviderFormDialog(provider, isNew: true).ShowDialog<bool>(this))
             {
-                _Providers.Add(provider);
-                Normalize(provider);
-                Persist();
+                Persist(m =>
+                {
+                    m.Add(provider);
+                    if (provider.IsDefault) DefaultByName(m, provider.Name);
+                });
             }
         }
 
@@ -136,25 +140,23 @@ namespace Mux.Desktop.Views
         {
             if (await new SearchProviderFormDialog(provider, isNew: false).ShowDialog<bool>(this))
             {
-                Normalize(provider);
-                Persist();
+                Persist(m =>
+                {
+                    m.Replace(provider.Id!, provider);
+                    if (provider.IsDefault) m.SetDefault(provider.Id!);
+                });
             }
         }
 
         private void OnToggleEnabled(ExternalSearchProviderConfig provider)
         {
             provider.Enabled = !provider.Enabled;
-            Persist();
+            Persist(m => m.Replace(provider.Id!, provider));
         }
 
         private void OnSetDefault(ExternalSearchProviderConfig provider)
         {
-            foreach (ExternalSearchProviderConfig other in _Providers)
-            {
-                other.IsDefault = ReferenceEquals(other, provider);
-            }
-
-            Persist();
+            Persist(m => m.SetDefault(provider.Id!));
         }
 
         private async void OnDelete(ExternalSearchProviderConfig provider)
@@ -162,38 +164,30 @@ namespace Mux.Desktop.Views
             bool confirmed = await new ConfirmDialog(Localizer.T("search.delete.title"), string.Format(Localizer.T("search.delete.confirm"), provider.Name), Localizer.T("act.delete"), destructive: true).ShowDialog<bool>(this);
             if (confirmed)
             {
-                _Providers.Remove(provider);
-                Persist();
+                Persist(m => m.Delete(provider.Id!));
             }
         }
 
-        private void Normalize(ExternalSearchProviderConfig justEdited)
+        private static void DefaultByName(SearchProviderMutations mutations, string name)
         {
-            if (!justEdited.IsDefault)
-            {
-                return;
-            }
-
-            foreach (ExternalSearchProviderConfig other in _Providers)
-            {
-                if (!ReferenceEquals(other, justEdited))
-                {
-                    other.IsDefault = false;
-                }
-            }
+            ExternalSearchProviderConfig? added = mutations.Store.Load().FindLast(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (added?.Id != null) mutations.SetDefault(added.Id);
         }
 
-        private void Persist()
+        // Applies one change, then reloads the providers from disk so the table shows what is stored now.
+        private void Persist(Action<SearchProviderMutations> change)
         {
             try
             {
-                SettingsLoader.SaveSettings(_Settings);
+                change(new SearchProviderMutations(SettingsLoader.GetConfigDirectory(), EndpointChangeOriginEnum.Local));
             }
             catch (Exception)
             {
-                // Best-effort.
+                // Best-effort: the reload below shows what was stored.
             }
 
+            _Providers.Clear();
+            _Providers.AddRange(SettingsLoader.LoadSettings().ExternalSearch.Providers);
             Refresh();
         }
     }

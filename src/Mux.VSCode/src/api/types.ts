@@ -52,6 +52,8 @@ export interface EndpointDetail {
 
 /** An MCP server definition as returned by `GET /v3.0/api/mcp-servers`. */
 export interface McpServer {
+    /** The server-assigned id (absent until saved). */
+    Id?: string;
     Name: string;
     Transport?: string;
     Command?: string;
@@ -69,6 +71,8 @@ export interface McpServer {
 /** A prompt profile as returned by `GET /v3.0/api/prompts`. All three prompt fields are editable; a blank
  * field inherits the built-in default. */
 export interface PromptProfile {
+    /** The server-assigned id (absent until saved). */
+    Id?: string;
     Name: string;
     IsActive: boolean;
     SystemPrompt: string;
@@ -136,6 +140,8 @@ export interface FileContextResponse {
 
 /** A subagent definition as returned by `GET /v3.0/api/subagents`. */
 export interface Subagent {
+    /** The server-assigned id (absent until saved). */
+    Id?: string;
     Name: string;
     Description: string;
     SystemPrompt?: string;
@@ -505,7 +511,10 @@ export interface HealthResponse {
     Status: string;
     Product: string;
     Version: string;
-    ContractVersion: string;
+    /** The REST API version (3 for the `/v3.0` paths). */
+    ApiVersion: number;
+    /** Optional capabilities the server offers. */
+    Features?: string[];
     Pid: number;
 }
 

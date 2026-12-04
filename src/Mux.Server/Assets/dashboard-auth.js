@@ -66,7 +66,7 @@ function muxSocket(){
   p.close=function(){p.closed=true;if(p.ws){try{p.ws.close();}catch(e){}}else{p.readyState=3;setTimeout(function(){if(p.onclose)p.onclose({});},0);}};
   api("/v3.0/api/ws-tickets","POST").then(function(t){
     if(p.closed)return;
-    var ws=new WebSocket(wsUrl(t&&t.Ticket));p.ws=ws;
+    var ws=new WebSocket(wsUrl(t&&(t.Ticket||t.ticket)));p.ws=ws;
     ws.onopen=function(e){p.readyState=1;if(p.onopen)p.onopen(e);};
     ws.onmessage=function(e){if(p.onmessage)p.onmessage(e);};
     ws.onerror=function(e){if(p.onerror)p.onerror(e);};

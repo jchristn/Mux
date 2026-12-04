@@ -100,12 +100,6 @@ namespace Mux.Server.Routes
         /// <returns>A task that completes when the response is finished.</returns>
         internal async Task HandleAsync(HttpContextBase ctx)
         {
-            if (!ApiAuth.Authorize(ctx, _ApiKey))
-            {
-                await Http.Api.SendErrorAsync(ctx, 401, "Unauthorized", "Authentication required.").ConfigureAwait(false);
-                return;
-            }
-
             ChatRequest? request;
             try
             {

@@ -5,7 +5,7 @@
  */
 
 /** The major contract version this build of the extension supports. */
-export const SUPPORTED_CONTRACT_MAJOR = 1;
+export const SUPPORTED_CONTRACT_MAJOR = 3;
 
 /** The result of a contract compatibility check. */
 export interface ContractCheck {
@@ -21,7 +21,7 @@ export interface ContractCheck {
  * compatible; a lower major means the server is too old, a higher one means the extension is too old, and an
  * unparseable value is treated as incompatible.
  *
- * @param serverContractVersion The `contractVersion` from `GET /v3.0/api/health`.
+ * @param serverContractVersion The `apiVersion` from `GET /v3.0/api/health`, as text (for example `3`).
  * @returns The compatibility result.
  */
 export function checkContract(serverContractVersion: string | undefined): ContractCheck {

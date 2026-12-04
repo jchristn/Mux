@@ -408,18 +408,19 @@ namespace Test.Shared.Suites
                         MuxAssert.AreEqual(401, (int)unauthorized.StatusCode, "no key is rejected");
                     }
 
-                    HttpReply refused = await PostAsync(http, url, "{\"Name\":\"down\"}", ct).ConfigureAwait(false);
+                    string savedUrl = "http://127.0.0.1:" + port + "/v3.0/api/mcp-servers/down/validate";
+                    HttpReply refused = await PostAsync(http, savedUrl, "{}", ct).ConfigureAwait(false);
                     MuxAssert.AreEqual(200, refused.StatusCode, "saved server validated");
-                    MuxAssert.Contains("\"Connected\":false", refused.Body, "not connected");
+                    MuxAssert.Contains("\"connected\":false", refused.Body, "not connected");
                     MuxAssert.Contains("connection refused by 127.0.0.1:" + downPort, refused.Body, "cause in Error");
-                    MuxAssert.Contains("\"Details\":\"Request: POST http://127.0.0.1:" + downPort + "/mcp", refused.Body, "details carried separately");
+                    MuxAssert.Contains("\"details\":\"Request: POST http://127.0.0.1:" + downPort + "/mcp", refused.Body, "details carried separately");
                     MuxAssert.DoesNotContain(Secret, refused.Body, "secret never returned");
 
                     HttpReply inline = await PostAsync(http, url, "{\"Server\":{\"Name\":\"inline\",\"Transport\":\"stdio\",\"Command\":\"mux-no-such-command-4d2c\"}}", ct).ConfigureAwait(false);
                     MuxAssert.AreEqual(200, inline.StatusCode, "inline definition validated");
                     MuxAssert.Contains("was not found on PATH", inline.Body, "stdio cause");
 
-                    MuxAssert.AreEqual(404, (await PostAsync(http, url, "{\"Name\":\"missing\"}", ct).ConfigureAwait(false)).StatusCode, "unknown name is 404");
+                    MuxAssert.AreEqual(404, (await PostAsync(http, "http://127.0.0.1:" + port + "/v3.0/api/mcp-servers/missing/validate", "{}", ct).ConfigureAwait(false)).StatusCode, "unknown name is 404");
                     MuxAssert.AreEqual(400, (await PostAsync(http, url, "{}", ct).ConfigureAwait(false)).StatusCode, "empty body is 400");
                     MuxAssert.AreEqual(400, (await PostAsync(http, url, "not json", ct).ConfigureAwait(false)).StatusCode, "invalid JSON is 400");
                     MuxAssert.AreEqual(400, (await PostAsync(http, url, "{\"Server\":{\"Name\":\" \"}}", ct).ConfigureAwait(false)).StatusCode, "nameless server is 400");

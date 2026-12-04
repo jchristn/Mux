@@ -5,6 +5,7 @@ namespace Mux.Server.Routes
     using Mux.Core.Cloud;
     using Mux.Core.Models;
     using Mux.Core.Settings;
+    using Mux.Server.Http;
     using Mux.Server.Models;
     using WatsonWebserver;
 
@@ -40,23 +41,20 @@ namespace Mux.Server.Routes
         #region Public-Methods
 
         /// <summary>Register routes.</summary>
-        /// <param name="app">Watson webserver.</param>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="app"/> is null.</exception>
-        public void Register(Webserver app)
+        /// <param name="routes">The route builder.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="routes"/> is null.</exception>
+        public void Register(RouteBuilder routes)
         {
-            if (app == null) throw new ArgumentNullException(nameof(app));
+            if (routes == null) throw new ArgumentNullException(nameof(routes));
 
-            app.Get("/v3.0/api/cloud/status", async (req) =>
+            routes.Get("/v3.0/api/cloud/status", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return (object)new ApiError("Unauthorized", "Authentication required.");
                 req.Http.Response.StatusCode = 200;
                 return await System.Threading.Tasks.Task.FromResult<object>(CurrentStatus()).ConfigureAwait(false);
-            }, Documentation.SettingsApiDoc.CloudStatusGet, true);
+            }, Documentation.SettingsApiDoc.CloudStatusGet);
 
-            app.Post("/v3.0/api/cloud/login", async (req) =>
+            routes.Post("/v3.0/api/cloud/login", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return (object)new ApiError("Unauthorized", "Authentication required.");
-
                 // The one remote-specific restriction: this route takes the user's Mux Cloud password, so it accepts only
                 // a direct caller on this machine, never one relayed through Mux Cloud or arriving from the network.
                 if (!Security.LocalServerSecurity.IsDirectLoopback(req.Http))
@@ -105,16 +103,15 @@ namespace Mux.Server.Routes
                 _Server.CloudHost?.Refresh();
                 req.Http.Response.StatusCode = 200;
                 return (object)CurrentStatus();
-            }, Documentation.SettingsApiDoc.CloudLogin, true);
+            }, Documentation.SettingsApiDoc.CloudLogin);
 
-            app.Post("/v3.0/api/cloud/logout", async (req) =>
+            routes.Post("/v3.0/api/cloud/logout", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return (object)new ApiError("Unauthorized", "Authentication required.");
                 await CloudAccountService.LogoutAsync(req.Http.Token).ConfigureAwait(false);
                 _Server.CloudHost?.Refresh();
                 req.Http.Response.StatusCode = 200;
                 return (object)CurrentStatus();
-            }, Documentation.SettingsApiDoc.CloudLogout, true);
+            }, Documentation.SettingsApiDoc.CloudLogout);
         }
 
         #endregion

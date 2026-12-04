@@ -17,28 +17,28 @@ namespace Mux.Server.Documentation
         {
             s["HookDto"] = Obj(new Dictionary<string, M>
             {
-                ["Name"] = Pstr("Optional name."),
-                ["Event"] = Pstr("Lifecycle event: `session-start`, `user-prompt-submit`, or `session-end`."),
-                ["Command"] = Pstr("Executable to run."),
-                ["Args"] = Parr(Pstr("An argument."), "Command arguments."),
-                ["Blocking"] = Pbool("Whether a non-zero exit vetoes a vetoable event."),
-                ["TimeoutMs"] = Pint("Per-run timeout in milliseconds.")
-            }, new Dictionary<string, object?> { ["Name"] = "log-start", ["Event"] = "session-start", ["Command"] = "echo", ["Args"] = new object[] { "started" }, ["Blocking"] = false, ["TimeoutMs"] = 15000 });
+                ["name"] = Pstr("Optional name."),
+                ["event"] = Pstr("Lifecycle event: `session-start`, `user-prompt-submit`, or `session-end`."),
+                ["command"] = Pstr("Executable to run."),
+                ["args"] = Parr(Pstr("An argument."), "Command arguments."),
+                ["blocking"] = Pbool("Whether a non-zero exit vetoes a vetoable event."),
+                ["timeoutMs"] = Pint("Per-run timeout in milliseconds.")
+            }, new Dictionary<string, object?> { ["name"] = "log-start", ["event"] = "session-start", ["command"] = "echo", ["args"] = new object[] { "started" }, ["blocking"] = false, ["timeoutMs"] = 15000 });
 
             s["CustomCommandDto"] = Obj(new Dictionary<string, M>
             {
-                ["Name"] = Pstr("Slash-command name (no leading slash)."),
-                ["Description"] = Pstr("Short description."),
-                ["Command"] = Pstr("Executable to run."),
-                ["Args"] = Parr(Pstr("An argument."), "Command arguments."),
-                ["TimeoutMs"] = Pint("Per-run timeout in milliseconds.")
-            }, new Dictionary<string, object?> { ["Name"] = "build", ["Description"] = "Build the solution", ["Command"] = "dotnet", ["Args"] = new object[] { "build" }, ["TimeoutMs"] = 30000 });
+                ["name"] = Pstr("Slash-command name (no leading slash)."),
+                ["description"] = Pstr("Short description."),
+                ["command"] = Pstr("Executable to run."),
+                ["args"] = Parr(Pstr("An argument."), "Command arguments."),
+                ["timeoutMs"] = Pint("Per-run timeout in milliseconds.")
+            }, new Dictionary<string, object?> { ["name"] = "build", ["description"] = "Build the solution", ["command"] = "dotnet", ["args"] = new object[] { "build" }, ["timeoutMs"] = 30000 });
 
             s["PluginConfigDto"] = Obj(new Dictionary<string, M>
             {
-                ["Hooks"] = Parr(Ref("HookDto"), "Event hooks."),
-                ["Commands"] = Parr(Ref("CustomCommandDto"), "Custom commands.")
-            }, new Dictionary<string, object?> { ["Hooks"] = new object[0], ["Commands"] = new object[0] });
+                ["hooks"] = Parr(Ref("HookDto"), "Event hooks."),
+                ["commands"] = Parr(Ref("CustomCommandDto"), "Custom commands.")
+            }, new Dictionary<string, object?> { ["hooks"] = new object[0], ["commands"] = new object[0] });
         }
     }
 }

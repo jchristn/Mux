@@ -41,6 +41,24 @@ namespace Test.Shared.Support
         /// <summary>The API root, for example <c>http://127.0.0.1:5123/v3.0/api</c>.</summary>
         public string ApiRoot { get; }
 
+        /// <summary>The server root without a path, for example <c>http://127.0.0.1:5123</c>.</summary>
+        public string BaseUrl
+        {
+            get { return ApiRoot.Substring(0, ApiRoot.Length - "/v3.0/api".Length); }
+        }
+
+        /// <summary>The API key the hub's server accepts.</summary>
+        public string ApiKey
+        {
+            get { return _ApiKey; }
+        }
+
+        /// <summary>The running server, for its route table.</summary>
+        public MuxServer Server
+        {
+            get { return _Server; }
+        }
+
         #endregion
 
         #region Constructors-and-Factories
@@ -114,6 +132,18 @@ namespace Test.Shared.Support
             }
 
             return body;
+        }
+
+        /// <summary>
+        /// Send a prepared request (with the hub's key) and return the response whatever its status.
+        /// </summary>
+        /// <param name="request">The request; its URI must be absolute, for example <see cref="ApiRoot"/> plus a path.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The response; the caller disposes it.</returns>
+        public async Task<HttpResponseMessage> SendRawAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            await WaitReadyAsync(token).ConfigureAwait(false);
+            return await _Http.SendAsync(request, token).ConfigureAwait(false);
         }
 
         /// <summary>

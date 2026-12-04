@@ -228,8 +228,8 @@ namespace Test.Shared.Suites
             MuxAssert.IsFalse(SecretComparer.Equal("mux_ab", "mux_abc"), "shorter");
             MuxAssert.IsFalse(SecretComparer.Equal("MUX_ABC", "mux_abc"), "case-sensitive");
             MuxAssert.IsFalse(SecretComparer.Equal(null, "mux_abc") || SecretComparer.Equal(string.Empty, string.Empty), "empty never matches");
-            string source = File.ReadAllText(Path.Combine(RepositoryRoot.Path, "src", "Mux.Server", "Routes", "ApiAuth.cs"));
-            MuxAssert.DoesNotContain("string.Equals", source, "REST auth no longer uses ordinal string equality");
+            string source = File.ReadAllText(Path.Combine(RepositoryRoot.Path, "src", "Mux.Server", "Security", "LocalServerSecurity.cs"));
+            MuxAssert.Contains("SecretComparer.Equal(presented, _ApiKey)", source, "REST auth compares the key in constant time");
             HashSet<string> keys = new HashSet<string>();
             for (int i = 0; i < 50; i++)
             {

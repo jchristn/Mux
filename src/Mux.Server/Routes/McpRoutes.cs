@@ -4,7 +4,6 @@ namespace Mux.Server.Routes
     using System.Collections.Generic;
     using System.Linq;
     using System.Diagnostics;
-    using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
     using Mux.Core.ConfigRecords;
@@ -12,146 +11,47 @@ namespace Mux.Server.Routes
     using Mux.Core.Models;
     using Mux.Core.Settings;
     using Mux.Core.Tools;
+    using Mux.Server.Exceptions;
+    using Mux.Server.Http;
     using Mux.Server.Models;
-    using WatsonWebserver;
+    using WatsonWebserver.Core;
 
     /// <summary>
     /// CRUD over the configured MCP servers, backed by <see cref="McpServerMutations"/>. The auth
     /// secret (bearer token or API-key value) is never sent to the client; a blank secret on write preserves
-    /// the stored value.
+    /// the stored value. Per-record routes under <c>/v3.0/api/mcp-servers</c>, plus validation of a saved server
+    /// (<c>/{id}/validate</c>) or an unsaved definition (<c>/validate</c>).
+    /// <para>Thread safety: safe to call concurrently.</para>
     /// </summary>
     public sealed class McpRoutes
     {
-        private static readonly JsonSerializerOptions _JsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        #region Private-Members
 
-        private readonly string? _ApiKey;
+        private readonly ConfigRecordRoutes<McpServersFile, McpServerConfig, McpServerDto> _Records = new ConfigRecordRoutes<McpServersFile, McpServerConfig, McpServerDto>(
+            "/v3.0/api/mcp-servers", "MCP server",
+            origin => new McpServerMutations(SettingsLoader.GetConfigDirectory(), origin),
+            ToDto, FromDto,
+            new ListPager<McpServerDto>().Sort("name", s => s.Name).Sort("transport", s => s.Transport).Search(s => s.Name).Search(s => s.Command).Search(s => s.Url),
+            Documentation.McpApiDoc.Records);
 
-        /// <summary>Instantiate.</summary>
-        /// <param name="apiKey">Configured API key, or null for no-auth.</param>
-        public McpRoutes(string? apiKey)
-        {
-            _ApiKey = apiKey;
-        }
+        #endregion
+
+        #region Public-Methods
 
         /// <summary>Register routes.</summary>
-        /// <param name="app">Watson webserver.</param>
-        public void Register(Webserver app)
+        /// <param name="routes">The route builder.</param>
+        /// <exception cref="ArgumentNullException">routes is null.</exception>
+        public void Register(RouteBuilder routes)
         {
-            if (app == null) throw new ArgumentNullException(nameof(app));
-
-            app.Get("/v3.0/api/mcp-servers", async (req) =>
-            {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
-                List<McpServerDto> items = SettingsLoader.LoadMcpServers().Select(ToDto).ToList();
-                req.Http.Response.StatusCode = 200;
-                return await Task.FromResult<object>(new ListResponse<McpServerDto>(items)).ConfigureAwait(false);
-            }, Documentation.McpApiDoc.Get, true);
-
-            app.Put("/v3.0/api/mcp-servers", async (req) =>
-            {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
-
-                ListResponse<McpServerDto>? payload;
-                try { payload = JsonSerializer.Deserialize<ListResponse<McpServerDto>>(req.Http.Request.DataAsString ?? string.Empty, _JsonOptions); }
-                catch (Exception) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "Request body is not valid JSON."); }
-
-                // The list type initializes Items, so a body without an items array would deserialize to an empty list and
-                // wipe every configured server. Require the array to be present.
-                if (payload?.Items == null || !HasItemsArray(req.Http.Request.DataAsString)) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "An 'items' array is required."); }
-
-                HashSet<string> names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                foreach (McpServerDto dto in payload.Items)
-                {
-                    if (string.IsNullOrWhiteSpace(dto.Name)) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "Every MCP server needs a name."); }
-                    if (!names.Add(dto.Name.Trim())) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "MCP server names must be unique; '" + dto.Name.Trim() + "' appears more than once."); }
-                }
-
-                try
-                {
-                    // One locked change against the file as it is now: a blank secret keeps the value stored under the
-                    // same name at the moment of the write, and each server keeps its id.
-                    ConfigChangeSet<List<McpServerConfig>> changes = await Mutations().ReplaceAllAsync(current =>
-                    {
-                        Dictionary<string, McpServerConfig> existing = current
-                            .GroupBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
-                            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
-                        List<McpServerConfig> merged = new List<McpServerConfig>();
-                        foreach (McpServerDto dto in payload.Items)
-                        {
-                            existing.TryGetValue(dto.Name.Trim(), out McpServerConfig? prior);
-                            merged.Add(FromDto(dto, prior));
-                        }
-
-                        return merged;
-                    }, req.Http.Token).ConfigureAwait(false);
-                    req.Http.Response.StatusCode = 200;
-                    return (object)new ListResponse<McpServerDto>((changes.Saved ?? new List<McpServerConfig>()).Select(ToDto).ToList());
-                }
-                catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("SaveFailed", "Failed to save MCP servers: " + ex.Message); }
-            }, Documentation.McpApiDoc.Put, true);
-
-            app.Delete("/v3.0/api/mcp-servers", async (req) =>
-            {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
-                string? name = req.Http.Request.Query.Elements["name"];
-                // Query values may arrive still percent-encoded (a name with a space); decode once.
-                if (!string.IsNullOrEmpty(name)) name = Uri.UnescapeDataString(name);
-                if (string.IsNullOrWhiteSpace(name)) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "A 'name' query parameter is required."); }
-                try
-                {
-                    McpServerMutations mutations = Mutations();
-                    foreach (McpServerConfig target in (await mutations.Store.LoadAsync(req.Http.Token).ConfigureAwait(false)).Where(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase) && s.Id != null))
-                    {
-                        try
-                        {
-                            await mutations.DeleteAsync(target.Id!, null, req.Http.Token).ConfigureAwait(false);
-                        }
-                        catch (ConfigRecordNotFoundException)
-                        {
-                            // Deleted elsewhere meanwhile; the outcome is the same.
-                        }
-                    }
-
-                    req.Http.Response.StatusCode = 200;
-                    return (object)new ListResponse<McpServerDto>((await mutations.Store.LoadAsync(req.Http.Token).ConfigureAwait(false)).Select(ToDto).ToList());
-                }
-                catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("DeleteFailed", "Failed to delete MCP server: " + ex.Message); }
-            }, Documentation.McpApiDoc.Delete, true);
-
-            app.Post("/v3.0/api/mcp-servers/validate", async (req) =>
-            {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
-
-                McpValidateRequestDto? payload;
-                try { payload = JsonSerializer.Deserialize<McpValidateRequestDto>(req.Http.Request.DataAsString ?? string.Empty, _JsonOptions); }
-                catch (Exception) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "Request body is not valid JSON."); }
-
-                if (payload == null || (payload.Server == null && string.IsNullOrWhiteSpace(payload.Name)))
-                {
-                    req.Http.Response.StatusCode = 400;
-                    return (object)new ApiError("BadRequest", "Pass the 'Name' of a saved server or a 'Server' definition.");
-                }
-
-                List<McpServerConfig> saved = SettingsLoader.LoadMcpServers();
-                McpServerConfig? config;
-                if (payload.Server != null)
-                {
-                    if (string.IsNullOrWhiteSpace(payload.Server.Name)) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "The server needs a name."); }
-                    McpServerConfig? prior = saved.FirstOrDefault(s => string.Equals(s.Name, payload.Server.Name.Trim(), StringComparison.OrdinalIgnoreCase));
-                    config = FromDto(payload.Server, prior);
-                }
-                else
-                {
-                    config = saved.FirstOrDefault(s => string.Equals(s.Name, payload.Name!.Trim(), StringComparison.OrdinalIgnoreCase));
-                    if (config == null) { req.Http.Response.StatusCode = 404; return (object)new ApiError("NotFound", "No MCP server named '" + payload.Name + "'."); }
-                }
-
-                int timeoutSeconds = Math.Clamp(payload.TimeoutSeconds ?? 30, 1, 120);
-                McpValidateResponseDto response = await ValidateAsync(config, TimeSpan.FromSeconds(timeoutSeconds), req.Http.Token).ConfigureAwait(false);
-                req.Http.Response.StatusCode = 200;
-                return (object)response;
-            }, Documentation.McpApiDoc.Validate, true);
+            if (routes == null) throw new ArgumentNullException(nameof(routes));
+            _Records.Register(routes);
+            routes.Add(HttpMethod.POST, "/v3.0/api/mcp-servers/validate", RouteOperationEnum.Execute, Documentation.McpApiDoc.Validate, ValidateUnsavedAsync);
+            routes.Add(HttpMethod.POST, "/v3.0/api/mcp-servers/{id}/validate", RouteOperationEnum.Execute, Documentation.McpApiDoc.ValidateSaved, ValidateSavedAsync);
         }
+
+        #endregion
+
+        #region Internal-Methods
 
         /// <summary>
         /// Connects to one MCP server, lists its tools, and reports the outcome with full failure details.
@@ -228,24 +128,34 @@ namespace Mux.Server.Routes
 
         private static McpServerMutations Mutations() => new McpServerMutations(SettingsLoader.GetConfigDirectory(), EndpointChangeOriginEnum.Rest);
 
-        private static bool HasItemsArray(string? json)
-        {
-            try
-            {
-                using (JsonDocument document = JsonDocument.Parse(string.IsNullOrWhiteSpace(json) ? "{}" : json))
-                {
-                    if (document.RootElement.ValueKind != JsonValueKind.Object) return false;
-                    foreach (JsonProperty property in document.RootElement.EnumerateObject())
-                    {
-                        if (string.Equals(property.Name, "items", StringComparison.OrdinalIgnoreCase)) return property.Value.ValueKind == JsonValueKind.Array;
-                    }
-                }
-            }
-            catch (JsonException)
-            {
-            }
+        #endregion
 
-            return false;
+        #region Private-Methods
+
+        // An unsaved definition: a blank secret uses the value stored under the same name, so an edit form can test
+        // its changes without re-entering the secret.
+        private static async Task ValidateUnsavedAsync(HttpContextBase ctx)
+        {
+            McpValidateRequestDto payload = Api.ReadJson<McpValidateRequestDto>(ctx);
+            if (payload.Server == null) throw InvalidInputException.Required("server");
+            if (String.IsNullOrWhiteSpace(payload.Server.Name)) throw InvalidInputException.Required("server.name");
+            McpServerConfig? prior = SettingsLoader.LoadMcpServers().FirstOrDefault(s => string.Equals(s.Name, payload.Server.Name.Trim(), StringComparison.OrdinalIgnoreCase));
+            int timeoutSeconds = Math.Clamp(payload.TimeoutSeconds ?? 30, 1, 120);
+            McpValidateResponseDto response = await ValidateAsync(FromDto(payload.Server, prior), TimeSpan.FromSeconds(timeoutSeconds), ctx.Token).ConfigureAwait(false);
+            await Api.OkAsync(ctx, response).ConfigureAwait(false);
+        }
+
+        private static async Task ValidateSavedAsync(HttpContextBase ctx)
+        {
+            string idOrName = Api.Path(ctx, "id");
+            McpValidateRequestDto payload = Api.ReadJson<McpValidateRequestDto>(ctx);
+            List<McpServerConfig> saved = SettingsLoader.LoadMcpServers();
+            McpServerConfig? config = saved.FirstOrDefault(s => string.Equals(s.Id, idOrName, StringComparison.Ordinal))
+                ?? saved.FirstOrDefault(s => string.Equals(s.Name, idOrName, StringComparison.OrdinalIgnoreCase));
+            if (config == null) throw new ResourceNotFoundException("No MCP server has the id or name '" + idOrName + "'.");
+            int timeoutSeconds = Math.Clamp(payload.TimeoutSeconds ?? 30, 1, 120);
+            McpValidateResponseDto response = await ValidateAsync(config, TimeSpan.FromSeconds(timeoutSeconds), ctx.Token).ConfigureAwait(false);
+            await Api.OkAsync(ctx, response).ConfigureAwait(false);
         }
 
         private static McpServerDto ToDto(McpServerConfig s)
@@ -329,5 +239,7 @@ namespace Mux.Server.Routes
                 default: return McpAuthTypeEnum.None;
             }
         }
+
+        #endregion
     }
 }

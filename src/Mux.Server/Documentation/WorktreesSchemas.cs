@@ -17,17 +17,17 @@ namespace Mux.Server.Documentation
         {
             s["WorktreeDto"] = Obj(new Dictionary<string, M>
             {
-                ["Name"] = Pstr("The worktree name (its folder under .git/mux-worktrees)."),
-                ["Path"] = Pstr("The worktree folder."),
-                ["Branch"] = Pstr("Its mux/ branch."),
-                ["Head"] = Pstr("The commit the worktree is on."),
-                ["BaseCommit"] = Pstr("The commit it was created from."),
-                ["Kind"] = Pstr("What created it, for example subagent or job."),
-                ["CreatedUtc"] = PstrNullable("When it was created (UTC)."),
-                ["Exists"] = Pbool("Whether the folder still exists."),
-                ["Dirty"] = Pbool("Whether it has uncommitted changes."),
-                ["CommitsAhead"] = Pint("Commits on its branch since the base, or -1 when the base is unknown.")
-            }, new Dictionary<string, object?> { ["Name"] = "subagent-reviewer", ["Path"] = "/src/app/.git/mux-worktrees/subagent-reviewer", ["Branch"] = "mux/subagent/reviewer", ["Head"] = "3f2a9c1", ["BaseCommit"] = "9b1e7d0", ["Kind"] = "subagent", ["CreatedUtc"] = "2026-10-08T12:00:00Z", ["Exists"] = true, ["Dirty"] = false, ["CommitsAhead"] = 2 });
+                ["name"] = Pstr("The worktree name (its folder under .git/mux-worktrees)."),
+                ["path"] = Pstr("The worktree folder."),
+                ["branch"] = Pstr("Its mux/ branch."),
+                ["head"] = Pstr("The commit the worktree is on."),
+                ["baseCommit"] = Pstr("The commit it was created from."),
+                ["kind"] = Pstr("What created it, for example subagent or job."),
+                ["createdUtc"] = PstrNullable("When it was created (UTC)."),
+                ["exists"] = Pbool("Whether the folder still exists."),
+                ["dirty"] = Pbool("Whether it has uncommitted changes."),
+                ["commitsAhead"] = Pint("Commits on its branch since the base, or -1 when the base is unknown.")
+            }, new Dictionary<string, object?> { ["name"] = "subagent-reviewer", ["path"] = "/src/app/.git/mux-worktrees/subagent-reviewer", ["branch"] = "mux/subagent/reviewer", ["head"] = "3f2a9c1", ["baseCommit"] = "9b1e7d0", ["kind"] = "subagent", ["createdUtc"] = "2026-10-08T12:00:00Z", ["exists"] = true, ["dirty"] = false, ["commitsAhead"] = 2 });
         }
     }
 }

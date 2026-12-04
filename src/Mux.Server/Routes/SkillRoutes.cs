@@ -9,6 +9,7 @@ namespace Mux.Server.Routes
     using Mux.Core.Models;
     using Mux.Core.Settings;
     using Mux.Core.Skills;
+    using Mux.Server.Http;
     using Mux.Server.Models;
     using WatsonWebserver;
 
@@ -30,22 +31,20 @@ namespace Mux.Server.Routes
         }
 
         /// <summary>Register routes.</summary>
-        /// <param name="app">Watson webserver.</param>
-        public void Register(Webserver app)
+        /// <param name="routes">The route builder.</param>
+        public void Register(RouteBuilder routes)
         {
-            if (app == null) throw new ArgumentNullException(nameof(app));
+            if (routes == null) throw new ArgumentNullException(nameof(routes));
 
-            app.Get("/v3.0/api/skills", async (req) =>
+            routes.Get("/v3.0/api/skills", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 List<SkillDto> items = LoadSkills(includeBody: false);
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(new ListResponse<SkillDto>(items)).ConfigureAwait(false);
-            }, Documentation.SkillsApiDoc.List, true);
+            }, Documentation.SkillsApiDoc.List);
 
-            app.Get("/v3.0/api/skills/detail", async (req) =>
+            routes.Get("/v3.0/api/skills/detail", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 string? id = req.Http.Request.Query.Elements["id"];
                 if (string.IsNullOrWhiteSpace(id)) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "An 'id' query parameter is required."); }
 
@@ -53,13 +52,12 @@ namespace Mux.Server.Routes
                 if (found == null) { req.Http.Response.StatusCode = 404; return (object)new ApiError("NotFound", "No skill named " + id + "."); }
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(found).ConfigureAwait(false);
-            }, Documentation.SkillsApiDoc.Detail, true);
+            }, Documentation.SkillsApiDoc.Detail);
 
             // Expand "/<skill> args" into the message that runs the skill, as every surface does. Body
             // { "input": "/code-review main", "workingDirectory": "..." }; an unmatched input returns Matched=false.
-            app.Post("/v3.0/api/skills/expand", async (req) =>
+            routes.Post("/v3.0/api/skills/expand", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 SkillExpandRequestDto? dto;
                 try { dto = JsonSerializer.Deserialize<SkillExpandRequestDto>(req.Http.Request.DataAsString ?? string.Empty, _JsonOptions); }
                 catch (Exception) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "Request body is not valid JSON."); }
@@ -89,12 +87,11 @@ namespace Mux.Server.Routes
 
                 req.Http.Response.StatusCode = 200;
                 return (object)response;
-            }, Documentation.SkillsApiDoc.Expand, true);
+            }, Documentation.SkillsApiDoc.Expand);
 
             // Toggle enablement: body { "id": "...", "enabled": true }.
-            app.Put("/v3.0/api/skills/enabled", async (req) =>
+            routes.Put("/v3.0/api/skills/enabled", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 ToggleDto? dto;
                 try { dto = JsonSerializer.Deserialize<ToggleDto>(req.Http.Request.DataAsString ?? string.Empty, _JsonOptions); }
                 catch (Exception) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "Request body is not valid JSON."); }
@@ -107,13 +104,12 @@ namespace Mux.Server.Routes
                     return await Task.FromResult<object>(new ListResponse<SkillDto>(LoadSkills(includeBody: false))).ConfigureAwait(false);
                 }
                 catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("SaveFailed", ex.Message); }
-            }, Documentation.SkillsApiDoc.Enabled, true);
+            }, Documentation.SkillsApiDoc.Enabled);
 
             // Set or clear a skill's category override: body { "id": "...", "category": "review" }; a null or blank
             // category clears it. SKILL.md is never rewritten.
-            app.Put("/v3.0/api/skills/category", async (req) =>
+            routes.Put("/v3.0/api/skills/category", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 SkillCategoryRequestDto? dto;
                 try { dto = JsonSerializer.Deserialize<SkillCategoryRequestDto>(req.Http.Request.DataAsString ?? string.Empty, _JsonOptions); }
                 catch (Exception) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "Request body is not valid JSON."); }
@@ -135,22 +131,20 @@ namespace Mux.Server.Routes
                     return await Task.FromResult<object>(updated!).ConfigureAwait(false);
                 }
                 catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("SaveFailed", ex.Message); }
-            }, Documentation.SkillsApiDoc.Category, true);
+            }, Documentation.SkillsApiDoc.Category);
 
-            app.Get("/v3.0/api/skills/categories", async (req) =>
+            routes.Get("/v3.0/api/skills/categories", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 string dir = SkillsDir();
                 List<Skill> skills = Directory.Exists(dir) ? new List<Skill>(new SkillLoader(dir).Discover()) : new List<Skill>();
                 SkillCategories.ApplyOverrides(skills);
                 List<SkillCategoryCount> counts = SkillCategories.Count(skills);
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(new SkillCategoriesDto { Items = counts, Count = counts.Count, Known = new List<string>(SkillCategories.Known) }).ConfigureAwait(false);
-            }, Documentation.SkillsApiDoc.Categories, true);
+            }, Documentation.SkillsApiDoc.Categories);
 
-            app.Delete("/v3.0/api/skills", async (req) =>
+            routes.Delete("/v3.0/api/skills", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 string? id = req.Http.Request.Query.Elements["id"];
                 if (string.IsNullOrWhiteSpace(id)) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "An 'id' query parameter is required."); }
 
@@ -161,12 +155,11 @@ namespace Mux.Server.Routes
                     return await Task.FromResult<object>(new ListResponse<SkillDto>(LoadSkills(includeBody: false))).ConfigureAwait(false);
                 }
                 catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("DeleteFailed", ex.Message); }
-            }, Documentation.SkillsApiDoc.Delete, true);
+            }, Documentation.SkillsApiDoc.Delete);
 
             // Create a new skill: body { "name": "...", "body": "<SKILL.md text>" }.
-            app.Post("/v3.0/api/skills", async (req) =>
+            routes.Post("/v3.0/api/skills", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 SkillEditDto? dto;
                 try { dto = JsonSerializer.Deserialize<SkillEditDto>(req.Http.Request.DataAsString ?? string.Empty, _JsonOptions); }
                 catch (Exception) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "Request body is not valid JSON."); }
@@ -187,12 +180,11 @@ namespace Mux.Server.Routes
                     return await Task.FromResult<object>(new ListResponse<SkillDto>(LoadSkills(includeBody: false))).ConfigureAwait(false);
                 }
                 catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("CreateFailed", ex.Message); }
-            }, Documentation.SkillsApiDoc.Create, true);
+            }, Documentation.SkillsApiDoc.Create);
 
             // Overwrite a skill's SKILL.md: body { "id": "...", "body": "..." }.
-            app.Put("/v3.0/api/skills/body", async (req) =>
+            routes.Put("/v3.0/api/skills/body", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
                 SkillEditDto? dto;
                 try { dto = JsonSerializer.Deserialize<SkillEditDto>(req.Http.Request.DataAsString ?? string.Empty, _JsonOptions); }
                 catch (Exception) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "Request body is not valid JSON."); }
@@ -208,7 +200,7 @@ namespace Mux.Server.Routes
                     return await Task.FromResult<object>(new ListResponse<SkillDto>(LoadSkills(includeBody: false))).ConfigureAwait(false);
                 }
                 catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("SaveFailed", ex.Message); }
-            }, Documentation.SkillsApiDoc.BodyPut, true);
+            }, Documentation.SkillsApiDoc.BodyPut);
         }
 
         private object Unauthorized() => new ApiError("Unauthorized", "Authentication required.");

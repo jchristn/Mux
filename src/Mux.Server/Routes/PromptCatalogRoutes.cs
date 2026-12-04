@@ -7,6 +7,7 @@ namespace Mux.Server.Routes
     using System.Threading.Tasks;
     using Mux.Core.Prompting;
     using Mux.Core.Settings;
+    using Mux.Server.Http;
     using Mux.Server.Models;
     using WatsonWebserver;
 
@@ -30,26 +31,22 @@ namespace Mux.Server.Routes
         }
 
         /// <summary>Register routes.</summary>
-        /// <param name="app">Watson webserver.</param>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="app"/> is null.</exception>
-        public void Register(Webserver app)
+        /// <param name="routes">The route builder.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="routes"/> is null.</exception>
+        public void Register(RouteBuilder routes)
         {
-            if (app == null) throw new ArgumentNullException(nameof(app));
+            if (routes == null) throw new ArgumentNullException(nameof(routes));
 
-            app.Get("/v3.0/api/prompts/catalog", async (req) =>
+            routes.Get("/v3.0/api/prompts/catalog", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
-
                 PromptResolver resolver = new PromptResolver(SettingsLoader.LoadOperationalPrompts());
                 List<PromptCatalogEntryDto> items = PromptCatalog.All.Select(definition => ToDto(definition, resolver)).ToList();
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(new ListResponse<PromptCatalogEntryDto>(items)).ConfigureAwait(false);
-            }, Documentation.PromptsApiDoc.PromptCatalogGet, true);
+            }, Documentation.PromptsApiDoc.PromptCatalogGet);
 
-            app.Put("/v3.0/api/prompts/catalog", async (req) =>
+            routes.Put("/v3.0/api/prompts/catalog", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized();
-
                 PromptOverrideDto? payload = Parse<PromptOverrideDto>(req.Http.Request.DataAsString);
                 if (payload == null || string.IsNullOrWhiteSpace(payload.Key))
                 {
@@ -89,7 +86,7 @@ namespace Mux.Server.Routes
                 PromptResolver resolver = new PromptResolver(SettingsLoader.LoadOperationalPrompts());
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(ToDto(definition, resolver)).ConfigureAwait(false);
-            }, Documentation.PromptsApiDoc.PromptCatalogPut, true);
+            }, Documentation.PromptsApiDoc.PromptCatalogPut);
         }
 
         private object Unauthorized() => new ApiError("Unauthorized", "Authentication required.");

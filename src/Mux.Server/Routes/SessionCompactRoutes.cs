@@ -11,6 +11,7 @@ namespace Mux.Server.Routes
     using Mux.Core.Runs;
     using Mux.Core.Sessions;
     using Mux.Core.Settings;
+    using Mux.Server.Http;
     using Mux.Server.Models;
     using WatsonWebserver;
     using WatsonWebserver.Core;
@@ -54,20 +55,14 @@ namespace Mux.Server.Routes
         #region Public-Methods
 
         /// <summary>Register routes.</summary>
-        /// <param name="app">Watson webserver.</param>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="app"/> is null.</exception>
-        public void Register(Webserver app)
+        /// <param name="routes">The route builder.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="routes"/> is null.</exception>
+        public void Register(RouteBuilder routes)
         {
-            if (app == null) throw new ArgumentNullException(nameof(app));
+            if (routes == null) throw new ArgumentNullException(nameof(routes));
 
-            app.Post("/v3.0/api/sessions/{id}/compact", async (req) =>
+            routes.Post("/v3.0/api/sessions/{id}/compact", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey))
-                {
-                    req.Http.Response.StatusCode = 401;
-                    return new ApiError("Unauthorized", "Authentication required.");
-                }
-
                 string id = req.Parameters?["id"] ?? string.Empty;
                 SessionCompactRequest body = new SessionCompactRequest();
                 string raw = req.Http.Request.DataAsString ?? string.Empty;
@@ -152,7 +147,7 @@ namespace Mux.Server.Routes
                 result.EstimatedTokensAfter = estimator.EstimateTokens(compaction.History);
                 req.Http.Response.StatusCode = 200;
                 return result;
-            }, Documentation.SessionsApiDoc.SessionCompact, true);
+            }, Documentation.SessionsApiDoc.SessionCompact);
         }
 
         #endregion

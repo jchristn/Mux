@@ -64,31 +64,37 @@ namespace Test.Shared.Suites
             {
                 http.DefaultRequestHeaders.Authorization = null;
                 using (HttpResponseMessage get = await http.GetAsync(baseUrl, ct).ConfigureAwait(false)) MuxAssert.AreEqual(401, (int)get.StatusCode, "GET");
-                using (HttpResponseMessage put = await http.PutAsync(baseUrl, Body("{\"Items\":[]}"), ct).ConfigureAwait(false)) MuxAssert.AreEqual(401, (int)put.StatusCode, "PUT");
-                using (HttpResponseMessage delete = await http.DeleteAsync(baseUrl + "?name=x", ct).ConfigureAwait(false)) MuxAssert.AreEqual(401, (int)delete.StatusCode, "DELETE");
+                using (HttpResponseMessage post = await http.PostAsync(baseUrl, Body("{\"name\":\"x\"}"), ct).ConfigureAwait(false)) MuxAssert.AreEqual(401, (int)post.StatusCode, "POST");
+                using (HttpResponseMessage put = await http.PutAsync(baseUrl + "/x", Body("{\"name\":\"x\"}"), ct).ConfigureAwait(false)) MuxAssert.AreEqual(401, (int)put.StatusCode, "PUT");
+                using (HttpResponseMessage delete = await http.DeleteAsync(baseUrl + "/x", ct).ConfigureAwait(false)) MuxAssert.AreEqual(401, (int)delete.StatusCode, "DELETE");
                 http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "wrong-key");
                 using (HttpResponseMessage wrong = await http.GetAsync(baseUrl, ct).ConfigureAwait(false)) MuxAssert.AreEqual(401, (int)wrong.StatusCode, "wrong key");
             }));
-            Add("RestPutGetRoundTripMasksSecrets", "PUT saves servers, GET returns them with the secret masked as a flag", (CancellationToken ct) => WithRestAsync(async (HttpClient http, string baseUrl, string configDir) =>
+            Add("RestCreateGetRoundTripMasksSecrets", "POST saves servers with ids, GET returns them with the secret masked as a flag", (CancellationToken ct) => WithRestAsync(async (HttpClient http, string baseUrl, string configDir) =>
             {
                 using (HttpResponseMessage empty = await http.GetAsync(baseUrl, ct).ConfigureAwait(false))
                 {
-                    MuxAssert.Contains("\"Count\":0", await empty.Content.ReadAsStringAsync(ct).ConfigureAwait(false), "starts empty");
+                    MuxAssert.Contains("\"totalCount\":0", await empty.Content.ReadAsStringAsync(ct).ConfigureAwait(false), "starts empty");
                 }
 
-                string payload = "{\"Items\":[{\"Name\":\"web\",\"Transport\":\"http\",\"Url\":\"http://h:1\",\"AuthType\":\"bearer\",\"AuthSecret\":\"TOP-SECRET-TOKEN\"},{\"Name\":\"fs\",\"Transport\":\"stdio\",\"Command\":\"node\",\"Args\":[\"s.js\"],\"Env\":[\"ROOT=/tmp\",\"bad-entry\"]}]}";
-                using (HttpResponseMessage put = await http.PutAsync(baseUrl, Body(payload), ct).ConfigureAwait(false))
+                using (HttpResponseMessage post = await http.PostAsync(baseUrl, Body("{\"name\":\"web\",\"transport\":\"http\",\"url\":\"http://h:1\",\"authType\":\"bearer\",\"authSecret\":\"TOP-SECRET-TOKEN\"}"), ct).ConfigureAwait(false))
                 {
-                    string body = await put.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-                    MuxAssert.AreEqual(200, (int)put.StatusCode, "saved: " + body);
+                    string body = await post.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+                    MuxAssert.AreEqual(201, (int)post.StatusCode, "created: " + body);
                     MuxAssert.DoesNotContain("TOP-SECRET-TOKEN", body, "the secret is never echoed");
-                    MuxAssert.Contains("\"AuthSecretSet\":true", body, "secret flagged as set");
+                    MuxAssert.Contains("\"authSecretSet\":true", body, "secret flagged as set");
+                    MuxAssert.Contains("\"id\":\"mcp_", body, "the record carries its id");
+                }
+
+                using (HttpResponseMessage post = await http.PostAsync(baseUrl, Body("{\"name\":\"fs\",\"transport\":\"stdio\",\"command\":\"node\",\"args\":[\"s.js\"],\"env\":[\"ROOT=/tmp\",\"bad-entry\"]}"), ct).ConfigureAwait(false))
+                {
+                    MuxAssert.AreEqual(201, (int)post.StatusCode, "second created");
                 }
 
                 using (HttpResponseMessage get = await http.GetAsync(baseUrl, ct).ConfigureAwait(false))
                 {
                     string body = await get.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-                    MuxAssert.Contains("\"Count\":2", body, "two servers");
+                    MuxAssert.Contains("\"totalCount\":2", body, "two servers");
                     MuxAssert.DoesNotContain("TOP-SECRET-TOKEN", body, "GET never shows the secret");
                     MuxAssert.Contains("ROOT=/tmp", body, "env kept");
                     MuxAssert.DoesNotContain("bad-entry", body, "an env entry without '=' is dropped");
@@ -97,49 +103,51 @@ namespace Test.Shared.Suites
                 List<McpServerConfig> saved = SettingsLoader.ParseMcpServers(File.ReadAllText(Path.Combine(configDir, "mcp-servers.json")));
                 MuxAssert.AreEqual("TOP-SECRET-TOKEN", saved.Find(s => s.Name == "web")!.Auth.BearerToken, "the secret is stored");
             }));
-            Add("RestBlankSecretPreservesStored", "Saving again with a blank secret keeps the stored one; a new secret replaces it", (CancellationToken ct) => WithRestAsync(async (HttpClient http, string baseUrl, string configDir) =>
+            Add("RestBlankSecretPreservesStored", "Replacing with a blank secret keeps the stored one; a new secret replaces it", (CancellationToken ct) => WithRestAsync(async (HttpClient http, string baseUrl, string configDir) =>
             {
-                await http.PutAsync(baseUrl, Body("{\"Items\":[{\"Name\":\"api\",\"Transport\":\"http\",\"Url\":\"http://h\",\"AuthType\":\"apikey\",\"AuthHeader\":\"X-K\",\"AuthSecret\":\"FIRST\"}]}"), ct).ConfigureAwait(false);
-                await http.PutAsync(baseUrl, Body("{\"Items\":[{\"Name\":\"api\",\"Transport\":\"http\",\"Url\":\"http://h2\",\"AuthType\":\"apikey\",\"AuthHeader\":\"X-K\",\"AuthSecret\":\"\"}]}"), ct).ConfigureAwait(false);
+                await http.PostAsync(baseUrl, Body("{\"name\":\"api\",\"transport\":\"http\",\"url\":\"http://h\",\"authType\":\"apikey\",\"authHeader\":\"X-K\",\"authSecret\":\"FIRST\"}"), ct).ConfigureAwait(false);
+                await http.PutAsync(baseUrl + "/api", Body("{\"name\":\"api\",\"transport\":\"http\",\"url\":\"http://h2\",\"authType\":\"apikey\",\"authHeader\":\"X-K\",\"authSecret\":\"\"}"), ct).ConfigureAwait(false);
                 McpServerConfig kept = SettingsLoader.ParseMcpServers(File.ReadAllText(Path.Combine(configDir, "mcp-servers.json")))[0];
                 MuxAssert.AreEqual("FIRST", kept.Auth.ApiKeyValue, "blank keeps the stored secret");
                 MuxAssert.AreEqual("http://h2", kept.Url, "other fields updated");
-                await http.PutAsync(baseUrl, Body("{\"Items\":[{\"Name\":\"api\",\"Transport\":\"http\",\"Url\":\"http://h2\",\"AuthType\":\"apikey\",\"AuthSecret\":\"SECOND\"}]}"), ct).ConfigureAwait(false);
+                await http.PutAsync(baseUrl + "/" + kept.Id, Body("{\"name\":\"api\",\"transport\":\"http\",\"url\":\"http://h2\",\"authType\":\"apikey\",\"authSecret\":\"SECOND\"}"), ct).ConfigureAwait(false);
                 McpServerConfig replaced = SettingsLoader.ParseMcpServers(File.ReadAllText(Path.Combine(configDir, "mcp-servers.json")))[0];
                 MuxAssert.AreEqual("SECOND", replaced.Auth.ApiKeyValue, "a new secret replaces it");
                 MuxAssert.AreEqual("X-API-Key", replaced.Auth.ApiKeyHeader, "a blank header falls back to X-API-Key");
+                MuxAssert.AreEqual(kept.Id, replaced.Id, "the id is kept");
             }));
-            Add("RestPutValidation", "PUT rejects invalid JSON, a missing items array, a blank name, and duplicate names", (CancellationToken ct) => WithRestAsync(async (HttpClient http, string baseUrl, string configDir) =>
+            Add("RestCreateValidation", "POST rejects invalid JSON, a blank name, and a duplicate name", (CancellationToken ct) => WithRestAsync(async (HttpClient http, string baseUrl, string configDir) =>
             {
-                foreach (KeyValuePair<string, string> bad in new Dictionary<string, string>
+                using (HttpResponseMessage invalid = await http.PostAsync(baseUrl, Body("{ not json"), ct).ConfigureAwait(false))
                 {
-                    ["{ not json"] = "not valid JSON",
-                    ["{}"] = "items",
-                    ["{\"Items\":[{\"Name\":\"  \"}]}"] = "needs a name",
-                    ["{\"Items\":[{\"Name\":\"dup\"},{\"Name\":\"DUP\"}]}"] = "unique"
-                })
-                {
-                    using (HttpResponseMessage response = await http.PutAsync(baseUrl, Body(bad.Key), ct).ConfigureAwait(false))
-                    {
-                        string body = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-                        MuxAssert.AreEqual(400, (int)response.StatusCode, "400 for " + bad.Key);
-                        MuxAssert.Contains(bad.Value, body, "explains " + bad.Key);
-                    }
+                    MuxAssert.AreEqual(400, (int)invalid.StatusCode, "invalid JSON");
+                    MuxAssert.Contains("\"code\":\"BadRequest\"", await invalid.Content.ReadAsStringAsync(ct).ConfigureAwait(false), "error body");
                 }
 
-                MuxAssert.IsFalse(File.Exists(Path.Combine(configDir, "mcp-servers.json")), "nothing was written");
+                using (HttpResponseMessage blank = await http.PostAsync(baseUrl, Body("{\"name\":\"  \"}"), ct).ConfigureAwait(false)) MuxAssert.AreEqual(400, (int)blank.StatusCode, "blank name");
+                MuxAssert.IsFalse(File.Exists(Path.Combine(configDir, "mcp-servers.json")) && File.ReadAllText(Path.Combine(configDir, "mcp-servers.json")).Contains("\"name\"", StringComparison.Ordinal), "nothing was written");
+                using (HttpResponseMessage first = await http.PostAsync(baseUrl, Body("{\"name\":\"dup\",\"command\":\"node\"}"), ct).ConfigureAwait(false)) MuxAssert.AreEqual(201, (int)first.StatusCode, "first");
+                using (HttpResponseMessage dup = await http.PostAsync(baseUrl, Body("{\"name\":\"DUP\",\"command\":\"node\"}"), ct).ConfigureAwait(false))
+                {
+                    MuxAssert.AreEqual(409, (int)dup.StatusCode, "duplicate name");
+                    MuxAssert.Contains("\"code\":\"Conflict\"", await dup.Content.ReadAsStringAsync(ct).ConfigureAwait(false), "conflict code");
+                }
             }));
-            Add("RestDeleteByNameIncludingEncoded", "DELETE removes a server by name (case-insensitive, URL-encoded), ignores unknown names, and needs a name", (CancellationToken ct) => WithRestAsync(async (HttpClient http, string baseUrl, string configDir) =>
+            Add("RestDeleteByIdOrName", "DELETE removes a server by id or name (case-insensitive, URL-encoded) and answers 404 for an unknown one", (CancellationToken ct) => WithRestAsync(async (HttpClient http, string baseUrl, string configDir) =>
             {
-                await http.PutAsync(baseUrl, Body("{\"Items\":[{\"Name\":\"my server\",\"Command\":\"node\"},{\"Name\":\"keep\",\"Command\":\"node\"}]}"), ct).ConfigureAwait(false);
-                using (HttpResponseMessage noName = await http.DeleteAsync(baseUrl, ct).ConfigureAwait(false)) MuxAssert.AreEqual(400, (int)noName.StatusCode, "name required");
-                using (HttpResponseMessage unknown = await http.DeleteAsync(baseUrl + "?name=ghost", ct).ConfigureAwait(false)) MuxAssert.Contains("\"Count\":2", await unknown.Content.ReadAsStringAsync(ct).ConfigureAwait(false), "unknown name changes nothing");
-                using (HttpResponseMessage encoded = await http.DeleteAsync(baseUrl + "?name=" + Uri.EscapeDataString("MY SERVER"), ct).ConfigureAwait(false))
+                await http.PostAsync(baseUrl, Body("{\"name\":\"my server\",\"command\":\"node\"}"), ct).ConfigureAwait(false);
+                await http.PostAsync(baseUrl, Body("{\"name\":\"keep\",\"command\":\"node\"}"), ct).ConfigureAwait(false);
+                using (HttpResponseMessage unknown = await http.DeleteAsync(baseUrl + "/ghost", ct).ConfigureAwait(false)) MuxAssert.AreEqual(404, (int)unknown.StatusCode, "unknown name");
+                using (HttpResponseMessage encoded = await http.DeleteAsync(baseUrl + "/" + Uri.EscapeDataString("MY SERVER"), ct).ConfigureAwait(false))
                 {
                     string body = await encoded.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-                    MuxAssert.Contains("\"Count\":1", body, "the encoded, differently cased name was removed: " + body);
-                    MuxAssert.Contains("keep", body, "the other server stays");
+                    MuxAssert.AreEqual(200, (int)encoded.StatusCode, "deleted: " + body);
+                    MuxAssert.Contains("\"name\":\"my server\"", body, "the deleted server is returned");
                 }
+
+                string remaining = await http.GetStringAsync(baseUrl, ct).ConfigureAwait(false);
+                MuxAssert.Contains("\"totalCount\":1", remaining, "one left");
+                MuxAssert.Contains("keep", remaining, "the other server stays");
             }));
 
             // --- server wire protocol over HTTP ---

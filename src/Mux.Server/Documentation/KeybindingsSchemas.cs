@@ -17,19 +17,19 @@ namespace Mux.Server.Documentation
         {
             s["KeybindingDto"] = Obj(new Dictionary<string, M>
             {
-                ["CommandId"] = Pstr("Command id."),
-                ["Chord"] = PstrNullable("Chord, or null/blank to unbind.")
-            }, new Dictionary<string, object?> { ["CommandId"] = "chat.submit", ["Chord"] = "Ctrl+Enter" });
+                ["commandId"] = Pstr("Command id."),
+                ["chord"] = PstrNullable("Chord, or null/blank to unbind.")
+            }, new Dictionary<string, object?> { ["commandId"] = "chat.submit", ["chord"] = "Ctrl+Enter" });
 
             s["KeybindingCommandDto"] = Obj(new Dictionary<string, M>
             {
-                ["CommandId"] = Pstr("Command id."),
-                ["Title"] = Pstr("Display title."),
-                ["Category"] = Pstr("Group."),
-                ["DefaultChord"] = PstrNullable("Shipped default chord."),
-                ["EffectiveChord"] = PstrNullable("Chord in effect."),
-                ["Overridden"] = Pbool("Whether an override is recorded.")
-            }, new Dictionary<string, object?> { ["CommandId"] = "mux.save", ["Title"] = "Save session", ["Category"] = "Session", ["DefaultChord"] = "ctrl+s", ["EffectiveChord"] = "ctrl+s", ["Overridden"] = false });
+                ["commandId"] = Pstr("Command id."),
+                ["title"] = Pstr("Display title."),
+                ["category"] = Pstr("Group."),
+                ["defaultChord"] = PstrNullable("Shipped default chord."),
+                ["effectiveChord"] = PstrNullable("Chord in effect."),
+                ["overridden"] = Pbool("Whether an override is recorded.")
+            }, new Dictionary<string, object?> { ["commandId"] = "mux.save", ["title"] = "Save session", ["category"] = "Session", ["defaultChord"] = "ctrl+s", ["effectiveChord"] = "ctrl+s", ["overridden"] = false });
         }
     }
 }

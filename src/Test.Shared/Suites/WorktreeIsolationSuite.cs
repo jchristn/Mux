@@ -424,7 +424,7 @@ namespace Test.Shared.Suites
                         {
                             string body = await list.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
                             MuxAssert.AreEqual(200, (int)list.StatusCode, "listed: " + body);
-                            MuxAssert.Contains("\"Count\":2", body, "two worktrees in the envelope");
+                            MuxAssert.Contains("\"totalCount\":2", body, "two worktrees in the envelope");
                             MuxAssert.Contains("mux/job/work", body, "branch listed");
                         }
 

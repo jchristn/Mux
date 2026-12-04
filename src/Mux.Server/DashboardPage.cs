@@ -36,7 +36,7 @@ namespace Mux.Server
             string logoGrey = LoadLogoDataUri("Mux.Server.logo-grey.png");
 
             return DashboardTemplate.Html
-                .Replace("__MUX_AUTH_JS__", LoadScript("Mux.Server.dashboard-auth.js"))
+                .Replace("__MUX_AUTH_JS__", LoadScript("Mux.Server.dashboard-auth.js") + "\n" + LoadScript("Mux.Server.dashboard-api.js"))
                 .Replace("__MUX_BASE_PATH__", JsString(RelayContext.SanitizeBasePath(basePath)))
                 .Replace("__MUX_VERSION__", HtmlEscape(version ?? string.Empty))
                 .Replace("__LOGO_DARK__", logoDark)

@@ -8,6 +8,7 @@ namespace Mux.Server.Routes
     using System.Threading.Tasks;
     using Mux.Core.Models;
     using Mux.Core.Settings;
+    using Mux.Server.Http;
     using Mux.Server.Models;
     using WatsonWebserver;
 
@@ -36,30 +37,20 @@ namespace Mux.Server.Routes
         /// <summary>
         /// Register routes.
         /// </summary>
-        /// <param name="app">Watson webserver.</param>
-        public void Register(Webserver app)
+        /// <param name="routes">The route builder.</param>
+        public void Register(RouteBuilder routes)
         {
-            if (app == null) throw new ArgumentNullException(nameof(app));
+            if (routes == null) throw new ArgumentNullException(nameof(routes));
 
-            app.Get("/v3.0/api/settings", async (req) =>
+            routes.Get("/v3.0/api/settings", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey))
-                {
-                    return (object)new ApiError("Unauthorized", "Authentication required.");
-                }
-
                 MuxSettings settings = SettingsLoader.LoadSettings();
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(SettingsDto.FromSettings(settings)).ConfigureAwait(false);
-            }, Documentation.SettingsApiDoc.Get, true);
+            }, Documentation.SettingsApiDoc.Get);
 
-            app.Put("/v3.0/api/settings", async (req) =>
+            routes.Put("/v3.0/api/settings", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey))
-                {
-                    return (object)new ApiError("Unauthorized", "Authentication required.");
-                }
-
                 // A partial body changes only the fields it names: it is merged onto the current settings before the
                 // DTO is applied, so a client that sends a subset never resets the rest to defaults.
                 SettingsDto? dto;
@@ -102,7 +93,7 @@ namespace Mux.Server.Routes
                     req.Http.Response.StatusCode = 500;
                     return (object)new ApiError("SaveFailed", "Failed to save settings: " + ex.Message);
                 }
-            }, Documentation.SettingsApiDoc.Put, true);
+            }, Documentation.SettingsApiDoc.Put);
         }
 
         /// <summary>

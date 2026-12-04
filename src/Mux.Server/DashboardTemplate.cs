@@ -1173,12 +1173,7 @@ function esc(s){return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replac
 
 function toast(msg,isErr){var t=el("toast");t.textContent=msg;t.className="toast show"+(isErr?" err":"");setTimeout(function(){t.className="toast";},2600);}
 
-function api(path,method,body){
-  return MUX_AUTH.then(function(){return fetch(BASE+path,{method:method||"GET",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});})
-    .then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null;}catch(e){}
-      if(r.status===401)muxSignInAgain();if(!r.ok){var m=(j&&j.Message)||(j&&j.message)||("HTTP "+r.status);var err=new Error(m);err.status=r.status;throw err;}return j;});});
-}
-
+/* api(path, method, body) is defined in Assets/dashboard-api.js. */
 /* minimal, safe markdown. Everything is escaped first; block elements (code fences, headings,
    lists, blockquotes, paragraphs) are emitted as real HTML so inline transforms and newline
    handling never leak into a code block. */

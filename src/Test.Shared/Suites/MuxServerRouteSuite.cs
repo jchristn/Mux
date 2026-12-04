@@ -130,7 +130,7 @@ namespace Test.Shared.Suites
                             HttpResponseMessage settingsRes = http.SendAsync(settingsReq).GetAwaiter().GetResult();
                             string settingsBody = settingsRes.Content.ReadAsStringAsync().GetAwaiter().GetResult();
                             MuxAssert.AreEqual(200, (int)settingsRes.StatusCode, "SettingsStatus");
-                            MuxAssert.Contains("DefaultApprovalPolicy", settingsBody, "SettingsBody");
+                            MuxAssert.Contains("defaultApprovalPolicy", settingsBody, "SettingsBody");
 
                             // Chat against an unknown endpoint -> 404 (routing + parsing without a live model).
                             using HttpRequestMessage chatReq = new HttpRequestMessage(HttpMethod.Post, baseUrl + "/v3.0/api/chat");
@@ -145,7 +145,7 @@ namespace Test.Shared.Suites
                             string upsertBody =
                                 "{\"id\":\"toolsess\",\"endpointName\":\"unit-ollama\",\"model\":\"gemma3:4b\",\"messages\":[" +
                                 "{\"role\":\"user\",\"content\":\"list files\"}," +
-                                "{\"role\":\"assistant\",\"content\":\"\",\"Model\":\"original-model\",\"Stats\":{\"TtftMs\":123,\"StreamingMs\":456,\"TotalMs\":579,\"InputTokens\":10,\"OutputTokens\":20,\"TotalTokens\":30},\"toolCalls\":[{\"id\":\"tc1\",\"name\":\"glob\",\"arguments\":\"{\\\"pattern\\\":\\\"*\\\"}\"}]}," +
+                                "{\"role\":\"assistant\",\"content\":\"\",\"model\":\"original-model\",\"stats\":{\"ttftMs\":123,\"streamingMs\":456,\"totalMs\":579,\"inputTokens\":10,\"outputTokens\":20,\"totalTokens\":30},\"toolCalls\":[{\"id\":\"tc1\",\"name\":\"glob\",\"arguments\":\"{\\\"pattern\\\":\\\"*\\\"}\"}]}," +
                                 "{\"role\":\"tool\",\"content\":\"a.txt\",\"toolCallId\":\"tc1\"}," +
                                 "{\"role\":\"system\",\"content\":\"Switched to endpoint unit (gemma)\",\"displayOnly\":true}]}";
                             using HttpRequestMessage putReq = new HttpRequestMessage(HttpMethod.Put, baseUrl + "/v3.0/api/sessions");
@@ -161,14 +161,14 @@ namespace Test.Shared.Suites
                             MuxAssert.AreEqual(200, (int)detailRes.StatusCode, "SessionDetailStatus");
                             MuxAssert.Contains("tc1", detailBody, "tool call id round-trips");
                             MuxAssert.Contains("glob", detailBody, "tool name round-trips");
-                            MuxAssert.Contains("ToolCallId", detailBody, "tool result id round-trips");
+                            MuxAssert.Contains("toolCallId", detailBody, "tool result id round-trips");
                             MuxAssert.Contains("original-model", detailBody, "per-response model round-trips");
                             using (System.Text.Json.JsonDocument telemetryDetail = System.Text.Json.JsonDocument.Parse(detailBody))
                             {
-                                var response = telemetryDetail.RootElement.GetProperty("Messages")[1];
-                                MuxAssert.IsTrue(telemetryDetail.RootElement.GetProperty("Messages")[3].GetProperty("DisplayOnly").GetBoolean(), "model-switch marker persists through session API");
-                                MuxAssert.AreEqual(579L, response.GetProperty("Stats").GetProperty("TotalMs").GetInt64(), "timing persists through session API");
-                                MuxAssert.AreEqual(30, response.GetProperty("Stats").GetProperty("TotalTokens").GetInt32(), "tokens persist through session API");
+                                var response = telemetryDetail.RootElement.GetProperty("messages")[1];
+                                MuxAssert.IsTrue(telemetryDetail.RootElement.GetProperty("messages")[3].GetProperty("displayOnly").GetBoolean(), "model-switch marker persists through session API");
+                                MuxAssert.AreEqual(579L, response.GetProperty("stats").GetProperty("totalMs").GetInt64(), "timing persists through session API");
+                                MuxAssert.AreEqual(30, response.GetProperty("stats").GetProperty("totalTokens").GetInt32(), "tokens persist through session API");
                             }
 
                             // Metadata endpoint: add a label + tag, verify they come back, and normalize the key.
@@ -218,7 +218,7 @@ namespace Test.Shared.Suites
                                 HttpResponseMessage cpRes = http.SendAsync(cpReq).GetAwaiter().GetResult();
                                 string cpBody = cpRes.Content.ReadAsStringAsync().GetAwaiter().GetResult();
                                 MuxAssert.AreEqual(200, (int)cpRes.StatusCode, "CheckpointStatusStatus");
-                                MuxAssert.Contains("\"IsRepository\":false", cpBody, "non-repo reports not a repository");
+                                MuxAssert.Contains("\"isRepository\":false", cpBody, "non-repo reports not a repository");
 
                                 using HttpRequestMessage undoReq = new HttpRequestMessage(HttpMethod.Post, baseUrl + "/v3.0/api/checkpoints/undo");
                                 undoReq.Headers.Add("Authorization", "Bearer testkey123");
@@ -226,7 +226,7 @@ namespace Test.Shared.Suites
                                 HttpResponseMessage undoRes = http.SendAsync(undoReq).GetAwaiter().GetResult();
                                 string undoBody = undoRes.Content.ReadAsStringAsync().GetAwaiter().GetResult();
                                 MuxAssert.AreEqual(200, (int)undoRes.StatusCode, "CheckpointUndoStatus");
-                                MuxAssert.Contains("\"Restored\":false", undoBody, "nothing to undo in a non-repo");
+                                MuxAssert.Contains("\"restored\":false", undoBody, "nothing to undo in a non-repo");
                             }
                             finally
                             {
@@ -386,7 +386,7 @@ namespace Test.Shared.Suites
                             // Set a valid override -> 200, reported overridden, effective reflects it.
                             string setResp = PutAuthed(http, baseUrl + "/v3.0/api/prompts/catalog", "{\"key\":\"compaction.user\",\"content\":\"Summarize the earlier turns below:\"}", out int setStatus);
                             MuxAssert.AreEqual(200, setStatus, "SetOverrideStatus");
-                            MuxAssert.Contains("\"Overridden\":true", setResp, "override in effect");
+                            MuxAssert.Contains("\"overridden\":true", setResp, "override in effect");
                             MuxAssert.Contains("Summarize the earlier turns below:", setResp, "effective reflects the override");
 
                             // GET reflects the override.
@@ -395,7 +395,7 @@ namespace Test.Shared.Suites
                             // Reset with blank content -> 200, no longer overridden.
                             string resetResp = PutAuthed(http, baseUrl + "/v3.0/api/prompts/catalog", "{\"key\":\"compaction.user\",\"content\":\"\"}", out int resetStatus);
                             MuxAssert.AreEqual(200, resetStatus, "ResetStatus");
-                            MuxAssert.Contains("\"Overridden\":false", resetResp, "override cleared");
+                            MuxAssert.Contains("\"overridden\":false", resetResp, "override cleared");
 
                             // Dropping a required placeholder is rejected.
                             PutAuthed(http, baseUrl + "/v3.0/api/prompts/catalog", "{\"key\":\"tool.run_process\",\"content\":\"no tokens here\"}", out int badPlaceholder);
@@ -410,13 +410,13 @@ namespace Test.Shared.Suites
                             MuxAssert.AreEqual(400, unknownKey, "UnknownKeyRejected");
 
                             // Profile DTO gap fix: all three prompt fields round-trip through PUT and GET.
-                            string profileBody = "{\"items\":[{\"name\":\"Custom\",\"isActive\":true,\"systemPrompt\":\"S\",\"toolsDisabledPrompt\":\"TD\",\"compactionPrompt\":\"CP\"}]}";
-                            string putProfileResp = PutAuthed(http, baseUrl + "/v3.0/api/prompts", profileBody, out int putProfileStatus);
-                            MuxAssert.AreEqual(200, putProfileStatus, "PutProfileStatus");
-                            MuxAssert.Contains("\"CompactionPrompt\":\"CP\"", putProfileResp, "compaction prompt round-trips in the PUT response");
+                            string profileBody = "{\"name\":\"Custom\",\"isActive\":true,\"systemPrompt\":\"S\",\"toolsDisabledPrompt\":\"TD\",\"compactionPrompt\":\"CP\"}";
+                            string putProfileResp = PutAuthed(http, baseUrl + "/v3.0/api/prompts", profileBody, out int putProfileStatus, "POST");
+                            MuxAssert.AreEqual(201, putProfileStatus, "PostProfileStatus");
+                            MuxAssert.Contains("\"compactionPrompt\":\"CP\"", putProfileResp, "compaction prompt round-trips in the PUT response");
                             string getProfile = GetAuthed(http, baseUrl + "/v3.0/api/prompts");
-                            MuxAssert.Contains("\"ToolsDisabledPrompt\":\"TD\"", getProfile, "tools-disabled prompt exposed on GET");
-                            MuxAssert.Contains("\"CompactionPrompt\":\"CP\"", getProfile, "compaction prompt exposed on GET");
+                            MuxAssert.Contains("\"toolsDisabledPrompt\":\"TD\"", getProfile, "tools-disabled prompt exposed on GET");
+                            MuxAssert.Contains("\"compactionPrompt\":\"CP\"", getProfile, "compaction prompt exposed on GET");
                         }
                         finally
                         {
@@ -474,7 +474,7 @@ namespace Test.Shared.Suites
                             HttpResponseMessage listRes = http.SendAsync(listReq).GetAwaiter().GetResult();
                             string listBody = listRes.Content.ReadAsStringAsync().GetAwaiter().GetResult();
                             MuxAssert.AreEqual(200, (int)listRes.StatusCode, "RunsListStatus");
-                            MuxAssert.Contains("Items", listBody, "RunsListEnvelope");
+                            MuxAssert.Contains("\"items\"", listBody, "RunsListEnvelope");
 
                             // Inspect an unknown run -> 404 (negative).
                             using HttpRequestMessage getReq = new HttpRequestMessage(HttpMethod.Get, baseUrl + "/v3.0/api/runs/nope");
@@ -755,7 +755,6 @@ namespace Test.Shared.Suites
                                 try { http.GetAsync(baseUrl + "/v3.0/api/health").GetAwaiter().GetResult(); break; }
                                 catch (Exception) { Thread.Sleep(100); }
                             }
-
                             using ClientWebSocket ws = new ClientWebSocket();
                             await Test.Shared.Support.TestWebSockets.Bearer(ws, "testkey123").ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
                             await ReceiveTextAsync(ws, ct).ConfigureAwait(false); // server.connected
@@ -994,6 +993,7 @@ namespace Test.Shared.Suites
                             await external.SaveAsync(snapshot, ct).ConfigureAwait(false);
 
                             string frame = await ReceiveTextAsync(ws, ct).ConfigureAwait(false);
+                            for (int skip = 0; skip < 5 && frame.Contains("\"config_changed\"", StringComparison.Ordinal); skip++) frame = await ReceiveTextAsync(ws, ct).ConfigureAwait(false); // another suite's settings write
                             MuxAssert.Contains("sessions_changed", frame, "the watcher rebroadcast the external write as a list change");
                             MuxAssert.Contains("list-1", frame, "the sessions_changed frame carries the changed session id");
                         }
@@ -1052,9 +1052,9 @@ namespace Test.Shared.Suites
             return res.Content.ReadAsStringAsync().GetAwaiter().GetResult();
         }
 
-        private static string PutAuthed(HttpClient http, string url, string body, out int status)
+        private static string PutAuthed(HttpClient http, string url, string body, out int status, string method = "PUT")
         {
-            using HttpRequestMessage req = new HttpRequestMessage(HttpMethod.Put, url);
+            using HttpRequestMessage req = new HttpRequestMessage(new HttpMethod(method), url);
             req.Headers.Add("Authorization", "Bearer testkey123");
             req.Content = new StringContent(body, Encoding.UTF8, "application/json");
             HttpResponseMessage res = http.SendAsync(req).GetAwaiter().GetResult();

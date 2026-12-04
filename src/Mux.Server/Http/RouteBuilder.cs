@@ -84,6 +84,66 @@ namespace Mux.Server.Http
         }
 
         /// <summary>
+        /// Register an authenticated GET route whose handler returns its body (see <see cref="ResultRoutes"/>).
+        /// </summary>
+        /// <param name="path">Path template.</param>
+        /// <param name="handler">The handler.</param>
+        /// <param name="openApi">OpenAPI metadata.</param>
+        /// <param name="operation">Operation class; default <see cref="RouteOperationEnum.Read"/>.</param>
+        public void Get(string path, Func<ApiRequest, Task<object>> handler, Action<OpenApiRouteMetadata> openApi, RouteOperationEnum operation = RouteOperationEnum.Read)
+        {
+            Add(HttpMethod.GET, path, operation, openApi, ctx => ResultRoutes.RunAsync(ctx, handler));
+        }
+
+        /// <summary>
+        /// Register an authenticated POST route whose handler returns its body (see <see cref="ResultRoutes"/>).
+        /// </summary>
+        /// <param name="path">Path template.</param>
+        /// <param name="handler">The handler.</param>
+        /// <param name="openApi">OpenAPI metadata.</param>
+        /// <param name="operation">Operation class; default <see cref="RouteOperationEnum.Write"/>.</param>
+        public void Post(string path, Func<ApiRequest, Task<object>> handler, Action<OpenApiRouteMetadata> openApi, RouteOperationEnum operation = RouteOperationEnum.Write)
+        {
+            Add(HttpMethod.POST, path, operation, openApi, ctx => ResultRoutes.RunAsync(ctx, handler));
+        }
+
+        /// <summary>
+        /// Register an authenticated PUT route whose handler returns its body (see <see cref="ResultRoutes"/>).
+        /// </summary>
+        /// <param name="path">Path template.</param>
+        /// <param name="handler">The handler.</param>
+        /// <param name="openApi">OpenAPI metadata.</param>
+        /// <param name="operation">Operation class; default <see cref="RouteOperationEnum.Write"/>.</param>
+        public void Put(string path, Func<ApiRequest, Task<object>> handler, Action<OpenApiRouteMetadata> openApi, RouteOperationEnum operation = RouteOperationEnum.Write)
+        {
+            Add(HttpMethod.PUT, path, operation, openApi, ctx => ResultRoutes.RunAsync(ctx, handler));
+        }
+
+        /// <summary>
+        /// Register an authenticated PATCH route whose handler returns its body (see <see cref="ResultRoutes"/>).
+        /// </summary>
+        /// <param name="path">Path template.</param>
+        /// <param name="handler">The handler.</param>
+        /// <param name="openApi">OpenAPI metadata.</param>
+        /// <param name="operation">Operation class; default <see cref="RouteOperationEnum.Write"/>.</param>
+        public void Patch(string path, Func<ApiRequest, Task<object>> handler, Action<OpenApiRouteMetadata> openApi, RouteOperationEnum operation = RouteOperationEnum.Write)
+        {
+            Add(HttpMethod.PATCH, path, operation, openApi, ctx => ResultRoutes.RunAsync(ctx, handler));
+        }
+
+        /// <summary>
+        /// Register an authenticated DELETE route whose handler returns its body (see <see cref="ResultRoutes"/>).
+        /// </summary>
+        /// <param name="path">Path template.</param>
+        /// <param name="handler">The handler.</param>
+        /// <param name="openApi">OpenAPI metadata.</param>
+        /// <param name="operation">Operation class; default <see cref="RouteOperationEnum.Write"/>.</param>
+        public void Delete(string path, Func<ApiRequest, Task<object>> handler, Action<OpenApiRouteMetadata> openApi, RouteOperationEnum operation = RouteOperationEnum.Write)
+        {
+            Add(HttpMethod.DELETE, path, operation, openApi, ctx => ResultRoutes.RunAsync(ctx, handler));
+        }
+
+        /// <summary>
         /// Run a handler with the standard failure mapping. Used by <see cref="Add"/> and by the few raw routes (SSE) that
         /// are registered elsewhere.
         /// </summary>

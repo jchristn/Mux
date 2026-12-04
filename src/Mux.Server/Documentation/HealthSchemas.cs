@@ -17,19 +17,19 @@ namespace Mux.Server.Documentation
         {
             s["HealthResponse"] = Obj(new Dictionary<string, M>
             {
-                ["Status"] = Pstr("Fixed status literal (`healthy`)."),
-                ["Product"] = Pstr("Product name (`mux`)."),
-                ["Version"] = Pstr("Product version."),
-                ["ApiVersion"] = Pint("API version clients negotiate against: 3 for the `/v3.0` paths."),
-                ["Features"] = Parr(Pstr("Feature name."), "Optional capabilities, for example `ws-tickets`, `config-records`, `endpoint-revisions`, `endpoint-export`."),
-                ["Pid"] = Pint("Process id hosting the server."),
-                ["StartedUtc"] = Pstr("UTC start time.", "date-time"),
-                ["Uptime"] = Pstr("Uptime, formatted d.hh:mm:ss."),
-                ["TimestampUtc"] = Pstr("UTC time this response was produced.", "date-time")
+                ["status"] = Pstr("Fixed status literal (`healthy`)."),
+                ["product"] = Pstr("Product name (`mux`)."),
+                ["version"] = Pstr("Product version."),
+                ["apiVersion"] = Pint("API version clients negotiate against: 3 for the `/v3.0` paths."),
+                ["features"] = Parr(Pstr("Feature name."), "Optional capabilities, for example `ws-tickets`, `config-records`, `endpoint-revisions`, `endpoint-export`."),
+                ["pid"] = Pint("Process id hosting the server."),
+                ["startedUtc"] = Pstr("UTC start time.", "date-time"),
+                ["uptime"] = Pstr("Uptime, formatted d.hh:mm:ss."),
+                ["timestampUtc"] = Pstr("UTC time this response was produced.", "date-time")
             }, new Dictionary<string, object?>
             {
-                ["Status"] = "healthy", ["Product"] = "mux", ["Version"] = "0.11.0", ["ApiVersion"] = 3, ["Features"] = new[] { "ws-tickets", "config-records" },
-                ["Pid"] = 41288, ["Uptime"] = "0.00:12:03"
+                ["status"] = "healthy", ["product"] = "mux", ["version"] = "0.11.0", ["apiVersion"] = 3, ["features"] = new[] { "ws-tickets", "config-records" },
+                ["pid"] = 41288, ["uptime"] = "0.00:12:03"
             });
         }
     }

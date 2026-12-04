@@ -5,6 +5,7 @@ namespace Mux.Server.Routes
     using System.Globalization;
     using System.Threading.Tasks;
     using Mux.Core.Processes;
+    using Mux.Server.Http;
     using Mux.Server.Models;
     using WatsonWebserver;
     using WatsonWebserver.Core;
@@ -43,22 +44,20 @@ namespace Mux.Server.Routes
         #region Public-Methods
 
         /// <summary>Register routes.</summary>
-        /// <param name="app">Watson webserver.</param>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="app"/> is null.</exception>
-        public void Register(Webserver app)
+        /// <param name="routes">The route builder.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="routes"/> is null.</exception>
+        public void Register(RouteBuilder routes)
         {
-            if (app == null) throw new ArgumentNullException(nameof(app));
+            if (routes == null) throw new ArgumentNullException(nameof(routes));
 
-            app.Get("/v3.0/api/processes", async (req) =>
+            routes.Get("/v3.0/api/processes", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(new ListResponse<BackgroundProcessInfo>(new List<BackgroundProcessInfo>(_Registry.List()))).ConfigureAwait(false);
-            }, Documentation.RunsApiDoc.ProcessesList, true);
+            }, Documentation.RunsApiDoc.ProcessesList);
 
-            app.Get("/v3.0/api/processes/{id}/output", async (req) =>
+            routes.Get("/v3.0/api/processes/{id}/output", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 BackgroundProcessInfo? info = _Registry.Get(req.Parameters?["id"] ?? string.Empty);
                 if (info == null) return NotFound(req.Http);
 
@@ -78,11 +77,10 @@ namespace Mux.Server.Routes
                     Running = info.Running,
                     ExitCode = info.ExitCode
                 }).ConfigureAwait(false);
-            }, Documentation.RunsApiDoc.ProcessesOutput, true);
+            }, Documentation.RunsApiDoc.ProcessesOutput);
 
-            app.Post("/v3.0/api/processes/{id}/stop", async (req) =>
+            routes.Post("/v3.0/api/processes/{id}/stop", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 string id = req.Parameters?["id"] ?? string.Empty;
                 if (string.Equals(id, "all", StringComparison.OrdinalIgnoreCase))
                 {
@@ -105,15 +103,14 @@ namespace Mux.Server.Routes
                     req.Http.Response.StatusCode = 500;
                     return new ApiError("StopFailed", "Could not stop " + info.Id + ": " + ex.Message);
                 }
-            }, Documentation.RunsApiDoc.ProcessesStop, true);
+            }, Documentation.RunsApiDoc.ProcessesStop);
 
-            app.Delete("/v3.0/api/processes", async (req) =>
+            routes.Delete("/v3.0/api/processes", async (req) =>
             {
-                if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 int removed = _Registry.RemoveExited();
                 req.Http.Response.StatusCode = 200;
                 return await Task.FromResult<object>(new { Removed = removed }).ConfigureAwait(false);
-            }, Documentation.RunsApiDoc.ProcessesClear, true);
+            }, Documentation.RunsApiDoc.ProcessesClear);
         }
 
         #endregion

@@ -17,62 +17,62 @@ namespace Mux.Server.Documentation
         {
             s["OverviewNotice"] = Obj(new Dictionary<string, M>
             {
-                ["Level"] = Pstr("Severity: `info`, `warning`, or `success`."),
-                ["Text"] = Pstr("The message text.")
-            }, new Dictionary<string, object?> { ["Level"] = "warning", ["Text"] = "No default endpoint is set." });
+                ["level"] = Pstr("Severity: `info`, `warning`, or `success`."),
+                ["text"] = Pstr("The message text.")
+            }, new Dictionary<string, object?> { ["level"] = "warning", ["text"] = "No default endpoint is set." });
 
             s["ExternalServiceDto"] = Obj(new Dictionary<string, M>
             {
-                ["Kind"] = Pstr("Stable kind: `grafana`, `prometheus`, `tempo`, `loki`, or `scrape`."),
-                ["Name"] = Pstr("Display name."),
-                ["Url"] = Pstr("Browser-reachable URL."),
-                ["Credentials"] = PstrNullable("Local default credentials as display text, or null when the tool has no login.")
-            }, new Dictionary<string, object?> { ["Kind"] = "grafana", ["Name"] = "Grafana", ["Url"] = "http://127.0.0.1:3000", ["Credentials"] = "admin / admin" });
+                ["kind"] = Pstr("Stable kind: `grafana`, `prometheus`, `tempo`, `loki`, or `scrape`."),
+                ["name"] = Pstr("Display name."),
+                ["url"] = Pstr("Browser-reachable URL."),
+                ["credentials"] = PstrNullable("Local default credentials as display text, or null when the tool has no login.")
+            }, new Dictionary<string, object?> { ["kind"] = "grafana", ["name"] = "Grafana", ["url"] = "http://127.0.0.1:3000", ["credentials"] = "admin / admin" });
 
             s["OverviewObservabilityDto"] = Obj(new Dictionary<string, M>
             {
-                ["Enabled"] = Pbool("Whether OpenTelemetry export is enabled in settings."),
-                ["ServiceName"] = Pstr("The service.name mux reports as."),
-                ["OtlpEndpoint"] = PstrNullable("The OTLP collector endpoint when OTLP push is enabled, or null."),
-                ["Services"] = Parr(Ref("ExternalServiceDto"), "The bundled observability tools.")
+                ["enabled"] = Pbool("Whether OpenTelemetry export is enabled in settings."),
+                ["serviceName"] = Pstr("The service.name mux reports as."),
+                ["otlpEndpoint"] = PstrNullable("The OTLP collector endpoint when OTLP push is enabled, or null."),
+                ["services"] = Parr(Ref("ExternalServiceDto"), "The bundled observability tools.")
             }, new Dictionary<string, object?>
             {
-                ["Enabled"] = true, ["ServiceName"] = "mux", ["OtlpEndpoint"] = "http://127.0.0.1:4317", ["Services"] = new object[0]
+                ["enabled"] = true, ["serviceName"] = "mux", ["otlpEndpoint"] = "http://127.0.0.1:4317", ["services"] = new object[0]
             }, description: "OpenTelemetry export status and the bundled observability tools for the External Services card.");
 
             s["OverviewDto"] = Obj(new Dictionary<string, M>
             {
-                ["Version"] = Pstr("Product version."),
-                ["ConfigDir"] = Pstr("Active configuration directory."),
-                ["Uptime"] = Pstr("Server uptime, formatted."),
-                ["AuthEnabled"] = Pbool("Whether the REST API requires an API key."),
-                ["Endpoints"] = Pint("Configured endpoint count."),
-                ["DefaultEndpoint"] = PstrNullable("The default endpoint's name, or null."),
-                ["DefaultAdapter"] = PstrNullable("The default endpoint's adapter type, or null."),
-                ["DefaultModel"] = PstrNullable("The default endpoint's model, or null."),
-                ["McpServers"] = Pint("Configured MCP server count."),
-                ["Prompts"] = Pint("Prompt profile count."),
-                ["ActivePrompt"] = PstrNullable("The active prompt profile name, or null."),
-                ["Subagents"] = Pint("Subagent count."),
-                ["SkillsTotal"] = Pint("Total skills discovered."),
-                ["SkillsEnabled"] = Pint("Enabled skills."),
-                ["SkillsInvalid"] = Pint("Skills that fail validation."),
-                ["Hooks"] = Pint("Event hook count."),
-                ["Commands"] = Pint("Custom command count."),
-                ["Keybindings"] = Pint("Keybinding override count."),
-                ["Sessions"] = Pint("Saved session count."),
-                ["TotalMessages"] = Pint("Total messages across all saved sessions."),
-                ["RecentSessions"] = Parr(Ref("SessionSummary"), "The most recently updated sessions."),
-                ["Notices"] = Parr(Ref("OverviewNotice"), "Derived next-step and health notices."),
-                ["Observability"] = Ref("OverviewObservabilityDto")
+                ["version"] = Pstr("Product version."),
+                ["configDir"] = Pstr("Active configuration directory."),
+                ["uptime"] = Pstr("Server uptime, formatted."),
+                ["authEnabled"] = Pbool("Whether the REST API requires an API key."),
+                ["endpoints"] = Pint("Configured endpoint count."),
+                ["defaultEndpoint"] = PstrNullable("The default endpoint's name, or null."),
+                ["defaultAdapter"] = PstrNullable("The default endpoint's adapter type, or null."),
+                ["defaultModel"] = PstrNullable("The default endpoint's model, or null."),
+                ["mcpServers"] = Pint("Configured MCP server count."),
+                ["prompts"] = Pint("Prompt profile count."),
+                ["activePrompt"] = PstrNullable("The active prompt profile name, or null."),
+                ["subagents"] = Pint("Subagent count."),
+                ["skillsTotal"] = Pint("Total skills discovered."),
+                ["skillsEnabled"] = Pint("Enabled skills."),
+                ["skillsInvalid"] = Pint("Skills that fail validation."),
+                ["hooks"] = Pint("Event hook count."),
+                ["commands"] = Pint("Custom command count."),
+                ["keybindings"] = Pint("Keybinding override count."),
+                ["sessions"] = Pint("Saved session count."),
+                ["totalMessages"] = Pint("Total messages across all saved sessions."),
+                ["recentSessions"] = Parr(Ref("SessionSummary"), "The most recently updated sessions."),
+                ["notices"] = Parr(Ref("OverviewNotice"), "Derived next-step and health notices."),
+                ["observability"] = Ref("OverviewObservabilityDto")
             }, new Dictionary<string, object?>
             {
-                ["Version"] = "0.11.0", ["ConfigDir"] = "C:/Users/you/.mux", ["Uptime"] = "0.01:02:03",
-                ["AuthEnabled"] = true, ["Endpoints"] = 3, ["DefaultEndpoint"] = "local-ollama", ["DefaultAdapter"] = "ollama",
-                ["DefaultModel"] = "qwen2.5-coder:7b", ["McpServers"] = 1, ["Prompts"] = 2, ["ActivePrompt"] = "concise",
-                ["Subagents"] = 1, ["SkillsTotal"] = 12, ["SkillsEnabled"] = 9, ["SkillsInvalid"] = 0,
-                ["Hooks"] = 0, ["Commands"] = 1, ["Keybindings"] = 0, ["Sessions"] = 24, ["TotalMessages"] = 310,
-                ["RecentSessions"] = new object[0], ["Notices"] = new object[0]
+                ["version"] = "0.11.0", ["configDir"] = "C:/Users/you/.mux", ["uptime"] = "0.01:02:03",
+                ["authEnabled"] = true, ["endpoints"] = 3, ["defaultEndpoint"] = "local-ollama", ["defaultAdapter"] = "ollama",
+                ["defaultModel"] = "qwen2.5-coder:7b", ["mcpServers"] = 1, ["prompts"] = 2, ["activePrompt"] = "concise",
+                ["subagents"] = 1, ["skillsTotal"] = 12, ["skillsEnabled"] = 9, ["skillsInvalid"] = 0,
+                ["hooks"] = 0, ["commands"] = 1, ["keybindings"] = 0, ["sessions"] = 24, ["totalMessages"] = 310,
+                ["recentSessions"] = new object[0], ["notices"] = new object[0]
             }, description: "The home overview aggregate.");
         }
     }

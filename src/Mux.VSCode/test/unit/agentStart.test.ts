@@ -74,7 +74,7 @@ function fakeFetch(fakes: Fakes): typeof fetch {
         const url = String(input);
         if (!fakes.healthy()) throw new Error('connection refused');
         if (url.endsWith('/v3.0/api/health')) {
-            return new Response(JSON.stringify({ Status: 'healthy', Version: '1.7.0', ContractVersion: '1.0' }), { status: 200 });
+            return new Response(JSON.stringify({ status: 'healthy', version: '3.0.0', apiVersion: 3, features: [] }), { status: 200 });
         }
         return new Response('[]', { status: 200 });
     }) as typeof fetch;

@@ -367,11 +367,11 @@ namespace Test.Shared.Suites
                         HttpResponseMessage updated = http.PostAsync(baseUrl, new StringContent(body, Encoding.UTF8, "application/json")).GetAwaiter().GetResult();
                         MuxAssert.AreEqual(200, (int)updated.StatusCode, "updated");
                         string listed = http.GetStringAsync(baseUrl + "?" + dirQuery).GetAwaiter().GetResult();
-                        MuxAssert.Contains("\"Name\":\"port\"", listed, "listed");
-                        MuxAssert.Contains("\"Enabled\":true", listed, "enabled flag");
-                        MuxAssert.Contains("\"Memories\":[]", http.GetStringAsync(baseUrl + "?" + dirQuery + "&query=nothing").GetAwaiter().GetResult(), "search miss");
+                        MuxAssert.Contains("\"name\":\"port\"", listed, "listed");
+                        MuxAssert.Contains("\"enabled\":true", listed, "enabled flag");
+                        MuxAssert.Contains("\"memories\":[]", http.GetStringAsync(baseUrl + "?" + dirQuery + "&query=nothing").GetAwaiter().GetResult(), "search miss");
                         MuxAssert.AreEqual(404, (int)http.GetAsync(baseUrl + "?" + dirQuery + "&name=nope").GetAwaiter().GetResult().StatusCode, "name miss");
-                        MuxAssert.AreEqual(400, (int)http.PostAsync(baseUrl, new StringContent("{\"Description\":\"x\"}", Encoding.UTF8, "application/json")).GetAwaiter().GetResult().StatusCode, "missing name");
+                        MuxAssert.AreEqual(400, (int)http.PostAsync(baseUrl, new StringContent("{\"description\":\"x\"}", Encoding.UTF8, "application/json")).GetAwaiter().GetResult().StatusCode, "missing name");
                         MuxAssert.AreEqual(400, (int)http.PostAsync(baseUrl, new StringContent("{not json", Encoding.UTF8, "application/json")).GetAwaiter().GetResult().StatusCode, "bad json");
                         MuxAssert.AreEqual(400, (int)http.PostAsync(baseUrl, new StringContent(JsonSerializer.Serialize(new { Name = "x", Description = "y", Scope = "team" }), Encoding.UTF8, "application/json")).GetAwaiter().GetResult().StatusCode, "bad scope");
                         MuxAssert.AreEqual(400, (int)http.GetAsync(baseUrl + "?workingDirectory=" + Uri.EscapeDataString(Path.Combine(f.Root, "missing"))).GetAwaiter().GetResult().StatusCode, "missing directory");

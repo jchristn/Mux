@@ -292,9 +292,9 @@ namespace Test.Shared.Suites
                 http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "otelkey");
                 string json = await http.GetStringAsync("http://127.0.0.1:" + port + "/v3.0/api/overview", ct).ConfigureAwait(false);
                 using JsonDocument doc = JsonDocument.Parse(json);
-                JsonElement ob = doc.RootElement.GetProperty("Observability");
-                MuxAssert.IsTrue(ob.TryGetProperty("Enabled", out _), "Enabled field present");
-                MuxAssert.IsTrue(ob.GetProperty("Services").GetArrayLength() >= 4, "tool list present");
+                JsonElement ob = doc.RootElement.GetProperty("observability");
+                MuxAssert.IsTrue(ob.TryGetProperty("enabled", out _), "Enabled field present");
+                MuxAssert.IsTrue(ob.GetProperty("services").GetArrayLength() >= 4, "tool list present");
             }
             finally
             {

@@ -17,18 +17,18 @@ namespace Mux.Server.Documentation
         {
             s["SubagentDto"] = Obj(new Dictionary<string, M>
             {
-                ["Name"] = Pstr("Unique subagent name."),
-                ["Description"] = Pstr("Short description surfaced to the model."),
-                ["SystemPrompt"] = Pstr("System prompt for the isolated child run."),
-                ["EndpointName"] = PstrNullable("Endpoint override, or null to inherit."),
-                ["AllowedTools"] = Parr(Pstr("A tool-name glob."), "Tool-name globs the child is limited to."),
-                ["MaxIterations"] = PintNullable("Iteration cap, or null to inherit."),
-                ["Isolation"] = PstrNullable("Where the subagent works: null or none (shared tree) or worktree (its own git worktree on a mux/subagent/<name> branch).")
+                ["name"] = Pstr("Unique subagent name."),
+                ["description"] = Pstr("Short description surfaced to the model."),
+                ["systemPrompt"] = Pstr("System prompt for the isolated child run."),
+                ["endpointName"] = PstrNullable("Endpoint override, or null to inherit."),
+                ["allowedTools"] = Parr(Pstr("A tool-name glob."), "Tool-name globs the child is limited to."),
+                ["maxIterations"] = PintNullable("Iteration cap, or null to inherit."),
+                ["isolation"] = PstrNullable("Where the subagent works: null or none (shared tree) or worktree (its own git worktree on a mux/subagent/<name> branch).")
             }, new Dictionary<string, object?>
             {
-                ["Name"] = "researcher", ["Description"] = "Reads code and answers questions.",
-                ["SystemPrompt"] = "You are a read-only research agent.", ["EndpointName"] = null,
-                ["AllowedTools"] = new object[] { "read_file", "grep" }, ["MaxIterations"] = 10
+                ["name"] = "researcher", ["description"] = "Reads code and answers questions.",
+                ["systemPrompt"] = "You are a read-only research agent.", ["endpointName"] = null,
+                ["allowedTools"] = new object[] { "read_file", "grep" }, ["maxIterations"] = 10
             });
         }
     }

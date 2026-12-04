@@ -140,7 +140,7 @@ namespace Test.Shared.Suites
 
                             await cloud.SendAsync(TunnelProtocol.CreateHttpRequest("str_health", new HttpRequestPayload { Method = "GET", Path = "/v3.0/api/cloud/status" })).ConfigureAwait(false);
                             string status = await BodyAsync(cloud, "str_health").ConfigureAwait(false);
-                            MuxAssert.Contains("\"StateName\":\"Connected\"", status, "relayed REST call authenticated with the local key");
+                            MuxAssert.Contains("\"stateName\":\"Connected\"", status, "relayed REST call authenticated with the local key");
 
                             await cloud.SendAsync(TunnelProtocol.CreateWsOpen("chn_hub", new WsOpenPayload { Path = "/v3.0/ws" })).ConfigureAwait(false);
                             await cloud.NextAsync(e => e.Id == "chn_hub" && e.Type == TunnelMessageTypes.WsOpened, Wait).ConfigureAwait(false);
@@ -241,7 +241,7 @@ namespace Test.Shared.Suites
                         {
                             MuxAssert.AreEqual(CloudStateEnum.Disabled, host.Status.State, "starts signed out");
                             using HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-                            using (HttpRequestMessage login = Post(port, "/v3.0/api/cloud/login", "{\"Email\":\"dev@example.test\",\"Password\":\"pw\",\"ServerUrl\":\"" + cloud.Url + "\"}"))
+                            using (HttpRequestMessage login = Post(port, "/v3.0/api/cloud/login", "{\"email\":\"dev@example.test\",\"password\":\"pw\",\"serverUrl\":\"" + cloud.Url + "\"}"))
                             {
                                 HttpResponseMessage res = await http.SendAsync(login, ct).ConfigureAwait(false);
                                 string text = await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
@@ -260,7 +260,7 @@ namespace Test.Shared.Suites
                                 get.Headers.Add("Authorization", "Bearer " + Key);
                                 string settingsJson = await (await http.SendAsync(get, ct).ConfigureAwait(false)).Content.ReadAsStringAsync(ct).ConfigureAwait(false);
                                 MuxAssert.DoesNotContain(cloud.MachineSecret, settingsJson, "settings route masks the machine secret");
-                                MuxAssert.Contains("\"MachineSecretSet\":true", settingsJson, "reports the secret is set");
+                                MuxAssert.Contains("\"machineSecretSet\":true", settingsJson, "reports the secret is set");
                             }
 
                             RunHandle run = server.Runs.GetOrCreate("push-run", "push-sess", "ep", "m");

@@ -17,175 +17,154 @@ namespace Mux.Server.Documentation
         {
             s["UsageFiltersDto"] = Obj(new Dictionary<string, M>
             {
-                ["Enabled"] = Pbool("Whether usage telemetry is enabled and queryable."),
-                ["Endpoints"] = Parr(Pstr("An endpoint name."), "The distinct endpoint names seen in the store."),
-                ["Models"] = Parr(Pstr("A model."), "The distinct models seen in the store.")
-            }, new Dictionary<string, object?> { ["Enabled"] = true, ["Endpoints"] = new object[] { "openai-gpt4o", "local-ollama" }, ["Models"] = new object[] { "gpt-4o", "qwen2.5-coder:7b" } });
+                ["enabled"] = Pbool("Whether usage telemetry is enabled and queryable."),
+                ["endpoints"] = Parr(Pstr("An endpoint name."), "The distinct endpoint names seen in the store."),
+                ["models"] = Parr(Pstr("A model."), "The distinct models seen in the store.")
+            }, new Dictionary<string, object?> { ["enabled"] = true, ["endpoints"] = new object[] { "openai-gpt4o", "local-ollama" }, ["models"] = new object[] { "gpt-4o", "qwen2.5-coder:7b" } });
 
             s["UsageDeleteResult"] = Obj(new Dictionary<string, M>
             {
-                ["Deleted"] = Pint("The number of rows deleted (0 or 1 for a single-id delete).")
-            }, new Dictionary<string, object?> { ["Deleted"] = 1 });
+                ["deleted"] = Pint("The number of rows deleted (0 or 1 for a single-id delete).")
+            }, new Dictionary<string, object?> { ["deleted"] = 1 });
 
             s["UsageDistribution"] = Obj(new Dictionary<string, M>
             {
-                ["Min"] = Pnum("Minimum."),
-                ["Avg"] = Pnum("Average."),
-                ["P95"] = Pnum("95th percentile."),
-                ["P99"] = Pnum("99th percentile."),
-                ["Max"] = Pnum("Maximum."),
-                ["Count"] = Pint("Sample count.")
-            }, new Dictionary<string, object?> { ["Min"] = 120, ["Avg"] = 240, ["P95"] = 610, ["P99"] = 820, ["Max"] = 900, ["Count"] = 42 }, description: "A min/avg/p95/p99/max distribution.");
+                ["min"] = Pnum("Minimum."),
+                ["avg"] = Pnum("Average."),
+                ["p95"] = Pnum("95th percentile."),
+                ["p99"] = Pnum("99th percentile."),
+                ["max"] = Pnum("Maximum."),
+                ["count"] = Pint("Sample count.")
+            }, new Dictionary<string, object?> { ["min"] = 120, ["avg"] = 240, ["p95"] = 610, ["p99"] = 820, ["max"] = 900, ["count"] = 42 }, description: "A min/avg/p95/p99/max distribution.");
 
             s["UsageMetrics"] = Obj(new Dictionary<string, M>
             {
-                ["Calls"] = Pint("Number of calls."),
-                ["Errors"] = Pint("Number of failed calls."),
-                ["ErrorRate"] = Pnum("Fraction of calls that failed (0–1)."),
-                ["InputTokens"] = Pint("Prompt tokens.", "int64"),
-                ["CachedTokens"] = Pint("Cached prompt tokens.", "int64"),
-                ["OutputTokens"] = Pint("Completion tokens.", "int64"),
-                ["TotalTokens"] = Pint("Total tokens.", "int64"),
-                ["CostUsd"] = Pnum("Estimated cost in USD."),
-                ["AvgTtftMs"] = Pnum("Average time-to-first-token (ms)."),
-                ["AvgTotalMs"] = Pnum("Average total latency (ms)."),
-                ["AvgStreamMs"] = Pnum("Average streaming duration (ms)."),
-                ["AvgTokensPerSec"] = Pnum("Average output throughput (tokens/second)."),
-                ["TotalMsDist"] = Ref("UsageDistribution"),
-                ["TtftMsDist"] = Ref("UsageDistribution"),
-                ["StreamMsDist"] = Ref("UsageDistribution"),
-                ["ThroughputDist"] = Ref("UsageDistribution")
+                ["calls"] = Pint("Number of calls."),
+                ["errors"] = Pint("Number of failed calls."),
+                ["errorRate"] = Pnum("Fraction of calls that failed (0–1)."),
+                ["inputTokens"] = Pint("Prompt tokens.", "int64"),
+                ["cachedTokens"] = Pint("Cached prompt tokens.", "int64"),
+                ["outputTokens"] = Pint("Completion tokens.", "int64"),
+                ["totalTokens"] = Pint("Total tokens.", "int64"),
+                ["costUsd"] = Pnum("Estimated cost in USD."),
+                ["avgTtftMs"] = Pnum("Average time-to-first-token (ms)."),
+                ["avgTotalMs"] = Pnum("Average total latency (ms)."),
+                ["avgStreamMs"] = Pnum("Average streaming duration (ms)."),
+                ["avgTokensPerSec"] = Pnum("Average output throughput (tokens/second)."),
+                ["totalMsDist"] = Ref("UsageDistribution"),
+                ["ttftMsDist"] = Ref("UsageDistribution"),
+                ["streamMsDist"] = Ref("UsageDistribution"),
+                ["throughputDist"] = Ref("UsageDistribution")
             }, new Dictionary<string, object?>
             {
-                ["Calls"] = 42, ["Errors"] = 0, ["ErrorRate"] = 0.0, ["InputTokens"] = 50400, ["CachedTokens"] = 0,
-                ["OutputTokens"] = 13400, ["TotalTokens"] = 63800, ["CostUsd"] = 0.1912, ["AvgTtftMs"] = 240,
-                ["AvgTotalMs"] = 812, ["AvgStreamMs"] = 572, ["AvgTokensPerSec"] = 23.4
+                ["calls"] = 42, ["errors"] = 0, ["errorRate"] = 0.0, ["inputTokens"] = 50400, ["cachedTokens"] = 0,
+                ["outputTokens"] = 13400, ["totalTokens"] = 63800, ["costUsd"] = 0.1912, ["avgTtftMs"] = 240,
+                ["avgTotalMs"] = 812, ["avgStreamMs"] = 572, ["avgTokensPerSec"] = 23.4
             }, description: "Aggregate usage metrics.");
 
             s["UsageSummary"] = Obj(new Dictionary<string, M>
             {
-                ["FromUnixMs"] = Pint("Window start (Unix ms).", "int64"),
-                ["ToUnixMs"] = Pint("Window end (Unix ms).", "int64"),
-                ["Metrics"] = Ref("UsageMetrics")
-            }, new Dictionary<string, object?> { ["FromUnixMs"] = 1757836800000, ["ToUnixMs"] = 1757923200000 });
+                ["fromUnixMs"] = Pint("Window start (Unix ms).", "int64"),
+                ["toUnixMs"] = Pint("Window end (Unix ms).", "int64"),
+                ["metrics"] = Ref("UsageMetrics")
+            }, new Dictionary<string, object?> { ["fromUnixMs"] = 1757836800000, ["toUnixMs"] = 1757923200000 });
 
             s["UsageBucket"] = Obj(new Dictionary<string, M>
             {
-                ["BucketStartUnixMs"] = Pint("Bucket start (Unix ms).", "int64"),
-                ["Metrics"] = Ref("UsageMetrics")
-            }, new Dictionary<string, object?> { ["BucketStartUnixMs"] = 1757836800000 }, description: "One time bucket in a usage series.");
+                ["bucketStartUnixMs"] = Pint("Bucket start (Unix ms).", "int64"),
+                ["metrics"] = Ref("UsageMetrics")
+            }, new Dictionary<string, object?> { ["bucketStartUnixMs"] = 1757836800000 }, description: "One time bucket in a usage series.");
 
             s["UsageHeatmapLayout"] = Obj(new Dictionary<string, M>
             {
-                ["Range"] = Pstr("The range key."),
-                ["NowUnixMs"] = Pint("The server time the layout was computed for (Unix ms); cells starting later are in the future.", "int64"),
-                ["UtcOffsetMinutes"] = Pint("The viewer's offset from UTC in minutes, east positive (the negated `tzOffsetMinutes`)."),
-                ["FromUnixMs"] = Pint("Start of the earliest cell (Unix ms, inclusive).", "int64"),
-                ["WindowFromUnixMs"] = Pint("Start of the range's window (Unix ms, inclusive). Equals `FromUnixMs` except for `month` (its last 30 days) and `year` (its last 364 days), whose first week starts earlier; earlier cells are outside the window and hold no usage.", "int64"),
-                ["ToUnixMs"] = Pint("End of the latest cell (Unix ms, exclusive).", "int64"),
-                ["BucketMs"] = Pint("Cell width in milliseconds.", "int64"),
-                ["Rows"] = Pint("Row count: the y-axis, top to bottom."),
-                ["Columns"] = Pint("Column count: the x-axis, left to right, oldest first."),
-                ["ColumnGroup"] = Pint("Consecutive columns sharing one label: 2 for `halfday` (a weekday's AM and PM), else 1."),
-                ["CellCount"] = Pint("Rows x Columns."),
-                ["ColumnKind"] = Pstr("Column (x) label format, in local time: `minuteofhour` (:05), `hour` (14), `time` (14:30), `datetime` (11/5 14:00), `weekdate` (Thu 11/5), `halfday` (two per weekday, Monday AM first, each pair labeled with its weekday), `date` (a week's start, 11/2), `month` (Nov, where a month starts), or `fulldate` (2026-11-02)."),
-                ["RowKind"] = Pstr("Row (y) label format: `minute` (+2m), `minuteofhour` (:15), `hours` (+2h), `clock` (02:00), `weekday` (Monday first), `week` (a week's start date), or `weeks` (+2w)."),
-                ["ColumnUnit"] = Pstr("What a column is, for the x caption: `5m`, `1h`, `1d`, `halfday`, `1w`, `month`, or `period`."),
-                ["ColumnTimesUnixMs"] = Parr(Pint("An instant (Unix ms).", "int64"), "The instant each column's label describes (its period start; for `month` columns, the day a month starts)."),
-                ["RowTimesUnixMs"] = Parr(Pint("An instant (Unix ms).", "int64"), "The instant each row's label describes (the row's cell in the first column)."),
-                ["ColumnLabels"] = Parr(Pstr("A column label."), "Each column's label in the invariant culture."),
-                ["RowLabels"] = Parr(Pstr("A row label."), "Each row's label in the invariant culture."),
-                ["ColumnLabelAnchors"] = Parr(Pint("A column index."), "The columns that may carry a label, ascending: every column, each weekday's AM column for half-days, or for `year` the first column, each column where a month starts, and the last. Thin them so labels never collide, keeping the first and last."),
-                ["CellStartsUnixMs"] = Parr(Pint("A cell start (Unix ms).", "int64"), "Each cell's start in display order (CellCount entries)."),
-                ["OutsideWindow"] = Parr(Pbool("Whether the cell is outside the window."), "Whether each cell, in display order, is in the future or before `WindowFromUnixMs`: drawn blank and not clickable."),
-                ["Caption"] = Pstr("The English axis caption, for example `Columns: hour of day · Rows: minute of the hour`.")
+                ["range"] = Pstr("The range key."),
+                ["nowUnixMs"] = Pint("The server time the layout was computed for (Unix ms); cells starting later are in the future.", "int64"),
+                ["utcOffsetMinutes"] = Pint("The viewer's offset from UTC in minutes, east positive (the negated `tzOffsetMinutes`)."),
+                ["fromUnixMs"] = Pint("Start of the earliest cell (Unix ms, inclusive).", "int64"),
+                ["windowFromUnixMs"] = Pint("Start of the range's window (Unix ms, inclusive). Equals `FromUnixMs` except for `month` (its last 30 days) and `year` (its last 364 days), whose first week starts earlier; earlier cells are outside the window and hold no usage.", "int64"),
+                ["toUnixMs"] = Pint("End of the latest cell (Unix ms, exclusive).", "int64"),
+                ["bucketMs"] = Pint("Cell width in milliseconds.", "int64"),
+                ["rows"] = Pint("Row count: the y-axis, top to bottom."),
+                ["columns"] = Pint("Column count: the x-axis, left to right, oldest first."),
+                ["columnGroup"] = Pint("Consecutive columns sharing one label: 2 for `halfday` (a weekday's AM and PM), else 1."),
+                ["cellCount"] = Pint("Rows x Columns."),
+                ["columnKind"] = Pstr("Column (x) label format, in local time: `minuteofhour` (:05), `hour` (14), `time` (14:30), `datetime` (11/5 14:00), `weekdate` (Thu 11/5), `halfday` (two per weekday, Monday AM first, each pair labeled with its weekday), `date` (a week's start, 11/2), `month` (Nov, where a month starts), or `fulldate` (2026-11-02)."),
+                ["rowKind"] = Pstr("Row (y) label format: `minute` (+2m), `minuteofhour` (:15), `hours` (+2h), `clock` (02:00), `weekday` (Monday first), `week` (a week's start date), or `weeks` (+2w)."),
+                ["columnUnit"] = Pstr("What a column is, for the x caption: `5m`, `1h`, `1d`, `halfday`, `1w`, `month`, or `period`."),
+                ["columnTimesUnixMs"] = Parr(Pint("An instant (Unix ms).", "int64"), "The instant each column's label describes (its period start; for `month` columns, the day a month starts)."),
+                ["rowTimesUnixMs"] = Parr(Pint("An instant (Unix ms).", "int64"), "The instant each row's label describes (the row's cell in the first column)."),
+                ["columnLabels"] = Parr(Pstr("A column label."), "Each column's label in the invariant culture."),
+                ["rowLabels"] = Parr(Pstr("A row label."), "Each row's label in the invariant culture."),
+                ["columnLabelAnchors"] = Parr(Pint("A column index."), "The columns that may carry a label, ascending: every column, each weekday's AM column for half-days, or for `year` the first column, each column where a month starts, and the last. Thin them so labels never collide, keeping the first and last."),
+                ["cellStartsUnixMs"] = Parr(Pint("A cell start (Unix ms).", "int64"), "Each cell's start in display order (CellCount entries)."),
+                ["outsideWindow"] = Parr(Pbool("Whether the cell is outside the window."), "Whether each cell, in display order, is in the future or before `WindowFromUnixMs`: drawn blank and not clickable."),
+                ["caption"] = Pstr("The English axis caption, for example `Columns: hour of day · Rows: minute of the hour`.")
             }, new Dictionary<string, object?>
             {
-                ["Range"] = "day", ["UtcOffsetMinutes"] = -300, ["BucketMs"] = 900000, ["Rows"] = 4, ["Columns"] = 24,
-                ["ColumnKind"] = "hour", ["RowKind"] = "minuteofhour", ["ColumnUnit"] = "1h", ["Caption"] = "Columns: hour of day · Rows: minute of the hour"
+                ["range"] = "day", ["utcOffsetMinutes"] = -300, ["bucketMs"] = 900000, ["rows"] = 4, ["columns"] = 24,
+                ["columnKind"] = "hour", ["rowKind"] = "minuteofhour", ["columnUnit"] = "1h", ["caption"] = "Columns: hour of day · Rows: minute of the hour"
             }, description: "The clock-aligned token heatmap grid.");
 
             s["UsageHeatmap"] = Obj(new Dictionary<string, M>
             {
-                ["Layout"] = Ref("UsageHeatmapLayout"),
-                ["TotalTokens"] = Parr(Pint("Total tokens in a cell.", "int64"), "Total tokens per cell in display order, row-major (CellCount entries)."),
-                ["Calls"] = Parr(Pint("Calls in a cell.", "int64"), "Calls per cell in display order, row-major (CellCount entries).")
+                ["layout"] = Ref("UsageHeatmapLayout"),
+                ["totalTokens"] = Parr(Pint("Total tokens in a cell.", "int64"), "Total tokens per cell in display order, row-major (CellCount entries)."),
+                ["calls"] = Parr(Pint("Calls in a cell.", "int64"), "Calls per cell in display order, row-major (CellCount entries).")
             }, description: "A token heatmap: the layout and one value per cell.");
 
             s["UsageBreakdownRow"] = Obj(new Dictionary<string, M>
             {
-                ["Dimension"] = Pstr("The dimension grouped by (e.g. `model` or `endpoint`)."),
-                ["Value"] = Pstr("The dimension value (e.g. a model or endpoint name)."),
-                ["Metrics"] = Ref("UsageMetrics")
-            }, new Dictionary<string, object?> { ["Dimension"] = "model", ["Value"] = "gpt-4o" }, description: "One row of a usage breakdown by dimension.");
+                ["dimension"] = Pstr("The dimension grouped by (e.g. `model` or `endpoint`)."),
+                ["value"] = Pstr("The dimension value (e.g. a model or endpoint name)."),
+                ["metrics"] = Ref("UsageMetrics")
+            }, new Dictionary<string, object?> { ["dimension"] = "model", ["value"] = "gpt-4o" }, description: "One row of a usage breakdown by dimension.");
 
             s["UsageSeries"] = Obj(new Dictionary<string, M>
             {
-                ["Key"] = Pstr("The dimension value (e.g. a model id), or `Other` for the folded remainder."),
-                ["IsOther"] = Pbool("True for the series that folds every value outside the top N."),
-                ["Buckets"] = Parr(Ref("UsageBucket"), "The buckets, ascending, aligned with the total series.")
-            }, new Dictionary<string, object?> { ["Key"] = "gpt-4o", ["IsOther"] = false }, description: "One series of a usage time series split by a dimension.");
+                ["key"] = Pstr("The dimension value (e.g. a model id), or `Other` for the folded remainder."),
+                ["isOther"] = Pbool("True for the series that folds every value outside the top N."),
+                ["buckets"] = Parr(Ref("UsageBucket"), "The buckets, ascending, aligned with the total series.")
+            }, new Dictionary<string, object?> { ["key"] = "gpt-4o", ["isOther"] = false }, description: "One series of a usage time series split by a dimension.");
 
             s["UsageErrorCount"] = Obj(new Dictionary<string, M>
             {
-                ["ErrorCode"] = Pstr("The error code, or `unknown` when none was recorded."),
-                ["Count"] = Pint("Failed calls with this code.", "int64")
-            }, new Dictionary<string, object?> { ["ErrorCode"] = "http_429", ["Count"] = 3 }, description: "Failed calls that share an error code.");
+                ["errorCode"] = Pstr("The error code, or `unknown` when none was recorded."),
+                ["count"] = Pint("Failed calls with this code.", "int64")
+            }, new Dictionary<string, object?> { ["errorCode"] = "http_429", ["count"] = 3 }, description: "Failed calls that share an error code.");
 
             s["UsageEvent"] = Obj(new Dictionary<string, M>
             {
-                ["Id"] = Pint("Event id.", "int64"),
-                ["TimestampUnixMs"] = Pint("When the call occurred (Unix ms).", "int64"),
-                ["Endpoint"] = Pstr("Endpoint name."),
-                ["Model"] = Pstr("Model."),
-                ["CallKind"] = Pstr("Call kind."),
-                ["Success"] = Pbool("Whether the call succeeded."),
-                ["InputTokens"] = Pint("Prompt tokens."),
-                ["OutputTokens"] = Pint("Completion tokens."),
-                ["TotalMs"] = Pint("Total latency (ms).", "int64"),
-                ["CostUsd"] = Pnum("Estimated cost in USD.")
+                ["id"] = Pint("Event id.", "int64"),
+                ["timestampUnixMs"] = Pint("When the call occurred (Unix ms).", "int64"),
+                ["endpoint"] = Pstr("Endpoint name."),
+                ["model"] = Pstr("Model."),
+                ["callKind"] = Pstr("Call kind."),
+                ["success"] = Pbool("Whether the call succeeded."),
+                ["inputTokens"] = Pint("Prompt tokens."),
+                ["outputTokens"] = Pint("Completion tokens."),
+                ["totalMs"] = Pint("Total latency (ms).", "int64"),
+                ["costUsd"] = Pnum("Estimated cost in USD.")
             }, new Dictionary<string, object?>
             {
-                ["Id"] = 1201, ["Endpoint"] = "openai-gpt4o", ["Model"] = "gpt-4o", ["CallKind"] = "chat",
-                ["Success"] = true, ["InputTokens"] = 1200, ["OutputTokens"] = 320, ["TotalMs"] = 812, ["CostUsd"] = 0.006
+                ["id"] = 1201, ["endpoint"] = "openai-gpt4o", ["model"] = "gpt-4o", ["callKind"] = "chat",
+                ["success"] = true, ["inputTokens"] = 1200, ["outputTokens"] = 320, ["totalMs"] = 812, ["costUsd"] = 0.006
             }, description: "One raw usage event.");
 
             s["UsageEventPage"] = Obj(new Dictionary<string, M>
             {
-                ["Items"] = Parr(Ref("UsageEvent"), "The events on this page."),
-                ["Page"] = Pint("1-based page number."),
-                ["PageSize"] = Pint("Rows per page."),
-                ["Total"] = Pint("Total matching rows.", "int64")
-            }, new Dictionary<string, object?> { ["Items"] = new object[0], ["Page"] = 1, ["PageSize"] = 25, ["Total"] = 0 }, description: "A page of usage events.");
+                ["items"] = Parr(Ref("UsageEvent"), "The events on this page."),
+                ["page"] = Pint("1-based page number."),
+                ["pageSize"] = Pint("Rows per page."),
+                ["total"] = Pint("Total matching rows.", "int64")
+            }, new Dictionary<string, object?> { ["items"] = new object[0], ["page"] = 1, ["pageSize"] = 25, ["total"] = 0 }, description: "A page of usage events.");
 
-            s["PricingEntry"] = Obj(new Dictionary<string, M>
+            s["ModelPricingDto"] = Obj(new Dictionary<string, M>
             {
-                ["InputPerMillion"] = Pnum("USD per million input tokens."),
-                ["CachedPerMillion"] = Pnum("USD per million cached input tokens."),
-                ["OutputPerMillion"] = Pnum("USD per million output tokens.")
-            }, new Dictionary<string, object?> { ["InputPerMillion"] = 2.5, ["CachedPerMillion"] = 1.25, ["OutputPerMillion"] = 10.0 }, description: "Per-million-token pricing for one model.");
-
-            s["PricingTable"] = new M
-            {
-                Type = "object",
-                Description = "A map of model identifier to its per-million-token pricing.",
-                Properties = new Dictionary<string, M>
-                {
-                    ["Models"] = new M
-                    {
-                        Type = "object",
-                        Description = "Model identifier → pricing entry.",
-                        Properties = new Dictionary<string, M> { ["gpt-4o"] = Ref("PricingEntry") }
-                    }
-                },
-                Example = new Dictionary<string, object?>
-                {
-                    ["Models"] = new Dictionary<string, object?>
-                    {
-                        ["gpt-4o"] = new Dictionary<string, object?> { ["InputPerMillion"] = 2.5, ["CachedPerMillion"] = 1.25, ["OutputPerMillion"] = 10.0 }
-                    }
-                }
-            };
+                ["modelId"] = Pstr("The model id."),
+                ["inputPerMTok"] = Pnum("USD per million input tokens."),
+                ["cachedInputPerMTok"] = Pnum("USD per million cached input tokens."),
+                ["outputPerMTok"] = Pnum("USD per million output tokens.")
+            }, new Dictionary<string, object?> { ["modelId"] = "gpt-4o", ["inputPerMTok"] = 2.5, ["cachedInputPerMTok"] = 1.25, ["outputPerMTok"] = 10.0 }, description: "One model's pricing.");
         }
     }
 }

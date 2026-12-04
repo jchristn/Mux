@@ -2,10 +2,16 @@ namespace Mux.Server.Models
 {
     /// <summary>A prompt profile projected for editing. All three prompt fields are editable; a blank field
     /// inherits the built-in default for that prompt.</summary>
-    public sealed class PromptProfileDto
+    public sealed class PromptProfileDto : IRecordDto
     {
         /// <summary>Profile name.</summary>
         public string Name { get; set; } = string.Empty;
+
+        /// <summary>The stable record id; null on a create body.</summary>
+        public string? Id { get; set; }
+
+        /// <summary>The record's revision for <c>If-Match</c> (read-only).</summary>
+        public string? Revision { get; set; }
 
         /// <summary>Whether this profile is active.</summary>
         public bool IsActive { get; set; }

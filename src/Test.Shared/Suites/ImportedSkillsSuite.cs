@@ -586,21 +586,21 @@ namespace Test.Shared.Suites
 
                         http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "packkey");
                         string list = await http.GetStringAsync(baseUrl, ct).ConfigureAwait(false);
-                        MuxAssert.Contains("\"Id\":\"demo\"", list, "listed: " + list);
-                        MuxAssert.Contains("\"Count\":1", list, "envelope");
+                        MuxAssert.Contains("\"id\":\"demo\"", list, "listed: " + list);
+                        MuxAssert.Contains("\"totalCount\":1", list, "envelope");
                         using (HttpResponseMessage missing = await http.GetAsync(baseUrl + "/nope", ct).ConfigureAwait(false))
                         {
                             MuxAssert.AreEqual(404, (int)missing.StatusCode, "unknown pack 404");
                         }
 
                         string one = await http.GetStringAsync(baseUrl + "/demo", ct).ConfigureAwait(false);
-                        MuxAssert.Contains("\"Skills\":[", one, "skills included");
-                        MuxAssert.Contains("\"Installed\":false", one, "not installed yet");
-                        using (HttpResponseMessage install = await http.PostAsync(baseUrl + "/install", new StringContent("{\"Pack\":\"demo\",\"Skill\":\"demo-one\"}", Encoding.UTF8, "application/json"), ct).ConfigureAwait(false))
+                        MuxAssert.Contains("\"skills\":[", one, "skills included");
+                        MuxAssert.Contains("\"installed\":false", one, "not installed yet");
+                        using (HttpResponseMessage install = await http.PostAsync(baseUrl + "/install", new StringContent("{\"pack\":\"demo\",\"skill\":\"demo-one\"}", Encoding.UTF8, "application/json"), ct).ConfigureAwait(false))
                         {
                             string body = await install.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
                             MuxAssert.AreEqual(200, (int)install.StatusCode, "installed: " + body);
-                            MuxAssert.Contains("\"Installed\":[\"demo-one\"]", body, "result");
+                            MuxAssert.Contains("\"installed\":[\"demo-one\"]", body, "result");
                         }
 
                         MuxAssert.IsTrue(Directory.Exists(Path.Combine(skills, "demo-one")), "folder written");
@@ -614,19 +614,19 @@ namespace Test.Shared.Suites
                             MuxAssert.AreEqual(400, (int)badJson.StatusCode, "bad JSON");
                         }
 
-                        using (HttpResponseMessage unknownSkill = await http.PostAsync(baseUrl + "/install", new StringContent("{\"Pack\":\"demo\",\"Skill\":\"nope\"}", Encoding.UTF8, "application/json"), ct).ConfigureAwait(false))
+                        using (HttpResponseMessage unknownSkill = await http.PostAsync(baseUrl + "/install", new StringContent("{\"pack\":\"demo\",\"skill\":\"nope\"}", Encoding.UTF8, "application/json"), ct).ConfigureAwait(false))
                         {
                             MuxAssert.AreEqual(404, (int)unknownSkill.StatusCode, "unknown skill 404");
                         }
 
-                        using (HttpResponseMessage remove = await http.PostAsync(baseUrl + "/remove", new StringContent("{\"Pack\":\"demo\"}", Encoding.UTF8, "application/json"), ct).ConfigureAwait(false))
+                        using (HttpResponseMessage remove = await http.PostAsync(baseUrl + "/remove", new StringContent("{\"pack\":\"demo\"}", Encoding.UTF8, "application/json"), ct).ConfigureAwait(false))
                         {
                             string body = await remove.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
                             MuxAssert.AreEqual(200, (int)remove.StatusCode, "removed: " + body);
-                            MuxAssert.Contains("\"Removed\":[\"demo-one\"]", body, "remove result");
+                            MuxAssert.Contains("\"removed\":[\"demo-one\"]", body, "remove result");
                         }
 
-                        using (HttpResponseMessage unknownRemove = await http.PostAsync(baseUrl + "/remove", new StringContent("{\"Pack\":\"zzz\"}", Encoding.UTF8, "application/json"), ct).ConfigureAwait(false))
+                        using (HttpResponseMessage unknownRemove = await http.PostAsync(baseUrl + "/remove", new StringContent("{\"pack\":\"zzz\"}", Encoding.UTF8, "application/json"), ct).ConfigureAwait(false))
                         {
                             MuxAssert.AreEqual(404, (int)unknownRemove.StatusCode, "unknown pack remove 404");
                         }
