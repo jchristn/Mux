@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { api, endpointsApi, settingsApi, type EndpointDto } from '../../api';
+import { mux, type EndpointDto } from '../../api';
 import { Banner } from '../../components/Banner';
 import { Modal } from '../../components/Modal';
 import { useToast } from '../../context/ToastContext';
@@ -33,9 +33,9 @@ export function useSetupAutoStart(signedIn: boolean, open: () => void): void {
     asked.current = true;
     void (async () => {
       try {
-        const fields = await settingsApi.fields(api);
+        const fields = await mux.settings.getSettingsFields();
         if (fields.fields.find((f) => f.path === 'setupCompleted')?.value === true) return;
-        const page = await endpointsApi.list(api, { pageSize: 100 });
+        const page = await mux.endpoints.listEndpoints({ pageSize: 100 });
         if (!page.items.some((e) => e.model?.trim() && !isSeedEndpoint(e))) open();
       } catch {
         // Setup stays available from the sidebar.
@@ -55,7 +55,7 @@ export function SetupWizard({ onClose }: { onClose: () => void }) {
 
   const markComplete = async () => {
     try {
-      await settingsApi.patch(api, { setupCompleted: true });
+      await mux.settings.patchSettings({ setupCompleted: true });
     } catch (e) {
       const text = errorText(e);
       toast.error(t('setup.savedState', { error: t(text.key, text.values) }));
@@ -66,7 +66,7 @@ export function SetupWizard({ onClose }: { onClose: () => void }) {
     setStep('check');
     setCheck(null);
     try {
-      const reply = await endpointsApi.load(api, target.id!);
+      const reply = await mux.endpoints.loadEndpointModel(target.id!);
       setCheck({ ok: reply.ok, error: reply.error ?? '' });
       if (reply.ok) await markComplete();
     } catch (e) {

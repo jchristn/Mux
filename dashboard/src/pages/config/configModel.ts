@@ -2,8 +2,7 @@
  * Pure form logic for the Configure pages: argument lists, environment lines, keyboard chords, and the request bodies
  * for MCP servers, subagents, hooks, and commands. Validation returns catalog keys (one per invalid field).
  */
-import type { CustomCommandDto, McpServerDto, PromptProfileDto, SubagentDto } from '../../api/types';
-import type { HookRecord } from '../../api/pending/config';
+import type { CustomCommandDto, HookDto, McpServerDto, PromptProfileDto, SubagentDto } from '../../api/types';
 
 /** Field name to catalog key of its problem. */
 export type Problems = Record<string, string>;
@@ -312,7 +311,7 @@ export interface HookForm {
   timeoutMs: number | null;
 }
 
-export function hookToForm(h: HookRecord | null): HookForm {
+export function hookToForm(h: HookDto | null): HookForm {
   return {
     name: h?.name ?? '',
     event: h?.event ?? 'session-start',
@@ -333,7 +332,7 @@ export function validateHook(f: HookForm): Problems {
   return p;
 }
 
-export function hookBody(f: HookForm): Partial<HookRecord> {
+export function hookBody(f: HookForm): Partial<HookDto> {
   return {
     name: f.name.trim(),
     event: f.event,

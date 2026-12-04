@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, endpointsApi, type EndpointDto } from '../../api';
+import { mux, ifMatch, type EndpointDto, type RequestBody } from '../../api';
 import {
   CheckboxField,
   FieldSection,
@@ -83,16 +83,16 @@ export function EndpointFormModal({
       let saved: EndpointDto;
       if (mode === 'edit' && source?.id) {
         const patch = toPatch(form, original);
-        saved = Object.keys(patch).length ? await endpointsApi.patch(api, source.id, patch, source.revision) : source;
+        saved = Object.keys(patch).length ? await mux.endpoints.patchEndpoint(source.id, patch, ifMatch(source.revision)) : source;
         toast.success(t('endpoints.saved', { name: saved.name }));
       } else {
         // A duplicate keeps the source's stored secrets through the server route, then applies the form's changes.
         if (source?.id && !form.apiKey && source.apiKeySet) {
-          const copy = await endpointsApi.duplicate(api, source.id, form.name.trim());
+          const copy = await mux.endpoints.duplicateEndpoint(source.id, { name: form.name.trim() });
           const patch = toPatch({ ...form }, { ...toForm(copy), name: form.name.trim() });
-          saved = Object.keys(patch).length && copy.id ? await endpointsApi.patch(api, copy.id, patch, copy.revision) : copy;
+          saved = Object.keys(patch).length && copy.id ? await mux.endpoints.patchEndpoint(copy.id, patch, ifMatch(copy.revision)) : copy;
         } else {
-          saved = await endpointsApi.create(api, toPatch(form, null));
+          saved = await mux.endpoints.createEndpoint(toPatch(form, null) as RequestBody<EndpointDto>);
         }
         toast.success(t('endpoints.created', { name: saved.name }));
       }
@@ -109,7 +109,7 @@ export function EndpointFormModal({
     setModelsBusy(true);
     setModelsError(null);
     try {
-      const result = await endpointsApi.models(api, source.id);
+      const result = await mux.endpoints.listEndpointModels(source.id);
       if (result.success) setModels(result.models);
       else setModelsError(result.errorMessage || result.errorCode || '');
     } catch (e) {

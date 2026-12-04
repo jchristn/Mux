@@ -13,10 +13,13 @@
     "noUncheckedSideEffectImports": true,
     "isolatedModules": true,
     "moduleDetection": "force",
-    "allowImportingTsExtensions": false,
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["vite/client"]
+    "types": ["vite/client"],
+    // @mux/sdk (the npm dependency file:../sdk/typescript) compiles from its TypeScript source, so the dashboard
+    // needs no SDK build step; vite.config.ts aliases the same path.
+    "paths": { "@mux/sdk/rest": ["../sdk/typescript/src/rest/index.ts"] }
   },
   "include": ["src"]
 }

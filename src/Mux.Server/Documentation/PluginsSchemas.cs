@@ -20,7 +20,7 @@ namespace Mux.Server.Documentation
                 ["id"] = PstrNullable("The stable record id (prefixed PrettyId); null on a create body."),
                 ["revision"] = PstrNullable("The record's revision, for `If-Match` (read-only)."),
                 ["name"] = Pstr("Optional name."),
-                ["event"] = Pstr("Lifecycle event: `session-start`, `user-prompt-submit`, or `session-end`."),
+                ["event"] = Pstr("Hook event: `session-start`, `user-prompt-submit`, `session-end`, `pre-tool-use`, `post-tool-use`, or `stop`."),
                 ["matcher"] = Pstr("Tool-name glob for pre-tool-use and post-tool-use hooks (alternatives separated by |); empty matches every tool."),
                 ["command"] = Pstr("Executable to run."),
                 ["args"] = Parr(Pstr("An argument."), "Command arguments."),

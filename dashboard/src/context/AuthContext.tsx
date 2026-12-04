@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { api, sessionApi, type AuthContextDto } from '../api';
+import { configureClient, mux, type AuthContextDto } from '../api';
 import { relayBase } from '../lib/basePath';
 import { takeBootstrapCode } from '../lib/bootstrapCode';
 
@@ -35,10 +35,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const reload = useCallback(async () => {
     try {
-      await sessionApi.current(api);
+      await mux.authentication.getAuthSession();
       let ctx: AuthContextDto | null = null;
       try {
-        ctx = await sessionApi.context(api);
+        ctx = await mux.authentication.getAuthContext();
       } catch {
         // The chips fall back to the session scheme.
       }
@@ -51,7 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    api.configure({
+    configureClient({
       onUnauthorized: () => {
         setStatus((current) => {
           if (current === 'authenticated') setExpired(true);
@@ -61,7 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     const code = takeBootstrapCode(window.location, window.history);
     const first = code
-      ? sessionApi.signInWithCode(api, code).then(
+      ? mux.authentication.createAuthSession({ bootstrapCode: code }).then(
           () => true,
           () => false,
         )
@@ -71,7 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(
     async (apiKey: string) => {
-      await sessionApi.signInWithKey(api, apiKey.trim());
+      await mux.authentication.createAuthSession({ apiKey: apiKey.trim() });
       setExpired(false);
       await reload();
     },
@@ -80,7 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
-      await sessionApi.signOut(api);
+      await mux.authentication.deleteAuthSession();
     } catch {
       // The local state is what matters; the cookie expires on its own.
     }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, processesApi, type ProcessDto } from '../../api';
+import { mux, type ProcessDto } from '../../api';
 import { StatePill } from '../../components/Badges';
 import { ConfirmModal } from '../../components/ConfirmModal';
 import { DataTable, EmptyState, type Column } from '../../components/DataTable';
@@ -24,7 +24,7 @@ export function ProcessesPage() {
   const locale = useLocale();
   const toast = useToast();
   usePageTitle(t('processes.title'));
-  const list = useServerTable<ProcessDto>('processes', ['q', 'running'], (query) => processesApi.list(api, query));
+  const list = useServerTable<ProcessDto>('processes', ['q', 'running'], (query) => mux.runs.listProcesses(query));
   const modal = useRecordModals<ProcessDto>();
   const [confirm, setConfirm] = useState<'stopAll' | 'clear' | null>(null);
   const rows = list.data?.items ?? [];
@@ -41,7 +41,7 @@ export function ProcessesPage() {
 
   const stop = async (p: ProcessDto) => {
     try {
-      await processesApi.stop(api, p.id);
+      await mux.runs.stopProcess(p.id);
       toast.success(t('processes.stopped', { name: p.name }));
       void list.reload();
     } catch (err) {
@@ -159,7 +159,7 @@ export function ProcessesPage() {
           danger
           onClose={() => setConfirm(null)}
           onConfirm={async () => {
-            const result = await processesApi.stopAll(api);
+            const result = await mux.runs.stopAllProcesses();
             toast.success(t('processes.stoppedCount', { count: result.stoppedCount }));
             void list.reload();
           }}
@@ -172,7 +172,7 @@ export function ProcessesPage() {
           confirmLabel={t('processes.clearExited')}
           onClose={() => setConfirm(null)}
           onConfirm={async () => {
-            const result = await processesApi.clearExited(api);
+            const result = await mux.runs.clearProcesses({ state: 'exited' });
             toast.success(t('processes.cleared', { count: result.deletedCount }));
             void list.reload();
           }}

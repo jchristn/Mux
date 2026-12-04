@@ -81,18 +81,27 @@ export class MuxSocket {
     return baseUrl.replace(/^http(s?):\/\//i, (_m, s: string) => "ws" + s + "://").replace(/\/+$/, "") + "/v3.0/ws";
   }
 
+  /**
+   * A one-use ticketed `/v3.0/ws` URL (`POST /v3.0/api/ws-tickets`), for callers that open and reconnect the socket
+   * themselves. Each URL authenticates one connection; ask again before reconnecting.
+   */
+  static async ticketUrl(http: MuxHttp): Promise<string> {
+    const ticket = await http.request<{ ticket: string }>({ method: "POST", path: "/v3.0/api/ws-tickets" });
+    return MuxSocket.urlFor(http.baseUrl) + "?ticket=" + encodeURIComponent(ticket.ticket);
+  }
+
   /** Authenticate, open the socket, wait for it to open, and send the requested subscriptions. */
   static async connect(http: MuxHttp, options: MuxSocketOptions = {}): Promise<MuxSocket> {
     const factory = options.factory ?? defaultFactory();
     const key = await http.apiKey();
     const auth = options.auth ?? (options.factory && key ? "bearer" : "ticket");
-    let url = MuxSocket.urlFor(http.baseUrl);
+    let url: string;
     let headers: Record<string, string> | undefined;
     if (auth === "bearer") {
+      url = MuxSocket.urlFor(http.baseUrl);
       headers = await http.authHeaders();
     } else {
-      const ticket = await http.request<{ ticket: string }>({ method: "POST", path: "/v3.0/api/ws-tickets" });
-      url += "?ticket=" + encodeURIComponent(ticket.ticket);
+      url = await MuxSocket.ticketUrl(http);
     }
     const ws = factory(url, headers);
     const socket = new MuxSocket(ws);

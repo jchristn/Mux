@@ -17,7 +17,7 @@ namespace Mux.Server.Documentation
             "List background processes",
             "Returns a page of the background processes the model started with `process_start` (dev servers, watchers), running and exited (the `/processes` command). `running` filters by state; `fromUtc` and `toUtc` filter on the start time.",
             operationId: "listProcesses")), "startedUtc, name, id")
-            .WithParameter(Query("running", "`true` for running processes only, `false` for exited ones.", false))
+            .WithParameter(Query("running", "`true` for running processes only, `false` for exited ones.", false, M.Boolean()))
             .WithResponse(200, OkList("ProcessDto"))
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
@@ -77,6 +77,8 @@ namespace Mux.Server.Documentation
             "List runs",
             "Returns active and recently-finished runs as summaries, most-recently-started first. Terminal runs are retained briefly (a few minutes) for inspection, then evicted.",
             operationId: "listRuns"))
+            .WithParameter(Query("pageNumber", "One-based page number (default 1).", false, M.Integer()))
+            .WithParameter(Query("pageSize", "Page size, 1 to 1000 (default 25).", false, M.Integer()))
             .WithResponse(200, OkList("RunSummaryDto"))
             .WithResponse(401, Unauthorized());
 

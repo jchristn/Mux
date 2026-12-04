@@ -20,10 +20,25 @@ namespace Mux.Core.Models
         private string _BaseUrl = string.Empty;
         private string _Model = string.Empty;
         private bool _IsDefault = false;
-        private int _MaxTokens = 8192;
-        private double _Temperature = 0.1;
-        private int _ContextWindow = 32768;
+        private int _MaxTokens = DefaultMaxTokens;
+        private double _Temperature = DefaultTemperature;
+        private int _ContextWindow = DefaultContextWindow;
         private string _ContextWindowSource = ContextWindowSourceDefault;
+
+        /// <summary>The maximum output tokens of an endpoint that does not set <see cref="MaxTokens"/>: 8192.</summary>
+        public const int DefaultMaxTokens = 8192;
+
+        /// <summary>
+        /// The context window of an endpoint that does not set <see cref="ContextWindow"/>: 32768, larger than
+        /// <see cref="DefaultMaxTokens"/> so a default endpoint leaves room for input.
+        /// </summary>
+        public const int DefaultContextWindow = 32768;
+
+        /// <summary>The sampling temperature of an endpoint that does not set <see cref="Temperature"/>: 0.1.</summary>
+        public const double DefaultTemperature = 0.1;
+
+        /// <summary>The request timeout of an endpoint that does not set <see cref="TimeoutMs"/>: 120000 (2 minutes).</summary>
+        public const int DefaultTimeoutMs = 120000;
 
         /// <summary><see cref="ContextWindowSource"/> value when the endpoint configuration sets the context window.</summary>
         public const string ContextWindowSourceEndpoint = "endpoint";
@@ -33,7 +48,7 @@ namespace Mux.Core.Models
 
         /// <summary><see cref="ContextWindowSource"/> value when the built-in default applies.</summary>
         public const string ContextWindowSourceDefault = "default";
-        private int _TimeoutMs = 120000;
+        private int _TimeoutMs = DefaultTimeoutMs;
         private Dictionary<string, string> _Headers = new Dictionary<string, string>();
         private bool _AutoApproveTools = false;
         private int? _MaxAgentIterations = null;

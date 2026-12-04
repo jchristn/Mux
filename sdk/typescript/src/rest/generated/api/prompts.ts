@@ -33,7 +33,7 @@ export interface ListPromptCatalogQuery {
   /** Only prompts of this kind. */
   kind?: string;
   /** `true` for overridden prompts only, `false` for defaults only. */
-  overridden?: string;
+  overridden?: boolean;
 }
 
 /** The `Prompts` operations of the mux `/v3.0` REST API. */

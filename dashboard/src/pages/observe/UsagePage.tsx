@@ -2,12 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import {
-  api,
-  usageApi,
+  ALL_ROWS,
+  mux,
   type UsageBreakdownRow,
   type UsageBucket,
   type UsageErrorCount,
-  type UsageFilters,
+  type UsageFiltersDto,
   type UsageHeatmap as Heatmap,
   type UsageSeries,
   type UsageSummary,
@@ -115,7 +115,7 @@ export function UsagePage() {
     ['tokens', 'calls', 'cost'].includes(params.get('metric') ?? '') ? params.get('metric') : 'tokens'
   ) as SplitMetric;
   const [drill, setDrill] = useState<DrillWindow | null>(null);
-  const [options, setOptions] = useState<UsageFilters | null>(null);
+  const [options, setOptions] = useState<UsageFiltersDto | null>(null);
   const [data, setData] = useState<UsageData>(EMPTY);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
@@ -130,7 +130,7 @@ export function UsagePage() {
   };
 
   useEffect(() => {
-    usageApi.filters(api).then(setOptions, () => setOptions(null));
+    mux.usage.getUsageFilters().then(setOptions, () => setOptions(null));
   }, []);
 
   const load = useCallback(async () => {
@@ -141,21 +141,22 @@ export function UsagePage() {
     try {
       const tz = new Date().getTimezoneOffset();
       const [summary, buckets, split, breakdown, errors, heatmap] = await Promise.all([
-        usageApi.summary(api, base),
-        usageApi.timeseries(api, base),
-        usageApi.split(api, { ...base, dimension, top: 6 }),
-        usageApi.breakdown(api, { ...base, dimension: BREAKDOWN_DIMENSION[dimension] }),
-        usageApi.errors(api, base),
-        usageApi.heatmap(api, { ...base, tzOffsetMinutes: tz }),
+        mux.usage.getUsageSummary(base),
+        mux.usage.getUsageTimeseries({ ...base, ...ALL_ROWS }),
+        mux.usage.getUsageTimeseriesSplit({ ...base, dimension, top: 6, ...ALL_ROWS }),
+        mux.usage.getUsageBreakdown({ ...base, dimension: BREAKDOWN_DIMENSION[dimension], ...ALL_ROWS }),
+        mux.usage.getUsageErrors({ ...base, ...ALL_ROWS }),
+        mux.usage.getUsageHeatmap({ ...base, tzOffsetMinutes: tz }),
       ]);
       if (mine !== generation.current) return;
+      // The server sends every nested record (see api/types.ts), which the SDK types leave optional.
       setData({
-        summary,
-        buckets: buckets.items,
-        split: split.items,
-        breakdown: breakdown.items,
+        summary: summary as UsageSummary,
+        buckets: buckets.items as UsageBucket[],
+        split: split.items as UsageSeries[],
+        breakdown: breakdown.items as UsageBreakdownRow[],
         errors: errors.items,
-        heatmap,
+        heatmap: heatmap as Heatmap,
       });
     } catch (e) {
       if (mine === generation.current) setError(e);

@@ -185,3 +185,34 @@ test("every operation in the generated manifest is a client method that calls it
   assert.ok(covered >= 150, "covered " + covered + " operations");
   assert.ok(manifest.some((op) => op.operationId === "chatStream" && op.group === "client"), "chatStream is hand-written");
 });
+
+test("sendUnchecked returns a non-2xx answer unread and sends bodyText as given", async () => {
+  const { fetch, calls } = mockFetch(() => json(404, { code: "NotFound", message: "No such thing." }));
+  const http = new MuxHttp({ apiKey: "k", fetch });
+  const response = await http.sendUnchecked({ method: "POST", path: "/v3.0/api/x", bodyText: '{ "a": 1 }' }, { headers: { "X-Extra": "1" } });
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), { code: "NotFound", message: "No such thing." });
+  assert.equal(calls[0].body, '{ "a": 1 }');
+  assert.equal(calls[0].headers["Content-Type"], "application/json");
+  assert.equal(calls[0].headers["Authorization"], "Bearer k");
+  assert.equal(calls[0].headers["X-Extra"], "1");
+  await assert.rejects(http.send({ method: "GET", path: "/v3.0/api/x" }), (err: unknown) => err instanceof ApiError && err.code === "NotFound");
+});
+
+test("a 429 takes retryAfterSeconds from the Retry-After header when the body has none", async () => {
+  const { fetch } = mockFetch(() => json(429, { code: "TooManyAttempts", message: "Slow down." }, { "Retry-After": "7" }));
+  const err = await new MuxClient({ fetch }).health.getHealth().catch((e: unknown) => e);
+  assert.ok(err instanceof ApiError);
+  assert.equal(err.retryAfterSeconds, 7);
+  assert.equal(err.code, "TooManyAttempts");
+});
+
+test("openApiDocument reads /openapi.json and socketUrl asks for a ticket", async () => {
+  const { fetch, calls } = mockFetch((req) => (req.url.endsWith("/ws-tickets") ? json(200, { ticket: "t k" }) : json(200, { openapi: "3.1.0" })));
+  const client = new MuxClient({ baseUrl: "https://relay.example/m/mch_1/", fetch });
+  assert.deepEqual(await client.openApiDocument(), { openapi: "3.1.0" });
+  assert.equal(calls[0].url, "https://relay.example/m/mch_1/openapi.json");
+  assert.equal(await client.socketUrl(), "wss://relay.example/m/mch_1/v3.0/ws?ticket=t%20k");
+  assert.equal(calls[1].method, "POST");
+  assert.equal(calls[1].url, "https://relay.example/m/mch_1/v3.0/api/ws-tickets");
+});

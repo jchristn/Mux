@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 
 // The built dashboard is embedded in Mux.Server and served at /dashboard, directly (http://127.0.0.1:8710/dashboard)
@@ -10,6 +11,10 @@ const target = process.env.MUX_DEV_SERVER ?? 'http://127.0.0.1:8710';
 export default defineConfig({
   base: './',
   plugins: [react()],
+  resolve: {
+    // @mux/sdk is a file: dependency on sdk/typescript; the dashboard compiles its TypeScript source directly.
+    alias: { '@mux/sdk/rest': fileURLToPath(new URL('../sdk/typescript/src/rest/index.ts', import.meta.url)) },
+  },
   server: {
     host: '127.0.0.1',
     port: 5174,

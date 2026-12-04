@@ -39,7 +39,7 @@ export interface ListSkillsQuery {
   /** Only skills in this category. */
   category?: string;
   /** `true` or `false`. */
-  enabled?: string;
+  enabled?: boolean;
 }
 
 /** Query parameters of `listSkillCategories` (`GET /v3.0/api/skill-categories`). */

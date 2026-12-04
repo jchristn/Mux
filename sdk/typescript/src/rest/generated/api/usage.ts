@@ -7,7 +7,7 @@ import type { ModelPricingDto, UsageBreakdownRow, UsageBucket, UsageErrorCount, 
 
 /** Query parameters of `getUsageSummary` (`GET /v3.0/api/usage/summary`). */
 export interface GetUsageSummaryQuery {
-  /** Convenience window: `hour`, `day`, `week`, `month`, or `all`. Ignored when `fromUtc` or `toUtc` is supplied. */
+  /** Convenience window: `hour`, `day`, `week`, `month`, `quarter` (91 days), `year` (52 weeks), or `all`; any other value is refused with 400. Ignored when `fromUtc` or `toUtc` is supplied. */
   range?: string;
   /** Window start, an ISO 8601 UTC time. Overrides `range`. */
   fromUtc?: string | Date;
@@ -17,6 +17,14 @@ export interface GetUsageSummaryQuery {
   endpoint?: string;
   /** Filter to a single model. */
   model?: string;
+  /** Filter to one session id. */
+  session?: string;
+  /** Comma-separated session labels; a call matches when its session has every label. */
+  label?: string;
+  /** Comma-separated `key:value` session tags; a call matches when its session has every tag. */
+  tag?: string;
+  /** Filter to one call kind: `primary`, `compaction`, `subagent`, `chat`, or `probe`. */
+  callKind?: string;
 }
 
 /** Query parameters of `getUsageTimeseries` (`GET /v3.0/api/usage/timeseries`). */
@@ -31,6 +39,18 @@ export interface GetUsageTimeseriesQuery {
   endpoint?: string;
   /** Filter to a single model. */
   model?: string;
+  /** Filter to one session id. */
+  session?: string;
+  /** Comma-separated session labels; a call matches when its session has every label. */
+  label?: string;
+  /** Comma-separated `key:value` session tags; a call matches when its session has every tag. */
+  tag?: string;
+  /** Filter to one call kind: `primary`, `compaction`, `subagent`, `chat`, or `probe`. */
+  callKind?: string;
+  /** One-based page number (default 1). */
+  pageNumber?: number;
+  /** Page size, 1 to 1000 (default: every bucket on one page). */
+  pageSize?: number;
 }
 
 /** Query parameters of `getUsageTimeseriesSplit` (`GET /v3.0/api/usage/timeseries/split`). */
@@ -49,6 +69,14 @@ export interface GetUsageTimeseriesSplitQuery {
   endpoint?: string;
   /** Filter to a single model. */
   model?: string;
+  /** Filter to one session id. */
+  session?: string;
+  /** Filter to one call kind: `primary`, `compaction`, `subagent`, `chat`, or `probe`. */
+  callKind?: string;
+  /** One-based page number (default 1). */
+  pageNumber?: number;
+  /** Page size, 1 to 1000 (default: every series on one page). */
+  pageSize?: number;
 }
 
 /** Query parameters of `getUsageHeatmap` (`GET /v3.0/api/usage/heatmap`). */
@@ -65,6 +93,10 @@ export interface GetUsageHeatmapQuery {
   label?: string;
   /** Comma-separated `key:value` session tags; a call matches when its session has every tag. */
   tag?: string;
+  /** Filter to one session id. */
+  session?: string;
+  /** Filter to one call kind: `primary`, `compaction`, `subagent`, `chat`, or `probe`. */
+  callKind?: string;
 }
 
 /** Query parameters of `getUsageErrors` (`GET /v3.0/api/usage/errors`). */
@@ -79,6 +111,18 @@ export interface GetUsageErrorsQuery {
   endpoint?: string;
   /** Filter to a single model. */
   model?: string;
+  /** Filter to one session id. */
+  session?: string;
+  /** Comma-separated session labels; a call matches when its session has every label. */
+  label?: string;
+  /** Comma-separated `key:value` session tags; a call matches when its session has every tag. */
+  tag?: string;
+  /** Filter to one call kind: `primary`, `compaction`, `subagent`, `chat`, or `probe`. */
+  callKind?: string;
+  /** One-based page number (default 1). */
+  pageNumber?: number;
+  /** Page size, 1 to 1000 (default 25). */
+  pageSize?: number;
 }
 
 /** Query parameters of `getUsageBreakdown` (`GET /v3.0/api/usage/breakdown`). */
@@ -91,6 +135,22 @@ export interface GetUsageBreakdownQuery {
   endpoint?: string;
   /** Filter to a single model. */
   model?: string;
+  /** Window start, an ISO 8601 UTC time. Overrides `range`. */
+  fromUtc?: string | Date;
+  /** Window end (exclusive), an ISO 8601 UTC time. Overrides `range`. */
+  toUtc?: string | Date;
+  /** Filter to one session id. */
+  session?: string;
+  /** Comma-separated session labels; a call matches when its session has every label. */
+  label?: string;
+  /** Comma-separated `key:value` session tags; a call matches when its session has every tag. */
+  tag?: string;
+  /** Filter to one call kind: `primary`, `compaction`, `subagent`, `chat`, or `probe`. */
+  callKind?: string;
+  /** One-based page number (default 1). */
+  pageNumber?: number;
+  /** Page size, 1 to 1000 (default 25). */
+  pageSize?: number;
 }
 
 /** Query parameters of `listModelPricing` (`GET /v3.0/api/pricing/models`). */
@@ -128,7 +188,7 @@ export interface ListUsageEventsQuery {
   /** Filter to one call kind. */
   callKind?: string;
   /** `true` or `false`. */
-  success?: string;
+  success?: boolean;
   /** 1-based page number (default 1). */
   pageNumber?: number;
   /** Rows per page, 1 to 500 (default 25). */
@@ -156,7 +216,7 @@ export interface DeleteUsageEventsQuery {
   /** Filter to one call kind. */
   callKind?: string;
   /** `true` or `false`. */
-  success?: string;
+  success?: boolean;
 }
 
 /** The `Usage` operations of the mux `/v3.0` REST API. */

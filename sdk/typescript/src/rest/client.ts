@@ -61,6 +61,19 @@ export class MuxClient extends MuxApis {
     return this.chat.answerRunQuestion(event.runId, event.questionId, askUserAnswerBody(event, answer), options);
   }
 
+  /**
+   * The server's OpenAPI 3.1 document (`GET /openapi.json`, which needs no key), as parsed JSON. The operation groups
+   * are generated from it; an API explorer reads it to list the routes.
+   */
+  openApiDocument(options?: RequestOptions): Promise<Record<string, unknown>> {
+    return this.http.request<Record<string, unknown>>({ method: "GET", path: "/openapi.json" }, options);
+  }
+
+  /** A one-use ticketed `/v3.0/ws` URL for a caller that opens and reconnects the socket itself (see {@link MuxSocket.ticketUrl}). */
+  socketUrl(): Promise<string> {
+    return MuxSocket.ticketUrl(this.http);
+  }
+
   /** Open `/v3.0/ws` (see {@link MuxSocketOptions} for authentication and subscriptions). */
   socket(options?: MuxSocketOptions): Promise<MuxSocket> {
     return MuxSocket.connect(this.http, options);

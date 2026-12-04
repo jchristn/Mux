@@ -781,7 +781,7 @@
     "path": "/v3.0/api/runs",
     "group": "runs",
     "hasBody": false,
-    "hasQuery": false
+    "hasQuery": true
   },
   {
     "operationId": "setDefaultSearchProvider",

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { api, sessionsApi, type SessionSummaryDto } from '../../api';
+import { mux, type SessionSummary } from '../../api';
 import { ConfirmModal } from '../../components/ConfirmModal';
 import { CopyableId } from '../../components/CopyButton';
 import { DataTable, EmptyState, type Column } from '../../components/DataTable';
@@ -26,23 +26,23 @@ export function SessionsPage() {
   const toast = useToast();
   const navigate = useNavigate();
   usePageTitle(t('sessions.title'));
-  const list = useServerTable<SessionSummaryDto>('sessions', ['q', 'label', 'tag'], (query) => sessionsApi.list(api, query));
-  const modal = useRecordModals<SessionSummaryDto>();
-  const [bulk, setBulk] = useState<{ rows: SessionSummaryDto[]; clear: () => void } | null>(null);
+  const list = useServerTable<SessionSummary>('sessions', ['q', 'label', 'tag'], (query) => mux.sessions.listSessions(query));
+  const modal = useRecordModals<SessionSummary>();
+  const [bulk, setBulk] = useState<{ rows: SessionSummary[]; clear: () => void } | null>(null);
   useLiveReload(['sessions'], () => void list.reload());
 
-  const openInChat = (s: SessionSummaryDto) => navigate('/chat?session=' + encodeURIComponent(s.id));
+  const openInChat = (s: SessionSummary) => navigate('/chat?session=' + encodeURIComponent(s.id));
 
-  const exportAs = async (s: SessionSummaryDto, format: 'md' | 'html') => {
+  const exportAs = async (s: SessionSummary, format: 'md' | 'html') => {
     try {
-      const text = await sessionsApi.exportText(api, s.id, format);
+      const text = await mux.sessions.exportSession(s.id, { format });
       downloadText(s.id + '.' + format, text, format === 'html' ? 'text/html' : 'text/markdown');
     } catch (err) {
       toast.error(err);
     }
   };
 
-  const columns: Column<SessionSummaryDto>[] = [
+  const columns: Column<SessionSummary>[] = [
     {
       id: 'title',
       header: t('sessions.colTitle'),
@@ -218,7 +218,7 @@ export function SessionsPage() {
           danger
           onClose={modal.close}
           onConfirm={async () => {
-            await sessionsApi.remove(api, modal.record!.id);
+            await mux.sessions.deleteSession(modal.record!.id);
             toast.success(t('common.deleted'));
             void list.reload();
           }}
@@ -232,10 +232,7 @@ export function SessionsPage() {
           danger
           onClose={() => setBulk(null)}
           onConfirm={async () => {
-            const result = await sessionsApi.removeMany(
-              api,
-              bulk.rows.map((s) => s.id),
-            );
+            const result = await mux.sessions.deleteSessions({ ids: bulk.rows.map((s) => s.id) });
             const missed = bulk.rows.length - result.deletedCount;
             if (missed > 0) toast.error(t('table.bulkPartial', { count: missed }));
             else toast.success(t('table.bulkDone', { count: result.deletedCount }));

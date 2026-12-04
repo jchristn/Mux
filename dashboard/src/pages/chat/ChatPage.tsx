@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { api, chatApi, endpointsApi, type ChatCapabilities, type EndpointDto } from '../../api';
+import { mux, type ChatCapabilities, type EndpointDto } from '../../api';
 import { EmptyState } from '../../components/DataTable';
 import { ErrorBanner } from '../../components/ErrorBanner';
 import { Loading } from '../../components/Spinner';
@@ -45,7 +45,7 @@ export function ChatPage() {
 
   const loadEndpoints = useCallback(async () => {
     try {
-      const page = await endpointsApi.list(api, { pageSize: 100 });
+      const page = await mux.endpoints.listEndpoints({ pageSize: 100 });
       setEndpoints(page.items);
       const requestedName = requestedEndpoint.current;
       requestedEndpoint.current = '';
@@ -63,8 +63,8 @@ export function ChatPage() {
 
   const loadCompletions = useCallback(async () => {
     const [skills, commands] = await Promise.all([
-      chatApi.skills(api).catch(() => null),
-      chatApi.commands(api).catch(() => null),
+      mux.skills.listSkills({ enabled: true, pageSize: 100 }).catch(() => null),
+      mux.plugins.listCustomCommands({ pageSize: 100 }).catch(() => null),
     ]);
     const entries: SlashEntry[] = [];
     for (const s of skills?.items ?? []) if (s.enabled && s.valid) entries.push({ name: s.name, source: 'skill', description: s.description });
@@ -76,9 +76,9 @@ export function ChatPage() {
   useEffect(() => {
     void loadEndpoints();
     void loadCompletions();
-    chatApi.capabilities(api).then(setCapabilities, () => setCapabilities(null));
-    chatApi
-      .recentSessions(api, { pageSize: 50 })
+    mux.chat.getChatCapabilities().then(setCapabilities, () => setCapabilities(null));
+    mux.sessions
+      .listSessions({ pageSize: 50 })
       .then((page) => setRecentFolders([...new Set(page.items.map((s) => s.workingDirectory).filter(Boolean))]))
       .catch(() => undefined);
   }, [loadEndpoints, loadCompletions]);
@@ -154,7 +154,7 @@ export function ChatPage() {
         toast.error(t('chat.compactNothing'));
       } else {
         try {
-          await chatApi.compact(api, sessionId, endpoint);
+          await mux.sessions.compactSession(sessionId, endpoint ? { endpoint } : {});
           await loadSession(sessionId, true);
           toast.success(t('chat.compactDone'));
         } catch (error) {
@@ -175,7 +175,7 @@ export function ChatPage() {
       chat.pushItem({ kind: 'notice', id: nextId('n'), tone: 'info', text: { key: 'chat.commandTerminalOnly', values: { name: command.name } } });
     } else {
       try {
-        const reply = await chatApi.expandSkill(api, text.trim(), workingDirectory);
+        const reply = await mux.skills.expandSkill({ input: text.trim(), workingDirectory: workingDirectory || null });
         if (!reply.matched) {
           toast.error(t('chat.unknownCommand', { command: '/' + command.name }));
           return true;
@@ -206,7 +206,7 @@ export function ChatPage() {
 
   const handlers: TranscriptHandlers = {
     onDecide: (item, decision) => {
-      chatApi.approve(api, item.runId, item.toolCallId, decision).then(
+      mux.chat.decideRunApproval(item.runId, item.toolCallId, { runId: item.runId, toolCallId: item.toolCallId, decision }).then(
         () => chat.update(item.id, { status: decision }),
         (error) => {
           toast.error(error);
@@ -215,7 +215,7 @@ export function ChatPage() {
       );
     },
     onAnswer: (item, answer) => {
-      chatApi.answer(api, item.runId, item.questionId, { answers: answer.answers, other: answer.other || null, skip: answer.skip }).then(
+      mux.chat.answerRunQuestion(item.runId, item.questionId, { runId: item.runId, questionId: item.questionId, answers: answer.answers, other: answer.other || null, skip: answer.skip }).then(
         () =>
           chat.update(
             item.id,

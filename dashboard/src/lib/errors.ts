@@ -1,5 +1,4 @@
-import { ApiError } from '../api/ApiError';
-import type { FieldErrorBody } from '../types';
+import { ApiError } from '../api';
 
 /** Error codes the catalog translates under `errors.<code>`. Anything else falls back to `errors.generic`. */
 export const KNOWN_ERROR_CODES = [
@@ -85,13 +84,13 @@ export function errorText(error: unknown): ErrorText {
     const code = (KNOWN_ERROR_CODES as readonly string[]).includes(error.code) ? error.code : 'generic';
     const values: Record<string, string | number> = { status: error.status, ...argsOf(error.body) };
     if (error.field) values.field = error.field;
-    if (error.retryAfterSeconds !== null) values.seconds = error.retryAfterSeconds;
+    if (error.retryAfterSeconds !== undefined) values.seconds = error.retryAfterSeconds;
     return {
       key: 'errors.' + code,
       values,
       detailKey: detailKeyFor(error.detailCode),
       detail: error.message,
-      requestId: error.requestId,
+      requestId: error.requestId ?? null,
     };
   }
   return {
@@ -110,8 +109,7 @@ export function errorText(error: unknown): ErrorText {
 export function fieldErrors(error: unknown): Record<string, FieldMessage> {
   const out: Record<string, FieldMessage> = {};
   if (!(error instanceof ApiError) || error.status !== 400) return out;
-  const body = error.body as { errors?: FieldErrorBody[] } | null;
-  for (const item of body?.errors ?? []) {
+  for (const item of error.errors) {
     if (!item?.field) continue;
     out[item.field] = {
       key: detailKeyFor(item.code) ?? 'errors.detail.Invalid',

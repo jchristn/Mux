@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { RawResult } from '../../api/client';
+import type { RawResult } from './explorerRequest';
 import { CodeBlock } from '../../components/CodeBlock';
 import { ErrorBanner } from '../../components/ErrorBanner';
 import { useLocale } from '../../i18n/runtime';

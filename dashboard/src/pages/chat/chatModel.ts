@@ -2,9 +2,9 @@
  * The chat transcript as the page shows it, and the pure reducer that folds stream frames into it. Frames come from
  * the chat stream (SSE) and, for runs started elsewhere, from the session WebSocket; both carry the same envelopes.
  */
-import type { ChatMessageDto, ChatStats } from '../../api';
+import type { ChatMessage, ChatMessageDto, ChatStats } from '../../api';
 import { parseQuestion, type QuestionKind } from './askModel';
-import type { StreamFrame } from './sse';
+import type { StreamFrame } from './streamFrame';
 
 /** A translated notice: a catalog key under `chat.` plus values. */
 export interface NoticeText {
@@ -407,8 +407,8 @@ export function fromTranscript(messages: ChatMessageDto[]): ChatItem[] {
 }
 
 /** The history to send with the next prompt: the saved transcript when there is one, else the visible turns. */
-export function historyFromItems(items: ChatItem[]): ChatMessageDto[] {
-  const out: ChatMessageDto[] = [];
+export function historyFromItems(items: ChatItem[]): ChatMessage[] {
+  const out: ChatMessage[] = [];
   for (const item of items) {
     if (item.kind === 'user') out.push({ role: 'user', content: item.text });
     else if (item.kind === 'assistant' && item.text) out.push({ role: 'assistant', content: item.text });

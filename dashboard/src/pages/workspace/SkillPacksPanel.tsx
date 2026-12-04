@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { api, skillPacksApi, type SkillPackDto } from '../../api';
+import { mux, type SkillPackDto } from '../../api';
 import { StatePill } from '../../components/Badges';
 import { DataTable, EmptyState, type Column } from '../../components/DataTable';
 import { JsonViewerModal } from '../../components/JsonViewerModal';
@@ -11,7 +11,7 @@ import { SkillPackModal } from './SkillPackModal';
 /** The built-in skill packs: how much of each is installed, and a dialog to install or remove its skills. */
 export function SkillPacksPanel() {
   const { t } = useTranslation();
-  const list = useServerTable<SkillPackDto>('skillPacks', ['q'], (query) => skillPacksApi.list(api, query), { prefix: 'pk' });
+  const list = useServerTable<SkillPackDto>('skillPacks', ['q'], (query) => mux.skills.listSkillPacks(query), { prefix: 'pk' });
   const modal = useRecordModals<SkillPackDto>();
   useLiveReload(['skills'], () => void list.reload());
 

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, api, chatApi, sessionApi, type ChatMessageDto, type ChatStreamRequest } from '../../api';
+import { mux, ApiError, type ChatMessage, type ChatStreamRequest } from '../../api';
 import type { SocketLike } from '../../lib/muxSocket';
 import { applyFrame, endRun, fromTranscript, initialState, nextId, setItem, type ChatItem, type ChatState } from './chatModel';
 import { SessionSocket } from './sessionSocket';
-import { readFrames, type StreamFrame } from './sse';
+import type { StreamFrame } from './streamFrame';
 
 /** What a turn sends besides the typed text. */
 export interface TurnOptions {
@@ -33,7 +33,7 @@ export function useChat() {
   const [loadingSession, setLoadingSession] = useState(false);
   const [sessionError, setSessionError] = useState<unknown>(null);
   const stateRef = useRef(state);
-  const history = useRef<ChatMessageDto[]>([]);
+  const history = useRef<ChatMessage[]>([]);
   const ownRuns = useRef(new Set<string>());
   const abort = useRef<AbortController | null>(null);
   const streaming = useRef(false);
@@ -55,7 +55,7 @@ export function useChat() {
         setSessionError(null);
       }
       try {
-        const detail = await chatApi.session(api, id);
+        const detail = await mux.sessions.getSession(id);
         // A quiet reload (another surface saved a turn) redraws only when the saved transcript changed, so the
         // page's own just-saved turn keeps its local notes and card states.
         const unchanged = quiet && sameTranscript(history.current, detail.messages);
@@ -112,13 +112,8 @@ export function useChat() {
       let completed = false;
       let canceled = false;
       try {
-        const response = await chatApi.stream(api, body, controller.signal);
-        if (!response.ok) {
-          const error = await toApiError(response);
-          pushItem({ kind: 'error', id: nextId('e'), runId: '', code: error.code, message: error.message, retryable: true });
-          return session;
-        }
-        await readFrames(response, (frame: StreamFrame) => {
+        for await (const event of mux.chatStream(body, { signal: controller.signal })) {
+          const frame = event as unknown as StreamFrame;
           if (frame.eventType === 'run_accepted') {
             runId = typeof frame.runId === 'string' ? frame.runId : '';
             ownRuns.current.add(runId);
@@ -130,11 +125,9 @@ export function useChat() {
           if (frame.eventType === 'turn_completed') completed = true;
           if (frame.eventType === 'run_canceled') canceled = true;
           setState((s) => applyFrame(s, frame, runId));
-        });
+        }
       } catch (error) {
-        const aborted = error instanceof ApiError && error.code === 'Aborted';
-        const name = (error as { name?: string } | null)?.name;
-        if (aborted || name === 'AbortError') {
+        if ((error as { name?: string } | null)?.name === 'AbortError') {
           if (!canceled) pushItem({ kind: 'notice', id: nextId('n'), tone: 'info', text: { key: 'chat.stopped' } });
         } else {
           const e = error instanceof ApiError ? error : null;
@@ -155,7 +148,7 @@ export function useChat() {
       if (completed && session) {
         // The server saved the turn with its tool calls; resend that history next time, not the visible text.
         try {
-          const detail = await chatApi.session(api, session);
+          const detail = await mux.sessions.getSession(session);
           history.current = detail.messages;
           setWorkingDirectory(detail.workingDirectory || '');
           setTitle(detail.title || '');
@@ -177,7 +170,7 @@ export function useChat() {
     const run = stateRef.current.run;
     const controller = abort.current;
     if (run?.runId) {
-      void chatApi.cancel(api, run.runId).catch(() => undefined);
+      void mux.runs.cancelRun(run.runId).catch(() => undefined);
       if (controller) setTimeout(() => controller.abort(), 2000);
     } else {
       controller?.abort();
@@ -189,10 +182,7 @@ export function useChat() {
     if (!sessionId) return;
     const socket = new SessionSocket({
       sessionId,
-      getUrl: async () => {
-        const ticket = await sessionApi.wsTicket(api);
-        return api.wsUrl('/v3.0/ws', { ticket: ticket.ticket }, window.location.origin);
-      },
+      getUrl: () => mux.socketUrl(),
       socketFactory: (url) => new WebSocket(url) as unknown as SocketLike,
       onEvent: (event) => {
         if (event.eventType === 'transcript_changed') {
@@ -238,30 +228,15 @@ export function useChat() {
 }
 
 /** True when two transcripts hold the same messages (role and content, in order). */
-export function sameTranscript(a: ChatMessageDto[], b: ChatMessageDto[]): boolean {
+export function sameTranscript(a: ChatMessage[], b: ChatMessage[]): boolean {
   if (a.length !== b.length) return false;
   return a.every((m, i) => m.role === b[i].role && m.content === b[i].content);
 }
 
-function assistantText(items: ChatItem[], runId: string): ChatMessageDto[] {
+function assistantText(items: ChatItem[], runId: string): ChatMessage[] {
   const text = items
     .filter((i) => i.kind === 'assistant' && i.runId === runId)
     .map((i) => (i.kind === 'assistant' ? i.text : ''))
     .join('');
   return text ? [{ role: 'assistant', content: text }] : [];
-}
-
-async function toApiError(response: Response): Promise<ApiError> {
-  let code = 'HttpError' + response.status;
-  let message = response.statusText;
-  let body: unknown = null;
-  try {
-    body = JSON.parse(await response.text());
-    const parsed = body as { code?: unknown; message?: unknown };
-    if (typeof parsed.code === 'string') code = parsed.code;
-    if (typeof parsed.message === 'string') message = parsed.message;
-  } catch {
-    // Not JSON.
-  }
-  return new ApiError(response.status, code, message, null, body, response.headers.get('X-Request-Id'));
 }

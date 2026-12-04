@@ -23,6 +23,8 @@ function field(path: string, extra: Partial<SettingsFieldInfo> = {}): SettingsFi
     restartRequired: false,
     pendingRestart: false,
     secret: false,
+    value: null,
+    default: null,
     allowedValues: [],
     format: 'any',
     envOverridden: false,

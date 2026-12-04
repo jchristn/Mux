@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { api, runControlApi, runsApi, type RunStateReply, type RunSummaryDto } from '../../api';
+import { mux, type RunStateReply, type RunSummaryDto } from '../../api';
 import { StatePill } from '../../components/Badges';
 import { ConfirmModal } from '../../components/ConfirmModal';
 import { CopyableId } from '../../components/CopyButton';
@@ -78,7 +78,7 @@ export function RunsPage() {
   const toast = useToast();
   usePageTitle(t('runs.title'));
   const waiting = useWaiting();
-  const list = useServerTable<RunSummaryDto>('runs', [], (query) => runsApi.list(api, query));
+  const list = useServerTable<RunSummaryDto>('runs', [], (query) => mux.runs.listRuns(query));
   const [view, setView] = useState<RunSummaryDto | null>(null);
   const [json, setJson] = useState<RunSummaryDto | null>(null);
   const [cancel, setCancel] = useState<RunSummaryDto | null>(null);
@@ -201,7 +201,7 @@ export function RunsPage() {
           danger
           onClose={() => setCancel(null)}
           onConfirm={async () => {
-            const reply = await runControlApi.cancel(api, cancel.runId);
+            const reply = await mux.runs.cancelRun(cancel.runId);
             toast.success(reply.ok ? t('runs.canceled') : t('runs.cancelNotNeeded', { status: reply.status }));
             setView(null);
             await list.reload();
@@ -220,7 +220,7 @@ function RunDetail({ run, onClose, onCancel }: { run: RunSummaryDto; onClose: ()
   const [error, setError] = useState<unknown>(null);
   const load = useCallback(async () => {
     try {
-      setState(await runsApi.get(api, run.runId));
+      setState(await mux.runs.getRun(run.runId));
       setError(null);
     } catch (e) {
       setError(e);

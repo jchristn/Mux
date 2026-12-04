@@ -1,5 +1,5 @@
-import { ApiError } from '../api/ApiError';
-import type { SettingsFieldError, SettingsFieldInfo } from '../types';
+import { ApiError } from '../api';
+import type { SettingsFieldInfo } from '../types';
 
 /**
  * Form logic for the Server settings page (REST_API.md "Runtime settings"). Pure functions shared with tests: draft
@@ -215,9 +215,8 @@ export function buildPatch(
 /** Per-field problems from a 400 ValidationFailed answer, keyed by path. */
 export function serverProblems(error: unknown, fields: SettingsFieldInfo[]): Record<string, FieldProblem> {
   if (!(error instanceof ApiError) || error.status !== 400) return {};
-  const body = error.body as { errors?: SettingsFieldError[] } | null;
   const problems: Record<string, FieldProblem> = {};
-  for (const entry of body?.errors ?? []) {
+  for (const entry of error.errors) {
     const field = fields.find((f) => f.path.toLowerCase() === entry.field.toLowerCase());
     const key = SERVER_CODES.includes(entry.code) ? entry.code : 'InvalidValue';
     const values = key === 'OutOfRange' && field ? { min: field.minimum ?? 0, max: field.maximum ?? 0 } : undefined;

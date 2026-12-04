@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
-import { api, promptsApi, type PromptProfileDto } from '../../api';
+import { mux, type PromptProfileDto } from '../../api';
 import { StatePill } from '../../components/Badges';
 import { CopyableId } from '../../components/CopyButton';
 import type { Column } from '../../components/DataTable';
@@ -73,8 +73,8 @@ function ProfilesTab() {
       subtitle={t('prompts.subtitle')}
       liveSection="prompts"
       columns={columns}
-      fetchPage={(q) => promptsApi.list(api, q)}
-      remove={(id) => promptsApi.remove(api, id)}
+      fetchPage={(q) => mux.prompts.listPromptProfiles(q)}
+      remove={(id) => mux.prompts.deletePromptProfile(id)}
       addLabel={t('prompts.add')}
       emptyIcon="fileText"
       emptyTitle={t('prompts.empty')}
@@ -88,7 +88,7 @@ function ProfilesTab() {
           disabled: p.isActive,
           onSelect: async () => {
             try {
-              await promptsApi.activate(api, p.id!);
+              await mux.prompts.activatePromptProfile(p.id!);
               toast.success(t('prompts.activated', { name: p.name }));
               void list.reload();
             } catch (e) {
@@ -146,7 +146,7 @@ function PromptFormModal({
     setError(null);
     try {
       const body = promptBody(form);
-      const saved = mode === 'edit' && source?.id ? await promptsApi.replace(api, source.id, body) : await promptsApi.create(api, body);
+      const saved = mode === 'edit' && source?.id ? await mux.prompts.replacePromptProfile(source.id, body) : await mux.prompts.createPromptProfile(body);
       toast.success(mode === 'edit' ? t('prompts.saved', { name: saved.name }) : t('prompts.created', { name: saved.name }));
       onSaved();
     } catch (e) {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, searchApi, type SearchProviderDto, type SearchSettingsDto } from '../../api';
+import { mux, type SearchProviderDto, type SearchSettingsDto } from '../../api';
 import { StatePill } from '../../components/Badges';
 import { ConfirmModal } from '../../components/ConfirmModal';
 import { CopyableId } from '../../components/CopyButton';
@@ -22,14 +22,14 @@ export function SearchPanel({ disabled }: { disabled: boolean }) {
   const [settingsError, setSettingsError] = useState<unknown>(null);
   const [saving, setSaving] = useState(false);
   const list = useServerTable<SearchProviderDto>('search-providers', ['q'], (query) =>
-    searchApi.providers.list(api, query),
+    mux.settings.listSearchProviders(query),
   );
   const modal = useRecordModals<SearchProviderDto>();
   const reloadList = list.reload;
 
   const loadSettings = useCallback(async () => {
     try {
-      setSettings(await searchApi.settings(api));
+      setSettings(await mux.settings.getSearchSettings());
       setSettingsError(null);
     } catch (e) {
       setSettingsError(e);
@@ -48,7 +48,7 @@ export function SearchPanel({ disabled }: { disabled: boolean }) {
   const setSwitches = async (enabled: boolean, allowFallback: boolean) => {
     setSaving(true);
     try {
-      setSettings(await searchApi.setSwitches(api, enabled, allowFallback));
+      setSettings(await mux.settings.putSearchSettings({ enabled, allowFallback }));
       toast.success(t('common.saved'));
     } catch (e) {
       toast.error(e);
@@ -59,7 +59,7 @@ export function SearchPanel({ disabled }: { disabled: boolean }) {
 
   const makeDefault = async (p: SearchProviderDto) => {
     try {
-      await searchApi.makeDefault(api, p.id ?? p.name);
+      await mux.settings.setDefaultSearchProvider(p.id ?? p.name);
       toast.success(t('search.madeDefault', { name: p.name }));
       reloadAll();
     } catch (e) {
@@ -271,7 +271,7 @@ export function SearchPanel({ disabled }: { disabled: boolean }) {
           danger
           onClose={modal.close}
           onConfirm={async () => {
-            await searchApi.providers.remove(api, modal.record!.id ?? modal.record!.name);
+            await mux.settings.deleteSearchProvider(modal.record!.id ?? modal.record!.name);
             toast.success(t('common.deleted'));
             reloadAll();
           }}

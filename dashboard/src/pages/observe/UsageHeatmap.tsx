@@ -4,11 +4,7 @@ import { useLocale } from '../../i18n/runtime';
 import { formatNumber } from '../../lib/format';
 import { quartiles, shadeOf } from './usageModel';
 
-interface Layout extends UsageHeatmapLayout {
-  utcOffsetMinutes?: number;
-  columnTimesUnixMs?: number[];
-  rowTimesUnixMs?: number[];
-}
+type Layout = UsageHeatmapLayout;
 
 /** Format an instant as wall time at the layout's fixed offset (UTC getters on a shifted date). */
 function wall(locale: string, ms: number, lay: Layout, opts: Intl.DateTimeFormatOptions): string {

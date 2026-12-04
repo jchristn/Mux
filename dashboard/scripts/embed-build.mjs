@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const lockDir = join(root, 'node_modules', '.mux-embed-lock');
 const output = join(root, 'dist', 'index.html');
-const INPUTS = ['src', 'public', 'index.html', 'package.json', 'package-lock.json', 'vite.config.ts', 'tsconfig.json', 'tsconfig.app.json'];
+const INPUTS = ['src', '../sdk/typescript/src', 'public', 'index.html', 'package.json', 'package-lock.json', 'vite.config.ts', 'tsconfig.json', 'tsconfig.app.json'];
 const STALE_LOCK_MS = 10 * 60 * 1000;
 
 function newest(path) {

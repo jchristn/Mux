@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, sessionsApi, type SessionMessageDto, type SessionTranscriptDto, type SessionSummaryDto } from '../../api';
+import { mux, type ChatMessageDto, type SessionDetailDto, type SessionSummary } from '../../api';
 import { StatePill } from '../../components/Badges';
 import { CopyableId } from '../../components/CopyButton';
 import { ErrorBanner } from '../../components/ErrorBanner';
@@ -33,7 +33,7 @@ export function SessionViewModal({
   onOpenInChat,
   onExport,
 }: {
-  session: SessionSummaryDto;
+  session: SessionSummary;
   onClose: () => void;
   onEdit: () => void;
   onOpenInChat: () => void;
@@ -41,14 +41,14 @@ export function SessionViewModal({
 }) {
   const { t } = useTranslation();
   const locale = useLocale();
-  const [detail, setDetail] = useState<SessionTranscriptDto | null>(null);
+  const [detail, setDetail] = useState<SessionDetailDto | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
     setError(null);
-    sessionsApi.get(api, session.id).then(
+    mux.sessions.getSession(session.id).then(
       (d) => live && setDetail(d),
       (e: unknown) => live && setError(e),
     );
@@ -130,7 +130,7 @@ export function SessionViewModal({
   );
 }
 
-function TranscriptMessage({ message: m }: { message: SessionMessageDto }) {
+function TranscriptMessage({ message: m }: { message: ChatMessageDto }) {
   const { t } = useTranslation();
   const role = ['user', 'assistant', 'tool', 'system'].includes(m.role) ? m.role : 'system';
   return (

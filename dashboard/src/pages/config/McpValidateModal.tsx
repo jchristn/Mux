@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, mcpApi, type McpServerDto, type McpValidateResponseDto } from '../../api';
+import { mux, type McpServerDto, type McpValidateResponseDto } from '../../api';
 import { StatePill } from '../../components/Badges';
 import { CodeBlock } from '../../components/CodeBlock';
 import { CopyButton } from '../../components/CopyButton';
@@ -35,7 +35,7 @@ export function McpValidateModal({
     let live = true;
     setResult(null);
     setError(null);
-    const call = saved?.id ? mcpApi.validate(api, saved.id) : mcpApi.validateUnsaved(api, unsaved ?? {});
+    const call = saved?.id ? mux.mcpServers.validateSavedMcpServer(saved.id, {}) : mux.mcpServers.validateMcpServer({ server: unsaved ?? {}, timeoutSeconds: 20 });
     call.then(
       (r) => live && setResult(r),
       (e) => live && setError(e),

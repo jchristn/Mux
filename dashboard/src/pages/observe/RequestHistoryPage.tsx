@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, requestHistoryApi, type RequestHistoryEntry, type RequestHistorySummary } from '../../api';
+import { mux, type RequestHistoryEntry, type RequestHistorySummary } from '../../api';
 import { ActivityChart, ChartHeader } from '../../components/ActivityChart';
 import { MethodBadge, StatePill, StatusCodeBadge } from '../../components/Badges';
 import { ConfirmModal } from '../../components/ConfirmModal';
@@ -56,7 +56,7 @@ export function RequestHistoryPage() {
   const [removeMatching, setRemoveMatching] = useState(false);
 
   const list = useServerTable<RequestHistoryEntry>('requests', REQUEST_FILTERS, (query) =>
-    requestHistoryApi.list(api, { ...pagingOf(query), ...requestFilterQuery(filterValues(query, REQUEST_FILTERS)) }),
+    mux.requestHistory.listRequestHistory({ ...pagingOf(query), ...requestFilterQuery(filterValues(query, REQUEST_FILTERS)) }),
   );
   const { table } = list;
   const filters = requestFilterQuery(table.filters);
@@ -67,7 +67,7 @@ export function RequestHistoryPage() {
     setRangeParams(p);
     setSummaryError(null);
     try {
-      setSummary(await requestHistoryApi.summary(api, p));
+      setSummary(await mux.requestHistory.summarizeRequestHistory(p));
     } catch (e) {
       setSummary(null);
       setSummaryError(e);
@@ -300,7 +300,7 @@ export function RequestHistoryPage() {
           danger
           onClose={() => setRemove(null)}
           onConfirm={async () => {
-            await requestHistoryApi.remove(api, remove.id);
+            await mux.requestHistory.deleteRequestHistoryEntry(remove.id);
             toast.success(t('common.deleted'));
             await reloadAll();
           }}
@@ -314,7 +314,7 @@ export function RequestHistoryPage() {
           danger
           onClose={() => setRemoveMany(null)}
           onConfirm={async () => {
-            const results = await Promise.allSettled(removeMany.map((r) => requestHistoryApi.remove(api, r.id)));
+            const results = await Promise.allSettled(removeMany.map((r) => mux.requestHistory.deleteRequestHistoryEntry(r.id)));
             const failed = results.filter((r) => r.status === 'rejected').length;
             if (failed) toast.error(t('table.bulkPartial', { count: failed }));
             else toast.success(t('table.bulkDone', { count: removeMany.length }));
@@ -330,7 +330,7 @@ export function RequestHistoryPage() {
           danger
           onClose={() => setRemoveMatching(false)}
           onConfirm={async () => {
-            const result = await requestHistoryApi.removeMatching(api, filters);
+            const result = await mux.requestHistory.deleteRequestHistory(filters);
             toast.success(t('requests.deletedCount', { count: result?.deletedCount ?? 0 }));
             await reloadAll();
           }}

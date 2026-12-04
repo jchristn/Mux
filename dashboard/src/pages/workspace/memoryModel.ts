@@ -1,4 +1,4 @@
-import type { MemoryDto, MemorySaveRequest, MemoryScope, MemoryUpdateRequest } from '../../api';
+import type { MemoryDto, MemorySaveRequestDto, MemoryScope, MemoryUpdateRequest } from '../../api';
 
 /** The memory form's state. */
 export interface MemoryForm {
@@ -13,7 +13,7 @@ export function memoryForm(source: MemoryDto | null, copy: boolean): MemoryForm 
   if (!source) return { name: '', scope: 'project', description: '', content: '' };
   return {
     name: copy ? source.name + '-copy' : source.name,
-    scope: source.scope,
+    scope: source.scope as MemoryScope,
     description: source.description,
     content: source.content,
   };
@@ -27,7 +27,7 @@ export function validateMemory(form: MemoryForm): { field: 'name' | 'content'; k
 }
 
 /** Body of `POST /memories`. Blank description lets the server derive it from the content. */
-export function createBody(form: MemoryForm): MemorySaveRequest {
+export function createBody(form: MemoryForm): MemorySaveRequestDto {
   return {
     name: form.name.trim(),
     scope: form.scope,

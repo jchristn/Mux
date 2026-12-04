@@ -75,6 +75,28 @@ namespace Test.Shared.Suites
                         MuxAssert.Contains("TOOL_OUTPUT_SEEN", result.Text, "the tool really ran");
                     }).ConfigureAwait(false);
                 }),
+                new TestCaseDescriptor(Suite, "SavedSessionKeepsToolCalls", "GET /sessions/{id} after a run that called a tool returns the tool call and its result, so a resumed chat can show the tool card", async (CancellationToken ct) =>
+                {
+                    using ScriptedToolCallLlm llm = ScriptedToolCallLlm.Start();
+                    await WithHubAsync(llm, true, async (MuxServer server, int port, string workDir) =>
+                    {
+                        using HttpClient http = Client();
+                        await StreamAsync(http, port, workDir, true, false, null, ct, "ses_toolcards").ConfigureAwait(false);
+                        string body = await http.GetStringAsync("http://127.0.0.1:" + port + "/v3.0/api/sessions/ses_toolcards", ct).ConfigureAwait(false);
+                        using JsonDocument doc = JsonDocument.Parse(body);
+                        List<JsonElement> messages = new List<JsonElement>(doc.RootElement.GetProperty("messages").EnumerateArray());
+                        int index = messages.FindIndex(m => m.TryGetProperty("toolCalls", out JsonElement calls) && calls.ValueKind == JsonValueKind.Array && calls.GetArrayLength() > 0);
+                        MuxAssert.IsTrue(index >= 0, "an assistant message carries its tool call: " + body);
+                        JsonElement call = messages[index].GetProperty("toolCalls")[0];
+                        string callId = call.GetProperty("id").GetString() ?? string.Empty;
+                        MuxAssert.AreEqual("run_process", call.GetProperty("name").GetString(), "the tool name");
+                        MuxAssert.IsTrue(messages.Exists(m => m.GetProperty("role").GetString() == "tool" && m.TryGetProperty("toolCallId", out JsonElement id) && id.GetString() == callId), "the tool result is saved with its call id");
+                        JsonElement last = messages[messages.Count - 1];
+                        MuxAssert.AreEqual("assistant", last.GetProperty("role").GetString(), "the reply is last");
+                        MuxAssert.IsTrue(last.TryGetProperty("stats", out JsonElement stats) && stats.ValueKind == JsonValueKind.Object, "the reply keeps its stats");
+                        MuxAssert.AreEqual(1, messages.FindAll(m => m.GetProperty("role").GetString() == "user").Count, "the prompt is saved once");
+                    }).ConfigureAwait(false);
+                }),
                 new TestCaseDescriptor(Suite, "WithoutFlagPrompts", "Without AutoApproveTools the same run raises an approval prompt", async (CancellationToken ct) =>
                 {
                     using ScriptedToolCallLlm llm = ScriptedToolCallLlm.Start();
@@ -124,10 +146,11 @@ namespace Test.Shared.Suites
 
         // Runs one streaming chat turn and collects its token text and approval prompts. When a prompt arrives and
         // decision is set, answers it over REST so the blocked run can finish.
-        private static async Task<ChatStreamResult> StreamAsync(HttpClient http, int port, string workDir, bool autoApprove, bool relayed, string? decision, CancellationToken ct)
+        private static async Task<ChatStreamResult> StreamAsync(HttpClient http, int port, string workDir, bool autoApprove, bool relayed, string? decision, CancellationToken ct, string? sessionId = null)
         {
             string payload = JsonSerializer.Serialize(new Dictionary<string, object?>
             {
+                ["Id"] = sessionId,
                 ["Endpoint"] = "scripted",
                 ["WorkingDirectory"] = workDir,
                 ["AutoApproveTools"] = autoApprove,

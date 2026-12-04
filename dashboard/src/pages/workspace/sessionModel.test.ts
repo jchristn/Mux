@@ -30,7 +30,7 @@ describe('sessionModel', () => {
 
   it('renames by replacing the whole session', () => {
     const body = renameBody(
-      { id: 'ses_1', title: 'a', endpointName: 'ep', model: 'm', workingDirectory: '', messages: [{ role: 'user', content: 'hi' }], labels: ['x'] },
+      { id: 'ses_1', title: 'a', endpointName: 'ep', model: 'm', workingDirectory: '', messages: [{ role: 'user', content: 'hi', displayOnly: false }], labels: ['x'], tags: [] },
       '  New title ',
     );
     expect(body).toEqual({
@@ -38,8 +38,8 @@ describe('sessionModel', () => {
       endpointName: 'ep',
       model: 'm',
       labels: ['x'],
-      tags: undefined,
-      messages: [{ role: 'user', content: 'hi' }],
+      tags: [],
+      messages: [{ role: 'user', content: 'hi', displayOnly: false }],
     });
   });
 });

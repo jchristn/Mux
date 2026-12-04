@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  api,
-  cloudApi,
-  settingsApi,
+  mux,
   type CloudStatus,
   type SettingsFieldInfo,
   type SettingsUpdateResponse,
@@ -90,7 +88,7 @@ export function CloudPanel({
 
   const load = useCallback(async () => {
     try {
-      setStatus(await cloudApi.status(api));
+      setStatus(await mux.settings.getCloudStatus());
       setError(null);
     } catch (e) {
       setError(e);
@@ -107,7 +105,7 @@ export function CloudPanel({
   const setApproval = async (allow: boolean) => {
     setSavingApproval(true);
     try {
-      onSettingsChanged(await settingsApi.patch(api, { cloud: { allowRemoteToolApproval: allow } }));
+      onSettingsChanged(await mux.settings.patchSettings({ cloud: { allowRemoteToolApproval: allow } }));
       toast.success(allow ? t('cloud.approvalOn') : t('cloud.approvalOff'));
       void load();
     } catch (e) {
@@ -253,7 +251,7 @@ export function CloudPanel({
           danger
           onClose={() => setConfirmSignOut(false)}
           onConfirm={async () => {
-            setStatus(await cloudApi.logout(api));
+            setStatus(await mux.settings.cloudLogout());
             toast.success(t('cloud.signedOut'));
           }}
         />
@@ -298,7 +296,7 @@ function SignInModal({
         setError(null);
         try {
           onDone(
-            await cloudApi.login(api, {
+            await mux.settings.cloudLogin({
               email: email.trim(),
               password,
               serverUrl: serverUrl.trim() || undefined,

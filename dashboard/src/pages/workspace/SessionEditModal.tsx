@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, sessionsApi, type SessionSummaryDto } from '../../api';
+import { mux, type SessionSummary } from '../../api';
 import { TextAreaField, TextField } from '../../components/Fields';
 import { FormModal } from '../../components/FormModal';
 import { useToast } from '../../context/ToastContext';
@@ -15,7 +15,7 @@ export function SessionEditModal({
   onClose,
   onSaved,
 }: {
-  session: SessionSummaryDto;
+  session: SessionSummary;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -38,11 +38,11 @@ export function SessionEditModal({
     setError(null);
     try {
       if (title.trim() !== session.title) {
-        const detail = await sessionsApi.get(api, session.id);
-        await sessionsApi.replace(api, session.id, renameBody(detail, title));
+        const detail = await mux.sessions.getSession(session.id);
+        await mux.sessions.replaceSession(session.id, renameBody(detail, title));
       }
       const patch = metadataPatch(session, parseLabels(labels), parsedTags.tags);
-      if (patch) await sessionsApi.metadata(api, session.id, patch);
+      if (patch) await mux.sessions.updateSessionMetadata(session.id, patch);
       toast.success(t('common.saved'));
       onSaved();
     } catch (e) {

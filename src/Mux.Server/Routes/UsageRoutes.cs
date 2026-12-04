@@ -59,6 +59,7 @@ namespace Mux.Server.Routes
 
             routes.Get("/v3.0/api/usage/summary", async (req) =>
             {
+                UsageFilterParser.ValidateRange(req.Http);
                 if (_Query == null)
                 {
                     req.Http.Response.StatusCode = 200;
@@ -73,6 +74,7 @@ namespace Mux.Server.Routes
 
             routes.Get("/v3.0/api/usage/timeseries", async (req) =>
             {
+                UsageFilterParser.ValidateRange(req.Http);
                 if (_Query == null)
                 {
                     req.Http.Response.StatusCode = 200;
@@ -91,6 +93,7 @@ namespace Mux.Server.Routes
 
             routes.Get("/v3.0/api/usage/timeseries/split", async (req) =>
             {
+                UsageFilterParser.ValidateRange(req.Http);
                 if (_Query == null)
                 {
                     req.Http.Response.StatusCode = 200;
@@ -116,6 +119,7 @@ namespace Mux.Server.Routes
 
             routes.Get("/v3.0/api/usage/heatmap", async (req) =>
             {
+                UsageFilterParser.ValidateRange(req.Http);
                 UsageRange range = UsageWindow.ParseRange(req.Http.Request.Query.Elements["range"], UsageRange.Day);
                 int offset = UsageHeatmapLayout.FromJavaScriptOffset(UsageFilterParser.Int(req.Http, "tzOffsetMinutes", 0));
                 long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -136,6 +140,7 @@ namespace Mux.Server.Routes
 
             routes.Get("/v3.0/api/usage/errors", async (req) =>
             {
+                UsageFilterParser.ValidateRange(req.Http);
                 if (_Query == null)
                 {
                     req.Http.Response.StatusCode = 200;
@@ -150,6 +155,7 @@ namespace Mux.Server.Routes
 
             routes.Get("/v3.0/api/usage/breakdown", async (req) =>
             {
+                UsageFilterParser.ValidateRange(req.Http);
                 if (_Query == null)
                 {
                     req.Http.Response.StatusCode = 200;

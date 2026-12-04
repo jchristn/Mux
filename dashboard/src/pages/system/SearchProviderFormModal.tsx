@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, searchProvidersApi, type SearchProviderDto } from '../../api';
+import { mux, ifMatch, type SearchProviderDto } from '../../api';
 import { CheckboxField, NumberField, SecretField, SelectField, TextField } from '../../components/Fields';
 import { useServerFieldErrors } from '../../components/FormField';
 import { FormModal } from '../../components/FormModal';
@@ -56,8 +56,8 @@ export function SearchProviderFormModal({
         setError(null);
         try {
           if (editing)
-            await searchProvidersApi.replace(api, source!.id ?? source!.name, providerInput(form), source!.revision);
-          else await searchProvidersApi.create(api, providerInput(form));
+            await mux.settings.replaceSearchProvider(source!.id ?? source!.name, providerInput(form), ifMatch(source!.revision));
+          else await mux.settings.createSearchProvider(providerInput(form));
           toast.success(t('common.saved'));
           onSaved();
         } catch (e) {

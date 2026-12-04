@@ -18,13 +18,13 @@ export interface EndpointDto {
   model: string;
   /** Whether this endpoint is the default. */
   isDefault: boolean;
-  /** Max output tokens. */
+  /** Max output tokens, 1024 to 131072. A create body that omits it gets 8192. */
   maxTokens: number;
-  /** Sampling temperature. */
+  /** Sampling temperature, 0.0 to 2.0. A create body that omits it gets 0.1. */
   temperature: number;
-  /** Model context window. */
+  /** Model context window in tokens, 1024 to 1048576. A create body that omits it gets 32768 (more than the 8192 default maxTokens, so input has room). */
   contextWindow: number;
-  /** HTTP timeout in milliseconds. */
+  /** HTTP timeout in milliseconds, at least 10000. A create body that omits it gets 120000. */
   timeoutMs: number;
   /** Interactive approval countdown in seconds; null inherits global, zero disables. */
   toolAutoApproveSeconds?: number | null;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyFrame, endRun, fromTranscript, historyFromItems, initialState, type ChatState } from './chatModel';
-import type { StreamFrame } from './sse';
+import type { StreamFrame } from './streamFrame';
 
 const run = (frames: StreamFrame[], start: ChatState = initialState) =>
   frames.reduce((state, frame) => applyFrame(state, frame, 'r1'), start);
@@ -105,11 +105,11 @@ describe('applyFrame', () => {
 describe('transcripts', () => {
   it('rebuilds turns, tool calls with their results, and display-only notes', () => {
     const items = fromTranscript([
-      { role: 'system', content: 'You are mux.' },
-      { role: 'user', content: 'list files' },
-      { role: 'assistant', content: '', toolCalls: [{ id: 'c1', name: 'list', arguments: '{"path":"."}' }] },
-      { role: 'tool', content: '{"files":["a"]}', toolCallId: 'c1' },
-      { role: 'assistant', content: 'One file.', reasoning: 'easy', model: 'm' },
+      { role: 'system', content: 'You are mux.', displayOnly: false },
+      { role: 'user', content: 'list files', displayOnly: false },
+      { role: 'assistant', content: '', toolCalls: [{ id: 'c1', name: 'list', arguments: '{"path":"."}' }], displayOnly: false },
+      { role: 'tool', content: '{"files":["a"]}', toolCallId: 'c1', displayOnly: false },
+      { role: 'assistant', content: 'One file.', reasoning: 'easy', model: 'm', displayOnly: false },
       { role: 'system', content: 'Switched model.', displayOnly: true },
     ]);
     expect(items.map((i) => i.kind)).toEqual(['user', 'tool', 'assistant', 'raw']);
@@ -119,8 +119,8 @@ describe('transcripts', () => {
 
   it('builds a text history from the visible turns', () => {
     const items = fromTranscript([
-      { role: 'user', content: 'hi' },
-      { role: 'assistant', content: 'hello' },
+      { role: 'user', content: 'hi', displayOnly: false },
+      { role: 'assistant', content: 'hello', displayOnly: false },
     ]);
     expect(historyFromItems(items)).toEqual([
       { role: 'user', content: 'hi' },

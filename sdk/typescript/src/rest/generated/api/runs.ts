@@ -18,13 +18,21 @@ export interface ListProcessesQuery {
   /** Case-insensitive text search. */
   q?: string;
   /** `true` for running processes only, `false` for exited ones. */
-  running?: string;
+  running?: boolean;
 }
 
 /** Query parameters of `clearProcesses` (`DELETE /v3.0/api/processes`). */
 export interface ClearProcessesQuery {
   /** `exited` (the only accepted value). */
   state?: string;
+}
+
+/** Query parameters of `listRuns` (`GET /v3.0/api/runs`). */
+export interface ListRunsQuery {
+  /** One-based page number (default 1). */
+  pageNumber?: number;
+  /** Page size, 1 to 1000 (default 25). */
+  pageSize?: number;
 }
 
 /** Query parameters of `getProcessOutput` (`GET /v3.0/api/processes/{id}/output`). */
@@ -82,8 +90,8 @@ export class RunsApi {
    *
    * `GET /v3.0/api/runs` (operation `listRuns`).
    */
-  listRuns(options?: RequestOptions): Promise<Page<RunSummaryDto>> {
-    return this.http.request<Page<RunSummaryDto>>({ method: "GET", path: "/v3.0/api/runs" }, options);
+  listRuns(query?: ListRunsQuery, options?: RequestOptions): Promise<Page<RunSummaryDto>> {
+    return this.http.request<Page<RunSummaryDto>>({ method: "GET", path: "/v3.0/api/runs", query }, options);
   }
 
   /**

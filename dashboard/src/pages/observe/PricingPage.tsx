@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError, api, pricingApi, type ModelPricingDto } from '../../api';
+import { mux, ApiError, type ModelPricingDto } from '../../api';
 import { ConfirmModal } from '../../components/ConfirmModal';
 import { DataTable, EmptyState, type Column } from '../../components/DataTable';
 import { DetailModal } from '../../components/DetailModal';
@@ -37,7 +37,7 @@ export function PricingPage() {
   const locale = useLocale();
   const toast = useToast();
   usePageTitle(t('pricing.title'));
-  const list = useServerTable<ModelPricingDto>('pricing', ['q'], (query) => pricingApi.list(api, query));
+  const list = useServerTable<ModelPricingDto>('pricing', ['q'], (query) => mux.usage.listModelPricing(query));
   const modal = useRecordModals<ModelPricingDto>();
   useLiveReload(['pricing'], () => void list.reload());
 
@@ -159,7 +159,7 @@ export function PricingPage() {
           danger
           onClose={modal.close}
           onConfirm={async () => {
-            await pricingApi.remove(api, modal.record!.modelId);
+            await mux.usage.deleteModelPricing(modal.record!.modelId);
             toast.success(t('common.deleted'));
             void list.reload();
           }}
@@ -201,7 +201,7 @@ function PricingFormModal({
       const body = toPricingBody(form);
       if (mode === 'create') {
         // PUT creates or replaces; a new entry must not silently overwrite an existing model's prices.
-        const taken = await pricingApi.get(api, body.modelId).then(
+        const taken = await mux.usage.getModelPricing(body.modelId).then(
           () => true,
           (e: unknown) => {
             if (e instanceof ApiError && e.status === 404) return false;
@@ -214,7 +214,7 @@ function PricingFormModal({
           return;
         }
       }
-      await pricingApi.set(api, body);
+      await mux.usage.setModelPricing(body.modelId, body);
       toast.success(t('pricing.saved', { model: body.modelId }));
       onSaved();
     } catch (e) {

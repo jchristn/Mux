@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, mcpApi, type McpServerDto } from '../../api';
+import { mux, type McpServerDto } from '../../api';
 import { StatePill } from '../../components/Badges';
 import { CopyableId } from '../../components/CopyButton';
 import type { Column } from '../../components/DataTable';
@@ -59,8 +59,8 @@ export function McpPage() {
         subtitle={t('mcp.subtitle')}
         liveSection="mcpServers"
         columns={columns}
-        fetchPage={(q) => mcpApi.list(api, q)}
-        remove={(id) => mcpApi.remove(api, id)}
+        fetchPage={(q) => mux.mcpServers.listMcpServers(q)}
+        remove={(id) => mux.mcpServers.deleteMcpServer(id)}
         addLabel={t('mcp.add')}
         emptyIcon="puzzle"
         emptyTitle={t('mcp.empty')}
@@ -136,7 +136,7 @@ function McpFormModal({
     setError(null);
     try {
       const body = mcpBody(form);
-      const saved = mode === 'edit' && source?.id ? await mcpApi.replace(api, source.id, body) : await mcpApi.create(api, body);
+      const saved = mode === 'edit' && source?.id ? await mux.mcpServers.replaceMcpServer(source.id, body) : await mux.mcpServers.createMcpServer(body);
       toast.success(mode === 'edit' ? t('mcp.saved', { name: saved.name }) : t('mcp.created', { name: saved.name }));
       onSaved();
     } catch (e) {
