@@ -145,7 +145,7 @@ namespace Test.Shared.Suites
                             await cloud.SendAsync(TunnelProtocol.CreateWsOpen("chn_hub", new WsOpenPayload { Path = "/v3.0/ws" })).ConfigureAwait(false);
                             await cloud.NextAsync(e => e.Id == "chn_hub" && e.Type == TunnelMessageTypes.WsOpened, Wait).ConfigureAwait(false);
                             TunnelEnvelope connected = await cloud.NextAsync(e => e.Id == "chn_hub" && e.Type == TunnelMessageTypes.WsFrame, Wait).ConfigureAwait(false);
-                            MuxAssert.Contains("server.connected", connected.WsFrame!.Text, "the hub's own WebSocket answers through the tunnel");
+                            MuxAssert.Contains("server_connected", connected.WsFrame!.Text, "the hub's own WebSocket answers through the tunnel");
                         }).ConfigureAwait(false);
                     }).ConfigureAwait(false);
                 }),
@@ -215,7 +215,7 @@ namespace Test.Shared.Suites
                                 await ws.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
                                 await ReceiveAsync(ws, ct).ConfigureAwait(false);
                                 await SendAsync(ws, "{\"action\":\"approve\",\"runId\":\"appr-run\",\"toolCallId\":\"call-x\",\"decision\":\"y\"}", ct).ConfigureAwait(false);
-                                MuxAssert.Contains("forbidden", await ReceiveAsync(ws, ct).ConfigureAwait(false), "relayed WebSocket approval refused");
+                                MuxAssert.Contains("\"code\":\"Forbidden\"", await ReceiveAsync(ws, ct).ConfigureAwait(false), "relayed WebSocket approval refused");
                             }
 
                             MuxAssert.IsFalse(pending.Task.IsCompleted, "still pending");

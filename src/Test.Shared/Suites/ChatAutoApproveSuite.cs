@@ -174,11 +174,12 @@ namespace Test.Shared.Suites
 
                 if (!line.StartsWith("data:", StringComparison.Ordinal)) continue;
                 string data = line.Substring(5).Trim();
-                if (currentEvent == "token")
+                if (currentEvent == "assistant_text")
                 {
-                    text.Append(JsonSerializer.Deserialize<string>(data));
+                    using JsonDocument delta = JsonDocument.Parse(data);
+                    text.Append(delta.RootElement.GetProperty("text").GetString());
                 }
-                else if (currentEvent == "approval")
+                else if (currentEvent == "approval_requested")
                 {
                     result.Approvals++;
                     if (decision != null)
@@ -186,8 +187,8 @@ namespace Test.Shared.Suites
                         using JsonDocument prompt = JsonDocument.Parse(data);
                         string body = JsonSerializer.Serialize(new Dictionary<string, string>
                         {
-                            ["RunId"] = prompt.RootElement.GetProperty("RunId").GetString() ?? string.Empty,
-                            ["ToolCallId"] = prompt.RootElement.GetProperty("ToolCallId").GetString() ?? string.Empty,
+                            ["RunId"] = prompt.RootElement.GetProperty("runId").GetString() ?? string.Empty,
+                            ["ToolCallId"] = prompt.RootElement.GetProperty("toolCallId").GetString() ?? string.Empty,
                             ["Decision"] = decision
                         });
                         using HttpRequestMessage approve = new HttpRequestMessage(HttpMethod.Post, "http://127.0.0.1:" + port + "/v3.0/api/chat/approve")
@@ -198,7 +199,7 @@ namespace Test.Shared.Suites
                         MuxAssert.AreEqual(200, (int)approved.StatusCode, "decision accepted");
                     }
                 }
-                else if (currentEvent == "done" || currentEvent == "error")
+                else if (currentEvent == "turn_completed" || currentEvent == "error")
                 {
                     text.Append(' ').Append(data);
                 }

@@ -52,7 +52,8 @@ The `rest` block in `settings.json`:
     "port": 8710,
     "ssl": false,
     "apiKey": null,
-    "allowedOrigins": []
+    "allowedOrigins": [],
+    "requestHistory": { "enabled": true, "retentionDays": 7, "maxBodyBytes": 65536, "maxEntries": 10000 }
   }
 }
 ```
@@ -64,6 +65,10 @@ The `rest` block in `settings.json`:
 | `ssl` | `false` | Bind with SSL. |
 | `apiKey` | `null` | Local key; auto-generated and persisted on first `serve` when blank. Literal or `${VAR}`. |
 | `allowedOrigins` | `[]` | Browser origins (for example `https://tools.example.test`) allowed to call the API cross-origin. CORS is closed by default; only a listed origin gets `Access-Control-Allow-Origin` (set to that origin). `*` is never honored. |
+| `requestHistory.enabled` | `true` | Record calls to this server in `requests.db` (see [Request history](#request-history)). Applies at once. |
+| `requestHistory.retentionDays` | `7` | Days recorded requests are kept (1-3650). Pruned hourly. |
+| `requestHistory.maxBodyBytes` | `65536` | Most bytes of each recorded request and response body (0-1048576; 0 keeps none). |
+| `requestHistory.maxEntries` | `10000` | Most recorded requests kept (100-1000000); the oldest go first. |
 | `corsAllowOrigin` | empty | Deprecated single origin from earlier versions, treated as one more `allowedOrigins` entry. The old default `*` is ignored (and logged). |
 
 Environment overrides: `MUX_REST_HOST`, `MUX_REST_PORT`, `MUX_REST_APIKEY`. CLI flags (`--host`, `--port`,
@@ -189,7 +194,7 @@ All paths are versioned under `/v3.0/api`.
 | DELETE | `/v3.0/api/sessions?id=<id>` | key | Delete a session. |
 | POST | `/v3.0/api/sessions/{id}/compact` | key | Compact a saved conversation (the `/compact` command): the model summarizes the older turns and the shorter history is saved. Optional body `{ "Endpoint" }` (default: the session's endpoint, then the default endpoint). Returns `{ Compacted, Message, Endpoint, MessagesBefore, MessagesAfter, EstimatedTokensBefore, EstimatedTokensAfter, ContextWindow }`. `404` unknown session, `409` while a run for the session is in progress, `502` when the model fails. |
 | POST | `/v3.0/api/chat` | key | Plain (tool-free) chat completion against a configured endpoint. Body: `{ "endpoint": "<name>", "messages": [{ "role": "user", "content": "…" }] }` → `{ "role": "assistant", "content": "…", "endpoint", "model", "stats": { "ttftMs", "streamingMs", "totalMs", "inputTokens", "outputTokens", "totalTokens" } }`. |
-| POST | `/v3.0/api/chat/stream` | key | Agentic run over Server-Sent Events (`run`/`token`/`thinking`/`tool`/`attachments`/`compacted`/`approval`/`ask_user`/`plan`/`done`/`canceled`/`error`). `tool` events carry `{ Id, Name, Status, ElapsedMs, Arguments, Result, ResultTruncated }`: `Arguments` (raw JSON text) on `running`, `Result` (truncated to 8000 characters, like the desktop tool card) on `ok`/`fail`. `attachments` (once, when the prompt had `@path` mentions) is `{ Attached: [ { Path, Kind, Bytes, Lines, Inlined } ], Skipped: [ { Path, Reason } ], Notes, TotalBytes }`. `compacted` (when the run compacts its context) is `{ MessagesBefore, MessagesAfter, EstimatedTokensBefore, EstimatedTokensAfter, SummaryCreated, Strategy, Reason }`. `ask_user` (only when the request sets `askUser: true`; otherwise the model is told no user is available) is `{ RunId, QuestionId, Question, Options: [ { Label, Description } ], MultiSelect, AllowOther, AllowSkip, TimeoutSeconds }`; answer with `POST /v3.0/api/chat/answer`; an unanswered question times out after 15 minutes and the model continues with a default. The first event is `run` (`{ "RunId", "SessionId" }`) so the client can address the run (cancel it via `POST /v3.0/api/runs/{runId}/cancel`, or subscribe over the WebSocket). Body adds optional `id` (session), `workingDirectory` (the directory tools resolve paths against; it must exist, else `400`; falls back to the session's recorded directory, then the server's), and, with `mux serve --allow-tools`, mutating tools raise an `approval` event answered by `POST /v3.0/api/chat/approve`. `planMode: true` runs the turn in plan mode (read-only tools only); when the model presents its plan with `exit_plan`, a `plan` event carries `{ plan, steps, text, executionPrompt }` before `done`, and the client approves by sending `executionPrompt` as the next turn without `planMode`. `autoApproveTools: true` runs tools that would raise an `approval` event without asking; it is honored only when the caller may approve tools (see `GET /v3.0/api/chat/capabilities`), so a request relayed through Mux Cloud while `cloud.allowRemoteToolApproval` is false still has those tools denied. Persists the turn to the shared session store, and once the conversation passes 250 characters of content replaces the first-prompt title with an AI-generated one (as the desktop does), signalling `transcript_changed`. |
+| POST | `/v3.0/api/chat/stream` | key | Agentic run over Server-Sent Events. Event names and payloads match the run's `/v3.0/ws` frames: each event is `event: <eventType>` with camelCase JSON, and run envelopes (`run_started`, `assistant_text`, `assistant_thinking`, `tool_call_proposed`, `tool_call_completed`, `context_compacted`, `task_plan_updated`, `run_completed`, ...) are byte for byte the WebSocket frames. Chat events: `run_accepted` (first, `{ runId, sessionId }`, so the client can cancel via `POST /v3.0/api/runs/{runId}/cancel` or subscribe over the WebSocket), `attachments_resolved` (`{ attached: [ { path, kind, bytes, lines, inlined } ], skipped: [ { path, reason } ], notes, totalBytes }`), `approval_requested` (with `mux serve --allow-tools`; answered by `POST /v3.0/api/chat/approve`), `ask_user` (only when the request sets `askUser: true`; answered by `POST /v3.0/api/chat/answer`; times out after 15 minutes), `plan_proposed` (`{ plan, steps, text, executionPrompt }`), and the terminal `turn_completed` (the saved reply and `stats`), `run_canceled`, or `error` (an `ErrorResponse`). The full list is in [WEBSOCKETS_API.md](../WEBSOCKETS_API.md#8a-chat-stream-server-sent-events). Body adds optional `id` (session), `workingDirectory` (the directory tools resolve paths against; it must exist, else `400`; falls back to the session's recorded directory, then the server's). `planMode: true` runs the turn in plan mode (read-only tools only); the client approves the `plan_proposed` plan by sending `executionPrompt` as the next turn without `planMode`. `autoApproveTools: true` runs tools that would raise `approval_requested` without asking; it is honored only when the caller may approve tools (see `GET /v3.0/api/chat/capabilities`), so a request relayed through Mux Cloud while `cloud.allowRemoteToolApproval` is false still has those tools denied. Persists the turn to the shared session store, and once the conversation passes 250 characters of content replaces the first-prompt title with an AI-generated one (as the desktop does), signalling `transcript_changed`. |
 | POST | `/v3.0/api/chat/answer` | key | Answer an `ask_user` question: `{ "RunId", "QuestionId", "Answers": [ "<label>" ], "Other"?: "<free text>", "Skip"?: false }` → `{ "ok": true }`. `404` when no question is pending, `400` without ids. Questions have no side effects, so they can be answered through Mux Cloud even when `cloud.allowRemoteToolApproval` is false. |
 | GET | `/v3.0/api/chat/capabilities` | key | What this caller may do about tool approvals: `{ "ToolApprovals", "AutoApproveTools", "Relayed", "Reason" }`. `Reason` is `remote_approval_off` (relayed while `cloud.allowRemoteToolApproval` is false), `read_only` (the hub has no interactive approvals: no `--allow-tools` and no Mux Cloud connection), or empty. The dashboard uses it to enable its **Auto-approve tools** switch. |
 | GET | `/v3.0/api/settings` | key | Editable settings subset, **secrets masked** (`rest.apiKeySet` instead of the key). |
@@ -412,10 +417,81 @@ Conforms to the Watson 7 hosting rules in `agents/requirements/BACKEND_ARCHITECT
 instance host (`MuxServer`), strict C# style, and env-overridable settings.
 
 Justified single-user deviations: **no multi-tenancy / tenant `RequestContext`** (mux is single-user local;
-auth is one local key), **no database layer / request-history tables** (state is mux's existing file-based
-session store; request logging goes to the logger), and **no dashboard** (the tray agent is the operator
+auth is one local key), **one local database** (`requests.db` holds request history and the audit log; everything
+else stays in mux's existing files), and **no dashboard** (the tray agent is the operator
 surface). The server publishes a full **OpenAPI 3.0** document and Swagger UI (Watson's `UseOpenApi`); further
 run-driving routes are documented follow-ups.
+
+## Request history
+
+Every call to `/v3.0/api/*` except the health probe is recorded in `requests.db` (SQLite, in the configuration
+directory) after its response is sent: method, path, query, status, duration, sizes, source address, scheme
+(`bearer`, `session`, `ticket`, `none`), whether it came through Mux Cloud, request and response headers, and the
+bodies up to `rest.requestHistory.maxBodyBytes`. Credentials never reach the database: `Authorization`, `Cookie`,
+`Set-Cookie`, and headers whose names contain `token`, `secret`, or `api-key` read `(redacted)`, and the `ticket`,
+`apiKey`, `key`, `token`, `code`, `password`, and `secret` query parameters are redacted in place. Bodies are never
+kept for sign-in (`/session`), Mux Cloud sign-in (`/cloud/login`), WebSocket tickets, bootstrap codes, endpoint sync,
+unmasked endpoint export, settings writes, conversation routes (`/chat`, `/sessions`, `/runs`), or the request
+history and audit routes themselves; those entries say `bodiesExcluded: true`. Streamed responses (chat) keep no
+response body. Turn recording off with `rest.requestHistory.enabled: false`.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/v3.0/api/request-history` | Page of entries without headers or bodies, newest first. Filters: `method`, `statusCode`, `statusMin`, `statusMax`, `failed` (`true` for 400 and above), `pathContains`, `requestId`, `isRelayed`, `minDurationMs`, `maxDurationMs`, `fromUtc`, `toUtc`. Sort: `sortBy` = `createdUtc`, `durationMs`, `statusCode`, `method`, or `path`; `sortDir` = `asc` or `desc`. Paging: `pageNumber`, `pageSize` (1-1000, default 25). |
+| GET | `/v3.0/api/request-history/summary` | Success and failure counts and mean duration per bucket: `fromUtc`, `toUtc` (default the last 24 hours), `bucketMinutes` (1-10080, default 60, at most 2000 buckets). Every bucket of the range is returned, empty ones included. |
+| GET | `/v3.0/api/request-history/{id}` | One entry with headers and bodies; `404` `NotFound` when unknown. |
+| DELETE | `/v3.0/api/request-history/{id}` | Delete one entry: `204`, or `404`. |
+| DELETE | `/v3.0/api/request-history` | Delete every entry matching the list filters (`olderThanUtc` is accepted for `toUtc`); returns `{ "deletedCount": 12 }`. |
+
+```json
+{
+  "items": [
+    { "id": "rqh_01JD3M5ZK7T2R8W4Q6Y9P3N1A0", "requestId": "req_9f2c4b7a1d3e5f60", "method": "GET", "path": "/v3.0/api/endpoints",
+      "query": "", "statusCode": 200, "durationMs": 3.2, "requestBytes": 0, "responseBytes": 812, "sourceIp": "127.0.0.1",
+      "userAgent": "mux-vscode/3.0.0", "authScheme": "bearer", "isRelayed": false, "requestBodyTruncated": false,
+      "responseBodyTruncated": false, "bodiesExcluded": false, "createdUtc": "2026-12-03T17:00:00.000Z" }
+  ],
+  "pageNumber": 1, "pageSize": 25, "totalCount": 1, "totalPages": 1
+}
+```
+
+## Audit log
+
+Security-relevant events are recorded in the `audit_records` table of `requests.db` and kept for 90 days:
+
+| `eventType` | When |
+|---|---|
+| `auth.sign_in`, `auth.sign_out` | `POST` and `DELETE /v3.0/api/session` (`success` or `failure`) |
+| `auth.failure` | Any `401` (`reason` `missing_credential` or `invalid_credential`) |
+| `auth.rate_limited` | A `429` after repeated failures from one address |
+| `auth.websocket_denied` | A refused `/v3.0/ws` upgrade (closed with `1008`) |
+| `access.denied` | Any `403`, for example a refused CORS preflight |
+| `auth.key_changed` | `rest.apiKey` changed through `PATCH /v3.0/api/settings` |
+| `settings.update` | `PATCH /v3.0/api/settings` changed settings; `detail` lists the paths, never the values |
+| `server.restart` | `POST /v3.0/api/restart` was accepted |
+| `cloud.sign_in`, `cloud.sign_out` | `POST /v3.0/api/cloud/login` and `/logout` |
+| `sync.unlock` | `POST /v3.0/api/endpoint-sync/unlock` (`sync.enable`, `sync.disable`, and `sync.reset` are reserved for the endpoint sync routes) |
+| `audit.delete` | Audit records were deleted |
+
+Each record carries `result` (`success`, `failure`, or `denied`), `reason`, `requestId`, `traceId`, `principal`
+(`local-user` or `anonymous`), `authScheme`, `isRelayed`, `method`, `path`, `sourceIp`, `statusCode`, `resource`,
+`detail`, and `createdUtc`. Credentials and setting values are never recorded. Denials (401, 403, 429, refused
+WebSockets) are capped at 30 records per source address per minute.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/v3.0/api/audit` | Page of records, newest first. Filters: `eventType` (exact, or a prefix ending in `.` such as `auth.`), `result`, `sourceIp`, `requestId`, `isRelayed`, `fromUtc`, `toUtc`. Sort: `createdUtc`, `eventType`, `result`, `statusCode`. Paging as above. |
+| GET | `/v3.0/api/audit/{id}` | One record, or `404`. |
+| DELETE | `/v3.0/api/audit/{id}` | Delete one record: `204`, or `404`. Audited. |
+| DELETE | `/v3.0/api/audit` | Delete every record matching the filters; returns `{ "deletedCount": n }`. Audited. |
+
+## Settings administration
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/v3.0/api/settings/fields` | Every administrable setting with metadata: `path` (the `settings.json` path, for example `rest.port`), `section`, `type` (`string`, `integer`, `number`, `boolean`, `enum`, `stringList`), `applyMode` (`live` or `restart`), `restartRequired`, `pendingRestart`, `secret` and `secretSet`, `value` (in effect, environment overrides applied, secrets read `(set)` or `(not set)`), `default`, `minimum`, `maximum`, `allowedValues`, `format`, `environmentVariable`, `envOverridden`, and `description`. Also `restartAvailable` and `pendingRestart` (paths saved since start that wait for a restart). |
+| PATCH | `/v3.0/api/settings` | A partial `settings.json`-shaped object, for example `{ "rest": { "requestHistory": { "retentionDays": 14 } } }`. Every field is validated before anything is saved; invalid input is `400` with `code` `ValidationFailed` (or `BadRequest` for one field) and one `errors` entry per field: `UnknownSetting`, `InvalidType`, `OutOfRange`, `InvalidValue`, `Required`, `ReadOnly` (the Mux Cloud credential changes only by signing in or out), or `EnvironmentOverridden` (the field is set by its environment variable). A secret sent back as its mask or `null` keeps the stored value. Returns `changed`, `restartRequired` (the changed paths that wait for a restart), and the field list. Changes are audited as `settings.update`. `409` `SettingsNotWritable` when `settings.json` cannot be written. |
+| POST | `/v3.0/api/restart` | Restart the server to apply saved changes: `202` with `{ "accepted": true, "pendingRestart": [ ... ] }`, after which `mux serve`, the tray agent, or the desktop app stops and starts its server with the saved settings. `409` `RestartUnavailable` when the host cannot restart it (an embedding application that did not subscribe to `ServerAdministration.RestartRequested`). Audited as `server.restart`. |
 
 ## Planned (not yet implemented)
 
@@ -431,9 +507,9 @@ expose the same field as a nullable integer: omitted/null inherits global settin
 `0` disables the countdown, and a positive number overrides the global delay.
 Configuration files use the camel-case property `toolAutoApproveSeconds`.
 
-When interactive web tools are enabled, each `approval` SSE event includes the
-resolved `ToolAutoApproveSeconds`, alongside `RunId`, `ToolCallId`, `Name`, and
-`Arguments`. Dashboard and VS Code clients show the countdown while the prompt is
+When interactive web tools are enabled, each `approval_requested` event includes the
+resolved `toolAutoApproveSeconds`, alongside `runId`, `toolCallId`, `toolName`, and
+`arguments`. Dashboard and VS Code clients show the countdown while the prompt is
 visible and post the ordinary approval decision on expiry. Zero never auto-approves.
 The server does not run a timer after a client disconnects. Custom clients may
 require a manual decision regardless of this advisory countdown. Cancelling the

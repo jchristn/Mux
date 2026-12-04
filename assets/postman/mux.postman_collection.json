@@ -68,6 +68,18 @@
 			"value": "",
 			"type": "string",
 			"description": "Mux Cloud account password (never stored by mux)"
+		},
+		{
+			"key": "requestHistoryId",
+			"value": "",
+			"type": "string",
+			"description": "A request history entry id (rqh_...) from GET /v3.0/api/request-history"
+		},
+		{
+			"key": "auditId",
+			"value": "",
+			"type": "string",
+			"description": "An audit record id (aud_...) from GET /v3.0/api/audit"
 		}
 	],
 	"item": [
@@ -2329,6 +2341,310 @@
 							]
 						},
 						"description": "Removes the named provider."
+					}
+				}
+			]
+		},
+		{
+			"name": "Request History",
+			"description": "Calls this server recorded in `requests.db` (credentials redacted; bodies of sign-in, sync, settings writes, and conversation routes never kept). Lists return the `{ items, pageNumber, pageSize, totalCount, totalPages }` page with `pageNumber`, `pageSize` (1-1000), `sortBy`, `sortDir`, `fromUtc`, and `toUtc`. Errors are `ErrorResponse` bodies.",
+			"item": [
+				{
+					"name": "List request history",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/request-history?pageSize=25&failed=true",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"request-history"
+							],
+							"query": [
+								{
+									"key": "pageSize",
+									"value": "25"
+								},
+								{
+									"key": "failed",
+									"value": "true"
+								}
+							]
+						},
+						"description": "Newest first, without headers or bodies. Filters: `method`, `statusCode`, `statusMin`, `statusMax`, `failed`, `pathContains`, `requestId`, `isRelayed`, `minDurationMs`, `maxDurationMs`, `fromUtc`, `toUtc`. Sort by `createdUtc`, `durationMs`, `statusCode`, `method`, or `path`."
+					}
+				},
+				{
+					"name": "Summarize request history",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/request-history/summary?bucketMinutes=60",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"request-history",
+								"summary"
+							],
+							"query": [
+								{
+									"key": "bucketMinutes",
+									"value": "60"
+								}
+							]
+						},
+						"description": "Success and failure counts and mean duration per bucket over `fromUtc`..`toUtc` (default the last 24 hours). Every bucket is returned, empty ones included."
+					}
+				},
+				{
+					"name": "Read a request",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/request-history/{{requestHistoryId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"request-history",
+								"{{requestHistoryId}}"
+							]
+						},
+						"description": "One entry with redacted headers and truncated bodies. `404` `NotFound` when unknown."
+					}
+				},
+				{
+					"name": "Delete a request",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/request-history/{{requestHistoryId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"request-history",
+								"{{requestHistoryId}}"
+							]
+						},
+						"description": "`204`, or `404`."
+					}
+				},
+				{
+					"name": "Delete requests by filter",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/request-history?toUtc=2026-12-01T00:00:00Z",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"request-history"
+							],
+							"query": [
+								{
+									"key": "toUtc",
+									"value": "2026-12-01T00:00:00Z"
+								}
+							]
+						},
+						"description": "Deletes every entry matching the list filters; returns `{ deletedCount }`."
+					}
+				}
+			]
+		},
+		{
+			"name": "Audit",
+			"description": "Security-relevant events (sign-in and sign-out, failed authentication, rate limiting, denials, key and settings changes, restart, Mux Cloud sign-in and out, endpoint sync unlock). Kept 90 days; never carries credentials or setting values.",
+			"item": [
+				{
+					"name": "List audit records",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/audit?eventType=auth.&pageSize=25",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"audit"
+							],
+							"query": [
+								{
+									"key": "eventType",
+									"value": "auth."
+								},
+								{
+									"key": "pageSize",
+									"value": "25"
+								}
+							]
+						},
+						"description": "Newest first. Filters: `eventType` (exact, or a prefix ending in `.`), `result` (`success`, `failure`, `denied`), `sourceIp`, `requestId`, `isRelayed`, `fromUtc`, `toUtc`."
+					}
+				},
+				{
+					"name": "Read an audit record",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/audit/{{auditId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"audit",
+								"{{auditId}}"
+							]
+						},
+						"description": "One record, or `404`."
+					}
+				},
+				{
+					"name": "Delete an audit record",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/audit/{{auditId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"audit",
+								"{{auditId}}"
+							]
+						},
+						"description": "`204`, or `404`. Recorded as `audit.delete`."
+					}
+				},
+				{
+					"name": "Delete audit records by filter",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/audit?toUtc=2026-11-01T00:00:00Z",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"audit"
+							],
+							"query": [
+								{
+									"key": "toUtc",
+									"value": "2026-11-01T00:00:00Z"
+								}
+							]
+						},
+						"description": "Returns `{ deletedCount }`. Recorded as `audit.delete`."
+					}
+				}
+			]
+		},
+		{
+			"name": "Settings Administration",
+			"description": "Field metadata, validated partial updates, and restart.",
+			"item": [
+				{
+					"name": "List settings fields",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/settings/fields",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"settings",
+								"fields"
+							]
+						},
+						"description": "Every administrable setting: `path`, `section`, `type`, `applyMode` (`live` or `restart`), limits, allowed values, `environmentVariable` and `envOverridden`, masked secrets, `pendingRestart`, plus `restartAvailable`."
+					}
+				},
+				{
+					"name": "Patch settings",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/settings",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"settings"
+							]
+						},
+						"description": "A partial `settings.json`-shaped object. Every field is validated first; `400` `ValidationFailed` lists one error per field (`UnknownSetting`, `InvalidType`, `OutOfRange`, `InvalidValue`, `Required`, `ReadOnly`, `EnvironmentOverridden`). Secrets sent as their mask or `null` are kept. Returns `changed`, `restartRequired`, and the fields.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"rest\": {\n    \"requestHistory\": {\n      \"retentionDays\": 14\n    }\n  },\n  \"maxConcurrency\": 4\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Restart the server",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v3.0/api/restart",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"v3.0",
+								"api",
+								"restart"
+							]
+						},
+						"description": "`202` `{ accepted, pendingRestart }`, then the host restarts the server with the saved settings; `409` `RestartUnavailable` when the host cannot."
 					}
 				}
 			]

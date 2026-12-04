@@ -595,22 +595,22 @@ namespace Test.Shared.Suites
                             {
                                 await wsNoKey.ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
                                 string first = await ReceiveTextAsync(wsNoKey, ct).ConfigureAwait(false);
-                                MuxAssert.Contains("unauthorized", first, "unauthenticated upgrade is rejected with an error frame");
+                                MuxAssert.Contains("\"code\":\"Unauthorized\"", first, "unauthenticated upgrade is rejected with an ErrorResponse frame");
                             }
 
-                            // Authorized: connect with the key -> server.connected, then subscribe to an unknown run -> not_found.
+                            // Authorized: connect with the key -> server_connected, then subscribe to an unknown run -> NotFound.
                             using (ClientWebSocket ws = new ClientWebSocket())
                             {
                                 await Test.Shared.Support.TestWebSockets.Bearer(ws, "testkey123").ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
                                 string connected = await ReceiveTextAsync(ws, ct).ConfigureAwait(false);
-                                MuxAssert.Contains("server.connected", connected, "authorized connect announces the server");
+                                MuxAssert.Contains("server_connected", connected, "authorized connect announces the server");
 
-                                // A malformed frame is ignored (must not crash the session).
                                 await SendTextAsync(ws, "this is not json", ct).ConfigureAwait(false);
+                                MuxAssert.Contains("BadRequest", await ReceiveTextAsync(ws, ct).ConfigureAwait(false), "malformed frame answered");
 
                                 await SendTextAsync(ws, "{\"action\":\"subscribe\",\"runId\":\"does-not-exist\"}", ct).ConfigureAwait(false);
                                 string reply = await ReceiveTextAsync(ws, ct).ConfigureAwait(false);
-                                MuxAssert.Contains("not_found", reply, "subscribing to an unknown run returns a not_found error (malformed frame was ignored)");
+                                MuxAssert.Contains("\"code\":\"NotFound\"", reply, "subscribing to an unknown run returns a NotFound error frame");
                             }
 
                             // Publish a run's events over the socket (the in-process producer path); the hub
@@ -618,7 +618,7 @@ namespace Test.Shared.Suites
                             using (ClientWebSocket producer = new ClientWebSocket())
                             {
                                 await Test.Shared.Support.TestWebSockets.Bearer(producer, "testkey123").ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
-                                await ReceiveTextAsync(producer, ct).ConfigureAwait(false); // server.connected
+                                await ReceiveTextAsync(producer, ct).ConfigureAwait(false); // server_connected
                                 await SendTextAsync(producer, "{\"action\":\"publish\",\"runId\":\"pub-1\",\"sessionId\":\"sess-pub\",\"endpointName\":\"local\",\"model\":\"m\",\"frame\":\"{\\\"eventType\\\":\\\"assistant_text\\\",\\\"text\\\":\\\"published hello\\\"}\"}", ct).ConfigureAwait(false);
 
                                 // The published run now shows up over REST.
@@ -637,7 +637,7 @@ namespace Test.Shared.Suites
                                 // A subscriber to that run replays the published frame.
                                 using ClientWebSocket sub2 = new ClientWebSocket();
                                 await Test.Shared.Support.TestWebSockets.Bearer(sub2, "testkey123").ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
-                                await ReceiveTextAsync(sub2, ct).ConfigureAwait(false); // server.connected
+                                await ReceiveTextAsync(sub2, ct).ConfigureAwait(false); // server_connected
                                 await SendTextAsync(sub2, "{\"action\":\"subscribe\",\"runId\":\"pub-1\"}", ct).ConfigureAwait(false);
                                 string mirrored = await ReceiveTextAsync(sub2, ct).ConfigureAwait(false);
                                 MuxAssert.Contains("published hello", mirrored, "a subscriber receives the published run's frames");
@@ -649,14 +649,14 @@ namespace Test.Shared.Suites
                             using (ClientWebSocket sessionSub = new ClientWebSocket())
                             {
                                 await Test.Shared.Support.TestWebSockets.Bearer(sessionSub, "testkey123").ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
-                                await ReceiveTextAsync(sessionSub, ct).ConfigureAwait(false); // server.connected
+                                await ReceiveTextAsync(sessionSub, ct).ConfigureAwait(false); // server_connected
                                 await SendTextAsync(sessionSub, "{\"action\":\"subscribe\",\"sessionId\":\"sess-live\"}", ct).ConfigureAwait(false);
                                 await Task.Delay(200, ct).ConfigureAwait(false); // let the session watcher register
 
                                 using (ClientWebSocket producer2 = new ClientWebSocket())
                                 {
                                     await Test.Shared.Support.TestWebSockets.Bearer(producer2, "testkey123").ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
-                                    await ReceiveTextAsync(producer2, ct).ConfigureAwait(false); // server.connected
+                                    await ReceiveTextAsync(producer2, ct).ConfigureAwait(false); // server_connected
                                     await SendTextAsync(producer2, "{\"action\":\"publish\",\"runId\":\"live-1\",\"sessionId\":\"sess-live\",\"endpointName\":\"local\",\"model\":\"m\",\"frame\":\"{\\\"eventType\\\":\\\"assistant_text\\\",\\\"text\\\":\\\"live mirror text\\\"}\"}", ct).ConfigureAwait(false);
                                 }
 
@@ -712,7 +712,7 @@ namespace Test.Shared.Suites
                             using (ClientWebSocket producer = new ClientWebSocket())
                             {
                                 await Test.Shared.Support.TestWebSockets.Bearer(producer, "testkey123").ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
-                                await ReceiveTextAsync(producer, ct).ConfigureAwait(false); // server.connected
+                                await ReceiveTextAsync(producer, ct).ConfigureAwait(false); // server_connected
                                 await SendTextAsync(producer, "{\"action\":\"publish\",\"runId\":\"cons-1\",\"sessionId\":\"sess-consumer\",\"endpointName\":\"local\",\"model\":\"m\",\"frame\":\"{\\\"eventType\\\":\\\"run_completed\\\",\\\"status\\\":\\\"completed\\\"}\"}", ct).ConfigureAwait(false);
                             }
 
@@ -758,7 +758,7 @@ namespace Test.Shared.Suites
 
                             using ClientWebSocket ws = new ClientWebSocket();
                             await Test.Shared.Support.TestWebSockets.Bearer(ws, "testkey123").ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
-                            await ReceiveTextAsync(ws, ct).ConfigureAwait(false); // server.connected
+                            await ReceiveTextAsync(ws, ct).ConfigureAwait(false); // server_connected
                             await SendTextAsync(ws, "{\"action\":\"subscribe\",\"all\":true}", ct).ConfigureAwait(false);
                             await Task.Delay(200, ct).ConfigureAwait(false);
 
@@ -767,8 +767,8 @@ namespace Test.Shared.Suites
                             put.Content = new StringContent("{\"id\":\"sc-1\",\"title\":\"T\",\"endpointName\":\"local\",\"model\":\"m\",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}", System.Text.Encoding.UTF8, "application/json");
                             http.SendAsync(put).GetAwaiter().GetResult();
 
-                            string frame = await ReceiveTextAsync(ws, ct).ConfigureAwait(false);
-                            MuxAssert.Contains("sessions_changed", frame, "the all-subscriber is notified of the list change");
+                            string frame = string.Empty; for (int skip = 0; skip < 5 && !frame.Contains("sessions_changed", StringComparison.Ordinal); skip++) frame = await ReceiveTextAsync(ws, ct).ConfigureAwait(false);
+                            MuxAssert.Contains("sessions_changed", frame, "the all-subscriber is notified of the list change (configuration frames may come first)");
                         }
                         finally
                         {
@@ -811,7 +811,7 @@ namespace Test.Shared.Suites
 
                             using ClientWebSocket ws = new ClientWebSocket();
                             await Test.Shared.Support.TestWebSockets.Bearer(ws, "testkey123").ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
-                            await ReceiveTextAsync(ws, ct).ConfigureAwait(false); // server.connected
+                            await ReceiveTextAsync(ws, ct).ConfigureAwait(false); // server_connected
                             await SendTextAsync(ws, "{\"action\":\"subscribe\",\"sessionId\":\"tc-1\"}", ct).ConfigureAwait(false);
                             await Task.Delay(200, ct).ConfigureAwait(false); // let the transcript listener register
 
@@ -831,10 +831,10 @@ namespace Test.Shared.Suites
                             try { if (Directory.Exists(tempSessions)) Directory.Delete(tempSessions, true); } catch (Exception) { }
                         }
                     }),
-                    new TestCaseDescriptor("MuxServerRoutes", "MirrorClientRaisesTranscriptChanged", "SessionMirrorClient raises TranscriptChanged when an in-process surface signals notify-transcript", async (CancellationToken ct) =>
+                    new TestCaseDescriptor("MuxServerRoutes", "MirrorClientRaisesTranscriptChanged", "SessionMirrorClient raises TranscriptChanged when an in-process surface signals notify_transcript", async (CancellationToken ct) =>
                     {
                         // The in-process producer path: a TUI/desktop turn writes the store directly and sends a
-                        // notify-transcript over the socket; a consumer mirror for that session must raise its
+                        // notify_transcript over the socket; a consumer mirror for that session must raise its
                         // TranscriptChanged event so the other surface reloads.
                         string tempSessions = Path.Combine(Path.GetTempPath(), "mux-test-" + Guid.NewGuid().ToString("N"));
                         RestServerSettings rest = new RestServerSettings { Hostname = "127.0.0.1", ApiKey = "testkey123" };
@@ -875,12 +875,12 @@ namespace Test.Shared.Suites
                             using (ClientWebSocket producer = new ClientWebSocket())
                             {
                                 await Test.Shared.Support.TestWebSockets.Bearer(producer, "testkey123").ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
-                                await ReceiveTextAsync(producer, ct).ConfigureAwait(false); // server.connected
-                                await SendTextAsync(producer, "{\"action\":\"notify-transcript\",\"sessionId\":\"tc-mirror\"}", ct).ConfigureAwait(false);
+                                await ReceiveTextAsync(producer, ct).ConfigureAwait(false); // server_connected
+                                await SendTextAsync(producer, "{\"action\":\"notify_transcript\",\"sessionId\":\"tc-mirror\"}", ct).ConfigureAwait(false);
                             }
 
                             Task finished = await Task.WhenAny(changed.Task, Task.Delay(TimeSpan.FromSeconds(4), ct)).ConfigureAwait(false);
-                            MuxAssert.IsTrue(ReferenceEquals(finished, changed.Task) && changed.Task.IsCompleted, "the consumer mirror raised TranscriptChanged for the notify-transcript signal");
+                            MuxAssert.IsTrue(ReferenceEquals(finished, changed.Task) && changed.Task.IsCompleted, "the consumer mirror raised TranscriptChanged for the notify_transcript signal");
                         }
                         finally
                         {
@@ -926,7 +926,7 @@ namespace Test.Shared.Suites
 
                             using ClientWebSocket ws = new ClientWebSocket();
                             await Test.Shared.Support.TestWebSockets.Bearer(ws, "testkey123").ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
-                            await ReceiveTextAsync(ws, ct).ConfigureAwait(false); // server.connected
+                            await ReceiveTextAsync(ws, ct).ConfigureAwait(false); // server_connected
                             await SendTextAsync(ws, "{\"action\":\"subscribe\",\"sessionId\":\"watch-1\"}", ct).ConfigureAwait(false);
                             await Task.Delay(200, ct).ConfigureAwait(false);
 
@@ -984,7 +984,7 @@ namespace Test.Shared.Suites
 
                             using ClientWebSocket ws = new ClientWebSocket();
                             await Test.Shared.Support.TestWebSockets.Bearer(ws, "testkey123").ConnectAsync(new Uri("ws://127.0.0.1:" + port + "/v3.0/ws"), ct).ConfigureAwait(false);
-                            await ReceiveTextAsync(ws, ct).ConfigureAwait(false); // server.connected
+                            await ReceiveTextAsync(ws, ct).ConfigureAwait(false); // server_connected
                             await SendTextAsync(ws, "{\"action\":\"subscribe\",\"all\":true}", ct).ConfigureAwait(false);
                             await Task.Delay(200, ct).ConfigureAwait(false);
 

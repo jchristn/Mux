@@ -218,7 +218,7 @@ namespace Mux.Server.Routes
             ctx.Response.ServerSentEvents = true;
 
             // Announce the run/session ids first so the client can address the run (cancel, WS subscribe).
-            await ctx.Response.SendEvent(ChatEventMapper.ToRunEvent("run", runId, sessionId), false, ctx.Token).ConfigureAwait(false);
+            await ctx.Response.SendEvent(ChatEventMapper.ToRunEvent("run_accepted", runId, sessionId), false, ctx.Token).ConfigureAwait(false);
 
             System.Diagnostics.Stopwatch stopwatch = System.Diagnostics.Stopwatch.StartNew();
             long ttftMs = -1;
@@ -296,7 +296,7 @@ namespace Mux.Server.Routes
                         prompt = mentions.Prompt;
                         if (mentions.HadMentions)
                         {
-                            await ctx.Response.SendEvent(new ServerSentEvent { Event = "attachments", Data = JsonSerializer.Serialize(ChatEventMapper.ToAttachmentsEvent(mentions)) }, false, ctx.Token).ConfigureAwait(false);
+                            await ctx.Response.SendEvent(ChatEventMapper.ToAttachmentsServerSentEvent(mentions), false, ctx.Token).ConfigureAwait(false);
                         }
                     }
                     catch (Exception ex) when (!(ex is OperationCanceledException))
@@ -399,11 +399,7 @@ namespace Mux.Server.Routes
 
                 await _Persister.PersistTurnAsync(sessionId, endpoint, runDirectory, history, prompt, content.ToString(), thinking.ToString(), reply.Stats, loop.FinalConversation).ConfigureAwait(false);
 
-                await ctx.Response.SendEvent(new ServerSentEvent
-                {
-                    Event = "done",
-                    Data = JsonSerializer.Serialize(reply)
-                }, true, ctx.Token).ConfigureAwait(false);
+                await ctx.Response.SendEvent(ChatEventMapper.ToCompletedEvent(reply), true, ctx.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -413,7 +409,7 @@ namespace Mux.Server.Routes
                 runHandle.ApplyEvent(new RunCompletedEvent { RunId = runId, SessionId = sessionId, Status = "canceled" });
                 try
                 {
-                    await ctx.Response.SendEvent(ChatEventMapper.ToRunEvent("canceled", runId, sessionId), true, ctx.Token).ConfigureAwait(false);
+                    await ctx.Response.SendEvent(ChatEventMapper.ToRunEvent("run_canceled", runId, sessionId), true, ctx.Token).ConfigureAwait(false);
                 }
                 catch (Exception)
                 {

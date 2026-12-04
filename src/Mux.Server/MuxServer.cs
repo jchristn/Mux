@@ -203,7 +203,7 @@ namespace Mux.Server
             _Admin.Open(Mux.Core.Settings.SettingsLoader.GetConfigDirectory());
             ConfigureServer(_App);
             RegisterRoutes(_App);
-            WebSocketBridge bridge = new WebSocketBridge(_Runs, _Version, _CloudPolicy, _ConfigEvents);
+            WebSocketBridge bridge = new WebSocketBridge(_Runs, _Version, _CloudPolicy, _ConfigEvents, _Admin);
             _App.WebSocket("/v3.0/ws", bridge.HandleAsync);
 
             _App.Start(_TokenSource.Token);

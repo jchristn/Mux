@@ -33,7 +33,7 @@ function harness(seconds: number) {
     };
     vm.createContext(context);
     vm.runInContext(handler, context);
-    context.handleApproval({ RunId: 'r', ToolCallId: 't', Name: 'write_file', Arguments: '{}', ToolAutoApproveSeconds: seconds });
+    context.handleApproval({ eventType: 'approval_requested', runId: 'r', toolCallId: 't', toolName: 'write_file', arguments: '{}', toolAutoApproveSeconds: seconds });
     return {
         context, document, decisions, elements,
         advance(ms: number) { now += ms; [...timers].forEach(fn => fn()); },
