@@ -1514,8 +1514,9 @@ function startSessionsWatch(){
   ws.onopen=function(){try{ws.send(JSON.stringify({action:"subscribe",all:true}));}catch(e){}};
   ws.onerror=function(){};
   ws.onclose=function(){if(sessionsWatch===ws)sessionsWatch=null;setTimeout(startSessionsWatch,3000);};
-  ws.onmessage=function(m){var ev;try{ev=JSON.parse(m.data);}catch(e){return;}if(ev&&ev.eventType==="sessions_changed"){setTimeout(loadConvos,400);if(ev.sessionId&&ev.sessionId===currentSessionId){reloadOpenTranscript(currentSessionId);}}};
+  ws.onmessage=function(m){var ev;try{ev=JSON.parse(m.data);}catch(e){return;}if(ev&&ev.eventType==="sessions_changed"){setTimeout(loadConvos,400);if(ev.sessionId&&ev.sessionId===currentSessionId){reloadOpenTranscript(currentSessionId);}}else if(ev&&(ev.eventType==="endpoints_changed"||ev.eventType==="config_changed")){onConfigEvent(ev);}};
 }
+function onConfigEvent(ev){/* endpoints_changed or config_changed from any writer (hand edits too): reload the picker, and the open admin view unless a form is open over it */var a=document.querySelector(".view.active"),v=a?a.id.replace("view-",""):"";if(ev.eventType==="endpoints_changed"){loadEndpoints();if(v!=="endpoints")return;}else if(["home","chat","sessions","usage","endpoints"].indexOf(v)>=0)return;if(el("modalOverlay").classList.contains("show"))return;if(VIEW_LOADERS[v])VIEW_LOADERS[v]();}
 // Tell the hub this surface changed the list (rename/delete) so others refresh; refresh is only a fallback.
 function notifySessionsChanged(id){ if(sessionsWatch&&sessionsWatch.readyState===1){try{sessionsWatch.send(JSON.stringify({action:"notify",sessionId:id||""}));}catch(e){}} }
 
@@ -1753,9 +1754,9 @@ function handleApproval(req){
 
 function loadEndpoints(){
   api("/v3.0/api/endpoints").then(function(res){
-    var items=(res&&res.Items)||[];var sel=el("endpointSelect");sel.innerHTML="";
+    var items=(res&&res.Items)||[];var sel=el("endpointSelect");var prev=sel.value,keep=items.some(function(x){return x.Name===prev;});sel.innerHTML="";
     if(items.length===0){var o=document.createElement("option");o.textContent="(no endpoints configured)";o.value="";sel.appendChild(o);return;}
-    items.forEach(function(ep){var o=document.createElement("option");o.value=ep.Name;o.dataset.model=ep.Model;o.textContent=ep.Name+"  ·  "+ep.Model;if(ep.IsDefault)o.selected=true;sel.appendChild(o);});
+    items.forEach(function(ep){var o=document.createElement("option");o.value=ep.Name;o.dataset.model=ep.Model;o.textContent=ep.Name+"  ·  "+ep.Model;if(keep?ep.Name===prev:ep.IsDefault)o.selected=true;sel.appendChild(o);});
     warmModel();if(chatCompletion)chatCompletion.refresh();
   }).catch(function(e){toast("Failed to load endpoints: "+e.message,true);});
 }
@@ -3141,7 +3142,6 @@ function switchView(view){
   el("app").classList.remove("navopen");if(typeof navSync==="function")navSync();
   if(VIEW_LOADERS[view])VIEW_LOADERS[view]();
 }
-
 /* ================= Color palettes (shared with the TUI, desktop app, and VS Code) ================= */
 /* The palette list and the active choice come from /v3.0/api/palettes (settings.json colorPalette). Mux and
    Mux Light keep the dashboard's own hand-tuned light/dark styles; every other palette maps its fourteen roles
@@ -3355,7 +3355,7 @@ applyI18n();
 iconizeRefreshButtons();
 document.title="mux · "+viewTitle("home");
 loadStatus();setInterval(loadStatus,15000);
-loadEndpoints();
+loadEndpoints();startSessionsWatch();
 loadHome();
 maybeStartWizard();
 // A link such as /dashboard?session=<id> or /dashboard#session=<id> (Mux Cloud opens a conversation this way)

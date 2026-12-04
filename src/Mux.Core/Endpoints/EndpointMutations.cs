@@ -26,6 +26,13 @@ namespace Mux.Core.Endpoints
         /// <summary>The origin recorded on every change set from this instance.</summary>
         public EndpointChangeOriginEnum Origin { get; }
 
+        /// <summary>
+        /// True when this instance's writes raise no <see cref="EndpointsFileWatcher"/> event in this process, because
+        /// the caller reports each change itself from the returned change set (the sync engine). Watchers in other
+        /// processes still see every write. Default false.
+        /// </summary>
+        public bool SuppressFileEvents { get; }
+
         #endregion
 
         #region Constructors-and-Factories
@@ -37,9 +44,23 @@ namespace Mux.Core.Endpoints
         /// <param name="origin">The origin to record on change sets.</param>
         /// <exception cref="ArgumentNullException"><paramref name="store"/> is null.</exception>
         public EndpointMutations(EndpointStore store, EndpointChangeOriginEnum origin)
+            : this(store, origin, false)
+        {
+        }
+
+        /// <summary>
+        /// Instantiate, choosing whether writes raise watcher events in this process.
+        /// </summary>
+        /// <param name="store">The store to save through.</param>
+        /// <param name="origin">The origin to record on change sets.</param>
+        /// <param name="suppressFileEvents">True when the caller reports each change itself, so this process's
+        /// <see cref="EndpointsFileWatcher"/> raises no second event for it (see <see cref="SuppressFileEvents"/>).</param>
+        /// <exception cref="ArgumentNullException"><paramref name="store"/> is null.</exception>
+        public EndpointMutations(EndpointStore store, EndpointChangeOriginEnum origin, bool suppressFileEvents)
         {
             Store = store ?? throw new ArgumentNullException(nameof(store));
             Origin = origin;
+            SuppressFileEvents = suppressFileEvents;
         }
 
         #endregion
@@ -241,7 +262,7 @@ namespace Mux.Core.Endpoints
             {
                 before.AddRange(EndpointStore.Normalize(list, list));
                 change(list);
-            });
+            }, SuppressFileEvents);
             return BuildChangeSet(kind, before, after);
         }
 
@@ -252,7 +273,7 @@ namespace Mux.Core.Endpoints
             {
                 before.AddRange(EndpointStore.Normalize(list, list));
                 change(list);
-            }, token).ConfigureAwait(false);
+            }, SuppressFileEvents, token).ConfigureAwait(false);
             return BuildChangeSet(kind, before, after);
         }
 
@@ -264,6 +285,7 @@ namespace Mux.Core.Endpoints
             {
                 Kind = kind,
                 Origin = Origin,
+                FileEventSuppressed = SuppressFileEvents,
                 BeforeHash = EndpointFields.ListHash(before),
                 AfterHash = EndpointFields.ListHash(after),
                 TimestampUtc = DateTime.UtcNow,

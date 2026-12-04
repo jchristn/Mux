@@ -172,7 +172,9 @@ namespace Mux.Desktop.Shell
 
         internal void OpenEndpointsWindow()
         {
-            _ = new EndpointsWindow(_Shell.ModelController.PopulateModelPicker, endpoint => _Shell.ModelController.UseEndpoint(endpoint.Name)).ShowDialog(_Shell);
+            EndpointsWindow window = new EndpointsWindow(_Shell.ModelController.PopulateModelPicker, endpoint => _Shell.ModelController.UseEndpoint(endpoint.Name));
+            _Shell.ConfigWatch.Track(window);
+            _ = window.ShowDialog(_Shell);
         }
 
         internal void OpenMcpServersWindow()

@@ -21,6 +21,12 @@ namespace Mux.Core.Endpoints
         /// <summary>Where the change came from.</summary>
         public EndpointChangeOriginEnum Origin { get; set; }
 
+        /// <summary>
+        /// True when the write raised no <see cref="EndpointsFileWatcher"/> event in this process (see
+        /// <see cref="EndpointMutations.SuppressFileEvents"/>); the caller reports the change from this change set.
+        /// </summary>
+        public bool FileEventSuppressed { get; set; }
+
         /// <summary>The ids of the endpoints added, changed, or removed, in list order. Never null.</summary>
         public List<string> EndpointIds { get; set; } = new List<string>();
 

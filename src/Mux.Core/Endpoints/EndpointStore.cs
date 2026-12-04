@@ -211,17 +211,34 @@ namespace Mux.Core.Endpoints
         /// <exception cref="IOException">The file could not be written.</exception>
         public List<EndpointConfig> Update(Action<List<EndpointConfig>> change)
         {
+            return Update(change, false);
+        }
+
+        /// <summary>
+        /// Apply a change to the endpoints on disk under the lock (see <see cref="Update(Action{List{EndpointConfig}})"/>),
+        /// optionally without an <see cref="EndpointsFileWatcher"/> event in this process for the write. Suppress only
+        /// when the caller reports the change itself (the sync engine): other processes still see the write.
+        /// </summary>
+        /// <param name="change">Edits the current endpoints in place. Runs under the lock.</param>
+        /// <param name="suppressFileEvents">True to keep this process's watchers from raising an event for the write.</param>
+        /// <returns>The endpoints as saved.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="change"/> is null.</exception>
+        /// <exception cref="ConfigFileJsonException">The file on disk does not parse; it is left untouched.</exception>
+        /// <exception cref="TimeoutException">The lock stayed busy for <see cref="LockTimeout"/>.</exception>
+        /// <exception cref="IOException">The file could not be written.</exception>
+        public List<EndpointConfig> Update(Action<List<EndpointConfig>> change, bool suppressFileEvents)
+        {
             if (change == null) throw new ArgumentNullException(nameof(change));
             using (EndpointsFileLock held = EndpointsFileLock.Acquire(ConfigDirectory, LockTimeout))
             {
                 EnsureSeeded();
                 EndpointsFile file = ReadFile();
-                return ApplyLocked(file, change);
+                return ApplyLocked(file, change, suppressFileEvents);
             }
         }
 
         /// <summary>
-        /// Apply a change to the endpoints on disk under the lock (see <see cref="Update"/>).
+        /// Apply a change to the endpoints on disk under the lock (see <see cref="Update(Action{List{EndpointConfig}})"/>).
         /// </summary>
         /// <param name="change">Edits the current endpoints in place. Runs under the lock.</param>
         /// <param name="token">Cancellation token.</param>
@@ -231,14 +248,32 @@ namespace Mux.Core.Endpoints
         /// <exception cref="TimeoutException">The lock stayed busy for <see cref="LockTimeout"/>.</exception>
         /// <exception cref="IOException">The file could not be written.</exception>
         /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-        public async Task<List<EndpointConfig>> UpdateAsync(Action<List<EndpointConfig>> change, CancellationToken token)
+        public Task<List<EndpointConfig>> UpdateAsync(Action<List<EndpointConfig>> change, CancellationToken token)
+        {
+            return UpdateAsync(change, false, token);
+        }
+
+        /// <summary>
+        /// Apply a change to the endpoints on disk under the lock, optionally without a watcher event in this process
+        /// (see <see cref="Update(Action{List{EndpointConfig}}, bool)"/>).
+        /// </summary>
+        /// <param name="change">Edits the current endpoints in place. Runs under the lock.</param>
+        /// <param name="suppressFileEvents">True to keep this process's watchers from raising an event for the write.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The endpoints as saved.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="change"/> is null.</exception>
+        /// <exception cref="ConfigFileJsonException">The file on disk does not parse; it is left untouched.</exception>
+        /// <exception cref="TimeoutException">The lock stayed busy for <see cref="LockTimeout"/>.</exception>
+        /// <exception cref="IOException">The file could not be written.</exception>
+        /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+        public async Task<List<EndpointConfig>> UpdateAsync(Action<List<EndpointConfig>> change, bool suppressFileEvents, CancellationToken token)
         {
             if (change == null) throw new ArgumentNullException(nameof(change));
             using (EndpointsFileLock held = await EndpointsFileLock.AcquireAsync(ConfigDirectory, LockTimeout, token).ConfigureAwait(false))
             {
                 EnsureSeeded();
                 EndpointsFile file = await ReadFileAsync(token).ConfigureAwait(false);
-                return ApplyLocked(file, change);
+                return ApplyLocked(file, change, suppressFileEvents);
             }
         }
 
@@ -296,7 +331,7 @@ namespace Mux.Core.Endpoints
 
         #region Private-Methods
 
-        private List<EndpointConfig> ApplyLocked(EndpointsFile file, Action<List<EndpointConfig>> change)
+        private List<EndpointConfig> ApplyLocked(EndpointsFile file, Action<List<EndpointConfig>> change, bool suppressFileEvents)
         {
             List<EndpointConfig> current = file.Endpoints ?? new List<EndpointConfig>();
             AssignIds(current, ReadIndex());
@@ -309,6 +344,8 @@ namespace Mux.Core.Endpoints
                 return normalized;
             }
 
+            // Registered before the write, so a watcher can never read the file before it knows to stay quiet.
+            if (suppressFileEvents) EndpointWriteSuppression.Register(FilePath, EndpointFields.ListHash(normalized));
             WriteLocked(file, normalized);
             return normalized;
         }

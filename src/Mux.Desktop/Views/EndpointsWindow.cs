@@ -110,6 +110,20 @@ namespace Mux.Desktop.Views
             return root;
         }
 
+        /// <summary>
+        /// Reload the list from <c>endpoints.json</c>, after a change made elsewhere (another surface, another process,
+        /// or a hand edit). A file that does not parse leaves the list as shown.
+        /// </summary>
+        public void ReloadFromDisk()
+        {
+            List<EndpointConfig> current;
+            try { current = SettingsLoader.LoadEndpoints(); }
+            catch (Exception) { return; }
+            _Endpoints.Clear();
+            _Endpoints.AddRange(current);
+            Refresh();
+        }
+
         private void Refresh()
         {
             _Table.SetRows(_Endpoints);

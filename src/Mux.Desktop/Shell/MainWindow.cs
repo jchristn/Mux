@@ -60,6 +60,7 @@ namespace Mux.Desktop.Shell
         internal TranscriptRenderer Renderer { get; }
         internal ThreadPersistenceController PersistenceController { get; }
         internal ThemeLocaleController ThemeController { get; }
+        internal ConfigWatchController ConfigWatch { get; }
         internal NativeMenuBuilder MenuBuilder { get; }
         internal OverviewPanel Overview { get; }
         internal WindowLauncher WindowLauncher { get; }
@@ -97,6 +98,7 @@ namespace Mux.Desktop.Shell
             Renderer = new TranscriptRenderer(this);
             PersistenceController = new ThreadPersistenceController(this);
             ThemeController = new ThemeLocaleController(this);
+            ConfigWatch = new ConfigWatchController(this);
             MenuBuilder = new NativeMenuBuilder(this);
             Overview = new OverviewPanel(this);
             WindowLauncher = new WindowLauncher(this);
@@ -243,6 +245,7 @@ namespace Mux.Desktop.Shell
             try { if (PersistenceController.Mirror != null) { _ = PersistenceController.Mirror.DisposeAsync(); } } catch (Exception) { }
             try { if (PersistenceController.SessionsMirror != null) { _ = PersistenceController.SessionsMirror.DisposeAsync(); } } catch (Exception) { }
             try { PersistenceController.StoreWatcher?.Dispose(); } catch (Exception) { }
+            try { ConfigWatch.Dispose(); } catch (Exception) { }
             try { _Mcp?.Dispose(); } catch (Exception) { }
             try { Skills?.Dispose(); } catch (Exception) { }
             try { _Processes?.Dispose(); } catch (Exception) { }
@@ -352,6 +355,7 @@ namespace Mux.Desktop.Shell
             _ = PersistenceController.LoadThreadsAsync();
             PersistenceController.StartSessionsWatch();
             PersistenceController.StartStoreWatch();
+            ConfigWatch.Start();
 
             // Land the caret in the composer immediately so the user can start typing without clicking in.
             Dispatcher.UIThread.Post(() => LayoutBuilder.Composer?.Focus(), DispatcherPriority.Input);

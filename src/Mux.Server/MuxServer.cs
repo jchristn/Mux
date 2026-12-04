@@ -48,6 +48,8 @@ namespace Mux.Server
         private readonly RunRegistry _Runs;
         private readonly bool _OwnsRuns;
         private SessionStoreWatcher? _StoreWatcher;
+        private readonly ConfigEventBroadcaster _ConfigEvents = new ConfigEventBroadcaster();
+        private Mux.Core.Settings.ConfigChangeSubscription? _ConfigWatch;
         private readonly LocalServerSecurity _Security;
 
         #endregion
@@ -191,7 +193,7 @@ namespace Mux.Server
 
             ConfigureServer(_App);
             RegisterRoutes(_App);
-            WebSocketBridge bridge = new WebSocketBridge(_Runs, _Version, _CloudPolicy);
+            WebSocketBridge bridge = new WebSocketBridge(_Runs, _Version, _CloudPolicy, _ConfigEvents);
             _App.WebSocket("/v3.0/ws", bridge.HandleAsync);
 
             _App.Start(_TokenSource.Token);
@@ -210,6 +212,14 @@ namespace Mux.Server
             watcher.Removed += id => _Runs.NotifySessionsChanged(id);
             watcher.Start();
             _StoreWatcher = watcher;
+
+            // Watch the active configuration directory the same way, so a change to endpoints.json or another
+            // configuration file by any writer (a REST call, another surface, a hand edit) reaches every client
+            // subscribed with all: true as endpoints_changed or config_changed.
+            Mux.Core.Settings.ConfigChangeSubscription configWatch = new Mux.Core.Settings.ConfigChangeSubscription();
+            configWatch.EndpointsChanged += (sender, args) => _ConfigEvents.PublishEndpointsChanged(args);
+            configWatch.ConfigChanged += (sender, args) => _ConfigEvents.PublishConfigChanged(args);
+            _ConfigWatch = configWatch;
 
             // Opportunistically evict stale large-file summary-cache entries on start and on a low-frequency
             // timer, so the cache never grows without bound; the sweep is best-effort and off the request path.
@@ -259,6 +269,7 @@ namespace Mux.Server
             Stop();
             try { _SummaryCacheTimer?.Dispose(); } catch (Exception) { }
             try { _StoreWatcher?.Dispose(); } catch (Exception) { }
+            try { _ConfigWatch?.Dispose(); } catch (Exception) { }
             try { _App?.Dispose(); } catch (Exception) { }
             if (_OwnsRuns) { try { _Runs.Dispose(); } catch (Exception) { } }
             try { _TokenSource.Dispose(); } catch (Exception) { }

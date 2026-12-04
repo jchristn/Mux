@@ -34,6 +34,7 @@ namespace Mux.Server.Runs
         private readonly RunRegistry _Runs;
         private readonly string _Version;
         private readonly Mux.Core.Cloud.CloudRoutePolicy? _Policy;
+        private readonly ConfigEventBroadcaster? _ConfigEvents;
 
         #endregion
 
@@ -45,10 +46,13 @@ namespace Mux.Server.Runs
         /// <param name="runs">The server's run registry.</param>
         /// <param name="version">Product version, announced on connect.</param>
         /// <param name="policy">Mux Cloud remote-approval policy; null allows every approval.</param>
+        /// <param name="configEvents">Configuration change frames (<c>endpoints_changed</c>, <c>config_changed</c>) for
+        /// sockets subscribed with <c>all: true</c>; null sends none.</param>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="runs"/> is null.</exception>
-        public WebSocketBridge(RunRegistry runs, string version, Mux.Core.Cloud.CloudRoutePolicy? policy = null)
+        public WebSocketBridge(RunRegistry runs, string version, Mux.Core.Cloud.CloudRoutePolicy? policy = null, ConfigEventBroadcaster? configEvents = null)
         {
             _Policy = policy;
+            _ConfigEvents = configEvents;
             _Runs = runs ?? throw new ArgumentNullException(nameof(runs));
             _Version = version ?? string.Empty;
         }
@@ -86,6 +90,7 @@ namespace Mux.Server.Runs
             Action<RunHandle>? watcher = null;
             Action<string>? sessionsListener = null;
             Action<string>? transcriptListener = null;
+            Action<string>? configListener = null;
 
             void Attach(RunHandle handle, bool closeOnComplete)
             {
@@ -139,6 +144,10 @@ namespace Mux.Server.Runs
                         // run completes or a surface signals a change. Independent of any run subscription.
                         sessionsListener = sid => { _ = SafeSendAsync(session, sendLock, SessionsChangedFrame(sid), ctx.Token); };
                         _Runs.AddSessionsListener(sessionsListener);
+
+                        // Configuration changes (endpoints_changed, config_changed) ride the same global subscription.
+                        configListener = frameText => { _ = SafeSendAsync(session, sendLock, frameText, ctx.Token); };
+                        _ConfigEvents?.AddListener(configListener);
                     }
                     else if (action == "subscribe" && !subscribed)
                     {
@@ -260,6 +269,11 @@ namespace Mux.Server.Runs
                 if (transcriptListener != null)
                 {
                     _Runs.RemoveTranscriptListener(transcriptListener);
+                }
+
+                if (configListener != null)
+                {
+                    _ConfigEvents?.RemoveListener(configListener);
                 }
 
                 List<RunHandle> attachedSnapshot;
