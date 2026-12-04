@@ -32,7 +32,6 @@ export const core = {
     any: 'すべて',
     id: 'ID',
     moreActions: 'その他の操作',
-    skip: 'スキップ',
     dismiss: '閉じる',
     documentTitle: '{{page}} | {{app}}',
     set: '設定済み',

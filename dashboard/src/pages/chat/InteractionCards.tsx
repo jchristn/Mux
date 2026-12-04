@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../../components/Icon';
 import { Markdown } from '../../components/Markdown';
+import { confirmAnswer, confirmLabelKey } from './askModel';
 import type { ChatItem } from './chatModel';
 
 type QuestionItem = Extract<ChatItem, { kind: 'question' }>;
@@ -15,7 +16,10 @@ export interface Answer {
   skip: boolean;
 }
 
-/** An `ask_user` question: choices (one, or several with multiSelect), free text, or skip. */
+/**
+ * An `ask_user` question: choices (one, or several with multiSelect), free text under "Other", or a dismissal. A
+ * `confirm` question shows Yes and No buttons in the page's language and answers with the wire labels `Yes` or `No`.
+ */
 export function AskUserCard({ item, onAnswer }: { item: QuestionItem; onAnswer: (answer: Answer) => void }) {
   const { t } = useTranslation();
   const [selected, setSelected] = useState<string[]>([]);
@@ -30,9 +34,12 @@ export function AskUserCard({ item, onAnswer }: { item: QuestionItem; onAnswer: 
     setBusy(true);
     onAnswer(answer);
   };
+  const shown = item.answer ?? '';
+  const shownKey = confirmLabelKey(shown);
+  const confirm = item.questionKind === 'confirm';
   const outcome =
     item.status === 'answered'
-      ? t('chat.answered', { answer: item.answer ?? '' })
+      ? t('chat.answered', { answer: shownKey ? t(shownKey) : shown })
       : item.status === 'skipped'
         ? t('chat.questionSkipped')
         : item.status === 'closed'
@@ -53,7 +60,16 @@ export function AskUserCard({ item, onAnswer }: { item: QuestionItem; onAnswer: 
             if (selected.length || other.trim()) submit({ answers: selected, other: other.trim(), skip: false });
           }}
         >
-          {item.options.length ? (
+          {confirm ? (
+            <div className="chat-card-actions chat-confirm" role="group" aria-label={t('chat.questionChoices')}>
+              <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => submit(confirmAnswer(true))}>
+                {t('chat.confirmYes')}
+              </button>
+              <button type="button" className="btn btn-sm" disabled={busy} onClick={() => submit(confirmAnswer(false))}>
+                {t('chat.confirmNo')}
+              </button>
+            </div>
+          ) : item.options.length ? (
             <fieldset className="plain-fieldset chat-options">
               <legend className="sr-only">{t('chat.questionChoices')}</legend>
               {item.options.map((option) => (
@@ -79,12 +95,18 @@ export function AskUserCard({ item, onAnswer }: { item: QuestionItem; onAnswer: 
             </div>
           ) : null}
           <div className="chat-card-actions">
-            <button type="submit" className="btn btn-primary btn-sm" disabled={busy || (!selected.length && !other.trim())}>
-              {t('chat.questionSend')}
-            </button>
+            {!confirm || item.allowOther ? (
+              <button
+                type="submit"
+                className={'btn btn-sm' + (confirm ? '' : ' btn-primary')}
+                disabled={busy || (!selected.length && !other.trim())}
+              >
+                {t('chat.questionSend')}
+              </button>
+            ) : null}
             {item.allowSkip ? (
               <button type="button" className="btn btn-sm" disabled={busy} onClick={() => submit({ answers: [], other: '', skip: true })}>
-                {t('common.skip')}
+                {t('chat.questionDismiss')}
               </button>
             ) : null}
           </div>

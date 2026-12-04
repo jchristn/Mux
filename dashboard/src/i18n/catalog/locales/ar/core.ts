@@ -32,7 +32,6 @@ export const core = {
     any: 'أي',
     id: 'المعرّف',
     moreActions: 'إجراءات أخرى',
-    skip: 'تخطي',
     dismiss: 'تجاهل',
     documentTitle: '{{page}} | {{app}}',
     set: 'معيّن',

@@ -32,7 +32,6 @@ export const core = {
     any: 'कोई भी',
     id: 'ID',
     moreActions: 'और कार्रवाइयाँ',
-    skip: 'छोड़ें',
     dismiss: 'खारिज करें',
     documentTitle: '{{page}} | {{app}}',
     set: 'सेट है',

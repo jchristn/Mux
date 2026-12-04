@@ -32,7 +32,6 @@ export const core = {
     any: 'Любой',
     id: 'ID',
     moreActions: 'Другие действия',
-    skip: 'Пропустить',
     dismiss: 'Скрыть',
     documentTitle: '{{page}} | {{app}}',
     set: 'Задано',

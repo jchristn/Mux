@@ -32,7 +32,6 @@ export const core = {
     any: 'Mana-mana',
     id: 'ID',
     moreActions: 'Lagi tindakan',
-    skip: 'Langkau',
     dismiss: 'Tutup',
     documentTitle: '{{page}} | {{app}}',
     set: 'Ditetapkan',

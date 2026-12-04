@@ -3,6 +3,7 @@
  * the chat stream (SSE) and, for runs started elsewhere, from the session WebSocket; both carry the same envelopes.
  */
 import type { ChatMessageDto, ChatStats } from '../../api';
+import { parseQuestion, type QuestionKind } from './askModel';
 import type { StreamFrame } from './sse';
 
 /** A translated notice: a catalog key under `chat.` plus values. */
@@ -70,6 +71,7 @@ export type ChatItem =
       runId: string;
       questionId: string;
       question: string;
+      questionKind: QuestionKind;
       options: AskOption[];
       multiSelect: boolean;
       allowOther: boolean;
@@ -233,9 +235,7 @@ export function applyFrame(state: ChatState, frame: StreamFrame, fallbackRunId: 
         ],
       };
     case 'ask_user': {
-      const options = Array.isArray(frame.options)
-        ? (frame.options as Record<string, unknown>[]).map((o) => ({ label: str(o.label), description: str(o.description) }))
-        : [];
+      const parsed = parseQuestion(frame);
       return {
         ...state,
         items: [
@@ -246,8 +246,9 @@ export function applyFrame(state: ChatState, frame: StreamFrame, fallbackRunId: 
             runId,
             questionId: str(frame.questionId),
             question: str(frame.question),
-            options,
-            multiSelect: bool(frame.multiSelect),
+            questionKind: parsed.questionKind,
+            options: parsed.options,
+            multiSelect: parsed.multiSelect,
             allowOther: frame.allowOther !== false,
             allowSkip: frame.allowSkip !== false,
             status: 'pending',

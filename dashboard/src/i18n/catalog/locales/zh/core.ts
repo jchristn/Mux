@@ -32,7 +32,6 @@ export const core = {
     any: '任意',
     id: 'ID',
     moreActions: '更多操作',
-    skip: '跳过',
     dismiss: '关闭',
     documentTitle: '{{page}} | {{app}}',
     set: '已设置',

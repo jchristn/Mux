@@ -34,7 +34,6 @@ export const core = {
     any: 'Any',
     id: 'ID',
     moreActions: 'More actions',
-    skip: 'Skip',
     dismiss: 'Dismiss',
     documentTitle: '{{page}} | {{app}}',
     set: 'Set',

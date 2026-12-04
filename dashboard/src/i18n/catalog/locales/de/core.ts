@@ -32,7 +32,6 @@ export const core = {
     any: 'Beliebig',
     id: 'ID',
     moreActions: 'Weitere Aktionen',
-    skip: 'Überspringen',
     dismiss: 'Schließen',
     documentTitle: '{{page}} | {{app}}',
     set: 'Festgelegt',

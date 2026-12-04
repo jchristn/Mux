@@ -32,7 +32,6 @@ export const core = {
     any: 'Qualsiasi',
     id: 'ID',
     moreActions: 'Altre azioni',
-    skip: 'Salta',
     dismiss: 'Ignora',
     documentTitle: '{{page}} | {{app}}',
     set: 'Impostato',
