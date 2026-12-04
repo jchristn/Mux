@@ -19,7 +19,7 @@ namespace Mux.Server.Documentation
             {
                 ["name"] = PstrNullable("The name of a saved MCP server."),
                 ["server"] = Ref("McpServerDto"),
-                ["timeoutSeconds"] = Pint("How long to wait, 1 to 120 seconds (default 30).", "int32")
+                ["timeoutSeconds"] = PintNullable("How long to wait, 1 to 120 seconds (default 30).", "int32")
             }, new Dictionary<string, object?> { ["name"] = "docs", ["server"] = null, ["timeoutSeconds"] = 30 });
 
             s["McpValidateResponseDto"] = Obj(new Dictionary<string, M>

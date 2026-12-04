@@ -79,7 +79,7 @@ export type {
   SubagentDto,
   UsageDistribution,
   UsageErrorCount,
-  UsageEvent,
+  UsageEventRow,
   UsageFiltersDto,
   UsageHeatmapLayout,
   WorktreeDto,

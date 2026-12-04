@@ -59,8 +59,8 @@ namespace Mux.Server.Documentation
 
             s["EndpointImportRequest"] = Obj(new Dictionary<string, M>
             {
-                ["source"] = Pstr("The id (or name) of the endpoint whose settings the new endpoints copy."),
-                ["models"] = Parr(Pstr("Model id."), "Model ids to add, one endpoint each.")
+                ["source"] = PstrNullable("The id (or name) of the endpoint whose settings the new endpoints copy."),
+                ["models"] = ParrNullable(Pstr("Model id."), "Model ids to add, one endpoint each.")
             }, new Dictionary<string, object?> { ["source"] = "anthropic", ["models"] = new[] { "claude-sonnet-5-5" } }, new List<string> { "source", "models" });
 
             s["EndpointPatchRequest"] = Obj(new Dictionary<string, M>
@@ -85,13 +85,13 @@ namespace Mux.Server.Documentation
                 ["apiVersion"] = PstrNullable("Azure api-version; empty clears it."),
                 ["authPlacement"] = PstrNullable("`bearer`, `header`, or `query`."),
                 ["authParameterName"] = PstrNullable("Key parameter name; empty clears it."),
-                ["headers"] = Parr(Ref("HeaderDto"), "The complete header list; a blank value keeps that header's stored value."),
+                ["headers"] = ParrNullable(Ref("HeaderDto"), "The complete header list; a blank value keeps that header's stored value. Omitted keeps the stored headers."),
                 ["syncExclude"] = new M { Type = "boolean", Nullable = true, Description = "Keep on this machine only when sync is on." }
             }, new Dictionary<string, object?> { ["model"] = "gpt-4.1", ["temperature"] = 0.1 }, description: "Only the fields present change.");
 
             s["EndpointNameRequest"] = Obj(new Dictionary<string, M>
             {
-                ["name"] = Pstr("The name (required to rename; optional to duplicate).")
+                ["name"] = PstrNullable("The name (required to rename; optional to duplicate).")
             }, new Dictionary<string, object?> { ["name"] = "openai-gpt4o-copy" });
 
             s["EndpointModelsDto"] = Obj(new Dictionary<string, M>

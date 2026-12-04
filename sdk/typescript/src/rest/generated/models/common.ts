@@ -7,15 +7,15 @@ export interface ErrorResponse {
   /** English message, shown when the client has no translation. */
   message: string;
   /** The request id, also sent as the `X-Request-Id` header. */
-  requestId: string;
+  requestId?: string | null;
   /** Per-field problems, when the request failed validation. */
   errors?: FieldError[] | null;
   /** The field the error is about. */
   field?: string | null;
   /** Finer-grained stable code under `code`. */
   detailCode?: string | null;
-  /** Interpolation values for the localized message, or null. */
-  args?: Record<string, unknown> | null;
+  /** Interpolation values for the localized message, by placeholder name, or null. */
+  args?: Record<string, string> | null;
   /** Seconds before retrying (429); matches `Retry-After`. */
   retryAfterSeconds?: number | null;
   /** Denials (403): short machine-readable reason. */
@@ -36,6 +36,6 @@ export interface FieldError {
   code: string;
   /** English message. */
   message: string;
-  /** Interpolation values for the localized text, or null. */
-  args?: Record<string, unknown> | null;
+  /** Interpolation values for the localized text, by placeholder name, or null. */
+  args?: Record<string, string> | null;
 }

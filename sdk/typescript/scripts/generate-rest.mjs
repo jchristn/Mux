@@ -83,7 +83,8 @@ function tsType(schema, refs, indent) {
     if (schema.properties && Object.keys(schema.properties).length > 0) {
       t = objectLiteral(schema, refs, indent, false);
     } else if (schema.additionalProperties && typeof schema.additionalProperties === "object") {
-      t = "Record<string, " + tsType(schema.additionalProperties, refs, indent) + ">";
+      const value = schema.additionalProperties;
+      t = "Record<string, " + tsType(value, refs, indent) + (value.nullable ? " | null" : "") + ">";
     } else {
       t = "Record<string, unknown>";
     }

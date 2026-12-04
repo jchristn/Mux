@@ -58,13 +58,13 @@ export interface SessionDetailDto {
 /** Label and tag edits; adds and sets apply before removals. */
 export interface SessionMetadataPatch {
   /** Labels to add (normalized; deduplicated case-insensitively). */
-  addLabels: string[];
+  addLabels?: string[] | null;
   /** Labels to remove. */
-  removeLabels: string[];
+  removeLabels?: string[] | null;
   /** Tags to set or replace by key. */
-  setTags: SessionTagDto[];
+  setTags?: SessionTagDto[] | null;
   /** Tag keys to remove. */
-  removeTagKeys: string[];
+  removeTagKeys?: string[] | null;
 }
 
 /** A saved conversation to create or replace. */
@@ -72,9 +72,9 @@ export interface SessionSaveRequest {
   /** On create only: an id to use instead of a new `ses_` id. Ignored on replace. */
   id?: string | null;
   /** Freeform labels (normalized; omitted keeps none). */
-  labels: string[];
+  labels?: string[] | null;
   /** Key/value tags. */
-  tags: SessionTagDto[];
+  tags?: SessionTagDto[] | null;
   /** Optional title; blank derives one from the first user message. */
   title?: string | null;
   /** Endpoint name to record. */

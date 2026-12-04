@@ -17,7 +17,7 @@ namespace Mux.Server.Documentation
         {
             s["SkillExpandRequestDto"] = Obj(new Dictionary<string, M>
             {
-                ["input"] = Pstr("The typed slash text, for example `/code-review main`."),
+                ["input"] = PstrNullable("The typed slash text, for example `/code-review main` (required)."),
                 ["workingDirectory"] = PstrNullable("The working directory whose project skills apply. Null uses the server's current directory.")
             }, new Dictionary<string, object?> { ["input"] = "/code-review main", ["workingDirectory"] = null });
 
@@ -49,7 +49,7 @@ namespace Mux.Server.Documentation
                 ["license"] = Pstr("The license the skills are distributed under."),
                 ["skillCount"] = Pint("How many skills the pack has."),
                 ["installedCount"] = Pint("How many of them are installed."),
-                ["skills"] = Parr(Ref("SkillPackSkillDto"), "The pack's skills (single-pack route only).")
+                ["skills"] = ParrNullable(Ref("SkillPackSkillDto"), "The pack's skills (single-pack route only).")
             }, new Dictionary<string, object?> { ["id"] = "engineering", ["title"] = "Engineering", ["description"] = "Engineering workflow skills.", ["category"] = "engineering", ["source"] = "https://github.com/alirezarezvani/claude-skills", ["license"] = "MIT", ["skillCount"] = 40, ["installedCount"] = 2 });
 
             s["SkillPackRequestDto"] = Obj(new Dictionary<string, M>
@@ -102,7 +102,7 @@ namespace Mux.Server.Documentation
 
             s["SkillEnabledRequest"] = Obj(new Dictionary<string, M>
             {
-                ["enabled"] = Pbool("Desired enabled state.")
+                ["enabled"] = PboolNullable("Desired enabled state (required).")
             }, new Dictionary<string, object?> { ["enabled"] = true }, new List<string> { "enabled" }, "Enable or disable a skill.");
 
             s["SkillWriteRequest"] = Obj(new Dictionary<string, M>

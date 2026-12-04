@@ -37,7 +37,7 @@ export class ChatApi {
   /**
    * Answer an ask_user question
    *
-   * Resolves an `ask_user` event raised during a streaming run started with `askUser: true`: pick choice labels in `answers`, give free text in `other`, or set `skip`. Unanswered questions time out after 15 minutes and the model continues with a default. Questions have no side effects, so they are answerable through Mux Cloud even when remote tool approval is off.
+   * Resolves an `ask_user` event raised during a streaming run started with `askUser: true`: pick choice labels in `answers` (`Yes` or `No` for a `confirm` question; these wire labels are never localized), give free text in `other`, or set `skip`. Unanswered questions time out after 15 minutes and the model continues with a default. Questions have no side effects, so they are answerable through Mux Cloud even when remote tool approval is off.
    *
    * `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer` (operation `answerRunQuestion`).
    */

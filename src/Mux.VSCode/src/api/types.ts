@@ -100,10 +100,10 @@ export type UsageErrorCount = sdk.UsageErrorCount;
 export type UsageBreakdownRow = sdk.UsageBreakdownRow & { metrics: UsageMetrics };
 
 /** One recorded model call, as listed by `GET /v3.0/api/usage/events`. */
-export type UsageEventRow = sdk.UsageEvent;
+export type UsageEventRow = sdk.UsageEventRow;
 
 /** One page of `GET /v3.0/api/usage/events`. */
-export type UsageEventPage = sdk.Page<sdk.UsageEvent>;
+export type UsageEventPage = sdk.Page<sdk.UsageEventRow>;
 
 /** The answer of `GET /v3.0/api/usage/filters`. */
 export type UsageFilters = sdk.UsageFiltersDto;

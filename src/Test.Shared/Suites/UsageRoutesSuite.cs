@@ -217,7 +217,7 @@ namespace Test.Shared.Suites
                                 long firstId = events.RootElement.GetProperty("items")[0].GetProperty("id").GetInt64();
                                 MuxAssert.AreEqual(200, (int)http.DeleteAsync(baseUrl + "/v3.0/api/usage/events/" + firstId).GetAwaiter().GetResult().StatusCode, "delete one event");
                                 MuxAssert.AreEqual(404, (int)http.DeleteAsync(baseUrl + "/v3.0/api/usage/events/" + firstId).GetAwaiter().GetResult().StatusCode, "a deleted event is gone");
-                                MuxAssert.AreEqual(404, (int)http.DeleteAsync(baseUrl + "/v3.0/api/usage/events/not-a-number").GetAwaiter().GetResult().StatusCode, "a malformed id names no event");
+                                MuxAssert.AreEqual(400, (int)http.DeleteAsync(baseUrl + "/v3.0/api/usage/events/not-a-number").GetAwaiter().GetResult().StatusCode, "a malformed id is refused");
                                 MuxAssert.AreEqual(400, (int)http.DeleteAsync(baseUrl + "/v3.0/api/usage/events").GetAwaiter().GetResult().StatusCode, "bulk delete needs a filter");
                                 MuxAssert.AreEqual(400, (int)http.GetAsync(baseUrl + "/v3.0/api/usage/events?fromUtc=yesterday").GetAwaiter().GetResult().StatusCode, "a malformed timestamp is refused");
                                 string bulk = http.DeleteAsync(baseUrl + "/v3.0/api/usage/events?range=all").GetAwaiter().GetResult().Content.ReadAsStringAsync().GetAwaiter().GetResult();

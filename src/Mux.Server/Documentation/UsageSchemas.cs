@@ -142,7 +142,7 @@ namespace Mux.Server.Documentation
                 ["count"] = Pint("Failed calls with this code.", "int64")
             }, new Dictionary<string, object?> { ["errorCode"] = "http_429", ["count"] = 3 }, description: "Failed calls that share an error code.");
 
-            s["UsageEvent"] = Obj(new Dictionary<string, M>
+            s["UsageEventRow"] = Obj(new Dictionary<string, M>
             {
                 ["id"] = Pint("Event id (the path id of `DELETE /v3.0/api/usage/events/{id}`).", "int64"),
                 ["timestampUnixMs"] = Pint("When the call completed (Unix ms, UTC).", "int64"),
@@ -168,7 +168,7 @@ namespace Mux.Server.Documentation
                 ["appliedReasoningEffort"] = PstrNullable("The reasoning-effort value sent to the provider, or null."),
                 ["success"] = Pbool("Whether the call succeeded."),
                 ["errorCode"] = PstrNullable("The error code when the call failed, or null."),
-                ["costUsd"] = Pnum("Estimated cost in USD.")
+                ["costUsd"] = Pnum("Estimated cost in USD, computed at read time from the pricing table.")
             }, new Dictionary<string, object?>
             {
                 ["id"] = 1201, ["endpointName"] = "openai-gpt4o", ["model"] = "gpt-4o", ["callKind"] = "chat",

@@ -216,10 +216,10 @@ export interface SettingsFieldInfo {
   secret: boolean;
   /** For a secret, whether one is stored. */
   secretSet?: boolean | null;
-  /** The value in effect; secrets read (set) or (not set). */
-  value: unknown;
-  /** The built-in default. */
-  default: unknown;
+  /** The value in effect, of the field's type; secrets read (set) or (not set). Null when unset. */
+  value?: unknown | null;
+  /** The built-in default, of the field's type, or null. */
+  default?: unknown | null;
   /** Lowest number allowed. */
   minimum?: number | null;
   /** Highest number allowed. */

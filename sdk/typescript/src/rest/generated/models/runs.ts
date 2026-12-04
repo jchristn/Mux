@@ -58,6 +58,28 @@ export interface RunCancelReply {
   status: string;
 }
 
+/** RunQuestionDto (schema `RunQuestionDto`). */
+export interface RunQuestionDto {
+  /** The question id for `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer`. */
+  questionId: string;
+  /** The question text. */
+  question: string;
+  /** `choice` (2 to 4 options, optionally multi-select) or `confirm` (a yes/no question whose options are always `Yes` and `No`). */
+  kind: string;
+  /** The options, in order. */
+  options: RunQuestionOptionDto[];
+  /** Whether several options may be chosen (always false for `confirm`). */
+  multiSelect: boolean;
+}
+
+/** RunQuestionOptionDto (schema `RunQuestionOptionDto`). */
+export interface RunQuestionOptionDto {
+  /** The option label, sent back verbatim as the answer (`Yes` or `No` for a `confirm` question; never localized). */
+  label: string;
+  /** What choosing the option means, or empty. */
+  description: string;
+}
+
 /** RunStateReply (schema `RunStateReply`). */
 export interface RunStateReply {
   /** The run correlation id. */
@@ -104,6 +126,8 @@ export interface RunStateReply {
   pendingApprovalCount: number;
   /** ask_user questions waiting for an answer. */
   pendingQuestionCount: number;
+  /** The pending ask_user questions, oldest first, each with its kind and options. */
+  pendingQuestions: RunQuestionDto[];
 }
 
 /** RunSummaryDto (schema `RunSummaryDto`). */
@@ -128,6 +152,8 @@ export interface RunSummaryDto {
   pendingApprovalCount: number;
   /** ask_user questions waiting for an answer. */
   pendingQuestionCount: number;
+  /** The pending ask_user questions, oldest first, each with its kind and options. */
+  pendingQuestions: RunQuestionDto[];
 }
 
 /** RunTaskDto (schema `RunTaskDto`). */

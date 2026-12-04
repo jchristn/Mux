@@ -36,7 +36,7 @@ export interface McpValidateRequestDto {
   name?: string | null;
   server?: McpServerDto;
   /** How long to wait, 1 to 120 seconds (default 30). */
-  timeoutSeconds: number;
+  timeoutSeconds?: number | null;
 }
 
 /** McpValidateResponseDto (schema `McpValidateResponseDto`). */

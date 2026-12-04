@@ -12,8 +12,8 @@ export interface PaletteActiveDto {
 
 /** PaletteActiveRequest (schema `PaletteActiveRequest`). */
 export interface PaletteActiveRequest {
-  /** A palette id or `system`. */
-  id: string;
+  /** A palette id or `system` (required). */
+  id?: string | null;
 }
 
 /** PaletteDto (schema `PaletteDto`). */
@@ -29,5 +29,5 @@ export interface PaletteDto {
   /** For a custom palette, the palette that supplies colors it leaves out. */
   base?: string | null;
   /** Role name (background, surface, surfaceAlt, border, text, muted, accent, accentText, cursor, selection, success, warning, error, info) to a `#rrggbb` color. */
-  colors: Record<string, unknown>;
+  colors: Record<string, string | null>;
 }

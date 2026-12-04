@@ -57,9 +57,9 @@ export interface EndpointDto {
 /** EndpointImportRequest (schema `EndpointImportRequest`). */
 export interface EndpointImportRequest {
   /** The id (or name) of the endpoint whose settings the new endpoints copy. */
-  source: string;
+  source?: string | null;
   /** Model ids to add, one endpoint each. */
-  models: string[];
+  models?: string[] | null;
 }
 
 /** EndpointModelsDto (schema `EndpointModelsDto`). */
@@ -85,7 +85,7 @@ export interface EndpointModelsDto {
 /** EndpointNameRequest (schema `EndpointNameRequest`). */
 export interface EndpointNameRequest {
   /** The name (required to rename; optional to duplicate). */
-  name: string;
+  name?: string | null;
 }
 
 /** Only the fields present change. */
@@ -130,8 +130,8 @@ export interface EndpointPatchRequest {
   authPlacement?: string | null;
   /** Key parameter name; empty clears it. */
   authParameterName?: string | null;
-  /** The complete header list; a blank value keeps that header's stored value. */
-  headers: HeaderDto[];
+  /** The complete header list; a blank value keeps that header's stored value. Omitted keeps the stored headers. */
+  headers?: HeaderDto[] | null;
   /** Keep on this machine only when sync is on. */
   syncExclude?: boolean | null;
 }

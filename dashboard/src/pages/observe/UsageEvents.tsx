@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { mux, type UsageEvent } from '../../api';
+import { mux, type UsageEventRow } from '../../api';
 import { StatePill } from '../../components/Badges';
 import { ConfirmModal } from '../../components/ConfirmModal';
 import { DataTable, EmptyState, type Column } from '../../components/DataTable';
@@ -35,12 +35,12 @@ export function UsageEvents({
   const fmt = useValueFormat();
   const [pageNumber, setPageNumber] = useState(1);
   const [pageSize, setPageSize] = useState(25);
-  const [data, setData] = useState<Page<UsageEvent> | null>(null);
+  const [data, setData] = useState<Page<UsageEventRow> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
-  const [view, setView] = useState<UsageEvent | null>(null);
-  const [json, setJson] = useState<UsageEvent | null>(null);
-  const [remove, setRemove] = useState<UsageEvent | null>(null);
+  const [view, setView] = useState<UsageEventRow | null>(null);
+  const [json, setJson] = useState<UsageEventRow | null>(null);
+  const [remove, setRemove] = useState<UsageEventRow | null>(null);
   const [removeMatching, setRemoveMatching] = useState(false);
   const key = JSON.stringify(query);
   const generation = useRef(0);
@@ -67,7 +67,7 @@ export function UsageEvents({
 
   const tokens = (n: number | null | undefined) => formatNumber(locale, n ?? 0);
   const ms = (n: number | null | undefined) => (n === null || n === undefined ? '' : formatDuration(locale, n));
-  const columns: Column<UsageEvent>[] = [
+  const columns: Column<UsageEventRow>[] = [
     {
       id: 'when',
       mobile: 'meta',

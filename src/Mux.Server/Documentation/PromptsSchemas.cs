@@ -48,7 +48,7 @@ namespace Mux.Server.Documentation
 
             s["PromptOverrideDto"] = Obj(new Dictionary<string, M>
             {
-                ["content"] = Pstr("The override text. To restore the default, delete the override.")
+                ["content"] = PstrNullable("The override text (required). To restore the default, delete the override.")
             }, new Dictionary<string, object?> { ["content"] = "Summarize the earlier conversation below:" });
         }
     }

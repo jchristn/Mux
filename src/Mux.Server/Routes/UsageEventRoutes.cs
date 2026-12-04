@@ -77,10 +77,12 @@ namespace Mux.Server.Routes
         private async Task DeleteAsync(HttpContextBase ctx)
         {
             string raw = Api.Path(ctx, "id");
-            if (!Int64.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out long id) || _Query == null)
+            if (!Int64.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out long id))
             {
-                throw new ResourceNotFoundException("No usage event has id '" + raw + "'.");
+                throw InvalidInputException.ForField("id", "Invalid", "The usage event id '" + raw + "' is not an integer.");
             }
+
+            if (_Query == null) throw new ResourceNotFoundException("No usage event has id '" + raw + "'.");
 
             int deleted = await _Query.DeleteEventAsync(id, ctx.Token).ConfigureAwait(false);
             if (deleted == 0) throw new ResourceNotFoundException("No usage event has id '" + raw + "'.");
