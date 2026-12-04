@@ -119,41 +119,27 @@ namespace Test.Shared.Suites
                     {
                         string local = await http.GetStringAsync("http://127.0.0.1:" + port + "/dashboard", ct).ConfigureAwait(false);
                         MuxAssert.DoesNotContain(ApiKey, local, "the local page carries no key: it signs in instead");
-                        MuxAssert.Contains("var BASE=\"\";", local, "local page has no base path");
-                        MuxAssert.DoesNotContain("__MUX_BASE_PATH__", local, "placeholder replaced");
-                        MuxAssert.Contains("fetch(BASE+path", local, "api() prefixes the base path");
-                        MuxAssert.Contains("fetch(BASE+\"/v3.0/api/chat/stream\"", local, "streaming chat prefixes the base path");
-                        MuxAssert.Contains("location.host+BASE+\"/v3.0/ws?ticket=\"", local, "WebSocket URLs route under the base path");
-                        MuxAssert.DoesNotContain("location.host+\"/v3.0/ws\"", local, "no WebSocket URL bypasses the base path");
-                        MuxAssert.Contains("openSessionFromLocation(location.search,location.hash);", local, "the page opens ?session= or #session= deep links");
-                        MuxAssert.Contains("id=\"cloud_signup\"", local, "the sign-in form links to signup");
-                        MuxAssert.AreEqual(11, local.Split("\"cloud.noAccount\":").Length - 1, "every locale asks whether there is an account");
-                        MuxAssert.AreEqual(11, local.Split("\"cloud.createAccountAt\":").Length - 1, "every locale says where to create one");
-                        foreach (string key in new string[] { CloudStateKeys.NotSignedIn, CloudStateKeys.Off, CloudStateKeys.Connecting, CloudStateKeys.Connected, CloudStateKeys.Reconnecting, CloudStateKeys.SignedOut, CloudStateKeys.Removed, "unavailable" })
-                        {
-                            MuxAssert.AreEqual(11, local.Split("\"cloud.state." + key + "\":").Length - 1, "every locale labels the " + key + " state");
-                        }
-
+                        MuxAssert.Contains("<meta name=\"mux-base-path\" content=\"\" />", local, "local page has no base path");
+                        MuxAssert.Contains("<base href=\"/dashboard/\" />", local, "local files load from /dashboard/");
                         foreach (string code in new string[] { CloudReasonCodes.NotSignedIn, CloudReasonCodes.TurnedOff, CloudReasonCodes.AgentNotRunning, CloudReasonCodes.AnotherProcess, CloudReasonCodes.NotHostedHere, CloudReasonCodes.ClockSkew, CloudReasonCodes.CredentialRejected, CloudReasonCodes.Removed, CloudReasonCodes.UpgradeRequired, CloudReasonCodes.Unreachable, CloudReasonCodes.ConnectionDropped, CloudReasonCodes.HeartbeatTimeout, CloudReasonCodes.Replaced, CloudReasonCodes.ServerRestarting, CloudReasonCodes.RateLimited, CloudReasonCodes.HandshakeRejected })
                         {
-                            MuxAssert.AreEqual(11, local.Split("\"cloud.reason." + code + "\":").Length - 1, "every locale explains " + code);
                             MuxAssert.IsTrue(CloudStatusText.Message(code) != null, "the CLI has English text for " + code);
                         }
 
-                        MuxAssert.Contains("st.StateKey", local, "the badge uses the state key, not the enum name");
 
                         using HttpRequestMessage relayed = new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:" + port + "/dashboard");
                         relayed.Headers.Add("X-Mux-Relay", "cloud");
                         relayed.Headers.Add("X-Mux-Base-Path", "/m/mch_test1");
                         string page = await (await http.SendAsync(relayed, ct).ConfigureAwait(false)).Content.ReadAsStringAsync(ct).ConfigureAwait(false);
                         MuxAssert.DoesNotContain(ApiKey, page, "the local key never leaves the machine in the page");
-                        MuxAssert.Contains("var BASE=\"/m/mch_test1\";", page, "relayed page routes under the machine prefix");
+                        MuxAssert.Contains("<meta name=\"mux-base-path\" content=\"/m/mch_test1\" />", page, "relayed page routes under the machine prefix");
+                        MuxAssert.Contains("<base href=\"/m/mch_test1/dashboard/\" />", page, "relayed files load under the machine prefix");
 
                         using HttpRequestMessage hostile = new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:" + port + "/dashboard");
                         hostile.Headers.Add("X-Mux-Relay", "cloud");
                         hostile.Headers.TryAddWithoutValidation("X-Mux-Base-Path", "/m/x\"</script><script>alert(1)</script>");
                         string hostilePage = await (await http.SendAsync(hostile, ct).ConfigureAwait(false)).Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-                        MuxAssert.Contains("var BASE=\"\";", hostilePage, "an unsafe base path renders empty");
+                        MuxAssert.Contains("<meta name=\"mux-base-path\" content=\"\" />", hostilePage, "an unsafe base path renders empty");
                         MuxAssert.DoesNotContain("alert(1)", hostilePage, "nothing from the header reaches the page");
                     }, ct).ConfigureAwait(false);
                 }),

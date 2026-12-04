@@ -122,7 +122,7 @@ namespace Test.Shared.Suites
                             HttpResponseMessage dash = http.GetAsync(baseUrl + "/dashboard").GetAwaiter().GetResult();
                             string dashBody = dash.Content.ReadAsStringAsync().GetAwaiter().GetResult();
                             MuxAssert.AreEqual(200, (int)dash.StatusCode, "DashboardStatus");
-                            MuxAssert.Contains("mux dashboard", dashBody, "DashboardBody");
+                            MuxAssert.Contains("<meta name=\"mux-base-path\"", dashBody, "DashboardBody");
 
                             // Settings (authed) returns the masked DTO.
                             using HttpRequestMessage settingsReq = new HttpRequestMessage(HttpMethod.Get, baseUrl + "/v3.0/api/settings");

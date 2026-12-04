@@ -136,7 +136,7 @@ namespace Test.Shared.Suites
                             await cloud.SendAsync(TunnelProtocol.CreateHttpRequest("str_dash", new HttpRequestPayload { Method = "GET", Path = "/dashboard" })).ConfigureAwait(false);
                             string page = await BodyAsync(cloud, "str_dash").ConfigureAwait(false);
                             MuxAssert.DoesNotContain(Key, page, "key never leaves the machine");
-                            MuxAssert.Contains("var BASE=\"/m/" + cloud.MachineId + "\";", page, "page routes through the machine prefix");
+                            MuxAssert.Contains("<meta name=\"mux-base-path\" content=\"/m/" + cloud.MachineId + "\" />", page, "page routes through the machine prefix");
 
                             await cloud.SendAsync(TunnelProtocol.CreateHttpRequest("str_health", new HttpRequestPayload { Method = "GET", Path = "/v3.0/api/cloud/status" })).ConfigureAwait(false);
                             string status = await BodyAsync(cloud, "str_health").ConfigureAwait(false);
