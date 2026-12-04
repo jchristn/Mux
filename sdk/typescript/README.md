@@ -129,6 +129,53 @@ Returns the exact `mux print` argv the SDK would spawn — handy for debugging o
 `run_completed`, and a permissive `UnknownEvent` fallback so new event types in a known contract version
 don't break consumers. See [`src/index.ts`](src/index.ts) for the full shapes.
 
+## REST client (`@mux/sdk/rest`)
+
+`@mux/sdk/rest` is the typed client for a running `mux serve` (or the tray agent): every `/v3.0` REST route, the
+`/v3.0/ws` socket, and the chat stream. It uses only `fetch` and `WebSocket`, so it runs in browsers, React Native,
+VS Code, and Node. Operation groups are named after the OpenAPI tags and methods after their operationIds.
+
+```ts
+import { ApiError, MuxClient, collectAll } from "@mux/sdk/rest";
+
+const mux = new MuxClient({ baseUrl: "http://127.0.0.1:8710", apiKey: process.env.MUX_API_KEY });
+
+const page = await mux.sessions.listSessions({ pageSize: 50, sortBy: "updatedUtc", sortDir: "desc" });
+const everything = await collectAll((pageNumber) => mux.endpoints.listEndpoints({ pageNumber, pageSize: 1000 }));
+await mux.settings.patchSettings({ maxAgentIterations: 40 });
+
+try {
+  await mux.sessions.getSession("ses_missing");
+} catch (err) {
+  if (err instanceof ApiError) console.error(err.status, err.code, err.requestId, err.errors);
+}
+
+for await (const event of mux.chatStream({ endpoint: "local", messages: [{ role: "user", content: "hi" }] })) {
+  if (event.eventType === "assistant_text") process.stdout.write(String(event.text));
+}
+
+const socket = await mux.socket({ all: true });
+socket.on("endpoints_changed", () => refreshEndpoints());
+socket.on("approval_requested", (e) => socket.approve(String(e.runId), String(e.toolCallId), "y"));
+```
+
+- **Authentication:** `apiKey` is sent as `Authorization: Bearer`. A browser signed in to the dashboard omits it and
+  sets `credentials: "include"` when cross-origin. Sockets use a one-use ticket from `POST /v3.0/api/ws-tickets` by
+  default; pass `factory` (for example one built on the `ws` package) to send the bearer header instead.
+- **Errors:** every non-2xx answer throws `ApiError` (`status`, `code`, `message`, `requestId`, `errors`,
+  `detailCode`); a request that never got an answer is `status` 0, `code` `NetworkError`.
+- **Lists:** list routes return `Page<T>` (`items`, `pageNumber`, `pageSize`, `totalCount`, `totalPages`);
+  `paginate` and `collectAll` walk the pages.
+- **Relay:** behind Mux Cloud, `baseUrl` is the relay's machine prefix and `headers` carries the relay's own
+  authorization; the socket URL keeps the prefix.
+
+The operation groups and models in `src/rest/generated` come from the server's OpenAPI document. After changing a
+route, regenerate from a running server and commit the result:
+
+```bash
+npm run generate -- http://127.0.0.1:8710/openapi.json
+```
+
 ## Exit codes
 
 `RunResult.exitCode` mirrors the CLI: `0` success, `1` error, `2` tool call denied. Governance and schema
@@ -139,8 +186,9 @@ refusals surface as `error` events (with codes like `tool_call_denied`, `budget_
 
 ```bash
 npm install      # dev deps (typescript, @types/node)
-npm run build    # tsc -> dist/
-npm test         # node --test (hermetic; uses a fake mux, no network or model)
+npm run build    # tsc -> dist/esm (ES modules and types) and dist/cjs (CommonJS)
+npm test         # node --test (hermetic; a fake mux and a mock fetch, no network or model)
+MUX_SDK_LIVE_CLI=../../src/Mux.Cli/bin/Debug/net10.0/Mux.Cli.dll npm run test:live   # against a real mux serve
 ```
 
 The test suite spawns a stand-in `mux` (`test/fake-mux.mjs`) that emits a canned event stream and records

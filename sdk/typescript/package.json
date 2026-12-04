@@ -1,31 +1,52 @@
 {
   "name": "@mux/sdk",
   "version": "3.0.0",
-  "description": "Thin TypeScript driver for the mux CLI: spawns `mux print --output-format jsonl` and yields typed events.",
+  "description": "The mux TypeScript SDK: a driver for the mux CLI's JSONL contract and the typed /v3.0 REST, WebSocket, and chat-stream client.",
   "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/esm/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "types": "./dist/esm/index.d.ts",
+      "import": "./dist/esm/index.js",
+      "require": "./dist/cjs/index.js"
+    },
+    "./rest": {
+      "types": "./dist/esm/rest/index.d.ts",
+      "import": "./dist/esm/rest/index.js",
+      "require": "./dist/cjs/rest/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "rest": [
+        "dist/esm/rest/index.d.ts"
+      ]
     }
   },
+  "sideEffects": false,
   "files": [
     "dist",
     "README.md"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "test": "node --test test/mux.test.ts",
+    "build": "node scripts/build.mjs",
+    "generate": "node scripts/generate-rest.mjs",
+    "test": "node --test test/*.test.ts",
+    "test:live": "node --test test/live/*.test.ts",
+    "prepare": "node scripts/build.mjs",
     "prepublishOnly": "npm run build"
   },
   "keywords": [
-    "mux",
-    "ai",
     "agent",
+    "ai",
     "cli",
-    "llm"
+    "llm",
+    "mux",
+    "rest",
+    "websocket"
   ],
   "engines": {
     "node": ">=20"

@@ -24,7 +24,7 @@ namespace Mux.Server.Documentation
                 Required = true,
                 Content = new Dictionary<string, OpenApiMediaTypeMetadata>
                 {
-                    ["application/json"] = new OpenApiMediaTypeMetadata { Schema = Obj(new Dictionary<string, M> { ["BootstrapCode"] = Str("A bootstrap code."), ["ApiKey"] = Str("The server's API key.") }) }
+                    ["application/json"] = new OpenApiMediaTypeMetadata { Schema = Obj(new Dictionary<string, M> { ["bootstrapCode"] = Str("A bootstrap code."), ["apiKey"] = Str("The server's API key.") }) }
                 }
             })
             .WithResponse(200, OpenApiResponseMetadata.Json("Signed in; the response sets the session cookie.", SessionSchema()))
@@ -53,7 +53,7 @@ namespace Mux.Server.Documentation
             "Issue a dashboard bootstrap code",
             "Issues a single-use code, valid 60 seconds, that signs a browser in to the dashboard. Open `DashboardPath` (`/dashboard#code=...`) on this server; the page removes the code from the address bar and exchanges it at `POST /v3.0/api/session`.",
             "createBootstrapCode"))
-            .WithResponse(201, OpenApiResponseMetadata.Json("Issued.", Obj(new Dictionary<string, M> { ["Code"] = Str("The code."), ["ExpiresUtc"] = Str("Expiry, UTC.", "date-time"), ["DashboardPath"] = Str("Path to open, with the code in the fragment.") })))
+            .WithResponse(201, OpenApiResponseMetadata.Json("Issued.", Obj(new Dictionary<string, M> { ["code"] = Str("The code."), ["expiresUtc"] = Str("Expiry, UTC.", "date-time"), ["dashboardPath"] = Str("Path to open, with the code in the fragment.") })))
             .WithResponse(401, Error("Not authenticated."));
 
         /// <summary>Metadata for <c>POST /v3.0/api/ws-tickets</c>.</summary>
@@ -61,7 +61,7 @@ namespace Mux.Server.Documentation
             "Issue a WebSocket ticket",
             "Issues a single-use ticket, valid 30 seconds, for one `/v3.0/ws?ticket=...` upgrade. Browsers use it because they cannot set `Authorization` on a WebSocket; native clients send the bearer header instead. The API key is never accepted in a WebSocket URL.",
             "createWebSocketTicket"))
-            .WithResponse(201, OpenApiResponseMetadata.Json("Issued.", Obj(new Dictionary<string, M> { ["Ticket"] = Str("The ticket."), ["ExpiresUtc"] = Str("Expiry, UTC.", "date-time") })))
+            .WithResponse(201, OpenApiResponseMetadata.Json("Issued.", Obj(new Dictionary<string, M> { ["ticket"] = Str("The ticket."), ["expiresUtc"] = Str("Expiry, UTC.", "date-time") })))
             .WithResponse(401, Error("Not authenticated."));
 
         /// <summary>Metadata for <c>GET /v3.0/api/auth/context</c>.</summary>
@@ -95,9 +95,9 @@ namespace Mux.Server.Documentation
 
         private static M SessionSchema() => Obj(new Dictionary<string, M>
         {
-            ["Authenticated"] = new M { Type = "boolean", Description = "Whether the caller is authenticated." },
-            ["Scheme"] = Str("`bearer`, `session`, `ticket`, or `none`."),
-            ["ExpiresUtc"] = new M { Type = "string", Format = "date-time", Description = "Expiry of a session created by this call, UTC.", Nullable = true }
+            ["authenticated"] = new M { Type = "boolean", Description = "Whether the caller is authenticated." },
+            ["scheme"] = Str("`bearer`, `session`, `ticket`, or `none`."),
+            ["expiresUtc"] = new M { Type = "string", Format = "date-time", Description = "Expiry of a session created by this call, UTC.", Nullable = true }
         });
 
         private static M Obj(Dictionary<string, M> properties) => new M { Type = "object", Properties = properties };

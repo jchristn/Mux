@@ -17,6 +17,8 @@ namespace Mux.Server.Documentation
         {
             s["PromptProfileDto"] = Obj(new Dictionary<string, M>
             {
+                ["id"] = PstrNullable("The stable record id (prefixed PrettyId); null on a create body."),
+                ["revision"] = PstrNullable("The record's revision, for `If-Match` (read-only)."),
                 ["name"] = Pstr("Profile name."),
                 ["isActive"] = Pbool("Whether this profile is active."),
                 ["systemPrompt"] = Pstr("System prompt override (blank inherits the built-in default)."),
