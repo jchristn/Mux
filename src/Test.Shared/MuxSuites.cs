@@ -95,6 +95,7 @@ namespace Test.Shared
                     RestServerSettingsSuite.Create(),
                     LocalServerSecuritySuite.Create(),
                     RequestHistorySuite.Create(),
+                    AuditSuite.Create(),
                     MuxServerRouteSuite.Create(),
                     CloudGroundworkSuite.Create(),
                     CloudTunnelSuite.Create(),
