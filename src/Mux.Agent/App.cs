@@ -73,6 +73,10 @@ namespace Mux.Agent
         {
             NativeMenu menu = new NativeMenu();
 
+            // The running version, like the Armada Harbor tray: a disabled first line.
+            menu.Items.Add(new NativeMenuItem(Mux.Core.Startup.AgentMenu.VersionLine()) { IsEnabled = false });
+            menu.Items.Add(new NativeMenuItemSeparator());
+
             NativeMenuItem dashboard = new NativeMenuItem("Launch Dashboard");
             dashboard.Click += OnLaunchDashboard;
             menu.Items.Add(dashboard);

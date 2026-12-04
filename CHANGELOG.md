@@ -5,6 +5,8 @@ released goes under `## [Unreleased]`.
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-04
+
 mux 3.0.0, in step with Mux Cloud 3.0.0. A breaking release of the local server's API: everything moved from `/v1.0`
 to `/v3.0` and changed shape, and a 2.x client gets `426 ClientUpgradeRequired` instead of a partial answer.
 Upgrading is described in [docs/MIGRATING_TO_3.0.md](docs/MIGRATING_TO_3.0.md); every route is in
@@ -61,6 +63,7 @@ in [MCP_API.md](MCP_API.md).
 
 ### Added
 
+- The tray agent's menu opens with its version (`mux agent 3.0.0`), like the Armada Harbor tray.
 - **`ask_user` yes/no questions.** The tool gains `kind`: `choice` (the default, 2 to 4 options) or `confirm` (a yes/no
   question with the options `Yes` and `No`, never multi-select; `confirm` with options or `multi_select` is
   `invalid_arguments`). The result of a `confirm` question adds `confirmed: true|false`. The `ask_user` WebSocket frame
