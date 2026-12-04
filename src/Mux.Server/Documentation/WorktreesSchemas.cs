@@ -28,6 +28,12 @@ namespace Mux.Server.Documentation
                 ["dirty"] = Pbool("Whether it has uncommitted changes."),
                 ["commitsAhead"] = Pint("Commits on its branch since the base, or -1 when the base is unknown.")
             }, new Dictionary<string, object?> { ["name"] = "subagent-reviewer", ["path"] = "/src/app/.git/mux-worktrees/subagent-reviewer", ["branch"] = "mux/subagent/reviewer", ["head"] = "3f2a9c1", ["baseCommit"] = "9b1e7d0", ["kind"] = "subagent", ["createdUtc"] = "2026-10-08T12:00:00Z", ["exists"] = true, ["dirty"] = false, ["commitsAhead"] = 2 });
+
+            s["WorktreePruneResponse"] = Obj(new Dictionary<string, M>
+            {
+                ["pruned"] = Parr(Pstr("A worktree name."), "The worktrees removed."),
+                ["count"] = Pint("How many were removed.")
+            }, new Dictionary<string, object?> { ["pruned"] = new[] { "subagent-reviewer" }, ["count"] = 1 });
         }
     }
 }

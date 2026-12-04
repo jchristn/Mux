@@ -176,7 +176,7 @@ export function drillWindow(startUnixMs: number, widthMs: number): DrillWindow {
  * `from=..&to=..&page=1&pageSize=50[&endpoint=..][&model=..]`.
  */
 export function eventsQuery(window: DrillWindow, endpoint?: string, model?: string, pageSize: number = DRILL_PAGE_SIZE): string {
-    const parts = [`from=${Math.floor(window.from)}`, `to=${Math.floor(window.to)}`, 'page=1', `pageSize=${Math.max(1, Math.floor(pageSize))}`];
+    const parts = [`fromUtc=${new Date(Math.floor(window.from)).toISOString()}`, `toUtc=${new Date(Math.floor(window.to) + 1).toISOString()}`, 'pageNumber=1', `pageSize=${Math.max(1, Math.floor(pageSize))}`];
     if (endpoint) {
         parts.push(`endpoint=${encodeURIComponent(endpoint)}`);
     }

@@ -162,7 +162,7 @@ test('usage panel drill-down lists the bucket calls with the current filters', a
     panel.handler!({ type: 'drill', from: 1000, to: 1999, seq: 7 });
     await settle();
 
-    assert.ok(calls.includes('events:from=1000&to=1999&page=1&pageSize=50&endpoint=e1'));
+    assert.ok(calls.includes('events:fromUtc=1970-01-01T00:00:01.000Z&toUtc=1970-01-01T00:00:02.000Z&pageNumber=1&pageSize=50&endpoint=e1'));
     const drill = panel.posted[panel.posted.length - 1];
     assert.equal(drill.type, 'drill');
     assert.equal(drill.seq, 7);

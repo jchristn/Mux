@@ -3,333 +3,239 @@ namespace Mux.Server.Routes
     using System;
     using System.Collections.Generic;
     using System.Linq;
-    using System.Text.Json;
     using System.Threading.Tasks;
-    using Mux.Core.Enums;
-    using Mux.Core.Models;
+    using Mux.Core;
+    using Mux.Core.Helpers;
     using Mux.Core.Runs;
     using Mux.Core.Sessions;
+    using Mux.Server.Exceptions;
     using Mux.Server.Http;
     using Mux.Server.Models;
-    using WatsonWebserver;
+    using WatsonWebserver.Core;
 
     /// <summary>
-    /// Routes over persisted sessions: list, export to Markdown/HTML (via <see cref="SessionExporter"/>), and
-    /// delete.
+    /// Routes over persisted sessions under <c>/v3.0/api/sessions</c>: a paged list, one transcript, create, replace,
+    /// label and tag edits, export to Markdown or HTML (via <see cref="SessionExporter"/>), delete, and bulk delete.
+    /// Session ids are path segments: <c>ses_</c> PrettyIds for sessions this server creates and the GUIDs older
+    /// versions and other surfaces wrote.
+    /// <para>Thread safety: register once; handlers are safe to run concurrently.</para>
     /// </summary>
     public sealed class SessionRoutes
     {
-        private static readonly JsonSerializerOptions _JsonOptions = new JsonSerializerOptions
-        {
-            PropertyNameCaseInsensitive = true
-        };
+        #region Private-Members
 
-        private readonly string? _ApiKey;
+        private const string Base = "/v3.0/api/sessions";
+
         private readonly SessionStore _SessionStore;
         private readonly SessionManager _SessionManager;
         private readonly RunRegistry? _Runs;
+        private readonly ListPager<SessionSummary> _Pager = new ListPager<SessionSummary>()
+            .Sort("updatedUtc", s => s.UpdatedUtc).Sort("createdUtc", s => s.CreatedUtc).Sort("title", s => s.Title).Sort("messageCount", s => s.MessageCount)
+            .Search(s => s.Title).Search(s => s.Id).Timestamp(s => s.UpdatedUtc);
+
+        #endregion
+
+        #region Constructors-and-Factories
 
         /// <summary>
         /// Instantiate.
         /// </summary>
-        /// <param name="apiKey">Configured API key, or null for no-auth.</param>
         /// <param name="sessionStore">Session store.</param>
-        /// <param name="runs">Optional run registry; when set, upserts and deletes broadcast a conversation-list
-        /// change so every surface refreshes its list without a manual refresh.</param>
-        public SessionRoutes(string? apiKey, SessionStore sessionStore, RunRegistry? runs = null)
+        /// <param name="runs">Optional run registry; when set, writes and deletes broadcast a conversation-list change so
+        /// every surface refreshes its list.</param>
+        /// <exception cref="ArgumentNullException">sessionStore is null.</exception>
+        public SessionRoutes(SessionStore sessionStore, RunRegistry? runs = null)
         {
-            _ApiKey = apiKey;
             _SessionStore = sessionStore ?? throw new ArgumentNullException(nameof(sessionStore));
             _SessionManager = new SessionManager(_SessionStore);
             _Runs = runs;
         }
 
-        private static List<SessionTagDto> ToTagDtos(IEnumerable<SessionTag> tags)
-        {
-            List<SessionTagDto> dtos = new List<SessionTagDto>();
-            foreach (SessionTag tag in tags)
-            {
-                dtos.Add(new SessionTagDto { Key = tag.Key, Value = tag.Value });
-            }
+        #endregion
 
-            return dtos;
-        }
-
-        // Additively apply labels/tags to a snapshot in place, normalizing through the shared rules and
-        // skipping any that fail. Labels dedupe case-insensitively; tags upsert by normalized key.
-        private static void ApplyMetadata(SessionSnapshot snapshot, IEnumerable<string>? labels, IEnumerable<SessionTagDto>? tags)
-        {
-            if (labels != null)
-            {
-                foreach (string raw in labels)
-                {
-                    if (!SessionMetadataNormalizer.TryNormalizeLabel(raw, out string normalized, out _)) continue;
-                    if (!snapshot.Labels.Exists(l => string.Equals(l, normalized, StringComparison.OrdinalIgnoreCase)))
-                    {
-                        snapshot.Labels.Add(normalized);
-                    }
-                }
-            }
-
-            if (tags != null)
-            {
-                foreach (SessionTagDto raw in tags)
-                {
-                    if (raw == null) continue;
-                    if (!SessionMetadataNormalizer.TryNormalizeTagKey(raw.Key, out string key, out _)) continue;
-                    if (!SessionMetadataNormalizer.TryNormalizeTagValue(raw.Value, out string value, out _)) continue;
-
-                    SessionTag? existing = snapshot.Tags.Find(t => string.Equals(t.Key, key, StringComparison.OrdinalIgnoreCase));
-                    if (existing != null)
-                    {
-                        existing.Value = value;
-                    }
-                    else
-                    {
-                        snapshot.Tags.Add(new SessionTag(key, value));
-                    }
-                }
-            }
-        }
-
-        private static SessionSummary ToSummary(SessionSnapshot snapshot)
-        {
-            return new SessionSummary
-            {
-                Id = snapshot.Id,
-                Title = snapshot.Title,
-                EndpointName = snapshot.EndpointName,
-                Model = snapshot.Model,
-                CreatedUtc = snapshot.CreatedUtc,
-                UpdatedUtc = snapshot.UpdatedUtc,
-                MessageCount = snapshot.ConversationHistory.Count,
-                WorkingDirectory = snapshot.WorkingDirectory ?? string.Empty,
-                Labels = new List<string>(snapshot.Labels),
-                Tags = ToTagDtos(snapshot.Tags)
-            };
-        }
+        #region Public-Methods
 
         /// <summary>
         /// Register routes.
         /// </summary>
         /// <param name="routes">The route builder.</param>
+        /// <exception cref="ArgumentNullException">routes is null.</exception>
         public void Register(RouteBuilder routes)
         {
             if (routes == null) throw new ArgumentNullException(nameof(routes));
-
-            routes.Get("/v3.0/api/sessions", async (req) =>
-            {
-                IReadOnlyList<SessionSnapshot> snapshots = await _SessionStore.ListAsync(req.Http.Token).ConfigureAwait(false);
-                List<SessionSummary> items = new List<SessionSummary>();
-                foreach (SessionSnapshot snapshot in snapshots)
-                {
-                    items.Add(ToSummary(snapshot));
-                }
-
-                req.Http.Response.StatusCode = 200;
-                return (object)new ListResponse<SessionSummary>(items);
-            }, Documentation.SessionsApiDoc.List);
-
-            // Load a single session's full conversation so the dashboard can open and continue it.
-            routes.Get("/v3.0/api/sessions/detail", async (req) =>
-            {
-                string? id = req.Http.Request.Query.Elements["id"];
-                if (string.IsNullOrWhiteSpace(id)) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "An 'id' query parameter is required."); }
-
-                SessionSnapshot? snapshot = await _SessionStore.LoadAsync(id, req.Http.Token).ConfigureAwait(false);
-                if (snapshot == null) { req.Http.Response.StatusCode = 404; return (object)new ApiError("NotFound", "No session with id " + id + "."); }
-
-                SessionDetailDto detail = new SessionDetailDto
-                {
-                    Id = snapshot.Id,
-                    Title = snapshot.Title,
-                    EndpointName = snapshot.EndpointName,
-                    Model = snapshot.Model,
-                    WorkingDirectory = snapshot.WorkingDirectory ?? string.Empty,
-                    Labels = new List<string>(snapshot.Labels),
-                    Tags = ToTagDtos(snapshot.Tags)
-                };
-                detail.Messages.AddRange(ChatMessageMapper.ToDtoList(snapshot.ConversationHistory));
-
-                req.Http.Response.StatusCode = 200;
-                return (object)detail;
-            }, Documentation.SessionsApiDoc.Detail);
-
-            // Create or update (upsert) a conversation from the dashboard chat so it is persisted like a TUI or
-            // desktop session — appearing in the session list on every surface and reopenable to continue.
-            routes.Put("/v3.0/api/sessions", async (req) =>
-            {
-                SessionSaveRequest? request;
-                try
-                {
-                    request = JsonSerializer.Deserialize<SessionSaveRequest>(req.Http.Request.DataAsString ?? string.Empty, _JsonOptions);
-                }
-                catch (Exception)
-                {
-                    req.Http.Response.StatusCode = 400;
-                    return (object)new ApiError("BadRequest", "Request body is not valid JSON.");
-                }
-
-                if (request == null || request.Messages == null || request.Messages.Count == 0)
-                {
-                    req.Http.Response.StatusCode = 400;
-                    return (object)new ApiError("BadRequest", "A non-empty 'messages' array is required.");
-                }
-
-                SessionSnapshot? existing = null;
-                if (!string.IsNullOrWhiteSpace(request.Id))
-                {
-                    existing = await _SessionStore.LoadAsync(request.Id!, req.Http.Token).ConfigureAwait(false);
-                }
-
-                DateTime now = DateTime.UtcNow;
-                SessionSnapshot snapshot = existing ?? new SessionSnapshot
-                {
-                    Id = string.IsNullOrWhiteSpace(request.Id) ? Guid.NewGuid().ToString("N") : request.Id!,
-                    CreatedUtc = now
-                };
-
-                string? firstUser = request.Messages.FirstOrDefault(m => string.Equals(m.Role, "user", StringComparison.OrdinalIgnoreCase))?.Content;
-                snapshot.Title = SessionTitleHelper.Normalize(
-                    string.IsNullOrWhiteSpace(request.Title) ? firstUser : request.Title,
-                    SessionTitleHelper.DefaultTitle);
-                snapshot.EndpointName = request.EndpointName ?? string.Empty;
-                snapshot.Model = request.Model ?? string.Empty;
-                snapshot.UpdatedUtc = now;
-                snapshot.ConversationHistory = ChatMessageMapper.ToModelList(request.Messages);
-
-                // Apply any supplied metadata additively, normalizing through the shared rules. Existing labels
-                // and tags on the loaded snapshot are preserved; a new label is deduped, a tag upserts by key.
-                ApplyMetadata(snapshot, request.Labels, request.Tags);
-
-                try
-                {
-                    await _SessionStore.SaveAsync(snapshot, req.Http.Token).ConfigureAwait(false);
-                }
-                catch (Exception ex)
-                {
-                    req.Http.Response.StatusCode = 500;
-                    return (object)new ApiError("SaveFailed", ex.Message);
-                }
-
-                _Runs?.NotifyTranscriptChanged(snapshot.Id);
-                _Runs?.NotifySessionsChanged(snapshot.Id);
-                req.Http.Response.StatusCode = 200;
-                return (object)ToSummary(snapshot);
-            }, Documentation.SessionsApiDoc.Put);
-
-            // Incrementally edit a session's labels/tags without round-tripping the whole conversation.
-            routes.Post("/v3.0/api/sessions/{id}/metadata", async (req) =>
-            {
-                string? id = req.Parameters?["id"];
-                if (string.IsNullOrWhiteSpace(id)) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "A session id is required in the path."); }
-
-                SessionMetadataPatch? patch;
-                try
-                {
-                    patch = JsonSerializer.Deserialize<SessionMetadataPatch>(req.Http.Request.DataAsString ?? string.Empty, _JsonOptions);
-                }
-                catch (Exception)
-                {
-                    req.Http.Response.StatusCode = 400;
-                    return (object)new ApiError("BadRequest", "Request body is not valid JSON.");
-                }
-
-                if (patch == null)
-                {
-                    req.Http.Response.StatusCode = 400;
-                    return (object)new ApiError("BadRequest", "A metadata patch body is required.");
-                }
-
-                SessionSnapshot? snapshot = await _SessionStore.LoadAsync(id!, req.Http.Token).ConfigureAwait(false);
-                if (snapshot == null) { req.Http.Response.StatusCode = 404; return (object)new ApiError("NotFound", "No session with id " + id + "."); }
-
-                try
-                {
-                    if (patch.SetTags != null)
-                    {
-                        foreach (SessionTagDto tag in patch.SetTags)
-                        {
-                            _ = await _SessionManager.SetTagAsync(id!, tag.Key, tag.Value, req.Http.Token).ConfigureAwait(false);
-                        }
-                    }
-
-                    if (patch.AddLabels != null)
-                    {
-                        foreach (string label in patch.AddLabels)
-                        {
-                            _ = await _SessionManager.AddLabelAsync(id!, label, req.Http.Token).ConfigureAwait(false);
-                        }
-                    }
-
-                    if (patch.RemoveLabels != null)
-                    {
-                        foreach (string label in patch.RemoveLabels)
-                        {
-                            _ = await _SessionManager.RemoveLabelAsync(id!, label, req.Http.Token).ConfigureAwait(false);
-                        }
-                    }
-
-                    if (patch.RemoveTagKeys != null)
-                    {
-                        foreach (string key in patch.RemoveTagKeys)
-                        {
-                            _ = await _SessionManager.RemoveTagAsync(id!, key, req.Http.Token).ConfigureAwait(false);
-                        }
-                    }
-                }
-                catch (ArgumentException ex)
-                {
-                    req.Http.Response.StatusCode = 400;
-                    return (object)new ApiError("BadRequest", ex.Message);
-                }
-
-                SessionSnapshot? updated = await _SessionStore.LoadAsync(id!, req.Http.Token).ConfigureAwait(false);
-                if (updated == null) { req.Http.Response.StatusCode = 404; return (object)new ApiError("NotFound", "No session with id " + id + "."); }
-
-                _Runs?.NotifySessionsChanged(updated.Id);
-                req.Http.Response.StatusCode = 200;
-                return (object)ToSummary(updated);
-            }, Documentation.SessionsApiDoc.Metadata);
-
-            // Render a session to Markdown or HTML and return it for client-side download.
-            routes.Get("/v3.0/api/sessions/export", async (req) =>
-            {
-                string? id = req.Http.Request.Query.Elements["id"];
-                string format = req.Http.Request.Query.Elements["format"] ?? "md";
-                if (string.IsNullOrWhiteSpace(id)) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "An 'id' query parameter is required."); }
-                if (!SessionExporter.TryNormalizeFormat(format, out string ext)) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "Format must be 'md' or 'html'."); }
-
-                SessionSnapshot? snapshot = await _SessionStore.LoadAsync(id, req.Http.Token).ConfigureAwait(false);
-                if (snapshot == null) { req.Http.Response.StatusCode = 404; return (object)new ApiError("NotFound", "No session with id " + id + "."); }
-
-                string content = ext == "html" ? SessionExporter.ToHtml(snapshot) : SessionExporter.ToMarkdown(snapshot);
-                req.Http.Response.StatusCode = 200;
-                return (object)new SessionExportDto { Format = ext, Filename = id + "." + ext, Content = content };
-            }, Documentation.SessionsApiDoc.Export);
-
-            routes.Delete("/v3.0/api/sessions", async (req) =>
-            {
-                string? id = req.Http.Request.Query.Elements["id"];
-                if (string.IsNullOrWhiteSpace(id)) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "An 'id' query parameter is required."); }
-
-                try
-                {
-                    await _SessionStore.DeleteAsync(id, req.Http.Token).ConfigureAwait(false);
-                    _Runs?.NotifySessionsChanged(id);
-                    IReadOnlyList<SessionSnapshot> snapshots = await _SessionStore.ListAsync(req.Http.Token).ConfigureAwait(false);
-                    List<SessionSummary> items = new List<SessionSummary>();
-                    foreach (SessionSnapshot snapshot in snapshots)
-                    {
-                        items.Add(ToSummary(snapshot));
-                    }
-
-                    req.Http.Response.StatusCode = 200;
-                    return (object)new ListResponse<SessionSummary>(items);
-                }
-                catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("DeleteFailed", ex.Message); }
-            }, Documentation.SessionsApiDoc.Delete);
+            routes.Add(HttpMethod.GET, Base, RouteOperationEnum.Read, Documentation.SessionsApiDoc.List, ListAsync);
+            routes.Add(HttpMethod.POST, Base, RouteOperationEnum.Write, Documentation.SessionsApiDoc.Create, CreateAsync);
+            routes.Add(HttpMethod.POST, Base + "/delete", RouteOperationEnum.Write, Documentation.SessionsApiDoc.BulkDelete, BulkDeleteAsync);
+            routes.Add(HttpMethod.GET, Base + "/{id}", RouteOperationEnum.Read, Documentation.SessionsApiDoc.Detail, GetAsync);
+            routes.Add(HttpMethod.PUT, Base + "/{id}", RouteOperationEnum.Write, Documentation.SessionsApiDoc.Put, ReplaceAsync);
+            routes.Add(HttpMethod.DELETE, Base + "/{id}", RouteOperationEnum.Write, Documentation.SessionsApiDoc.Delete, DeleteAsync);
+            routes.Add(HttpMethod.PUT, Base + "/{id}/metadata", RouteOperationEnum.Write, Documentation.SessionsApiDoc.Metadata, MetadataAsync);
+            routes.Add(HttpMethod.GET, Base + "/{id}/export", RouteOperationEnum.Read, Documentation.SessionsApiDoc.Export, ExportAsync);
         }
 
+        #endregion
+
+        #region Private-Methods
+
+        private async Task ListAsync(HttpContextBase ctx)
+        {
+            string? label = Api.DecodedQuery(ctx, "label");
+            string? tag = Api.DecodedQuery(ctx, "tag");
+            string? workingDirectory = Api.DecodedQuery(ctx, "workingDirectory");
+            SessionTag? wantedTag = null;
+            if (tag != null && (!SessionMetadataNormalizer.TryParseTag(tag, out wantedTag, out string? error) || wantedTag == null))
+            {
+                throw InvalidInputException.ForField("tag", "Invalid", error ?? "tag must be key:value.");
+            }
+
+            IReadOnlyList<SessionSnapshot> snapshots = await _SessionStore.ListAsync(ctx.Token).ConfigureAwait(false);
+            IEnumerable<SessionSnapshot> matching = snapshots;
+            if (label != null) matching = matching.Where(s => s.Labels.Any(l => String.Equals(l, label.Trim(), StringComparison.OrdinalIgnoreCase)));
+            if (wantedTag != null) matching = matching.Where(s => s.Tags.Any(t => String.Equals(t.Key, wantedTag.Key, StringComparison.OrdinalIgnoreCase) && String.Equals(t.Value, wantedTag.Value, StringComparison.Ordinal)));
+            if (workingDirectory != null) matching = matching.Where(s => String.Equals(s.WorkingDirectory, workingDirectory, StringComparison.Ordinal));
+            List<SessionSummary> items = matching.OrderByDescending(s => s.UpdatedUtc).Select(SessionDtoMapper.ToSummary).ToList();
+            await Api.OkAsync(ctx, _Pager.Page(ctx, items)).ConfigureAwait(false);
+        }
+
+        private async Task GetAsync(HttpContextBase ctx)
+        {
+            SessionSnapshot snapshot = await LoadAsync(ctx, Api.Path(ctx, "id")).ConfigureAwait(false);
+            await Api.OkAsync(ctx, SessionDtoMapper.ToDetail(snapshot)).ConfigureAwait(false);
+        }
+
+        private async Task CreateAsync(HttpContextBase ctx)
+        {
+            SessionSaveRequest request = Api.ReadJson<SessionSaveRequest>(ctx);
+            Validate(request);
+            string id = String.IsNullOrWhiteSpace(request.Id) ? IdGenerator.NewId(Constants.SessionIdPrefix) : request.Id.Trim();
+            if (await TryLoadAsync(id, ctx).ConfigureAwait(false) != null)
+            {
+                throw new ConflictException(ErrorCodes.Conflict, "A session with id '" + id + "' already exists.") { DetailCode = "Duplicate", Field = "id" };
+            }
+
+            SessionSnapshot snapshot = new SessionSnapshot { Id = id, CreatedUtc = DateTime.UtcNow };
+            await SaveAsync(ctx, snapshot, request).ConfigureAwait(false);
+            await Api.CreatedAsync(ctx, SessionDtoMapper.ToSummary(snapshot)).ConfigureAwait(false);
+        }
+
+        private async Task ReplaceAsync(HttpContextBase ctx)
+        {
+            SessionSnapshot snapshot = await LoadAsync(ctx, Api.Path(ctx, "id")).ConfigureAwait(false);
+            SessionSaveRequest request = Api.ReadJson<SessionSaveRequest>(ctx);
+            Validate(request);
+            await SaveAsync(ctx, snapshot, request).ConfigureAwait(false);
+            await Api.OkAsync(ctx, SessionDtoMapper.ToSummary(snapshot)).ConfigureAwait(false);
+        }
+
+        private async Task DeleteAsync(HttpContextBase ctx)
+        {
+            SessionSnapshot snapshot = await LoadAsync(ctx, Api.Path(ctx, "id")).ConfigureAwait(false);
+            await _SessionStore.DeleteAsync(snapshot.Id, ctx.Token).ConfigureAwait(false);
+            _Runs?.NotifySessionsChanged(snapshot.Id);
+            await Api.OkAsync(ctx, SessionDtoMapper.ToSummary(snapshot)).ConfigureAwait(false);
+        }
+
+        private async Task BulkDeleteAsync(HttpContextBase ctx)
+        {
+            SessionDeleteRequest request = Api.ReadJson<SessionDeleteRequest>(ctx);
+            if (request.Ids.Count == 0) throw InvalidInputException.Required("ids");
+            int deleted = 0;
+            foreach (string id in request.Ids.Where(i => !String.IsNullOrWhiteSpace(i)).Distinct(StringComparer.Ordinal))
+            {
+                if (await TryLoadAsync(id, ctx).ConfigureAwait(false) == null) continue;
+                if (await _SessionStore.DeleteAsync(id, ctx.Token).ConfigureAwait(false))
+                {
+                    deleted++;
+                    _Runs?.NotifySessionsChanged(id);
+                }
+            }
+
+            await Api.OkAsync(ctx, new DeletedCountResponse { DeletedCount = deleted }).ConfigureAwait(false);
+        }
+
+        private async Task MetadataAsync(HttpContextBase ctx)
+        {
+            string id = (await LoadAsync(ctx, Api.Path(ctx, "id")).ConfigureAwait(false)).Id;
+            SessionMetadataPatch patch = Api.ReadJson<SessionMetadataPatch>(ctx);
+            foreach (SessionTagDto tag in patch.SetTags ?? new List<SessionTagDto>())
+            {
+                await _SessionManager.SetTagAsync(id, tag.Key, tag.Value, ctx.Token).ConfigureAwait(false);
+            }
+
+            foreach (string label in patch.AddLabels ?? new List<string>())
+            {
+                await _SessionManager.AddLabelAsync(id, label, ctx.Token).ConfigureAwait(false);
+            }
+
+            foreach (string label in patch.RemoveLabels ?? new List<string>())
+            {
+                await _SessionManager.RemoveLabelAsync(id, label, ctx.Token).ConfigureAwait(false);
+            }
+
+            foreach (string key in patch.RemoveTagKeys ?? new List<string>())
+            {
+                await _SessionManager.RemoveTagAsync(id, key, ctx.Token).ConfigureAwait(false);
+            }
+
+            SessionSnapshot updated = await LoadAsync(ctx, id).ConfigureAwait(false);
+            _Runs?.NotifySessionsChanged(updated.Id);
+            await Api.OkAsync(ctx, SessionDtoMapper.ToSummary(updated)).ConfigureAwait(false);
+        }
+
+        private async Task ExportAsync(HttpContextBase ctx)
+        {
+            string format = Api.Query(ctx, "format") ?? "md";
+            if (!SessionExporter.TryNormalizeFormat(format, out string ext)) throw InvalidInputException.ForField("format", "Invalid", "format must be md or html.");
+            SessionSnapshot snapshot = await LoadAsync(ctx, Api.Path(ctx, "id")).ConfigureAwait(false);
+            string content = ext == "html" ? SessionExporter.ToHtml(snapshot) : SessionExporter.ToMarkdown(snapshot);
+            ctx.Response.StatusCode = 200;
+            ctx.Response.ContentType = (ext == "html" ? "text/html" : "text/markdown") + "; charset=utf-8";
+            ctx.Response.Headers.Add("Content-Disposition", "attachment; filename=\"" + snapshot.Id + "." + ext + "\"");
+            await ctx.Response.Send(content, ctx.Token).ConfigureAwait(false);
+        }
+
+        private async Task SaveAsync(HttpContextBase ctx, SessionSnapshot snapshot, SessionSaveRequest request)
+        {
+            string? firstUser = request.Messages.FirstOrDefault(m => String.Equals(m.Role, "user", StringComparison.OrdinalIgnoreCase))?.Content;
+            snapshot.Title = SessionTitleHelper.Normalize(String.IsNullOrWhiteSpace(request.Title) ? firstUser : request.Title, SessionTitleHelper.DefaultTitle);
+            snapshot.EndpointName = request.EndpointName ?? String.Empty;
+            snapshot.Model = request.Model ?? String.Empty;
+            snapshot.UpdatedUtc = DateTime.UtcNow;
+            snapshot.ConversationHistory = ChatMessageMapper.ToModelList(request.Messages);
+            SessionDtoMapper.ApplyMetadata(snapshot, request.Labels, request.Tags);
+            await _SessionStore.SaveAsync(snapshot, ctx.Token).ConfigureAwait(false);
+            _Runs?.NotifyTranscriptChanged(snapshot.Id);
+            _Runs?.NotifySessionsChanged(snapshot.Id);
+        }
+
+        private static void Validate(SessionSaveRequest request)
+        {
+            if (request.Messages == null || request.Messages.Count == 0)
+            {
+                throw InvalidInputException.ForField("messages", "Required", "A non-empty 'messages' array is required.");
+            }
+        }
+
+        private async Task<SessionSnapshot> LoadAsync(HttpContextBase ctx, string id)
+        {
+            SessionSnapshot? snapshot = await TryLoadAsync(id, ctx).ConfigureAwait(false);
+            if (snapshot == null) throw new ResourceNotFoundException("No session has id '" + id + "'.");
+            return snapshot;
+        }
+
+        private async Task<SessionSnapshot?> TryLoadAsync(string id, HttpContextBase ctx)
+        {
+            try
+            {
+                return await _SessionStore.LoadAsync(id, ctx.Token).ConfigureAwait(false);
+            }
+            catch (ArgumentException)
+            {
+                // Not a valid file name, so no session can have it.
+                return null;
+            }
+        }
+
+        #endregion
     }
 }

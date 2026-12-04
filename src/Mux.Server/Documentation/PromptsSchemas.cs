@@ -46,9 +46,8 @@ namespace Mux.Server.Documentation
 
             s["PromptOverrideDto"] = Obj(new Dictionary<string, M>
             {
-                ["key"] = Pstr("The catalog key to override."),
-                ["content"] = PstrNullable("The override text; blank or null clears the override.")
-            }, new Dictionary<string, object?> { ["key"] = "compaction.user", ["content"] = "Summarize the earlier conversation below:" });
+                ["content"] = Pstr("The override text. To restore the default, delete the override.")
+            }, new Dictionary<string, object?> { ["content"] = "Summarize the earlier conversation below:" });
         }
     }
 }

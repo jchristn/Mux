@@ -13,38 +13,63 @@ namespace Mux.Server.Documentation
     public static class RunsApiDoc
     {
         /// <summary>Metadata for <c>GET /v3.0/api/processes</c>.</summary>
-        public static readonly Action<OpenApiRouteMetadata> ProcessesList = m => Sec(Init(m, ApiDocTags.Runs,
+        public static readonly Action<OpenApiRouteMetadata> ProcessesList = m => Paged(Sec(Init(m, ApiDocTags.Runs,
             "List background processes",
-            "The background processes the model started with `process_start` (dev servers, watchers), running and exited (the `/processes` command).",
-            operationId: "listProcesses"))
-            .WithResponse(200, OkList("BackgroundProcessInfo"))
+            "Returns a page of the background processes the model started with `process_start` (dev servers, watchers), running and exited (the `/processes` command). `running` filters by state; `fromUtc` and `toUtc` filter on the start time.",
+            operationId: "listProcesses")), "startedUtc, name, id")
+            .WithParameter(Query("running", "`true` for running processes only, `false` for exited ones.", false))
+            .WithResponse(200, OkList("ProcessDto"))
+            .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
+
+        /// <summary>Metadata for <c>GET /v3.0/api/processes/{id}</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> ProcessesGet = m => Sec(Init(m, ApiDocTags.Runs,
+            "Read a background process",
+            "Returns one background process.",
+            operationId: "getProcess"))
+            .WithParameter(PathParam("id", "The process id, such as `p1`."))
+            .WithResponse(200, Ok("ProcessDto"))
+            .WithResponse(401, Unauthorized())
+            .WithResponse(404, NotFound());
 
         /// <summary>Metadata for <c>GET /v3.0/api/processes/{id}/output</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> ProcessesOutput = m => Sec(Init(m, ApiDocTags.Runs,
             "Read a background process's recent output",
-            "The tail of the process's output buffer. `chars` (query, default 4000, at most 200000) limits the size.",
+            "The tail of the process's output buffer. `chars` (default 4000, 1 to 200000) limits the size.",
             operationId: "getProcessOutput"))
-            .WithParameter(Query("chars", "How many trailing characters to return.", false, M.String()))
+            .WithParameter(PathParam("id", "The process id."))
+            .WithParameter(Query("chars", "How many trailing characters to return.", false, M.Integer()))
             .WithResponse(200, Ok("ProcessOutputDto"))
+            .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
 
         /// <summary>Metadata for <c>POST /v3.0/api/processes/{id}/stop</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> ProcessesStop = m => Sec(Init(m, ApiDocTags.Runs,
             "Stop a background process",
-            "Stops the process (its whole process tree) and returns its final output. The id `all` stops every running process and returns `{ \"Stopped\": n }`.",
+            "Stops the process (its whole process tree) and returns its final unread output.",
             operationId: "stopProcess"))
-            .WithResponse(200, Ok("BackgroundProcessOutput"))
+            .WithParameter(PathParam("id", "The process id."))
+            .WithResponse(200, Ok("ProcessOutputDto"))
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
+
+        /// <summary>Metadata for <c>POST /v3.0/api/processes/stop-all</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> ProcessesStopAll = m => Sec(Init(m, ApiDocTags.Runs,
+            "Stop every background process",
+            "Stops every running background process and returns how many were stopped.",
+            operationId: "stopAllProcesses"))
+            .WithResponse(200, Ok("ProcessStopAllResponse"))
+            .WithResponse(401, Unauthorized());
 
         /// <summary>Metadata for <c>DELETE /v3.0/api/processes</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> ProcessesClear = m => Sec(Init(m, ApiDocTags.Runs,
             "Clear exited background processes",
-            "Removes processes that have exited from the list. Returns `{ \"Removed\": n }`.",
+            "Removes processes that have exited from the list and returns how many were removed. `state` must be `exited` (the default).",
             operationId: "clearProcesses"))
-            .WithResponse(200, RespJson("How many were removed.", Obj(new Dictionary<string, M> { ["Removed"] = Pint("Processes removed.") }, new Dictionary<string, object?> { ["Removed"] = 2 })))
+            .WithParameter(Query("state", "`exited` (the only accepted value).", false))
+            .WithResponse(200, Ok("DeletedCountResponse"))
+            .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
         /// <summary>Metadata for <c>GET /v3.0/api/runs</c>.</summary>

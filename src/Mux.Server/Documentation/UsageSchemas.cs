@@ -22,11 +22,6 @@ namespace Mux.Server.Documentation
                 ["models"] = Parr(Pstr("A model."), "The distinct models seen in the store.")
             }, new Dictionary<string, object?> { ["enabled"] = true, ["endpoints"] = new object[] { "openai-gpt4o", "local-ollama" }, ["models"] = new object[] { "gpt-4o", "qwen2.5-coder:7b" } });
 
-            s["UsageDeleteResult"] = Obj(new Dictionary<string, M>
-            {
-                ["deleted"] = Pint("The number of rows deleted (0 or 1 for a single-id delete).")
-            }, new Dictionary<string, object?> { ["deleted"] = 1 });
-
             s["UsageDistribution"] = Obj(new Dictionary<string, M>
             {
                 ["min"] = Pnum("Minimum."),
@@ -149,14 +144,6 @@ namespace Mux.Server.Documentation
                 ["id"] = 1201, ["endpoint"] = "openai-gpt4o", ["model"] = "gpt-4o", ["callKind"] = "chat",
                 ["success"] = true, ["inputTokens"] = 1200, ["outputTokens"] = 320, ["totalMs"] = 812, ["costUsd"] = 0.006
             }, description: "One raw usage event.");
-
-            s["UsageEventPage"] = Obj(new Dictionary<string, M>
-            {
-                ["items"] = Parr(Ref("UsageEvent"), "The events on this page."),
-                ["page"] = Pint("1-based page number."),
-                ["pageSize"] = Pint("Rows per page."),
-                ["total"] = Pint("Total matching rows.", "int64")
-            }, new Dictionary<string, object?> { ["items"] = new object[0], ["page"] = 1, ["pageSize"] = 25, ["total"] = 0 }, description: "A page of usage events.");
 
             s["ModelPricingDto"] = Obj(new Dictionary<string, M>
             {

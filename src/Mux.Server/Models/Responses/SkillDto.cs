@@ -6,6 +6,9 @@ namespace Mux.Server.Models
     /// <summary>A skill projected for the dashboard (read-mostly).</summary>
     public sealed class SkillDto
     {
+        /// <summary>The skill id (its folder name), the path id of <c>/v3.0/api/skills/{id}</c>.</summary>
+        public string Id { get; set; } = string.Empty;
+
         /// <summary>Skill id/name.</summary>
         public string Name { get; set; } = string.Empty;
 

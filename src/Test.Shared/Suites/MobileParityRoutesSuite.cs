@@ -162,7 +162,7 @@ namespace Test.Shared.Suites
                         for (int i = 0; i < 50 && title != ParityScriptedLlm.Title; i++)
                         {
                             await Task.Delay(100, ct).ConfigureAwait(false);
-                            using JsonDocument detail = JsonDocument.Parse(await http.GetStringAsync("http://127.0.0.1:" + port + "/v3.0/api/sessions/detail?id=" + sessionId, ct).ConfigureAwait(false));
+                            using JsonDocument detail = JsonDocument.Parse(await http.GetStringAsync("http://127.0.0.1:" + port + "/v3.0/api/sessions/" + sessionId, ct).ConfigureAwait(false));
                             title = detail.RootElement.GetProperty("title").GetString() ?? string.Empty;
                         }
 
@@ -254,7 +254,7 @@ namespace Test.Shared.Suites
                         using HttpRequestMessage clear = new HttpRequestMessage(HttpMethod.Delete, "http://127.0.0.1:" + port + "/v3.0/api/processes");
                         using HttpResponseMessage cleared = await http.SendAsync(clear, ct).ConfigureAwait(false);
                         using JsonDocument clearedDoc = JsonDocument.Parse(await cleared.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
-                        MuxAssert.AreEqual(2, clearedDoc.RootElement.GetProperty("removed").GetInt32(), "both exited processes cleared");
+                        MuxAssert.AreEqual(2, clearedDoc.RootElement.GetProperty("deletedCount").GetInt32(), "both exited processes cleared");
                         using HttpResponseMessage gone = await http.GetAsync("http://127.0.0.1:" + port + "/v3.0/api/processes/" + quick.Id + "/output", ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(404, (int)gone.StatusCode, "cleared process is gone");
                     }).ConfigureAwait(false);
@@ -369,7 +369,7 @@ namespace Test.Shared.Suites
                             "/v3.0/api/context/instructions?workingDirectory=" + wd,
                             "/v3.0/api/files/complete?workingDirectory=" + wd + "&prefix=rea",
                             "/v3.0/api/usage/timeseries/split?dimension=model&range=day",
-                            "/v3.0/api/memory?workingDirectory=" + wd,
+                            "/v3.0/api/memories?workingDirectory=" + wd,
                             "/v3.0/api/checkpoints?workingDirectory=" + wd,
                             "/v3.0/api/runs"
                         };
@@ -391,7 +391,7 @@ namespace Test.Shared.Suites
 
                         using HttpResponseMessage file = await PostJsonAsync(http, port, "/v3.0/api/context/file", "{\"path\":\"readme.txt\",\"content\":\"hello\"}", ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(200, (int)file.StatusCode, "relayed context/file");
-                        using HttpResponseMessage remember = await PostJsonAsync(http, port, "/v3.0/api/memory", JsonSerializer.Serialize(new Dictionary<string, string> { ["Name"] = "parity-note", ["Description"] = "d", ["Content"] = "remember this", ["WorkingDirectory"] = workDir }), ct).ConfigureAwait(false);
+                        using HttpResponseMessage remember = await PostJsonAsync(http, port, "/v3.0/api/memories", JsonSerializer.Serialize(new Dictionary<string, string> { ["Name"] = "parity-note", ["Description"] = "d", ["Content"] = "remember this", ["WorkingDirectory"] = workDir }), ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(201, (int)remember.StatusCode, "relayed memory save (created): " + await remember.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
                         using HttpResponseMessage undo = await PostJsonAsync(http, port, "/v3.0/api/checkpoints/undo", JsonSerializer.Serialize(new Dictionary<string, string> { ["WorkingDirectory"] = workDir }), ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(200, (int)undo.StatusCode, "relayed undo (not a repository: nothing restored)");

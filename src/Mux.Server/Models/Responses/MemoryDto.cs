@@ -3,11 +3,14 @@ namespace Mux.Server.Models
     using System;
 
     /// <summary>
-    /// One persistent memory as returned by <c>/v3.0/api/memory</c>.
+    /// One persistent memory as returned by <c>/v3.0/api/memories</c>.
     /// </summary>
     public sealed class MemoryDto
     {
-        /// <summary>The memory's name (its slug).</summary>
+        /// <summary>The memory's id: its slug, unique within its scope. The path id of <c>/v3.0/api/memories/{id}</c>.</summary>
+        public string Id { get; set; } = string.Empty;
+
+        /// <summary>The memory's name as written; the slug when none was recorded.</summary>
         public string Name { get; set; } = string.Empty;
 
         /// <summary><c>project</c> or <c>global</c>.</summary>
