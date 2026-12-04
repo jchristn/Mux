@@ -3,6 +3,7 @@ namespace Mux.Core.Subagents
     using System;
     using System.Collections.Generic;
     using System.Text.Json.Serialization;
+    using Mux.Core.ConfigRecords;
 
     /// <summary>
     /// A named, user-authored subagent: a reusable persona the primary agent can delegate a scoped
@@ -12,7 +13,7 @@ namespace Mux.Core.Subagents
     /// unit of work keeps the parent's context clean and lets a cheaper or more specialized model do
     /// the work. Definitions are loaded from <c>~/.mux/subagents.json</c>.
     /// </summary>
-    public sealed class SubagentDefinition
+    public sealed class SubagentDefinition : IConfigRecord
     {
         #region Private-Members
 
@@ -25,6 +26,14 @@ namespace Mux.Core.Subagents
         #endregion
 
         #region Public-Members
+
+        /// <summary>
+        /// Stable identifier (PrettyId, prefix <see cref="Mux.Core.Constants.SubagentIdPrefix"/>), assigned by the store when missing
+        /// and kept across renames. Null until assigned.
+        /// </summary>
+        [JsonPropertyName("id")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Id { get; set; }
 
         /// <summary>
         /// The stable, unique name the model uses to select this subagent (for example
@@ -109,6 +118,7 @@ namespace Mux.Core.Subagents
         {
             return new SubagentDefinition
             {
+                Id = Id,
                 Name = _Name,
                 Description = _Description,
                 SystemPrompt = _SystemPrompt,

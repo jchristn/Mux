@@ -9,18 +9,21 @@ namespace Mux.Desktop.Views
     using Mux.Core.Models;
     using Mux.Core.Settings;
     using Mux.Desktop.I18n;
+    using Mux.Desktop.Services;
 
     /// <summary>
     /// A manager for the configured endpoints (parity with the TUI's <c>/endpoint</c>): a sortable table with
     /// per-row actions (edit, set-default, delete) and a green <c>default</c> badge on the active endpoint.
-    /// Persists to <c>endpoints.json</c> through <see cref="SettingsLoader"/> and invokes a callback after any
-    /// change so the shell's model picker can refresh.
+    /// Each action is one <see cref="DesktopEndpointEditor"/> mutation against <c>endpoints.json</c> as it is now, so
+    /// an endpoint another surface added or changed while the window was open is never overwritten. After any change
+    /// the list is redisplayed as saved and a callback lets the shell's model picker refresh.
     /// </summary>
     public sealed class EndpointsWindow : Window
     {
         private readonly Action? _OnChanged;
         private readonly Func<EndpointConfig, bool>? _OnUse;
         private readonly List<EndpointConfig> _Endpoints;
+        private readonly DesktopEndpointEditor _Editor;
         private readonly DataTableView<EndpointConfig> _Table;
 
         /// <summary>
@@ -32,6 +35,7 @@ namespace Mux.Desktop.Views
         {
             _OnChanged = onChanged;
             _OnUse = onUse;
+            _Editor = new DesktopEndpointEditor(SettingsLoader.GetConfigDirectory());
             _Endpoints = SettingsLoader.LoadEndpoints();
 
             AppTheme theme = AppTheme.Current;
@@ -144,16 +148,16 @@ namespace Mux.Desktop.Views
 
             if (await new EndpointFormDialog(endpoint, isNew: true).ShowDialog<bool>(this))
             {
-                _Endpoints.Add(endpoint);
-                Persist(endpoint);
+                Persist(() => _Editor.Add(endpoint));
             }
         }
 
         private async void OnEdit(EndpointConfig endpoint)
         {
+            EndpointConfig before = endpoint.Clone();
             if (await new EndpointFormDialog(endpoint, isNew: false).ShowDialog<bool>(this))
             {
-                Persist(endpoint);
+                Persist(() => _Editor.Edit(before, endpoint));
             }
         }
 
@@ -166,8 +170,7 @@ namespace Mux.Desktop.Views
 
             if (await new EndpointFormDialog(clone, isNew: true).ShowDialog<bool>(this))
             {
-                _Endpoints.Add(clone);
-                Persist(clone);
+                Persist(() => _Editor.Add(clone));
             }
         }
 
@@ -194,8 +197,8 @@ namespace Mux.Desktop.Views
             }
 
             // The shared copy keeps every field of the source (headers, region, project, auth placement, quirks).
-            _Endpoints.AddRange(Mux.Core.Utility.EndpointModelImport.CreateEndpoints(source, selected, _Endpoints));
-            Persist(null);
+            List<EndpointConfig> created = Mux.Core.Utility.EndpointModelImport.CreateEndpoints(source, selected, _Endpoints);
+            Persist(() => _Editor.Import(created));
         }
 
         private string UniqueName(string baseName)
@@ -217,41 +220,41 @@ namespace Mux.Desktop.Views
             bool confirmed = await new ConfirmDialog(Localizer.T("endpoint.delete.title"), Localizer.T("endpoint.delete.confirm") + " \"" + endpoint.Name + "\"?", Localizer.T("act.delete"), destructive: true).ShowDialog<bool>(this);
             if (confirmed)
             {
-                _Endpoints.Remove(endpoint);
-                Persist(null);
+                Persist(() => _Editor.Delete(endpoint.Id));
             }
         }
 
         private void OnSetDefault(EndpointConfig endpoint)
         {
-            foreach (EndpointConfig other in _Endpoints)
-            {
-                other.IsDefault = ReferenceEquals(other, endpoint);
-            }
-
-            Persist(null);
+            Persist(() => _Editor.SetDefault(endpoint.Id));
         }
 
-        private void Persist(EndpointConfig? justEditedDefault)
+        // Runs one mutation and redisplays the endpoints as saved. When the mutation fails (the name is taken, the
+        // endpoint was deleted elsewhere, the file does not parse) the list is reloaded from disk so the table shows
+        // what is stored. Best-effort; a later pass surfaces save errors inline.
+        private void Persist(Func<List<EndpointConfig>> mutation)
         {
-            if (justEditedDefault != null && justEditedDefault.IsDefault)
-            {
-                foreach (EndpointConfig other in _Endpoints)
-                {
-                    if (!ReferenceEquals(other, justEditedDefault))
-                    {
-                        other.IsDefault = false;
-                    }
-                }
-            }
-
+            List<EndpointConfig>? saved = null;
             try
             {
-                SettingsLoader.SaveEndpoints(_Endpoints);
+                saved = mutation();
             }
             catch (Exception)
             {
-                // Best-effort; a later pass surfaces save errors inline.
+                try
+                {
+                    saved = SettingsLoader.LoadEndpoints();
+                }
+                catch (Exception)
+                {
+                    // The file does not parse; keep showing what was loaded.
+                }
+            }
+
+            if (saved != null)
+            {
+                _Endpoints.Clear();
+                _Endpoints.AddRange(saved);
             }
 
             Refresh();

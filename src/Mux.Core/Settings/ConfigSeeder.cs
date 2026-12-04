@@ -196,7 +196,8 @@ namespace Mux.Core.Settings
                 }
                 catch (Exception)
                 {
-                    existing = new List<SubagentDefinition>();
+                    // A file that does not parse is the user's to fix; seeding over it would lose their definitions.
+                    return;
                 }
             }
 
@@ -262,7 +263,8 @@ namespace Mux.Core.Settings
                 }
                 catch (Exception)
                 {
-                    existing = new PricingTable();
+                    // A file that does not parse is the user's to fix; seeding over it would lose their prices.
+                    return;
                 }
             }
 

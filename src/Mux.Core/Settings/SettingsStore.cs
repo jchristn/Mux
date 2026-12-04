@@ -1,17 +1,19 @@
 namespace Mux.Core.Settings
 {
     using System;
+    using System.Collections.Generic;
     using System.IO;
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
+    using Mux.Core.ConfigRecords;
     using Mux.Core.Models;
 
     /// <summary>
     /// Reads and writes the global settings (<c>settings.json</c>). Loading normalizes the file (and rewrites it only
     /// when normalization changed it) and applies the <c>MUX_*</c> environment overrides, which are never written back.
     /// The Mux Cloud credential and connect switch are written only through <see cref="UpdateCloud"/>.
-    /// <para>Thread safety: see <see cref="ConfigStore"/>. Every write is atomic.</para>
+    /// <para>Thread safety: see <see cref="ConfigStore"/>. Every write is atomic and holds <c>settings.lock</c>.</para>
     /// </summary>
     public sealed class SettingsStore : ConfigStore
     {
@@ -20,8 +22,18 @@ namespace Mux.Core.Settings
         /// <summary>The file name inside the configuration directory.</summary>
         public const string FileName = "settings.json";
 
+        /// <summary>The lock file every write of <c>settings.json</c> holds, shared with <see cref="SearchProviderStore"/>.</summary>
+        public const string LockFileName = "settings.lock";
+
         /// <summary>The full path of the settings file.</summary>
         public string FilePath => PathOf(FileName);
+
+        #endregion
+
+        #region Private-Members
+
+        private const string _What = "the settings change";
+        private static readonly TimeSpan _LockTimeout = TimeSpan.FromSeconds(10);
 
         #endregion
 
@@ -75,8 +87,11 @@ namespace Mux.Core.Settings
         public void Save(MuxSettings settings)
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
-            EnsureSeeded();
-            ConfigJson.WriteFile(FilePath, PrepareSave(settings));
+            using (ConfigFileLock held = ConfigFileLock.Acquire(ConfigDirectory, LockFileName, _LockTimeout, _What))
+            {
+                EnsureSeeded();
+                ConfigJson.WriteFile(FilePath, PrepareSave(settings));
+            }
         }
 
         /// <summary>
@@ -88,11 +103,14 @@ namespace Mux.Core.Settings
         /// <exception cref="ArgumentNullException"><paramref name="settings"/> is null.</exception>
         /// <exception cref="IOException">The file could not be written.</exception>
         /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-        public Task SaveAsync(MuxSettings settings, CancellationToken token)
+        public async Task SaveAsync(MuxSettings settings, CancellationToken token)
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
-            EnsureSeeded();
-            return ConfigJson.WriteFileAsync(FilePath, PrepareSave(settings), token);
+            using (ConfigFileLock held = await ConfigFileLock.AcquireAsync(ConfigDirectory, LockFileName, _LockTimeout, _What, token).ConfigureAwait(false))
+            {
+                EnsureSeeded();
+                await ConfigJson.WriteFileAsync(FilePath, PrepareSave(settings), token).ConfigureAwait(false);
+            }
         }
 
         /// <summary>
@@ -106,10 +124,13 @@ namespace Mux.Core.Settings
         public CloudSettings UpdateCloud(Action<CloudSettings> change)
         {
             if (change == null) throw new ArgumentNullException(nameof(change));
-            EnsureSeeded();
-            MuxSettings normalized = PrepareCloudUpdate(change);
-            ConfigJson.WriteFile(FilePath, normalized);
-            return normalized.Cloud;
+            using (ConfigFileLock held = ConfigFileLock.Acquire(ConfigDirectory, LockFileName, _LockTimeout, _What))
+            {
+                EnsureSeeded();
+                MuxSettings normalized = PrepareCloudUpdate(change);
+                ConfigJson.WriteFile(FilePath, normalized);
+                return normalized.Cloud;
+            }
         }
 
         /// <summary>
@@ -124,10 +145,13 @@ namespace Mux.Core.Settings
         public async Task<CloudSettings> UpdateCloudAsync(Action<CloudSettings> change, CancellationToken token)
         {
             if (change == null) throw new ArgumentNullException(nameof(change));
-            EnsureSeeded();
-            MuxSettings normalized = PrepareCloudUpdate(change);
-            await ConfigJson.WriteFileAsync(FilePath, normalized, token).ConfigureAwait(false);
-            return normalized.Cloud;
+            using (ConfigFileLock held = await ConfigFileLock.AcquireAsync(ConfigDirectory, LockFileName, _LockTimeout, _What, token).ConfigureAwait(false))
+            {
+                EnsureSeeded();
+                MuxSettings normalized = PrepareCloudUpdate(change);
+                await ConfigJson.WriteFileAsync(FilePath, normalized, token).ConfigureAwait(false);
+                return normalized.Cloud;
+            }
         }
 
         #endregion
@@ -170,7 +194,9 @@ namespace Mux.Core.Settings
         private MuxSettings PrepareSave(MuxSettings settings)
         {
             MuxSettings normalized = SettingsNormalizer.Normalize(settings);
-            CloudSettings? onDisk = TryLoadPersisted()?.Cloud;
+            MuxSettings? persisted = TryLoadPersisted();
+            RestoreProviderIds(normalized, persisted);
+            CloudSettings? onDisk = persisted?.Cloud;
             if (onDisk != null)
             {
                 normalized.Cloud.Enabled = onDisk.Enabled;
@@ -180,6 +206,22 @@ namespace Mux.Core.Settings
             }
 
             return normalized;
+        }
+
+        // A copy loaded before the search providers had ids (or built by a caller that dropped them) keeps the id each
+        // provider name has on disk, so a whole-settings save never changes a provider's id.
+        private static void RestoreProviderIds(MuxSettings settings, MuxSettings? persisted)
+        {
+            if (persisted == null) return;
+            foreach (ExternalSearchProviderConfig provider in settings.ExternalSearch.Providers)
+            {
+                if (!string.IsNullOrEmpty(provider.Id)) continue;
+                List<ExternalSearchProviderConfig> named = persisted.ExternalSearch.Providers.FindAll(p => string.Equals(p.Name, provider.Name, StringComparison.OrdinalIgnoreCase));
+                if (named.Count == 1 && !string.IsNullOrEmpty(named[0].Id) && !settings.ExternalSearch.Providers.Exists(p => string.Equals(p.Id, named[0].Id, StringComparison.Ordinal)))
+                {
+                    provider.Id = named[0].Id;
+                }
+            }
         }
 
         private MuxSettings PrepareCloudUpdate(Action<CloudSettings> change)

@@ -7,7 +7,7 @@ namespace Mux.Core.Settings
     /// <summary>
     /// The <c>mcp-servers.json</c> document: <c>{ "servers": [ ... ] }</c>.
     /// </summary>
-    internal sealed class McpServersFile
+    public sealed class McpServersFile
     {
         /// <summary>
         /// The MCP server configurations; null when the file has none.

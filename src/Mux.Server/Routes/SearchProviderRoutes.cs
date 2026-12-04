@@ -5,6 +5,8 @@ namespace Mux.Server.Routes
     using System.Linq;
     using System.Text.Json;
     using System.Threading.Tasks;
+    using Mux.Core.ConfigRecords;
+    using Mux.Core.Enums;
     using Mux.Core.Models;
     using Mux.Core.Settings;
     using Mux.Server.Models;
@@ -84,9 +86,9 @@ namespace Mux.Server.Routes
 
                 try
                 {
-                    MuxSettings settings = SettingsLoader.LoadSettings();
-                    settings.ExternalSearch = Apply(body, settings.ExternalSearch);
-                    SettingsLoader.SaveSettings(settings);
+                    // One locked change against settings.json as it is now: a blank key keeps the key stored under the
+                    // same name at the moment of the write, and each provider keeps its id.
+                    Mutations().ReplaceSettings(body.Enabled, body.AllowFallback, current => Apply(body, current));
                     req.Http.Response.StatusCode = 200;
                     return await Task.FromResult<object>(ToDto(SettingsLoader.LoadSettings().ExternalSearch)).ConfigureAwait(false);
                 }
@@ -101,9 +103,10 @@ namespace Mux.Server.Routes
             {
                 if (!ApiAuth.Authorize(req.Http, _ApiKey)) return Unauthorized(req.Http);
                 string name = Uri.UnescapeDataString(req.Parameters?["name"] ?? string.Empty);
-                MuxSettings settings = SettingsLoader.LoadSettings();
-                int removed = settings.ExternalSearch.Providers.RemoveAll(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
-                if (removed == 0)
+                SearchProviderMutations mutations = Mutations();
+                List<ExternalSearchProviderConfig> targets = (await mutations.Store.LoadAsync(req.Http.Token).ConfigureAwait(false))
+                    .Where(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase) && p.Id != null).ToList();
+                if (targets.Count == 0)
                 {
                     req.Http.Response.StatusCode = 404;
                     return new ApiError("NotFound", "No search provider is named '" + name + "'.");
@@ -111,7 +114,18 @@ namespace Mux.Server.Routes
 
                 try
                 {
-                    SettingsLoader.SaveSettings(settings);
+                    foreach (ExternalSearchProviderConfig target in targets)
+                    {
+                        try
+                        {
+                            await mutations.DeleteAsync(target.Id!, null, req.Http.Token).ConfigureAwait(false);
+                        }
+                        catch (ConfigRecordNotFoundException)
+                        {
+                            // Deleted elsewhere meanwhile; the outcome is the same.
+                        }
+                    }
+
                     req.Http.Response.StatusCode = 200;
                     return await Task.FromResult<object>(ToDto(SettingsLoader.LoadSettings().ExternalSearch)).ConfigureAwait(false);
                 }
@@ -154,12 +168,17 @@ namespace Mux.Server.Routes
             return dto;
         }
 
-        private static ExternalSearchSettings Apply(SearchSettingsDto body, ExternalSearchSettings existing)
+        private static SearchProviderMutations Mutations()
         {
-            ExternalSearchSettings result = new ExternalSearchSettings { Enabled = body.Enabled, AllowFallback = body.AllowFallback };
+            return new SearchProviderMutations(SettingsLoader.GetConfigDirectory(), EndpointChangeOriginEnum.Rest);
+        }
+
+        private static List<ExternalSearchProviderConfig> Apply(SearchSettingsDto body, List<ExternalSearchProviderConfig> existing)
+        {
+            List<ExternalSearchProviderConfig> result = new List<ExternalSearchProviderConfig>();
             foreach (SearchProviderDto provider in body.Providers)
             {
-                ExternalSearchProviderConfig? stored = existing.Providers.FirstOrDefault(p => string.Equals(p.Name, provider.Name, StringComparison.OrdinalIgnoreCase));
+                ExternalSearchProviderConfig? stored = existing.FirstOrDefault(p => string.Equals(p.Name, provider.Name, StringComparison.OrdinalIgnoreCase));
                 ExternalSearchProviderConfig config = new ExternalSearchProviderConfig
                 {
                     Name = provider.Name.Trim(),
@@ -175,7 +194,7 @@ namespace Mux.Server.Routes
                     config.TimeoutMs = provider.TimeoutMs;
                 }
 
-                result.Providers.Add(config);
+                result.Add(config);
             }
 
             return result;

@@ -6,15 +6,17 @@ namespace Mux.Core.Settings
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
+    using Mux.Core.ConfigRecords;
     using Mux.Core.Models;
 
     /// <summary>
-    /// Reads and writes <c>prompts.json</c>: the switchable prompt profiles (exactly one active) and the operational
-    /// prompt overrides (catalog key to override text). Also resolves the system prompt from its sources.
-    /// <para>Thread safety: see <see cref="ConfigStore"/>. Saving profiles or overrides rewrites the whole file and keeps
-    /// the other part as read, so two concurrent saves can race.</para>
+    /// Reads and writes <c>prompts.json</c> under <c>prompts.lock</c>: the switchable prompt profiles (exactly one
+    /// active, each with a <c>prm_</c> id) and the operational prompt overrides (catalog key to override text). Also
+    /// resolves the system prompt from its sources. A file that does not parse loads as empty but is never overwritten.
+    /// Change profiles through <see cref="PromptProfileMutations"/> and overrides through <see cref="SetOperational"/>.
+    /// <para>Thread safety: see <see cref="ConfigRecordStore{TDocument, TRecord}"/>.</para>
     /// </summary>
-    public sealed class PromptStore : ConfigStore
+    public sealed class PromptStore : ConfigRecordStore<PromptsFile, PromptProfile>
     {
         #region Public-Members
 
@@ -24,8 +26,33 @@ namespace Mux.Core.Settings
         /// <summary>The name of the optional system prompt file inside the configuration directory.</summary>
         public const string SystemPromptFileName = "system-prompt.md";
 
-        /// <summary>The full path of the prompts file.</summary>
-        public string FilePath => PathOf(FileName);
+        /// <inheritdoc/>
+        public override string IdPrefix => Constants.PromptProfileIdPrefix;
+
+        /// <inheritdoc/>
+        public override string RecordKind => "prompt profile";
+
+        #endregion
+
+        #region Protected-Members
+
+        /// <inheritdoc/>
+        protected override string DocumentFileName => FileName;
+
+        /// <inheritdoc/>
+        protected override string ChangeDescription => "the prompt change";
+
+        /// <inheritdoc/>
+        protected override IReadOnlyList<string> RecordsPath => _RecordsPath;
+
+        /// <inheritdoc/>
+        protected override bool TolerateUnreadableFile => true;
+
+        #endregion
+
+        #region Private-Members
+
+        private static readonly string[] _RecordsPath = new string[] { "prompts" };
 
         #endregion
 
@@ -45,113 +72,134 @@ namespace Mux.Core.Settings
         #region Public-Methods
 
         /// <summary>
-        /// Load the prompt profiles.
+        /// Replace the prompt profiles. Exactly one profile is normalized to active (the first, if none or several are
+        /// marked); the list passed in is updated the same way, in place. The operational overrides are preserved.
         /// </summary>
-        /// <returns>The profiles; empty when the file is missing or not valid JSON.</returns>
-        public List<PromptProfile> Load()
-        {
-            return ReadFile().Prompts ?? new List<PromptProfile>();
-        }
-
-        /// <summary>
-        /// Load the prompt profiles.
-        /// </summary>
-        /// <param name="token">Cancellation token.</param>
-        /// <returns>The profiles; empty when the file is missing or not valid JSON.</returns>
-        /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-        public async Task<List<PromptProfile>> LoadAsync(CancellationToken token)
-        {
-            PromptsFile file = await ReadFileAsync(token).ConfigureAwait(false);
-            return file.Prompts ?? new List<PromptProfile>();
-        }
-
-        /// <summary>
-        /// Save the prompt profiles. Exactly one profile is normalized to active (the first, if none or several are
-        /// marked); the list passed in is updated in place. The operational overrides are preserved.
-        /// </summary>
-        /// <param name="prompts">The profiles to persist.</param>
-        /// <exception cref="ArgumentNullException"><paramref name="prompts"/> is null.</exception>
+        /// <param name="records">The profiles to persist.</param>
+        /// <returns>The profiles as saved.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="records"/> is null.</exception>
+        /// <exception cref="ConfigFileJsonException">The file on disk does not parse; it is left untouched.</exception>
         /// <exception cref="IOException">The file could not be written.</exception>
-        public void Save(List<PromptProfile> prompts)
+        public override List<PromptProfile> Save(List<PromptProfile> records)
         {
-            if (prompts == null) throw new ArgumentNullException(nameof(prompts));
-            EnsureSeeded();
-            NormalizeActiveProfile(prompts);
-            PromptsFile file = ReadFile();
-            file.Prompts = prompts;
-            ConfigJson.WriteFile(FilePath, file);
+            if (records == null) throw new ArgumentNullException(nameof(records));
+            NormalizeActiveProfile(records);
+            return base.Save(records);
         }
 
         /// <summary>
-        /// Save the prompt profiles (see <see cref="Save"/>).
+        /// Replace the prompt profiles (see <see cref="Save"/>).
         /// </summary>
-        /// <param name="prompts">The profiles to persist.</param>
+        /// <param name="records">The profiles to persist.</param>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>A task that completes when the file is written.</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="prompts"/> is null.</exception>
+        /// <returns>The profiles as saved.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="records"/> is null.</exception>
+        /// <exception cref="ConfigFileJsonException">The file on disk does not parse; it is left untouched.</exception>
         /// <exception cref="IOException">The file could not be written.</exception>
         /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-        public async Task SaveAsync(List<PromptProfile> prompts, CancellationToken token)
+        public override Task<List<PromptProfile>> SaveAsync(List<PromptProfile> records, CancellationToken token)
         {
-            if (prompts == null) throw new ArgumentNullException(nameof(prompts));
-            EnsureSeeded();
-            NormalizeActiveProfile(prompts);
-            PromptsFile file = await ReadFileAsync(token).ConfigureAwait(false);
-            file.Prompts = prompts;
-            await ConfigJson.WriteFileAsync(FilePath, file, token).ConfigureAwait(false);
+            if (records == null) throw new ArgumentNullException(nameof(records));
+            NormalizeActiveProfile(records);
+            return base.SaveAsync(records, token);
         }
 
         /// <summary>
         /// Load the operational prompt overrides.
         /// </summary>
-        /// <returns>The overrides (ordinal keys); empty when none are stored.</returns>
+        /// <returns>The overrides (ordinal keys); empty when none are stored or the file does not parse.</returns>
         public Dictionary<string, string> LoadOperational()
         {
-            return CopyOperational(ReadFile().Operational);
+            try
+            {
+                return CopyOperational(ReadDocument().Operational);
+            }
+            catch (Exception ex) when (ex is JsonException || ex is IOException)
+            {
+                return CopyOperational(null);
+            }
         }
 
         /// <summary>
         /// Load the operational prompt overrides.
         /// </summary>
         /// <param name="token">Cancellation token.</param>
-        /// <returns>The overrides (ordinal keys); empty when none are stored.</returns>
+        /// <returns>The overrides (ordinal keys); empty when none are stored or the file does not parse.</returns>
         /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
         public async Task<Dictionary<string, string>> LoadOperationalAsync(CancellationToken token)
         {
-            PromptsFile file = await ReadFileAsync(token).ConfigureAwait(false);
-            return CopyOperational(file.Operational);
+            try
+            {
+                return CopyOperational((await ReadDocumentAsync(token).ConfigureAwait(false)).Operational);
+            }
+            catch (Exception ex) when (ex is JsonException || ex is IOException)
+            {
+                return CopyOperational(null);
+            }
         }
 
         /// <summary>
-        /// Save the operational prompt overrides, preserving the profiles. An empty map clears the section.
+        /// Replace the operational prompt overrides under the lock, preserving the profiles. An empty map clears the
+        /// section. Prefer <see cref="SetOperational"/>, which changes one key against the file as it is now.
         /// </summary>
         /// <param name="operational">The overrides (catalog key to override text).</param>
         /// <exception cref="ArgumentNullException"><paramref name="operational"/> is null.</exception>
+        /// <exception cref="ConfigFileJsonException">The file on disk does not parse; it is left untouched.</exception>
         /// <exception cref="IOException">The file could not be written.</exception>
         public void SaveOperational(Dictionary<string, string> operational)
         {
             if (operational == null) throw new ArgumentNullException(nameof(operational));
-            PromptsFile file = ReadFile();
-            file.Operational = operational.Count == 0 ? null : new Dictionary<string, string>(operational, StringComparer.Ordinal);
-            WriteFile(file);
+            Dictionary<string, string> copy = new Dictionary<string, string>(operational, StringComparer.Ordinal);
+            Update((document, profiles) => document.Operational = copy.Count == 0 ? null : copy);
         }
 
         /// <summary>
-        /// Save the operational prompt overrides (see <see cref="SaveOperational"/>).
+        /// Replace the operational prompt overrides (see <see cref="SaveOperational"/>).
         /// </summary>
         /// <param name="operational">The overrides (catalog key to override text).</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>A task that completes when the file is written.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="operational"/> is null.</exception>
+        /// <exception cref="ConfigFileJsonException">The file on disk does not parse; it is left untouched.</exception>
         /// <exception cref="IOException">The file could not be written.</exception>
         /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
-        public async Task SaveOperationalAsync(Dictionary<string, string> operational, CancellationToken token)
+        public Task SaveOperationalAsync(Dictionary<string, string> operational, CancellationToken token)
         {
             if (operational == null) throw new ArgumentNullException(nameof(operational));
-            PromptsFile file = await ReadFileAsync(token).ConfigureAwait(false);
-            file.Operational = operational.Count == 0 ? null : new Dictionary<string, string>(operational, StringComparer.Ordinal);
-            EnsureSeeded();
-            await ConfigJson.WriteFileAsync(FilePath, file, token).ConfigureAwait(false);
+            Dictionary<string, string> copy = new Dictionary<string, string>(operational, StringComparer.Ordinal);
+            return UpdateAsync((document, profiles) => document.Operational = copy.Count == 0 ? null : copy, token);
+        }
+
+        /// <summary>
+        /// Set or clear one operational prompt override under the lock, against the file as it is now, preserving the
+        /// profiles and every other override.
+        /// </summary>
+        /// <param name="key">The catalog key.</param>
+        /// <param name="content">The override text, or null to clear the override.</param>
+        /// <returns>True when the stored overrides changed.</returns>
+        /// <exception cref="ArgumentException"><paramref name="key"/> is blank.</exception>
+        /// <exception cref="ConfigFileJsonException">The file on disk does not parse; it is left untouched.</exception>
+        /// <exception cref="IOException">The file could not be written.</exception>
+        public bool SetOperational(string key, string? content)
+        {
+            if (string.IsNullOrWhiteSpace(key)) throw new ArgumentException("An operational prompt key is required.", nameof(key));
+            bool changed = false;
+            Update((document, profiles) =>
+            {
+                Dictionary<string, string> overrides = CopyOperational(document.Operational);
+                if (content == null)
+                {
+                    changed = overrides.Remove(key);
+                }
+                else if (!overrides.TryGetValue(key, out string? existing) || !string.Equals(existing, content, StringComparison.Ordinal))
+                {
+                    overrides[key] = content;
+                    changed = true;
+                }
+
+                document.Operational = overrides.Count == 0 ? null : overrides;
+            });
+            return changed;
         }
 
         /// <summary>
@@ -222,37 +270,29 @@ namespace Mux.Core.Settings
 
         #endregion
 
+        #region Protected-Methods
+
+        /// <inheritdoc/>
+        protected override List<PromptProfile>? GetRecords(PromptsFile document)
+        {
+            return document.Prompts;
+        }
+
+        /// <inheritdoc/>
+        protected override void SetRecords(PromptsFile document, List<PromptProfile> records)
+        {
+            document.Prompts = records;
+        }
+
+        /// <inheritdoc/>
+        protected override void NormalizeRecords(List<PromptProfile> records)
+        {
+            NormalizeActiveProfile(records);
+        }
+
+        #endregion
+
         #region Private-Methods
-
-        private PromptsFile ReadFile()
-        {
-            try
-            {
-                return ConfigJson.ReadFile<PromptsFile>(FilePath) ?? new PromptsFile();
-            }
-            catch (JsonException)
-            {
-                return new PromptsFile();
-            }
-        }
-
-        private async Task<PromptsFile> ReadFileAsync(CancellationToken token)
-        {
-            try
-            {
-                return await ConfigJson.ReadFileAsync<PromptsFile>(FilePath, token).ConfigureAwait(false) ?? new PromptsFile();
-            }
-            catch (JsonException)
-            {
-                return new PromptsFile();
-            }
-        }
-
-        private void WriteFile(PromptsFile file)
-        {
-            EnsureSeeded();
-            ConfigJson.WriteFile(FilePath, file);
-        }
 
         private static Dictionary<string, string> CopyOperational(Dictionary<string, string>? stored)
         {

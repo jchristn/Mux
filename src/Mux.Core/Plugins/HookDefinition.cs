@@ -3,6 +3,7 @@ namespace Mux.Core.Plugins
     using System;
     using System.Collections.Generic;
     using System.Text.Json.Serialization;
+    using Mux.Core.ConfigRecords;
 
     /// <summary>
     /// A user-authored hook: an external command mux runs out-of-process when a given
@@ -10,7 +11,7 @@ namespace Mux.Core.Plugins
     /// stdin; its stdout can be surfaced back into the session, and its exit code can veto a vetoable event.
     /// Hooks are the plugin system's event side — they extend mux without being loaded into its process.
     /// </summary>
-    public sealed class HookDefinition
+    public sealed class HookDefinition : IConfigRecord
     {
         #region Private-Members
 
@@ -22,6 +23,14 @@ namespace Mux.Core.Plugins
         #endregion
 
         #region Public-Members
+
+        /// <summary>
+        /// Stable identifier (PrettyId, prefix <see cref="Mux.Core.Constants.HookIdPrefix"/>), assigned by the store when missing
+        /// and kept across renames. Null until assigned.
+        /// </summary>
+        [JsonPropertyName("id")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Id { get; set; }
 
         /// <summary>
         /// An optional human-readable name for the hook, used in listings and notices. Never null.

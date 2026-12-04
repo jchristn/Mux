@@ -10,6 +10,7 @@ namespace Mux.Desktop.Views
     using Mux.Core.Models;
     using Mux.Core.Settings;
     using Mux.Desktop.I18n;
+    using Mux.Desktop.Services;
 
     /// <summary>
     /// The first-run setup wizard for mux Desktop. Mirrors the TUI's guided flow: a welcome step, defining the
@@ -157,30 +158,14 @@ namespace Mux.Desktop.Views
             ShowFinishStep();
         }
 
-        // Persists the new endpoint through the shared settings loader. When it is the first endpoint, or when
-        // the user marked it default in the form, it becomes the sole default. Best-effort: a save failure is
-        // swallowed here (the endpoints window surfaces persistence errors on its own).
+        // Adds the new endpoint as one mutation against endpoints.json as it is now. When the file had no endpoints
+        // it becomes the default; when the user marked it default in the form, the others are demoted. Best-effort: a
+        // save failure is swallowed here (the endpoints window surfaces persistence errors on its own).
         private void SaveEndpoint(EndpointConfig endpoint)
         {
             try
             {
-                List<EndpointConfig> endpoints = SettingsLoader.LoadEndpoints();
-                if (endpoints.Count == 0)
-                {
-                    endpoint.IsDefault = true;
-                }
-
-                endpoints.Add(endpoint);
-
-                if (endpoint.IsDefault)
-                {
-                    foreach (EndpointConfig other in endpoints)
-                    {
-                        other.IsDefault = ReferenceEquals(other, endpoint);
-                    }
-                }
-
-                SettingsLoader.SaveEndpoints(endpoints);
+                new DesktopEndpointEditor(SettingsLoader.GetConfigDirectory()).Add(endpoint);
             }
             catch (Exception)
             {

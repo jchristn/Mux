@@ -7,7 +7,7 @@ namespace Mux.Core.Settings
     /// <summary>
     /// The <c>subagents.json</c> document: <c>{ "subagents": [ ... ] }</c>.
     /// </summary>
-    internal sealed class SubagentsFile
+    public sealed class SubagentsFile
     {
         /// <summary>
         /// The subagent definitions; null when the file has none.

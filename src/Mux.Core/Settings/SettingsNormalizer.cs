@@ -194,6 +194,7 @@ namespace Mux.Core.Settings
 
                 ExternalSearchProviderConfig copy = new ExternalSearchProviderConfig
                 {
+                    Id = provider.Id,
                     Name = provider.Name,
                     ProviderType = provider.ProviderType,
                     Endpoint = provider.Endpoint,

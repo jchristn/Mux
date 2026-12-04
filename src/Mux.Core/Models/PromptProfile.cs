@@ -1,6 +1,7 @@
 namespace Mux.Core.Models
 {
     using System.Text.Json.Serialization;
+    using Mux.Core.ConfigRecords;
 
     /// <summary>
     /// A named, switchable set of the prompts mux sends to the model. Persisted in
@@ -10,8 +11,16 @@ namespace Mux.Core.Models
     /// <c>{WorkingDirectory}</c> and <c>{ToolDescriptions}</c> placeholders, which are substituted at run
     /// time).
     /// </summary>
-    public class PromptProfile
+    public class PromptProfile : IConfigRecord
     {
+        /// <summary>
+        /// Stable identifier (PrettyId, prefix <see cref="Mux.Core.Constants.PromptProfileIdPrefix"/>), assigned by the store when missing
+        /// and kept across renames. Null until assigned.
+        /// </summary>
+        [JsonPropertyName("id")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Id { get; set; }
+
         /// <summary>
         /// The profile's unique display name.
         /// </summary>
