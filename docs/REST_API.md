@@ -109,7 +109,35 @@ affected.
 
 **Request ids.** Every response carries `X-Request-Id`. A well-formed inbound `X-Request-Id` (1 to 128 letters,
 digits, `.`, `_`, `:`, `-`) is echoed; otherwise the server mints one (`req_...`). Error bodies carry it as
-`RequestId`, and the server's request log line ends with it.
+`requestId`, and the server's request log line ends with it.
+
+## Conventions (v3.0)
+
+- **Paths.** Every route is under `/v3.0`. A `/v1.0` path (the 2.x API) answers `426` with
+  `{ "Error": "ClientUpgradeRequired", "Message": "..." }`, the 2.x error shape, so an old client can tell the user
+  to update.
+- **JSON.** Property names are camelCase on the wire, in requests and replies. Field lists below written with a
+  capital first letter (for example `{ Items, Count }`) name the same fields; send and read them camelCase. Request
+  bodies are matched without regard to case.
+- **Errors.** Every failure is one `ErrorResponse`: `{ "code", "message", "requestId", "errors"?, "field"?,
+  "detailCode"?, "args"?, "retryAfterSeconds"?, "reason"?, "requiredPermission"?, "requestType"?, "resourceId"? }`.
+  `code` is PascalCase and matches Mux Cloud: `BadRequest`, `ValidationFailed` (with `errors` or `field`),
+  `InvalidHost`, `Unauthorized`, `Forbidden`, `OriginNotAllowed`, `NotFound`, `Conflict`, `ProtectedRecord`,
+  `PreconditionFailed`, `BodyTooLarge`, `TooManyAttempts`, `UpstreamError`, `Unavailable`, `InternalServerError`.
+- **Status codes.** `200` for reads and updates, `201` for creates (the body is the created record), `400` for a
+  malformed or invalid body, `401` without a valid credential, `403` when the caller may not do this (for example a
+  relayed tool approval while `cloud.allowRemoteToolApproval` is false), `404` for an unknown record, `409` for a
+  name in use or a protected record, `412` for a stale `If-Match`, `429` when rate limited (with `Retry-After`),
+  `502` when an upstream model backend fails.
+- **Paging.** Every collection is paged: `?pageNumber=1&pageSize=25` (page size 1 to 1000, default 25), and
+  `sortBy`/`sortDir` where a route lists sort fields (an unknown field is `400`). The reply is
+  `{ "items", "pageNumber", "pageSize", "totalCount", "totalPages" }`. A usage time series returns every bucket on
+  one page unless `pageSize` is given.
+- **Records.** Configuration collections change one record at a time. Records carry a stable `id` (prefix `ep_`,
+  `mcp_`, `prm_`, `sag_`, `hok_`, `cmd_`, `srp_`) and a `revision`. `GET /{id}` sends the revision as an `ETag`;
+  `PUT`, `PATCH`, and `DELETE` accept `If-Match` and answer `412` when the record changed meanwhile. `{id}` also
+  accepts the record's name. Secrets are write-only: replies carry a `...Set` flag, and a blank secret on a write
+  keeps the stored one.
 
 ## API documentation (OpenAPI / Swagger)
 
@@ -133,21 +161,33 @@ All paths are versioned under `/v3.0/api`.
 |---|---|---|---|
 | GET | `/openapi.json` | none | OpenAPI 3.0 document describing the whole API (see [API documentation](#api-documentation-openapi--swagger)). |
 | GET | `/swagger` | none | Interactive Swagger UI. |
-| GET | `/v3.0/api/health` | none | Status, product version, **`contractVersion`** (the REST/SSE API contract a client negotiates against), pid, uptime. |
+| GET | `/v3.0/api/health` | none | Status, product version, **`apiVersion`** (`3`, the REST API version a client negotiates against), **`features`** (optional capabilities: `ws-tickets`, `config-records`, `endpoint-revisions`, `endpoint-export`), pid, uptime. |
 | GET | `/v3.0/api/overview` | key | The dashboard home aggregate: version, uptime, auth state, config directory, counts (endpoints, MCP servers, prompts, subagents, skills, hooks, commands, keybindings, sessions, messages), the default endpoint, recent sessions, derived `Notices`, and `Observability`: `{ "Enabled", "ServiceName", "OtlpEndpoint", "Services": [ { "Kind", "Name", "Url", "Credentials" } ] }` (OpenTelemetry export status and the bundled Grafana/Prometheus/Tempo/Loki URLs with local default credentials, for the External services card; see [TELEMETRY.md](../TELEMETRY.md)). |
-| GET | `/v3.0/api/endpoints` | key | Configured endpoints (name, adapter type, base URL, model, default). **No secrets.** |
-| GET | `/v3.0/api/endpoints/detail` | key | Full endpoint fields for editing, including the stable `Id` (`ep_` prefix), **secrets masked** (`apiKeySet` flag; header/key values blanked). |
-| PUT | `/v3.0/api/endpoints` | key | Save endpoints (`{ "items": [ … ] }`) as an upsert: each item updates the endpoint with its `Id` (or, without one, its name), and endpoints not sent are kept, so one added elsewhere meanwhile survives. Delete with `DELETE`. An item that repeats the `Id` of an earlier item is a copy that gets a new id and keeps the stored secrets. A blank secret preserves the stored one. |
-| DELETE | `/v3.0/api/endpoints?name=<name>` | key | Delete an endpoint. |
-| GET | `/v3.0/api/endpoints/models?name=<name>` | key | Ask the endpoint's backend which models its credentials can use: `{ Name, AdapterType, ConfiguredModel, Success, Models, ErrorCode, ErrorMessage }`. Vertex AI reports `models_not_supported`. |
-| POST | `/v3.0/api/endpoints/import` | key | `{ "Source": "<endpoint>", "Models": [ … ] }` adds one endpoint per model, each a server-side copy of the source endpoint (stored keys carry over), with a unique name. Already-configured models are skipped. Returns the endpoint list; `409` when another client took one of the new names meanwhile. |
-| GET | `/v3.0/api/palettes` | key | Every built-in and custom color palette, fully resolved, with `Active` (the shared `colorPalette`; omitted until one is chosen) and `CursorBlink`. |
-| PUT | `/v3.0/api/palettes/active` | key | `{ "Id": "<palette id or system>" }` sets the palette every surface renders with. Returns the listing. |
-| PUT | `/v3.0/api/palettes` | key | `{ "Palette": { Id, Name, Dark, Base, Colors }, "Activate": true }` adds or replaces a custom palette. `Colors` maps role names to hex values, and roles left out inherit from `Base`. |
-| DELETE | `/v3.0/api/palettes?id=<id>` | key | Delete a custom palette. If it was active, the default becomes active. Built-ins cannot be deleted. |
-| GET/PUT/DELETE | `/v3.0/api/mcp-servers` | key | CRUD over MCP servers (auth secret masked/preserved). DELETE takes `?name=`. |
-| POST | `/v3.0/api/mcp-servers/validate` | key | Connect to a saved server (`{ "Name" }`) or an unsaved definition (`{ "Server": { … } }`; a blank `AuthSecret` reuses the saved secret), run the MCP handshake, and list its tools. Optional `TimeoutSeconds` (1 to 120, default 30). Always `200` with `{ "Name", "Connected", "Method", "ToolCount", "Tools", "Error", "Details", "ElapsedMs" }`. On failure `Error` is the one-line cause (`connection refused by host:port`, `host not found`, `TLS handshake … failed`, `no response … within N s`, `HTTP 401 Unauthorized`, `initialize returned JSON-RPC error …`, or `command 'x' was not found on PATH`), and `Details` is the diagnosis: the request URL, HTTP status, `Content-Type`, `Content-Length`, `WWW-Authenticate`, `Retry-After`, `Server`, whether an `Mcp-Session-Id` was issued, the start of the response body, the MCP client's error, and for stdio the resolved command path and the server's stderr. Auth secrets never appear. `404` for an unknown name, `400` for an empty or invalid body. |
-| GET/PUT | `/v3.0/api/prompts` | key | Prompt profiles (name, active, and all three prompt fields: `systemPrompt`, `toolsDisabledPrompt`, `compactionPrompt`). On PUT a blank field inherits the built-in default; a `null` (omitted) advanced field preserves the stored value. |
+| GET | `/v3.0/api/endpoints` | key | Configured endpoints, paged, with every editable field, `id`, and `revision`. **Secrets masked** (`apiKeySet`; header values blank with `valueSet`). |
+| POST | `/v3.0/api/endpoints` | key | Create an endpoint (`201`). `409` when the name is in use. |
+| GET | `/v3.0/api/endpoints/{id}` | key | One endpoint (by id or name), with an `ETag`. |
+| PATCH | `/v3.0/api/endpoints/{id}` | key | Change the fields sent; others keep their values. A blank secret keeps the stored one. Honors `If-Match`. |
+| DELETE | `/v3.0/api/endpoints/{id}` | key | Delete an endpoint and return it. Honors `If-Match`. |
+| POST | `/v3.0/api/endpoints/{id}/rename` | key | `{ "name" }`: rename, keeping the id and stored secrets. |
+| POST | `/v3.0/api/endpoints/{id}/default` | key | Make this the default endpoint (the others are demoted). |
+| POST | `/v3.0/api/endpoints/{id}/duplicate` | key | `{ "name"? }`: copy the endpoint, stored secrets included, under a new id (`201`). |
+| POST | `/v3.0/api/endpoints/{id}/load` | key | Warm the model (`{ ok, reachable, error }`); `502` when the endpoint cannot be reached. |
+| GET | `/v3.0/api/endpoints/{id}/models` | key | Ask the endpoint's backend which models its credentials can use: `{ id, name, adapterType, configuredModel, success, models }`. A backend failure is `502` with the backend's code in `detailCode` (Vertex AI reports `models_not_supported`). |
+| POST | `/v3.0/api/endpoints/import` | key | `{ "source": "<endpoint id or name>", "models": [ ... ] }` adds one endpoint per model, each a server-side copy of the source (stored keys carry over), with a unique name. Already-configured models are skipped. `201` with the created endpoints as a page. |
+| GET | `/v3.0/api/endpoints/export` | key | `endpoints.json` as stored, secrets masked (`"set"` or `"not set"`), as a download. |
+| POST | `/v3.0/api/endpoints/export/unmasked` | key | The same file with secrets in clear, `Cache-Control: no-store`, at most 5 calls a minute per source (`429`), and an audit log line. |
+| GET | `/v3.0/api/palettes` | key | Every built-in and custom color palette, fully resolved (paged). |
+| POST | `/v3.0/api/palettes` | key | `{ id, name, dark, base, colors }` adds a custom palette (`201`). `colors` maps role names to hex values; roles left out inherit from `base`. `409` for an id in use or a built-in id. |
+| GET/PUT/DELETE | `/v3.0/api/palettes/{id}` | key | Read, replace, or delete one palette. Built-ins are read-only (`409` `ProtectedRecord`). Deleting the active palette makes the default active. |
+| GET | `/v3.0/api/palettes/active` | key | `{ active, defaultId, cursorBlink }`; `active` is omitted until one is chosen. |
+| PUT | `/v3.0/api/palettes/active` | key | `{ "id": "<palette id or system>" }` sets the palette every surface renders with. `404` for an unknown id. |
+| GET/POST | `/v3.0/api/mcp-servers` | key | List (paged) or create (`201`) MCP servers. The auth secret is write-only (`authSecretSet`). `409` for a name in use. |
+| GET/PUT/DELETE | `/v3.0/api/mcp-servers/{id}` | key | Read, replace, or delete one server (by id or name). A blank `authSecret` keeps the stored one. |
+| POST | `/v3.0/api/mcp-servers/{id}/validate` | key | Connect to a saved server, run the MCP handshake, and list its tools. Optional `{ "timeoutSeconds" }` (1 to 120, default 30). |
+| POST | `/v3.0/api/mcp-servers/validate` | key | The same for an unsaved definition: `{ "server": { ... } }`. Always `200` with `{ "name", "connected", "method", "toolCount", "tools", "error", "details", "elapsedMs" }`. On failure `error` is the one-line cause (`connection refused by host:port`, `host not found`, `TLS handshake ... failed`, `no response ... within N s`, `HTTP 401 Unauthorized`, `initialize returned JSON-RPC error ...`, or `command 'x' was not found on PATH`), and `details` is the diagnosis: the request URL, HTTP status, `Content-Type`, `Content-Length`, `WWW-Authenticate`, `Retry-After`, `Server`, whether an `Mcp-Session-Id` was issued, the start of the response body, the MCP client's error, and for stdio the resolved command path and the server's stderr. Auth secrets never appear. `400` for an empty or invalid body. |
+| GET/POST | `/v3.0/api/prompts` | key | Prompt profiles (name, active, and all three prompt fields: `systemPrompt`, `toolsDisabledPrompt`, `compactionPrompt`), paged; create with `201`. A blank field inherits the built-in default. |
+| GET/PUT/DELETE | `/v3.0/api/prompts/{id}` | key | Read, replace, or delete one profile. On replace a `null` (omitted) advanced field preserves the stored value. |
+| POST | `/v3.0/api/prompts/{id}/activate` | key | Make this the active profile (exactly one is active). |
 | GET | `/v3.0/api/prompts/catalog` | key | The operational prompt catalog: every model-facing prompt grouped by kind, with its coded default, current effective value, required placeholders, `Overridden` flag, and whether it is `Editable`. Returns `{ "items": [ … ] }`. |
 | PUT | `/v3.0/api/prompts/catalog` | key | Set or clear one global-scoped override: `{ "key": "<catalog key>", "content": "<text>" }`. A blank/omitted `content` clears the override (restores the default). Rejects an unknown or profile-scoped key (`400`) and an override that drops a required placeholder (`400`). Returns the updated entry. |
 | POST | `/v3.0/api/context/file` | key | Build a model-context block from a file: `{ "path", "content", "mode"?, "inlineThresholdBytes"?, "headLines"?, "summaryChunkLines"? }`. A file at or below the inline threshold returns whole; a larger file is **mapped** (a structural outline with line ranges), **summarized** (an iterative map-reduce summary the server runs), or **truncated**, per `mode` (default from settings). Returns `{ "Text", "Mode", "Inlined", "OutlineEntryCount", "FromCache" }`. Lets a thin client offload mapping/summarizing to the server. |
@@ -159,19 +199,27 @@ All paths are versioned under `/v3.0/api`.
 | GET | `/v3.0/api/worktrees?workingDirectory=<dir>` | key | The isolated git worktrees mux keeps for subagents and jobs, as `{ Items, Count }` (400 outside git). See [Worktrees](#worktrees). |
 | POST | `/v3.0/api/worktrees/prune?workingDirectory=<dir>` | key | Remove unchanged worktrees and forget ones whose folder is gone; returns the names removed. |
 | DELETE | `/v3.0/api/worktrees?name=<name>&force=<bool>&keepBranch=<bool>&workingDirectory=<dir>` | key | Remove one worktree (404 when unknown, 409 when it would lose work without `force` or `keepBranch`). |
-| GET/PUT | `/v3.0/api/subagents` | key | Subagent definitions (including `Isolation`: `worktree` or empty). |
-| GET/PUT | `/v3.0/api/hooks` | key | Plugin config: `{ "hooks": [ … ], "commands": [ … ] }`. |
-| GET/PUT | `/v3.0/api/keybindings` | key | Command-id → chord overrides. |
-| GET | `/v3.0/api/keybindings/commands` | key | Every bindable command: `{ Items: [ { CommandId, Title, Category, DefaultChord, EffectiveChord, Overridden } ], Count }`. `EffectiveChord` is the override when one is recorded, else the default; null (or omitted) when unbound. Unbind with a `PUT /keybindings` item whose `Chord` is blank; reset by sending the default chord (an override equal to the default is dropped). |
+| GET/POST | `/v3.0/api/subagents` | key | Subagent definitions (including `isolation`: `worktree` or empty), paged; create with `201`. |
+| GET/PUT/DELETE | `/v3.0/api/subagents/{id}` | key | Read, replace, or delete one subagent. |
+| GET/POST | `/v3.0/api/hooks` | key | Plugin hooks, paged; create with `201`. |
+| GET/PUT/DELETE | `/v3.0/api/hooks/{id}` | key | Read, replace, or delete one hook. |
+| GET/POST | `/v3.0/api/commands` | key | Plugin custom commands, paged; create with `201`. Names are unique (`409`). |
+| GET/PUT/DELETE | `/v3.0/api/commands/{id}` | key | Read, replace, or delete one custom command. |
+| GET | `/v3.0/api/keybindings` | key | The recorded overrides as `{ commandId, chord }` items (paged). |
+| PUT | `/v3.0/api/keybindings/{commandId}` | key | `{ "chord" }` binds one command; a blank chord unbinds it. An override equal to the default is dropped. |
+| DELETE | `/v3.0/api/keybindings/{commandId}` | key | Reset one command to its default (`404` when it has no override). |
+| GET | `/v3.0/api/keybindings/commands` | key | Every bindable command: `{ commandId, title, category, defaultChord, effectiveChord, overridden }` items (paged). `effectiveChord` is the override when one is recorded, else the default; null (or omitted) when unbound. |
 | GET | `/v3.0/api/trust?workingDirectory=<dir>` | key | Project trust for the project containing `workingDirectory` (the `/trust` command): `{ WorkingDirectory, ProjectRoot, Level }`, `Level` one of `all`, `playbooks`, `ignore`, `unknown`. |
 | PUT | `/v3.0/api/trust` | key | `{ "WorkingDirectory", "Level" }` with `all`, `playbooks`, `ignore`, or `reset` (removes the decision). Returns the same shape. `400` for a missing directory or unknown level. Allowed through Mux Cloud. |
 | GET | `/v3.0/api/processes` | key | The background processes the model started with `process_start`: `{ Items: [ { Id, Name, Command, WorkingDirectory, ProcessId, StartedUtc, ExitedUtc, Running, ExitCode, StoppedByUser, OutputChars, UnreadChars } ], Count }`. |
 | GET | `/v3.0/api/processes/{id}/output?chars=<n>` | key | Recent output: `{ Id, Command, Text, Running, ExitCode }` (`chars` default 4000, at most 200000). `404` for an unknown id. |
 | POST | `/v3.0/api/processes/{id}/stop` | key | Stop a process (its whole tree): `{ Id, Text, DroppedChars, Running, ExitCode, … }`. The id `all` stops every running process and returns `{ Stopped }`. |
 | DELETE | `/v3.0/api/processes` | key | Remove exited processes: `{ Removed }`. |
-| GET | `/v3.0/api/search` | key | Web search settings: `{ Enabled, AllowFallback, Providers: [ { Name, ProviderType, Endpoint, ApiKeySet, Enabled, IsDefault, TimeoutMs } ], ProviderTypes }`. API keys are never returned. |
-| PUT | `/v3.0/api/search` | key | Replace the search settings (same shape; `ApiKey` is write-only and a blank value keeps the key stored under the same name; providers left out are removed; the first enabled provider becomes the default when none is marked). `400` for a missing or duplicate name or an unknown `ProviderType` (`tavily`, `you`). |
-| DELETE | `/v3.0/api/search/providers/{name}` | key | Delete a provider; returns the settings. `404` when unknown. |
+| GET | `/v3.0/api/search/settings` | key | Web search settings: `{ enabled, allowFallback, providers: [ { id, name, providerType, endpoint, apiKeySet, enabled, isDefault, timeoutMs } ], providerTypes }`. API keys are never returned. |
+| PUT | `/v3.0/api/search/settings` | key | `{ "enabled", "allowFallback" }`. Providers change only through the provider routes. |
+| GET/POST | `/v3.0/api/search/providers` | key | Search providers, paged; create with `201`. `apiKey` is write-only. `400` for a blank name or an unknown `providerType` (`tavily`, `you`); `409` for a name in use. |
+| GET/PUT/DELETE | `/v3.0/api/search/providers/{id}` | key | Read, replace, or delete one provider (by id or name). A blank `apiKey` keeps the stored key. |
+| POST | `/v3.0/api/search/providers/{id}/default` | key | Make this the default provider (the others are demoted). |
 | GET | `/v3.0/api/skills` | key | Skills list (name, description, enabled, valid, command count). |
 | GET | `/v3.0/api/skills/detail?id=<id>` | key | One skill with its `SKILL.md` body. |
 | PUT | `/v3.0/api/skills/enabled` | key | Toggle enablement: `{ "id": "<id>", "enabled": true }`. |
@@ -189,8 +237,9 @@ All paths are versioned under `/v3.0/api`.
 | DELETE | `/v3.0/api/sessions?id=<id>` | key | Delete a session. |
 | POST | `/v3.0/api/sessions/{id}/compact` | key | Compact a saved conversation (the `/compact` command): the model summarizes the older turns and the shorter history is saved. Optional body `{ "Endpoint" }` (default: the session's endpoint, then the default endpoint). Returns `{ Compacted, Message, Endpoint, MessagesBefore, MessagesAfter, EstimatedTokensBefore, EstimatedTokensAfter, ContextWindow }`. `404` unknown session, `409` while a run for the session is in progress, `502` when the model fails. |
 | POST | `/v3.0/api/chat` | key | Plain (tool-free) chat completion against a configured endpoint. Body: `{ "endpoint": "<name>", "messages": [{ "role": "user", "content": "…" }] }` → `{ "role": "assistant", "content": "…", "endpoint", "model", "stats": { "ttftMs", "streamingMs", "totalMs", "inputTokens", "outputTokens", "totalTokens" } }`. |
-| POST | `/v3.0/api/chat/stream` | key | Agentic run over Server-Sent Events (`run`/`token`/`thinking`/`tool`/`attachments`/`compacted`/`approval`/`ask_user`/`plan`/`done`/`canceled`/`error`). `tool` events carry `{ Id, Name, Status, ElapsedMs, Arguments, Result, ResultTruncated }`: `Arguments` (raw JSON text) on `running`, `Result` (truncated to 8000 characters, like the desktop tool card) on `ok`/`fail`. `attachments` (once, when the prompt had `@path` mentions) is `{ Attached: [ { Path, Kind, Bytes, Lines, Inlined } ], Skipped: [ { Path, Reason } ], Notes, TotalBytes }`. `compacted` (when the run compacts its context) is `{ MessagesBefore, MessagesAfter, EstimatedTokensBefore, EstimatedTokensAfter, SummaryCreated, Strategy, Reason }`. `ask_user` (only when the request sets `askUser: true`; otherwise the model is told no user is available) is `{ RunId, QuestionId, Question, Options: [ { Label, Description } ], MultiSelect, AllowOther, AllowSkip, TimeoutSeconds }`; answer with `POST /v3.0/api/chat/answer`; an unanswered question times out after 15 minutes and the model continues with a default. The first event is `run` (`{ "RunId", "SessionId" }`) so the client can address the run (cancel it via `POST /v3.0/api/runs/{runId}/cancel`, or subscribe over the WebSocket). Body adds optional `id` (session), `workingDirectory` (the directory tools resolve paths against; it must exist, else `400`; falls back to the session's recorded directory, then the server's), and, with `mux serve --allow-tools`, mutating tools raise an `approval` event answered by `POST /v3.0/api/chat/approve`. `planMode: true` runs the turn in plan mode (read-only tools only); when the model presents its plan with `exit_plan`, a `plan` event carries `{ plan, steps, text, executionPrompt }` before `done`, and the client approves by sending `executionPrompt` as the next turn without `planMode`. `autoApproveTools: true` runs tools that would raise an `approval` event without asking; it is honored only when the caller may approve tools (see `GET /v3.0/api/chat/capabilities`), so a request relayed through Mux Cloud while `cloud.allowRemoteToolApproval` is false still has those tools denied. Persists the turn to the shared session store, and once the conversation passes 250 characters of content replaces the first-prompt title with an AI-generated one (as the desktop does), signalling `transcript_changed`. |
-| POST | `/v3.0/api/chat/answer` | key | Answer an `ask_user` question: `{ "RunId", "QuestionId", "Answers": [ "<label>" ], "Other"?: "<free text>", "Skip"?: false }` → `{ "ok": true }`. `404` when no question is pending, `400` without ids. Questions have no side effects, so they can be answered through Mux Cloud even when `cloud.allowRemoteToolApproval` is false. |
+| POST | `/v3.0/api/chat/stream` | key | Agentic run over Server-Sent Events (`run`/`token`/`thinking`/`tool`/`attachments`/`compacted`/`approval`/`ask_user`/`plan`/`done`/`canceled`/`error`). `tool` events carry `{ Id, Name, Status, ElapsedMs, Arguments, Result, ResultTruncated }`: `Arguments` (raw JSON text) on `running`, `Result` (truncated to 8000 characters, like the desktop tool card) on `ok`/`fail`. `attachments` (once, when the prompt had `@path` mentions) is `{ Attached: [ { Path, Kind, Bytes, Lines, Inlined } ], Skipped: [ { Path, Reason } ], Notes, TotalBytes }`. `compacted` (when the run compacts its context) is `{ MessagesBefore, MessagesAfter, EstimatedTokensBefore, EstimatedTokensAfter, SummaryCreated, Strategy, Reason }`. `ask_user` (only when the request sets `askUser: true`; otherwise the model is told no user is available) is `{ RunId, QuestionId, Question, Options: [ { Label, Description } ], MultiSelect, AllowOther, AllowSkip, TimeoutSeconds }`; answer with `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer`; an unanswered question times out after 15 minutes and the model continues with a default. The first event is `run` (`{ "RunId", "SessionId" }`) so the client can address the run (cancel it via `POST /v3.0/api/runs/{runId}/cancel`, or subscribe over the WebSocket). Body adds optional `id` (session), `workingDirectory` (the directory tools resolve paths against; it must exist, else `400`; falls back to the session's recorded directory, then the server's), and, with `mux serve --allow-tools`, mutating tools raise an `approval` event answered by `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}`. `planMode: true` runs the turn in plan mode (read-only tools only); when the model presents its plan with `exit_plan`, a `plan` event carries `{ plan, steps, text, executionPrompt }` before `done`, and the client approves by sending `executionPrompt` as the next turn without `planMode`. `autoApproveTools: true` runs tools that would raise an `approval` event without asking; it is honored only when the caller may approve tools (see `GET /v3.0/api/chat/capabilities`), so a request relayed through Mux Cloud while `cloud.allowRemoteToolApproval` is false still has those tools denied. Persists the turn to the shared session store, and once the conversation passes 250 characters of content replaces the first-prompt title with an AI-generated one (as the desktop does), signalling `transcript_changed`. |
+| POST | `/v3.0/api/runs/{runId}/questions/{questionId}/answer` | key | Answer an `ask_user` question: `{ "answers": [ "<label>" ], "other"?: "<free text>", "skip"?: false }`. `404` when no question is pending. Questions have no side effects, so they can be answered through Mux Cloud even when `cloud.allowRemoteToolApproval` is false. |
+| POST | `/v3.0/api/runs/{runId}/approvals/{toolCallId}` | key | Answer a tool approval: `{ "decision": "y" \| "always" \| "n" }`. `404` when nothing is pending. A relayed call while `cloud.allowRemoteToolApproval` is false is `403` with `reason` `remote_tool_approval_disabled` and `requiredPermission` `cloud.allowRemoteToolApproval`. |
 | GET | `/v3.0/api/chat/capabilities` | key | What this caller may do about tool approvals: `{ "ToolApprovals", "AutoApproveTools", "Relayed", "Reason" }`. `Reason` is `remote_approval_off` (relayed while `cloud.allowRemoteToolApproval` is false), `read_only` (the hub has no interactive approvals: no `--allow-tools` and no Mux Cloud connection), or empty. The dashboard uses it to enable its **Auto-approve tools** switch. |
 | GET | `/v3.0/api/settings` | key | Editable settings subset, **secrets masked** (`rest.apiKeySet` instead of the key). |
 | PUT | `/v3.0/api/settings` | key | Update settings (validated/clamped, written to `settings.json`). The body may name only the fields to change: it is merged onto the current settings (names matched without regard to case, `Rest` and `Cloud` merged field by field), so omitted fields keep their values. The REST API key changes only when a non-blank `rest.apiKey` is supplied. Settings include `SystemPromptPath`, `MaxTokenBudget`, `ContextWindowSafetyMarginPercent`, `TokenEstimationRatio`, `SkillRefreshIntervalSeconds`, `SkillsDirectory`, and `TelemetryEnabled`. |
@@ -203,8 +252,8 @@ All paths are versioned under `/v3.0/api`.
 | GET | `/v3.0/api/usage/events` | key | Paginated raw call history (newest first). Query: window filters + `success`, `page`, `pageSize`. Returns `{ Items: [ … per-call rows with CostUsd and AppliedReasoningEffort (the effort value actually sent, or null) … ], TotalCount, PageNumber, PageSize }`. |
 | DELETE | `/v3.0/api/usage/events?id=<id>` | key | Delete one recorded call by its row id. Returns `{ Deleted: <count> }`. |
 | GET | `/v3.0/api/usage/filters` | key | Distinct `Endpoints`/`Models`/`Labels`/`Tags` for filter controls plus `{ Enabled }` (false when telemetry is off). |
-| GET | `/v3.0/api/usage/pricing` | key | The model pricing table from `pricing.json` (`{ version, models }`). |
-| PUT | `/v3.0/api/usage/pricing` | key | Replace the pricing table. Returns the saved table. |
+| GET | `/v3.0/api/pricing/models` | key | The model pricing table from `pricing.json`: `{ modelId, inputPerMTok, cachedInputPerMTok, outputPerMTok }` items (paged; `sortBy=modelId`). |
+| GET/PUT/DELETE | `/v3.0/api/pricing/models/{modelId}` | key | Read, set, or remove one model's prices (per million tokens). Negative prices are `400`. |
 | GET | `/v3.0/api/runs` | key | List active and recently-finished runs as summaries (most-recently-started first). Returns `{ Items: [ { RunId, SessionId, EndpointName, Model, Status, IsTerminal, StartedUtc, CompletedUtc, PendingApprovalCount, PendingQuestionCount } ], Count }`. Terminal runs are retained ~5 minutes for inspection, then evicted. |
 | GET | `/v3.0/api/runs/{runId}` | key | Inspect one run: `{ RunId, SessionId, EndpointName, Model, Status, IsTerminal, StartedUtc, CompletedUtc, IterationsCompleted, ToolCallCount, ErrorCount, InputTokens, OutputTokens, TotalTokens, FinalEstimatedTokens, CurrentToolName, LastError, TotalTaskCount, CompletedTaskCount, Tasks: [ { Id, Title, Status } ], PendingApprovalCount, PendingQuestionCount }`. `Status` is `running`, `awaiting_approval`, `completed`, `failed`, or `canceled`, and reads `awaiting_approval` while an approval or a question is pending. `404` when the run is unknown or evicted. |
 | POST | `/v3.0/api/runs/{runId}/cancel` | key | Cooperatively cancel a run (trips its cancellation token; publishes a terminal `run_completed` with status `canceled` to stream subscribers). `200` `{ Ok, RunId, Status }` on success; `404` when the run is unknown or already finished. |
@@ -294,7 +343,7 @@ opens that view. Mux Cloud uses the session link to open a machine's conversatio
   (no browser dialogs) for **Endpoints, MCP Servers, Prompts, Subagents, Hooks & custom commands, Keybindings,
   and Skills** (enable/disable/view/delete). Secrets are never shown; leave a secret blank to keep it. Backed
   by the CRUD routes above. An MCP server's row menu has **Validate**, which calls
-  `POST /v3.0/api/mcp-servers/validate` and shows the tools, or the failure cause and full diagnosis with a
+  `POST /v3.0/api/mcp-servers/{id}/validate` and shows the tools, or the failure cause and full diagnosis with a
   **Copy details** button.
 - **Sessions** — browse saved sessions, export any to HTML/Markdown (client-side download), or delete.
 - **Settings** — a form-based editor over `settings.json` (agent, context, features, REST server) with masked
@@ -306,7 +355,7 @@ opens that view. Mux Cloud uses the session link to open a machine's conversatio
   export as CSV or PNG. Clicking a column filters the paginated per-call history table
   to that bucket. Backed by the `GET /v3.0/api/usage/*` routes.
 - **Pricing** — a form-based editor over `pricing.json` (per-model input/cached/output rates in USD per
-  million tokens) used to derive usage cost. Backed by `GET`/`PUT /v3.0/api/usage/pricing`.
+  million tokens) used to derive usage cost. Backed by `/v3.0/api/pricing/models`.
 - **Server Info** — health/version/uptime and the configured endpoints.
 - Color palettes shared with every surface: the top-bar palette button opens a picker with previews of all
   fourteen built-ins and your custom palettes, plus a form for creating or editing one with color pickers.
@@ -385,7 +434,7 @@ API key and two headers:
 
 | Header | Value | Effect |
 |---|---|---|
-| `X-Mux-Relay` | `cloud` | The request came through Mux Cloud. The forwarder's bearer key authenticates it, so the dashboard needs no sign-in. `POST /v3.0/api/cloud/login` refuses it. When `cloud.allowRemoteToolApproval` is false, chat runs deny tools that would prompt, and `POST /v3.0/api/chat/approve` and WebSocket `approve` frames return 403 / `forbidden`. `autoApproveTools` on a relayed chat run is ignored in that case. |
+| `X-Mux-Relay` | `cloud` | The request came through Mux Cloud. The forwarder's bearer key authenticates it, so the dashboard needs no sign-in. `POST /v3.0/api/cloud/login` refuses it. When `cloud.allowRemoteToolApproval` is false, chat runs deny tools that would prompt, and `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}` and WebSocket `approve` frames return 403 / `forbidden`. `autoApproveTools` on a relayed chat run is ignored in that case. |
 | `X-Mux-Base-Path` | `/m/{machineId}` | The dashboard builds every API and WebSocket URL under this prefix so they route back through the cloud. Only letters, digits, `_`, `-`, and `/` are accepted. |
 
 Everything else behaves exactly as for a local caller. The forwarder drops any `Authorization`, `Cookie`, and relay

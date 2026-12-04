@@ -205,7 +205,7 @@ every configuration change. It combines with one run or session subscription on 
 Resolve a pending tool approval. `decision` is `y` (approve once), `always` (approve and remember for this tool),
 or anything else (deny). When `runId` is present, the approval resolves on that run, whether or not this socket
 subscribed to it. Without `runId`, it resolves on the most recently attached run that has not ended. This
-resolves the same pending approval as `POST /v3.0/api/chat/approve`.
+resolves the same pending approval as `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}`.
 
 ### `answer`
 
@@ -215,7 +215,7 @@ resolves the same pending approval as `POST /v3.0/api/chat/approve`.
 
 Answer a pending `ask_user` question: `answers` are choice labels (one unless `multiSelect`), `other` is free text,
 and `skip: true` skips. Run targeting works like `approve`. Not gated by `cloud.allowRemoteToolApproval`, because a
-question has no side effects of its own. This resolves the same question as `POST /v3.0/api/chat/answer`.
+question has no side effects of its own. This resolves the same question as `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer`.
 
 ### `publish`
 
@@ -257,7 +257,7 @@ immediately. A tool that would prompt (writing a file, running a process) behave
 - Otherwise the run pauses. The hub emits `approval_requested` into the run's stream, and the chat stream response
   also receives an `approval` SSE event. A socket that subscribes while the run waits still sees the request,
   because it is part of the run's replay buffer.
-- Any client may answer with an `approve` frame or `POST /v3.0/api/chat/approve`. The first answer wins. The hub
+- Any client may answer with an `approve` frame or `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}`. The first answer wins. The hub
   then emits `approval_resolved`, and `tool_call_approved` or a denial error follows.
 - `toolAutoApproveSeconds` is the countdown a client may show before approving on the user's behalf. The server
   never auto-approves on a timer, and canceling the run or disconnecting the chat stream denies the call.
@@ -273,7 +273,7 @@ interactive approvals were off, and `autoApproveTools` is ignored.
 A run started through `POST /v3.0/api/chat/stream` with `askUser: true` hands the model's `ask_user` calls to the user
 (without it, the model is told no user is available and picks a default). The hub emits
 `ask_user` into the run's stream (so it is in the replay buffer) and the chat stream response receives an `ask_user`
-SSE event. Any client answers with an `answer` frame or `POST /v3.0/api/chat/answer`; the first answer wins and the
+SSE event. Any client answers with an `answer` frame or `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer`; the first answer wins and the
 hub emits `ask_user_resolved`. An unanswered question times out after `timeoutSeconds` (900), and the model is told
 to choose a sensible default. While a question waits, the run's status reads `awaiting_approval` and
 `GET /v3.0/api/runs/{runId}` reports `PendingQuestionCount`. A question also raises the Mux Cloud
