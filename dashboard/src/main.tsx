@@ -6,6 +6,11 @@ import { App } from './App';
 import './styles/index.css';
 import './styles/v3.css';
 import './styles/mux.css';
+import './styles/chat.css';
+import './styles/config.css';
+import './styles/observe.css';
+import './styles/system.css';
+import './styles/workspace.css';
 
 initI18n();
 api.configure({ getLocale: () => i18next.language });

@@ -3,8 +3,8 @@
  * over the shared `ApiClient`; pages call these named methods and never build URLs themselves. When the SDK's REST
  * client lands, a group here is replaced by a re-export from `@mux/sdk` and removed.
  */
-import type { Page, PageQuery } from '../types';
-import type { ApiClient } from './client';
+import type { Page, PageQuery } from '../../types';
+import type { ApiClient } from '../client';
 import type {
   AuditRecord,
   AuthContextDto,
@@ -39,7 +39,7 @@ import type {
   SettingsFieldsResponse,
   SettingsUpdateResponse,
   SubagentDto,
-} from './types';
+} from '../types';
 
 const API = '/v3.0/api';
 type Query = PageQuery & Record<string, unknown>;
