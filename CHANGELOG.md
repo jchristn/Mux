@@ -5,13 +5,6 @@ released goes under `## [Unreleased]`.
 
 ## [Unreleased]
 
-### Fixed
-
-- The tray agent starts its REST server and Mux Cloud connection before its tray icon, so both run when the icon
-  cannot start, for example at login while the screen is locked. Before, the agent exited and nothing ran until the
-  screen was unlocked. Without an icon the agent keeps serving, and once a display is usable it restarts so the icon
-  appears.
-
 ## [3.0.0] - 2026-12-04
 
 mux 3.0.0, in step with Mux Cloud 3.0.0. A breaking release of the local server's API: everything moved from `/v1.0`
@@ -132,6 +125,10 @@ in [MCP_API.md](MCP_API.md).
 
 ### Fixed
 
+- The tray agent starts its REST server and Mux Cloud connection before its tray icon, so both run when the icon
+  cannot start, for example at login while the screen is locked. Before, the agent exited and nothing ran until the
+  screen was unlocked. Without an icon the agent keeps serving, and once a display is usable it restarts so the icon
+  appears.
 - **`POST /v3.0/api/restart` under `mux serve` exited instead of restarting.** The server cancelled the listener's
   token before stopping it, which left Watson's socket open, so the new server failed with "Address already in use"
   and `mux serve` exited. The listener now stops first and the restarted server binds the same port; this also
