@@ -453,26 +453,6 @@ namespace Test.Shared.Suites
                     Environment.SetEnvironmentVariable("MUX_CONFIG_DIR", previous);
                 }
             }));
-            Add("DashboardMarkup", "The dashboard has a category filter, column, edit field, and menu action, translated in every language", (CancellationToken ct) =>
-            {
-                string html = DashboardPage.Render("9.9.9-test");
-                MuxAssert.Contains("<select id=\"sk_cat\"", html, "filter control");
-                MuxAssert.Contains("{h:t(\"col.category\")", html, "category column");
-                MuxAssert.Contains("{label:t(\"act.setcategory\"),run:function(){catSk(s.Name);}}", html, "row menu action");
-                MuxAssert.Contains("/v3.0/api/skills/category", html, "calls the set route");
-                MuxAssert.Contains("/v3.0/api/skills/categories", html, "loads the canonical list");
-                MuxAssert.Contains("{id:\"Category\",label:t(\"col.category\"),list:_skKnown", html, "editor field with suggestions");
-                MuxAssert.Contains("var s=_skView[i]", html, "row actions use the filtered view");
-                foreach (string key in new[] { "col.category", "act.setcategory", "sk.allcategories", "sk.categoryhelp", "toast.categorySaved" })
-                {
-                    int count = System.Text.RegularExpressions.Regex.Matches(html, "\"" + System.Text.RegularExpressions.Regex.Escape(key) + "\":").Count;
-                    MuxAssert.AreEqual(11, count, key + " is translated in all 11 languages");
-                }
-
-                return Task.CompletedTask;
-            });
-
-            // --- MCP ---
             Add("McpListSkillsCategory", "MCP list_skills returns categories, filters by one, and rejects a malformed filter", (CancellationToken ct) => WithConfigAsync(async (string config, string seeded) =>
             {
                 string skills = Path.Combine(config, "own-skills");

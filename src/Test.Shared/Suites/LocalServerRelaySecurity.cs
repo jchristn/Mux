@@ -62,7 +62,8 @@ namespace Test.Shared.Suites
 
             string page = Body(await RequestAsync(cloud, "str_dash", new HttpRequestPayload { Method = "GET", Path = "/dashboard" }).ConfigureAwait(false));
             MuxAssert.DoesNotContain(Key, page, "the relayed page carries no key");
-            MuxAssert.Contains("var BASE=\"/m/" + machineId + "\";", page, "the relayed page routes through the machine prefix");
+            MuxAssert.Contains("<meta name=\"mux-base-path\" content=\"/m/" + machineId + "\" />", page, "the relayed page routes through the machine prefix");
+            MuxAssert.Contains("<base href=\"/m/" + machineId + "/dashboard/\" />", page, "the relayed page loads its files through the machine prefix");
 
             List<KeyValuePair<DateTime, TunnelEnvelope>> who = await RequestAsync(cloud, "str_who", new HttpRequestPayload { Method = "GET", Path = "/v3.0/api/session" }).ConfigureAwait(false);
             MuxAssert.Contains("\"scheme\":\"bearer\"", Body(who), "the relayed page needs no sign-in");

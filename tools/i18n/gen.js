@@ -14,10 +14,12 @@
 //    runtime (LocalizationService). Keys that intentionally stay English (long help text) supply
 //    only `en`. Keys named after dashboard keys (e.g. "nav.endpoints") OVERRIDE the dashboard pack
 //    for the desktop (LocalizationService merges DesktopStrings over DashboardStrings).
-// 2. DashboardStrings.cs plus one class per locale (DashboardStringsEn.cs, ...) from the web dashboard's
-//    I18N packs (var I18N={...} in src/Mux.Server/DashboardTemplate.cs), limited to and ordered by the key
-//    list in tools/i18n/dashboard-keys.js, plus that file's `extra` translations for keys a
-//    locale's pack does not have yet.
+// 2. DashboardStrings.cs plus one class per locale (DashboardStringsEn.cs, ...), generated from the old web
+//    dashboard's I18N packs (var I18N={...} in src/Mux.Server/DashboardTemplate.cs), limited to and ordered by
+//    the key list in tools/i18n/dashboard-keys.js, plus that file's `extra` translations. The web dashboard
+//    moved to dashboard/ (React, i18next catalogs) in 3.0.0 and the template was deleted, so these files are
+//    frozen: while the template is absent, generate and --check take them verbatim from disk. P4.2 replaces
+//    this source with the shared catalog.
 //
 // File layout: DesktopStrings.cs and DashboardStrings.cs are facades whose Build() assembles the
 // per-locale classes, so callers see the same surface as when each catalog was one file. A locale with
@@ -190,6 +192,11 @@ function readDashboardPacks() {
 }
 
 function generateDashboard() {
+  // Frozen since the template was retired (see the header): keep the checked-in files exactly as they are.
+  if (!fs.existsSync(dashboardTemplate)) {
+    const files = existingFiles('DashboardStrings').sort().map(name => ({ name: name, text: fs.readFileSync(path.join(i18nDir, name), 'utf8') }));
+    return { name: 'DashboardStrings', files: files, summary: 'frozen; the web dashboard moved to dashboard/' };
+  }
   const spec = require('./dashboard-keys.js');
   const packs = readDashboardPacks();
   const extra = spec.extra || {};

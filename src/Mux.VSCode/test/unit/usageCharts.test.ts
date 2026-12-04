@@ -421,30 +421,3 @@ test('export file names are mux-usage-<chart>-<range>-<yyyyMMdd-HHmmss>', () => 
     assert.equal(usageExportChartName('breakdown', 'cost', 'endpoint'), 'usage-by-endpoint');
     assert.equal(usageExportChartName('streaming', 'tokens', 'model'), 'streaming');
 });
-
-test('the CSV writer matches the web dashboard writer byte for byte', () => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const fs = require('node:fs');
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const path = require('node:path');
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const vm = require('node:vm');
-    const template: string = fs.readFileSync(path.join(__dirname, '..', '..', '..', '..', 'Mux.server', 'DashboardTemplate.cs'), 'utf8');
-    const start = template.indexOf('function csvNum(v){');
-    const end = template.indexOf('\n/* The current chart', start);
-    assert.ok(start > 0 && end > start, 'found the web CSV functions');
-    const web: Record<string, (...args: unknown[]) => string> = {};
-    vm.runInNewContext(template.slice(start, end) + '\nout.csvNum=csvNum;out.csvField=csvField;out.csvTime=csvTime;out.usageCsv=usageCsv;', { out: web });
-    const numbers = [0, -0, 1, -1, 0.1, 0.1234565, 0.0000005, 0.0000004, -2.5, 99.9999999, 2.0000005, NaN, Infinity, 1 / 3, 12345678901];
-    assert.deepEqual(numbers.map((n) => web.csvNum(n)), numbers.map(csvNumber));
-    const cells = ['plain', 'a,b', 'say "hi"', ' lead', 'trail\t', 'cr\r', 'line\nbreak', '', '=HYPERLINK(1)', '-x', '-', '-3.5', '=a,b', '\tx', '@a', '+b', '-\u0663'];
-    assert.deepEqual(cells.map((c) => web.csvField(c)), cells.map(csvField));
-    const times = [Date.UTC(2026, 10, 1, 5, 59, 59), Date.UTC(2026, 10, 1, 6), Date.UTC(2026, 2, 8, 7, 30), 0];
-    for (const off of [-300, -240, 0, 330, 545]) {
-        assert.deepEqual(times.map((t) => web.csvTime(t, off)), times.map((t) => csvTime(t, off)), 'offset ' + off);
-    }
-    assert.deepEqual(times.map((t) => web.csvTime(t)), times.map((t) => csvTime(t)), 'the local zone by default');
-    const header = ['bucket_start', 'gpt-4o, mini', 'Other'];
-    const rows = [[csvTime(times[0], -240), 1.5, 0], [csvTime(times[1], -300), NaN, 0.0000004]];
-    assert.equal(web.usageCsv(header, rows), usageCsv(header, rows));
-});
