@@ -132,6 +132,26 @@ namespace Test.Shared.Suites
                         MuxAssert.IsFalse(String.IsNullOrWhiteSpace(Mux.Core.Settings.Defaults.ProductVersion), "a version is known");
                         return Task.CompletedTask;
                     }),
+                    new TestCaseDescriptor(SuiteId, "UiRecoverySupervisor", "Without a tray icon the agent exits for launchd (its label) or systemd to restart it, and restarts itself otherwise", (CancellationToken ct) =>
+                    {
+                        MuxAssert.IsTrue(AgentUiRecovery.IsSupervised(new System.Collections.Hashtable { { "XPC_SERVICE_NAME", StartupRegistrar.Label } }), "launchd under the agent's label");
+                        MuxAssert.IsFalse(AgentUiRecovery.IsSupervised(new System.Collections.Hashtable { { "XPC_SERVICE_NAME", "application.com.apple.Terminal.123" } }), "started from a terminal");
+                        MuxAssert.IsTrue(AgentUiRecovery.IsSupervised(new System.Collections.Hashtable { { "INVOCATION_ID", "5f2c" } }), "systemd");
+                        MuxAssert.IsFalse(AgentUiRecovery.IsSupervised(new System.Collections.Hashtable()), "no manager");
+                        MuxAssert.IsFalse(AgentUiRecovery.IsSupervised(null), "no environment");
+                        MuxAssert.AreEqual(3, AgentUiRecovery.RelaunchExitCode, "a failing exit, distinct from the error code 2");
+                        return Task.CompletedTask;
+                    }),
+                    new TestCaseDescriptor(SuiteId, "UiRecoveryTiming", "The agent restarts for its icon only when a display is usable, at once with a precise check and after 5 minutes without one", (CancellationToken ct) =>
+                    {
+                        MuxAssert.IsFalse(AgentUiRecovery.ShouldRelaunch(false, true, 3600), "no display, precise");
+                        MuxAssert.IsFalse(AgentUiRecovery.ShouldRelaunch(false, false, 3600), "no display, imprecise");
+                        MuxAssert.IsTrue(AgentUiRecovery.ShouldRelaunch(true, true, 0), "macOS display link available");
+                        MuxAssert.IsFalse(AgentUiRecovery.ShouldRelaunch(true, false, 299), "imprecise check waits");
+                        MuxAssert.IsTrue(AgentUiRecovery.ShouldRelaunch(true, false, 300), "imprecise check after the minimum");
+                        MuxAssert.IsFalse(AgentUiRecovery.ShouldRelaunch(true, false, -5), "negative time counts as 0");
+                        return Task.CompletedTask;
+                    }),
                     new TestCaseDescriptor(SuiteId, "AutostartSwitch", "MUX_AGENT_AUTOSTART turns automatic starts off with 0, false, no, or off", (CancellationToken ct) =>
                     {
                         foreach (string? on in new string?[] { null, "", " ", "1", "true", "yes", "anything" })

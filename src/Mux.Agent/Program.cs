@@ -37,14 +37,35 @@ namespace Mux.Agent
             // when one of them already did.
             TryRegisterStartup(configDirectory);
 
+            Mux.Hosting.MuxObservabilityHost? observability = null;
+            AgentHost host = new AgentHost();
             try
             {
                 // One OpenTelemetry export host for the tray process (off unless observability is enabled in
                 // settings); it collects the REST server's Watson and Mux signals and flushes on exit.
-                using (instance)
-                using (Mux.Hosting.MuxObservabilityHost observability = Mux.Hosting.MuxObservabilityHost.StartFromSettings(true, null))
+                observability = Mux.Hosting.MuxObservabilityHost.StartFromSettings(true, null);
+
+                // The server and the Mux Cloud tunnel start before the tray icon, so they run even when the icon
+                // cannot (for example at login while the screen is locked).
+                try
+                {
+                    host.Start();
+                }
+                catch (Exception)
+                {
+                    // The tray stays up even if the server fails to bind; About/Exit still work.
+                }
+
+                App.SharedHost = host;
+                try
                 {
                     return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args, ShutdownMode.OnExplicitShutdown);
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine("mux agent: the tray icon could not start (" + ex.Message + "); the server keeps running and the agent restarts once a display is usable.");
+                    WaitForDisplay();
+                    return Relaunch(host, instance, ref observability);
                 }
             }
             catch (Exception ex)
@@ -52,6 +73,54 @@ namespace Mux.Agent
                 Console.Error.WriteLine("mux agent error: " + ex.Message);
                 return 2;
             }
+            finally
+            {
+                host.Stop();
+                observability?.Dispose();
+                instance.Dispose();
+            }
+        }
+
+        // Runs without the icon until the platform says a display is usable (see AgentUiRecovery).
+        private static void WaitForDisplay()
+        {
+            DateTime started = DateTime.UtcNow;
+            while (true)
+            {
+                System.Threading.Thread.Sleep(TimeSpan.FromSeconds(AgentUiRecovery.CheckIntervalSeconds));
+                double headless = (DateTime.UtcNow - started).TotalSeconds;
+                if (AgentUiRecovery.ShouldRelaunch(DisplayProbe.IsUsable(), DisplayProbe.IsPrecise, headless)) return;
+            }
+        }
+
+        // Stops the server and frees the single-instance lock, then lets the service manager start the agent again,
+        // or starts a new copy when no manager will.
+        private static int Relaunch(AgentHost host, AgentInstanceLock instance, ref Mux.Hosting.MuxObservabilityHost? observability)
+        {
+            host.Stop();
+            observability?.Dispose();
+            observability = null;
+            instance.Dispose();
+            if (AgentUiRecovery.IsSupervised(Environment.GetEnvironmentVariables()))
+            {
+                Console.Error.WriteLine("mux agent: a display is usable; exiting so the service manager restarts the agent with its tray icon.");
+                return AgentUiRecovery.RelaunchExitCode;
+            }
+
+            try
+            {
+                string exePath = Environment.ProcessPath ?? string.Empty;
+                if (!string.IsNullOrWhiteSpace(exePath))
+                {
+                    Process.Start(new ProcessStartInfo(exePath) { UseShellExecute = false });
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("mux agent: could not restart itself: " + ex.Message);
+            }
+
+            return 0;
         }
 
         private static void TryRegisterStartup(string configDirectory)

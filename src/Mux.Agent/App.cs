@@ -17,6 +17,12 @@ namespace Mux.Agent
     public sealed class App : Application
     {
         private AgentHost? _Host;
+
+        /// <summary>
+        /// The host <see cref="Program.Main"/> started before the UI, or null to have the app start its own.
+        /// </summary>
+        internal static AgentHost? SharedHost { get; set; }
+
         private TrayIcon? _Tray;
         private NativeMenuItem? _CloudItem;
 
@@ -55,14 +61,19 @@ namespace Mux.Agent
         /// </summary>
         public override void OnFrameworkInitializationCompleted()
         {
-            _Host = new AgentHost();
-            try
+            // Program.Main starts the host before the UI, so the server runs even when the tray icon cannot.
+            _Host = SharedHost;
+            if (_Host == null)
             {
-                _Host.Start();
-            }
-            catch (Exception)
-            {
-                // The tray stays up even if the server fails to bind; About/Exit still work.
+                _Host = new AgentHost();
+                try
+                {
+                    _Host.Start();
+                }
+                catch (Exception)
+                {
+                    // The tray stays up even if the server fails to bind; About/Exit still work.
+                }
             }
 
             BuildTray();
