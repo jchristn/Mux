@@ -449,7 +449,7 @@ namespace Mux.Cli.App
         private async Task ImportFromOllamaAsync()
         {
             // Ask for the Ollama base URL to import completion models from.
-            PromptModal urlPrompt = new PromptModal("Import from Ollama: base URL", "http://localhost:11434"); // check-source: allow-localhost
+            PromptModal urlPrompt = new PromptModal("Import from Ollama: base URL", "http://127.0.0.1:11434");
             _Shell.App.Modals.Push(urlPrompt);
             object? urlResult = await urlPrompt.Completion.ConfigureAwait(false);
             string entered = (urlResult as string ?? string.Empty).Trim();
