@@ -993,8 +993,8 @@ namespace Test.Shared.Suites
                             snapshot.ConversationHistory.Add(new ConversationMessage { Role = RoleEnum.User, Content = "new conversation from another process" });
                             await external.SaveAsync(snapshot, ct).ConfigureAwait(false);
 
-                            string frame = await ReceiveTextAsync(ws, ct).ConfigureAwait(false);
-                            MuxAssert.Contains("sessions_changed", frame, "the watcher rebroadcast the external write as a list change");
+                            string frame = string.Empty; for (int skip = 0; skip < 5 && !frame.Contains("sessions_changed", StringComparison.Ordinal); skip++) frame = await ReceiveTextAsync(ws, ct).ConfigureAwait(false);
+                            MuxAssert.Contains("sessions_changed", frame, "the watcher rebroadcast the external write as a list change (configuration frames may come first)");
                             MuxAssert.Contains("list-1", frame, "the sessions_changed frame carries the changed session id");
                         }
                         finally
