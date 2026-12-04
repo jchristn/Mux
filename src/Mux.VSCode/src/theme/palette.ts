@@ -8,20 +8,20 @@
 
 /** One palette as served by `/v3.0/api/palettes`. */
 export interface PaletteDto {
-    Id: string;
-    Name: string;
-    Dark: boolean;
-    BuiltIn: boolean;
-    Base?: string | null;
-    Colors: Record<string, string | null | undefined>;
+    id: string;
+    name: string;
+    dark: boolean;
+    builtIn: boolean;
+    base?: string | null;
+    colors: Record<string, string | null | undefined>;
 }
 
 /** The palette listing served by `/v3.0/api/palettes`. */
 export interface PaletteListDto {
-    Active?: string | null;
-    DefaultId: string;
-    CursorBlink: boolean;
-    Palettes: PaletteDto[];
+    active?: string | null;
+    defaultId: string;
+    cursorBlink: boolean;
+    palettes: PaletteDto[];
 }
 
 /** The fourteen palette roles, in display order. */
@@ -50,16 +50,16 @@ export function normalizePaletteMode(value: unknown): PaletteMode {
  * @param editorIsDark Whether the VS Code theme is dark (used for `system` and an unset choice).
  */
 export function resolvePalette(list: PaletteListDto | undefined, editorIsDark: boolean): PaletteDto | undefined {
-    if (!list || !Array.isArray(list.Palettes) || list.Palettes.length === 0) {
+    if (!list || !Array.isArray(list.palettes) || list.palettes.length === 0) {
         return undefined;
     }
 
-    let id = (list.Active ?? '').trim().toLowerCase();
+    let id = (list.active ?? '').trim().toLowerCase();
     if (id === '' || id === 'system') {
         id = editorIsDark ? 'mux' : 'mux-light';
     }
 
-    return list.Palettes.find((p) => p.Id === id) ?? list.Palettes.find((p) => p.Id === list.DefaultId) ?? list.Palettes[0];
+    return list.palettes.find((p) => p.id === id) ?? list.palettes.find((p) => p.id === list.defaultId) ?? list.palettes[0];
 }
 
 /**
@@ -86,11 +86,11 @@ export function mixHex(from: string, to: string, amount: number): string {
  * @param palette The palette, or undefined for the editor theme.
  */
 export function paletteCss(palette: PaletteDto | undefined): string {
-    if (!palette || !palette.Colors) {
+    if (!palette || !palette.colors) {
         return '';
     }
 
-    const c = (role: string, fallback = '#808080'): string => sanitize(palette.Colors[role]) ?? fallback;
+    const c = (role: string, fallback = '#808080'): string => sanitize(palette.colors[role]) ?? fallback;
     const background = c('background');
     const surface = c('surface', background);
     const surfaceAlt = c('surfaceAlt', surface);

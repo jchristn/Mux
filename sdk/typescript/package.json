@@ -36,7 +36,6 @@
     "generate": "node scripts/generate-rest.mjs",
     "test": "node --test test/*.test.ts",
     "test:live": "node --test test/live/*.test.ts",
-    "prepare": "node scripts/build.mjs",
     "prepublishOnly": "npm run build"
   },
   "keywords": [

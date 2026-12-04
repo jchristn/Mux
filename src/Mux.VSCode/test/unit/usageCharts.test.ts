@@ -120,21 +120,21 @@ test('the events query carries the window, page size 50 and the panel filters', 
 });
 
 test('token parts floor uncached input at zero', () => {
-    assert.deepEqual(tokenParts({ InputTokens: 100, CachedTokens: 30, OutputTokens: 5 }), { input: 70, cached: 30, output: 5 });
-    assert.deepEqual(tokenParts({ InputTokens: 10, CachedTokens: 30, OutputTokens: 0 }), { input: 0, cached: 30, output: 0 });
+    assert.deepEqual(tokenParts({ inputTokens: 100, cachedTokens: 30, outputTokens: 5 }), { input: 70, cached: 30, output: 5 });
+    assert.deepEqual(tokenParts({ inputTokens: 10, cachedTokens: 30, outputTokens: 0 }), { input: 0, cached: 30, output: 0 });
     assert.deepEqual(tokenParts(undefined), { input: 0, cached: 0, output: 0 });
 });
 
 test('call parts split succeeded and failed and compute the error rate', () => {
-    assert.deepEqual(callParts({ Calls: 8, Errors: 2 }), { ok: 6, failed: 2, errorRate: 0.25 });
-    assert.deepEqual(callParts({ Calls: 0, Errors: 0 }), { ok: 0, failed: 0, errorRate: 0 });
-    assert.deepEqual(callParts({ Calls: 1, Errors: 5 }), { ok: 0, failed: 1, errorRate: 1 }, 'errors never exceed calls');
+    assert.deepEqual(callParts({ calls: 8, errors: 2 }), { ok: 6, failed: 2, errorRate: 0.25 });
+    assert.deepEqual(callParts({ calls: 0, errors: 0 }), { ok: 0, failed: 0, errorRate: 0 });
+    assert.deepEqual(callParts({ calls: 1, errors: 5 }), { ok: 0, failed: 1, errorRate: 1 }, 'errors never exceed calls');
     assert.equal(formatPercent(0.25), '25.0%');
     assert.equal(formatPercent(NaN), '0.0%');
 });
 
 function series(key: string, tokens: number[], isOther = false) {
-    return { Key: key, IsOther: isOther, Buckets: tokens.map((t, i) => ({ BucketStartUnixMs: i, Metrics: { TotalTokens: t } })) };
+    return { key: key, isOther: isOther, buckets: tokens.map((t, i) => ({ bucketStartUnixMs: i, metrics: { totalTokens: t } })) };
 }
 
 test('split stacking keeps rank colors and puts a grey Other last', () => {
@@ -161,11 +161,11 @@ test('split stacking drops empty series without shifting the remaining colors', 
 
 test('failure reasons map blank codes to unknown, merge duplicates and sort by count', () => {
     const rows = failureReasons([
-        { ErrorCode: 'timeout', Count: 2 },
-        { ErrorCode: '', Count: 1 },
-        { ErrorCode: 'http_500', Count: 5 },
-        { ErrorCode: 'unknown', Count: 2 },
-        { ErrorCode: 'ignored', Count: 0 },
+        { errorCode: 'timeout', count: 2 },
+        { errorCode: '', count: 1 },
+        { errorCode: 'http_500', count: 5 },
+        { errorCode: 'unknown', count: 2 },
+        { errorCode: 'ignored', count: 0 },
     ]);
     assert.deepEqual(rows, [
         { code: 'http_500', count: 5, share: '50.0%' },
@@ -176,15 +176,15 @@ test('failure reasons map blank codes to unknown, merge duplicates and sort by c
 });
 
 test('breakdown bars sort by cost then tokens and cap at ten rows', () => {
-    const rows = Array.from({ length: 12 }, (_, i) => ({ Value: 'v' + i, Metrics: { Calls: 1, InputTokens: 10 + i, CachedTokens: 4, OutputTokens: 2, CostUsd: i % 3 } }));
+    const rows = Array.from({ length: 12 }, (_, i) => ({ value: 'v' + i, metrics: { calls: 1, inputTokens: 10 + i, cachedTokens: 4, outputTokens: 2, costUsd: i % 3 } }));
     const bars = breakdownBars(rows, undefined, 'cost');
     assert.equal(bars.length, BREAKDOWN_LIMIT);
     assert.deepEqual(bars.slice(0, 4).map((b) => b.value), ['v11', 'v8', 'v5', 'v2']);
     assert.deepEqual({ input: bars[0].input, cached: bars[0].cached, output: bars[0].output, tokens: bars[0].tokens }, { input: 17, cached: 4, output: 2, tokens: 23 });
-    assert.deepEqual(breakdownBars([{ Value: '', Metrics: { Calls: 0 } }, { Value: ' ', Metrics: { Calls: 2 } }]).map((b) => b.value), ['unknown']);
+    assert.deepEqual(breakdownBars([{ value: '', metrics: { calls: 0 } }, { value: ' ', metrics: { calls: 2 } }]).map((b) => b.value), ['unknown']);
 });
 
-// A layout shaped like Mux.Core's: `cols` columns of local periods, each `rows` cells of `bucket` (time runs down a
+// A layout shaped like Mux.core's: `cols` columns of local periods, each `rows` cells of `bucket` (time runs down a
 // column, then to the next), cells row-major in display order; or with `across: false` the month calendar's order
 // (time runs along a row, then to the next).
 function layout(over: Record<string, unknown> = {}, shape: { from?: number; rows?: number; cols?: number; bucket?: number; now?: number; windowFrom?: number; across?: boolean } = {}) {
@@ -201,21 +201,21 @@ function layout(over: Record<string, unknown> = {}, shape: { from?: number; rows
         starts.push(from + (across ? c * rows + r : i) * bucket);
     }
     return {
-        NowUnixMs: now, UtcOffsetMinutes: -300, FromUnixMs: from, WindowFromUnixMs: windowFrom, BucketMs: bucket, Rows: rows, Columns: cols, ColumnGroup: 1,
-        ColumnKind: 'date', RowKind: 'weekday', ColumnUnit: '1w',
-        ColumnTimesUnixMs: starts.slice(0, cols), RowTimesUnixMs: Array.from({ length: rows }, (_, r) => starts[r * cols]),
-        ColumnLabels: Array.from({ length: cols }, (_, c) => 'c' + c), RowLabels: Array.from({ length: rows }, (_, r) => 'r' + r),
-        ColumnLabelAnchors: Array.from({ length: cols }, (_, c) => c), CellStartsUnixMs: starts, OutsideWindow: starts.map((t) => t > now || t < windowFrom),
+        nowUnixMs: now, utcOffsetMinutes: -300, fromUnixMs: from, windowFromUnixMs: windowFrom, bucketMs: bucket, rows: rows, columns: cols, columnGroup: 1,
+        columnKind: 'date', rowKind: 'weekday', columnUnit: '1w',
+        columnTimesUnixMs: starts.slice(0, cols), rowTimesUnixMs: Array.from({ length: rows }, (_, r) => starts[r * cols]),
+        columnLabels: Array.from({ length: cols }, (_, c) => 'c' + c), rowLabels: Array.from({ length: rows }, (_, r) => 'r' + r),
+        columnLabelAnchors: Array.from({ length: cols }, (_, c) => c), cellStartsUnixMs: starts, outsideWindow: starts.map((t) => t > now || t < windowFrom),
         ...over,
     };
 }
 
 test('heatmap grid takes positions, windows, and blanks from the layout and shades by quartile', () => {
     const lay = layout();
-    const from = lay.FromUnixMs;
+    const from = lay.fromUnixMs;
     // Display order: row 0 is Mon of week 1, Mon of week 2; row 1 is Tue, Tue; ...
     const tokens = [0, 100, 50, 1, 33, 67, 99, 100, 0, 0, 0, 0, 0, 0];
-    const grid = heatmapGrid({ Layout: lay, TotalTokens: tokens, Calls: tokens.map((t) => (t > 0 ? 1 : 0)) });
+    const grid = heatmapGrid({ layout: lay, totalTokens: tokens, calls: tokens.map((t) => (t > 0 ? 1 : 0)) });
     assert.equal(grid.rows, 7);
     assert.equal(grid.cols, 2);
     assert.equal(grid.max, 100);
@@ -234,19 +234,19 @@ test('heatmap labels both axes in local time, localized from the layout instants
     const lay = layout();
     assert.equal(heatmapColumnLabel(lay, 0, 'en-US'), '11/9', 'week start dates along the x-axis at local midnight, not UTC');
     assert.equal(heatmapColumnLabel(lay, 1, 'de-DE'), '16.11.', 'localized month-day');
-    assert.equal(heatmapColumnLabel(layout({ ColumnKind: 'weekdate' }), 0, 'en-US'), 'Mon 11/9');
-    assert.equal(heatmapColumnLabel(layout({ ColumnKind: 'month' }), 1, 'en-US'), 'Nov');
-    assert.equal(heatmapColumnLabel(layout({ ColumnKind: 'halfday' }), 0, 'de-DE'), 'Mo');
-    assert.equal(heatmapColumnLabel(layout({ ColumnKind: 'datetime' }), 0, 'en-US'), '11/9 00:00');
-    assert.equal(heatmapColumnLabel(layout({ ColumnKind: 'fulldate' }), 0, 'en-US'), 'Nov 9, 2026');
-    assert.equal(heatmapColumnLabel(layout({ ColumnKind: 'hour' }), 1, 'en-US'), 'c1', 'numeric kinds use the server label');
+    assert.equal(heatmapColumnLabel(layout({ columnKind: 'weekdate' }), 0, 'en-US'), 'Mon 11/9');
+    assert.equal(heatmapColumnLabel(layout({ columnKind: 'month' }), 1, 'en-US'), 'Nov');
+    assert.equal(heatmapColumnLabel(layout({ columnKind: 'halfday' }), 0, 'de-DE'), 'Mo');
+    assert.equal(heatmapColumnLabel(layout({ columnKind: 'datetime' }), 0, 'en-US'), '11/9 00:00');
+    assert.equal(heatmapColumnLabel(layout({ columnKind: 'fulldate' }), 0, 'en-US'), 'Nov 9, 2026');
+    assert.equal(heatmapColumnLabel(layout({ columnKind: 'hour' }), 1, 'en-US'), 'c1', 'numeric kinds use the server label');
     assert.equal(heatmapRowLabel(lay, 0, 'en-US'), 'Mon');
     assert.equal(heatmapRowLabel(lay, 6, 'de-DE'), 'So', 'weekdays are localized');
-    assert.equal(heatmapRowLabel(layout({ RowKind: 'week' }), 1, 'en-US'), 'Nov 10, 2026');
-    assert.equal(heatmapRowLabel(layout({ RowKind: 'clock' }), 2, 'en-US'), 'r2');
+    assert.equal(heatmapRowLabel(layout({ rowKind: 'week' }), 1, 'en-US'), 'Nov 10, 2026');
+    assert.equal(heatmapRowLabel(layout({ rowKind: 'clock' }), 2, 'en-US'), 'r2');
     const start = Date.UTC(2026, 10, 11, 15, 0); // 10:00 on Wednesday the 11th at UTC-5
-    assert.equal(heatmapCellWindow(layout({ BucketMs: 2 * HOUR }), start, 'en-US'), 'Nov 11, 2026 10:00–12:00');
-    assert.equal(heatmapCellWindow(lay, lay.FromUnixMs, 'en-US'), 'Nov 9, 2026');
+    assert.equal(heatmapCellWindow(layout({ bucketMs: 2 * HOUR }), start, 'en-US'), 'Nov 11, 2026 10:00–12:00');
+    assert.equal(heatmapCellWindow(lay, lay.fromUnixMs, 'en-US'), 'Nov 9, 2026');
     assert.deepEqual(labeledIndices(12, 6, true), [0, 2, 4, 6, 8, 11]);
 });
 
@@ -299,9 +299,9 @@ test('month heatmap is a calendar of half-days with cells outside its 30-day win
     const from = Date.UTC(2026, 9, 12, 5, 0); // Monday 2026-10-12 00:00 at UTC-5
     const now = Date.UTC(2026, 10, 11, 20, 30); // Wednesday 2026-11-11 15:30 at UTC-5, a PM half-day
     const nowCell = 4 * 14 + 2 * 2 + 1;
-    const lay = layout({ ColumnGroup: 2, ColumnKind: 'halfday', RowKind: 'week', ColumnUnit: 'halfday', ColumnLabelAnchors: [0, 2, 4, 6, 8, 10, 12] },
+    const lay = layout({ columnGroup: 2, columnKind: 'halfday', rowKind: 'week', columnUnit: 'halfday', columnLabelAnchors: [0, 2, 4, 6, 8, 10, 12] },
         { from, rows: 5, cols: 14, bucket: 12 * HOUR, now, windowFrom: from + (nowCell - 59) * 12 * HOUR, across: false });
-    const grid = heatmapGrid({ Layout: lay, TotalTokens: Array.from({ length: 70 }, () => 5), Calls: [] });
+    const grid = heatmapGrid({ layout: lay, totalTokens: Array.from({ length: 70 }, () => 5), calls: [] });
     assert.equal(grid.rows, 5);
     assert.equal(grid.cols, 14);
     const blank = grid.cells.filter((c) => c.blank).map((c) => c.index);
@@ -323,8 +323,8 @@ test('number formatting helpers', () => {
     assert.equal(formatUsd(12.5), '$12.50');
 });
 
-test('heatmap scale splits used cells into quartiles and matches Mux.Core on edge cases', () => {
-    // The same values as Mux.Core's HeatmapScaleUsesQuartiles case: a skewed peak no longer flattens the rest.
+test('heatmap scale splits used cells into quartiles and matches Mux.core on edge cases', () => {
+    // The same values as Mux.core's HeatmapScaleUsesQuartiles case: a skewed peak no longer flattens the rest.
     const levelOf = heatmapScale([0, 0, 10, 20, 30, 40, 50, 60, 70, 80, 10000]);
     assert.deepEqual([0, 10, 20, 30, 40, 50, 60, 70, 80, 10000].map(levelOf), [0, 1, 1, 1, 2, 2, 3, 3, 4, 4]);
     assert.equal(heatmapScale([5, 5, 5])(5), 4, 'equal values take the strongest shade');
@@ -340,24 +340,24 @@ test('the metric picker keys default to tokens and the chart mode to bars', () =
     assert.equal(normalizeSplitMetric(undefined), 'tokens');
     assert.equal(normalizeChartMode('LINES'), 'lines');
     assert.equal(normalizeChartMode('pie'), 'bars');
-    const m = { Calls: 4, TotalTokens: 900, CostUsd: 0.25 };
+    const m = { calls: 4, totalTokens: 900, costUsd: 0.25 };
     assert.deepEqual([metricValue(m, 'tokens'), metricValue(m, 'calls'), metricValue(m, 'cost')], [900, 4, 0.25]);
 });
 
 test('split series carry the chosen metric and breakdown bars sort by it', () => {
-    const bucket = (calls: number, tokens: number, cost: number) => ({ BucketStartUnixMs: 0, Metrics: { Calls: calls, TotalTokens: tokens, CostUsd: cost } });
+    const bucket = (calls: number, tokens: number, cost: number) => ({ bucketStartUnixMs: 0, metrics: { calls: calls, totalTokens: tokens, costUsd: cost } });
     const split = [
-        { Key: 'a', IsOther: false, Buckets: [bucket(1, 500, 0.5), bucket(2, 0, 0)] },
-        { Key: 'b', IsOther: false, Buckets: [bucket(9, 10, 0), bucket(0, 0, 0)] },
+        { key: 'a', isOther: false, buckets: [bucket(1, 500, 0.5), bucket(2, 0, 0)] },
+        { key: 'b', isOther: false, buckets: [bucket(9, 10, 0), bucket(0, 0, 0)] },
     ];
     assert.deepEqual(stackSplitSeries(split, 2, 6, 'calls').map((s) => s.values), [[1, 2], [9, 0]]);
     assert.deepEqual(stackSplitSeries(split, 2, 6, 'cost').map((s) => s.key), ['a'], 'a series with no cost is dropped from the Cost chart');
     assert.deepEqual(stackSplitSeries(split, 2).map((s) => s.values), [[500, 0], [10, 0]], 'tokens by default');
 
     const rows = [
-        { Value: 'many-calls', Metrics: { Calls: 50, InputTokens: 100, OutputTokens: 0, TotalTokens: 100, CostUsd: 0.01 } },
-        { Value: 'many-tokens', Metrics: { Calls: 2, InputTokens: 9000, OutputTokens: 0, TotalTokens: 9000, CostUsd: 0.02 } },
-        { Value: 'expensive', Metrics: { Calls: 1, InputTokens: 10, OutputTokens: 0, TotalTokens: 10, CostUsd: 3 } },
+        { value: 'many-calls', metrics: { calls: 50, inputTokens: 100, outputTokens: 0, totalTokens: 100, costUsd: 0.01 } },
+        { value: 'many-tokens', metrics: { calls: 2, inputTokens: 9000, outputTokens: 0, totalTokens: 9000, costUsd: 0.02 } },
+        { value: 'expensive', metrics: { calls: 1, inputTokens: 10, outputTokens: 0, totalTokens: 10, costUsd: 3 } },
     ];
     assert.deepEqual(breakdownBars(rows).map((b) => b.value), ['many-tokens', 'many-calls', 'expensive'], 'tokens by default');
     assert.deepEqual(breakdownBars(rows, 10, 'calls').map((b) => b.value), ['many-calls', 'many-tokens', 'expensive']);
@@ -380,10 +380,10 @@ test('CSV numbers, cells and times use the shared invariant format', () => {
 
 test('CSV tables: one row per bucket with named series columns, and null when the chart is empty', () => {
     const t0 = Date.UTC(2026, 0, 1);
-    const dist = { Min: 1, Avg: 2.5, P95: 3, P99: 4, Max: 5, Count: 2 };
+    const dist = { min: 1, avg: 2.5, p95: 3, p99: 4, max: 5, count: 2 };
     const buckets = [0, 1].map((i) => ({
-        BucketStartUnixMs: t0 + i * HOUR,
-        Metrics: { Calls: 3, Errors: i, InputTokens: 100, CachedTokens: 40, OutputTokens: 7, TotalTokens: 107, CostUsd: 0.125, TotalMsDist: i ? { Count: 0 } : dist },
+        bucketStartUnixMs: t0 + i * HOUR,
+        metrics: { calls: 3, errors: i, inputTokens: 100, cachedTokens: 40, outputTokens: 7, totalTokens: 107, costUsd: 0.125, totalMsDist: i ? { count: 0 } : dist },
     }));
     const input = { range: 'all', metric: 'calls' as const, dimension: 'endpoint' as const, buckets, split: [], breakdown: [], offsetMinutes: 0 };
     const csv = (tab: string, over: Record<string, unknown> = {}): string | null => {
@@ -395,20 +395,20 @@ test('CSV tables: one row per bucket with named series columns, and null when th
     assert.match(csv('cost') ?? '', /^bucket_start,bucket_end,cost_usd\n[^\n]+,0\.125\n/);
     assert.match(csv('latency') ?? '', /^bucket_start,bucket_end,min,avg,p95,p99,max,count\n[^\n]+,1,2\.5,3,4,5,2\n[^\n]+,,,,,,0\n$/, 'a bucket without samples has empty stats');
     const split = [
-        { Key: 'e1', IsOther: false, Buckets: buckets.map((b) => ({ BucketStartUnixMs: b.BucketStartUnixMs, Metrics: { Calls: 2, TotalTokens: 50, CostUsd: 0.1 } })) },
-        { Key: 'Other', IsOther: true, Buckets: buckets.map((b) => ({ BucketStartUnixMs: b.BucketStartUnixMs, Metrics: { Calls: 1, TotalTokens: 5, CostUsd: 0 } })) },
+        { key: 'e1', isOther: false, buckets: buckets.map((b) => ({ bucketStartUnixMs: b.bucketStartUnixMs, metrics: { calls: 2, totalTokens: 50, costUsd: 0.1 } })) },
+        { key: 'Other', isOther: true, buckets: buckets.map((b) => ({ bucketStartUnixMs: b.bucketStartUnixMs, metrics: { calls: 1, totalTokens: 5, costUsd: 0 } })) },
     ];
     assert.match(csv('split', { split }) ?? '', /^bucket_start,bucket_end,e1,Other\n[^\n]+,2,1\n/, 'the chosen metric per value, Other last');
-    const breakdown = [{ Value: 'e1', Metrics: { Calls: 6, Errors: 1, InputTokens: 200, CachedTokens: 80, OutputTokens: 14, TotalTokens: 214, CostUsd: 0.25 } }];
+    const breakdown = [{ value: 'e1', metrics: { calls: 6, errors: 1, inputTokens: 200, cachedTokens: 80, outputTokens: 14, totalTokens: 214, costUsd: 0.25 } }];
     assert.equal(csv('breakdown', { breakdown, fromUnixMs: t0, toUnixMs: t0 + DAY }),
         'bucket_start,bucket_end,endpoint,calls,failed,uncached_input,cached_input,output,total_tokens,cost_usd\n2026-01-01T00:00:00+00:00,2026-01-02T00:00:00+00:00,e1,6,1,120,80,14,214,0.25\n');
     // Two 12-hour columns of two 6-hour rows: display order is [00:00, 12:00, 06:00, 18:00]; the CSV is chronological.
-    const heatmap = { Layout: layout({ UtcOffsetMinutes: 0 }, { from: t0, rows: 2, cols: 2, bucket: 6 * HOUR, now: t0 + 13 * HOUR }), TotalTokens: [1, 9, 5, 0], Calls: [1, 2, 1, 0] };
+    const heatmap = { layout: layout({ utcOffsetMinutes: 0 }, { from: t0, rows: 2, cols: 2, bucket: 6 * HOUR, now: t0 + 13 * HOUR }), totalTokens: [1, 9, 5, 0], calls: [1, 2, 1, 0] };
     assert.equal(csv('heatmap', { heatmap }), 'cell_start,cell_end,tokens,calls\n2026-01-01T00:00:00+00:00,2026-01-01T06:00:00+00:00,1,1\n'
         + '2026-01-01T06:00:00+00:00,2026-01-01T12:00:00+00:00,5,1\n2026-01-01T12:00:00+00:00,2026-01-01T18:00:00+00:00,9,2\n', 'oldest first; cells outside the window are left out');
 
     assert.equal(csv('calls', { buckets: [] }), null);
-    assert.equal(csv('tokens', { buckets: buckets.map((b) => ({ ...b, Metrics: { Calls: 0 } })) }), null, 'no calls: nothing to export');
+    assert.equal(csv('tokens', { buckets: buckets.map((b) => ({ ...b, metrics: { calls: 0 } })) }), null, 'no calls: nothing to export');
     assert.equal(csv('breakdown'), null);
     assert.equal(csv('split'), null);
     assert.equal(csv('heatmap', { heatmap: null }), null);
@@ -429,7 +429,7 @@ test('the CSV writer matches the web dashboard writer byte for byte', () => {
     const path = require('node:path');
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const vm = require('node:vm');
-    const template: string = fs.readFileSync(path.join(__dirname, '..', '..', '..', '..', 'Mux.Server', 'DashboardTemplate.cs'), 'utf8');
+    const template: string = fs.readFileSync(path.join(__dirname, '..', '..', '..', '..', 'Mux.server', 'DashboardTemplate.cs'), 'utf8');
     const start = template.indexOf('function csvNum(v){');
     const end = template.indexOf('\n/* The current chart', start);
     assert.ok(start > 0 && end > start, 'found the web CSV functions');

@@ -51,10 +51,10 @@ export function isValidSkillCategory(value: string): boolean {
  * @param skills The skills.
  * @returns The groups.
  */
-export function groupSkillsByCategory<T extends { Category?: string }>(skills: readonly T[]): SkillCategoryGroup<T>[] {
+export function groupSkillsByCategory<T extends { category?: string | null }>(skills: readonly T[]): SkillCategoryGroup<T>[] {
     const map = new Map<string, T[]>();
     for (const skill of skills) {
-        const category = skill.Category && skill.Category.length > 0 ? skill.Category : 'general';
+        const category = skill.category && skill.category.length > 0 ? skill.category : 'general';
         const list = map.get(category) ?? [];
         list.push(skill);
         map.set(category, list);

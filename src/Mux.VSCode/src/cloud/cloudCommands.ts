@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { ApiError } from '../api/ApiError';
+import { ApiError } from '@mux/sdk/rest';
 import { MuxServerLifecycle } from '../server/lifecycle';
 import { CloudStatusBar } from './CloudStatusBar';
 import { promptPassword } from './passwordInput';
@@ -24,10 +24,10 @@ export async function runCloudCommand(lifecycle: MuxServerLifecycle, bar: CloudS
     }
 
     const settings = await client.getSettings();
-    const cloud = settings.Cloud;
-    if (cloud?.MachineSecretSet) {
+    const cloud = settings.cloud;
+    if (cloud?.machineSecretSet) {
         const status = await client.getCloudStatus();
-        const remote = cloud.AllowRemoteToolApproval;
+        const remote = cloud.allowRemoteToolApproval;
         const showStatus = vscode.l10n.t('Show status');
         const toggle = remote ? vscode.l10n.t('Turn remote tool approval off') : vscode.l10n.t('Turn remote tool approval on');
         const open = vscode.l10n.t('Open Mux Cloud');
@@ -38,13 +38,12 @@ export async function runCloudCommand(lifecycle: MuxServerLifecycle, bar: CloudS
         if (choice === showStatus) {
             void vscode.window.showInformationMessage(statusSummary(status));
         } else if (choice === toggle) {
-            settings.Cloud = { ...cloud, AllowRemoteToolApproval: !remote };
-            await client.putSettings(settings);
+            await client.mux.settings.patchSettings({ cloud: { allowRemoteToolApproval: !remote } });
             void vscode.window.showInformationMessage(
                 remote ? vscode.l10n.t('Remote tool approval is off.') : vscode.l10n.t('Remote tool approval is on.'),
             );
         } else if (choice === open) {
-            void vscode.env.openExternal(vscode.Uri.parse(cloud.ServerUrl || 'https://app.usemux.ai'));
+            void vscode.env.openExternal(vscode.Uri.parse(cloud.serverUrl || 'https://app.usemux.ai'));
         } else if (choice === signOut) {
             await client.cloudLogout();
             void vscode.window.showInformationMessage(vscode.l10n.t('Signed this machine out of Mux Cloud.'));
@@ -56,9 +55,9 @@ export async function runCloudCommand(lifecycle: MuxServerLifecycle, bar: CloudS
 
     const proceed = vscode.l10n.t('Continue');
     const createAccount = vscode.l10n.t('Create an account');
-    const accepted = await vscode.window.showWarningMessage(remoteAccessNotice(), { modal: true, detail: signupHint(cloud?.ServerUrl) }, proceed, createAccount);
+    const accepted = await vscode.window.showWarningMessage(remoteAccessNotice(), { modal: true, detail: signupHint(cloud?.serverUrl) }, proceed, createAccount);
     if (accepted === createAccount) {
-        void vscode.env.openExternal(vscode.Uri.parse(signupUrl(cloud?.ServerUrl)));
+        void vscode.env.openExternal(vscode.Uri.parse(signupUrl(cloud?.serverUrl)));
         return;
     }
     if (accepted !== proceed) {
@@ -67,8 +66,8 @@ export async function runCloudCommand(lifecycle: MuxServerLifecycle, bar: CloudS
 
     const email = await vscode.window.showInputBox({
         title: vscode.l10n.t('Connect to Mux Cloud'),
-        prompt: vscode.l10n.t('Mux Cloud email') + ' · ' + signupHint(cloud?.ServerUrl),
-        value: cloud?.AccountEmail ?? '',
+        prompt: vscode.l10n.t('Mux Cloud email') + ' · ' + signupHint(cloud?.serverUrl),
+        value: cloud?.accountEmail ?? '',
         ignoreFocusOut: true,
         validateInput: (v) => (v.trim() ? undefined : vscode.l10n.t('Enter your email.')),
     });
@@ -88,16 +87,16 @@ export async function runCloudCommand(lifecycle: MuxServerLifecycle, bar: CloudS
     try {
         const status = await vscode.window.withProgress(
             { location: vscode.ProgressLocation.Notification, title: vscode.l10n.t('Signing in to Mux Cloud…') },
-            () => client.cloudLogin(email.trim(), password, cloud?.ServerUrl, cloud?.MachineName ?? undefined),
+            () => client.cloudLogin(email.trim(), password, cloud?.serverUrl, cloud?.machineName ?? undefined),
         );
         void vscode.window.showInformationMessage(statusSummary(status));
     } catch (error) {
         const message = error instanceof ApiError ? error.message : String((error as Error).message ?? error);
         if (error instanceof ApiError && error.status === 401) {
             const createAccount = vscode.l10n.t('Create an account');
-            const choice = await vscode.window.showErrorMessage(vscode.l10n.t('Could not sign in to Mux Cloud: {0}', message) + ' ' + signupHint(cloud?.ServerUrl), createAccount);
+            const choice = await vscode.window.showErrorMessage(vscode.l10n.t('Could not sign in to Mux Cloud: {0}', message) + ' ' + signupHint(cloud?.serverUrl), createAccount);
             if (choice === createAccount) {
-                void vscode.env.openExternal(vscode.Uri.parse(signupUrl(cloud?.ServerUrl)));
+                void vscode.env.openExternal(vscode.Uri.parse(signupUrl(cloud?.serverUrl)));
             }
         } else {
             void vscode.window.showErrorMessage(vscode.l10n.t('Could not sign in to Mux Cloud: {0}', message));

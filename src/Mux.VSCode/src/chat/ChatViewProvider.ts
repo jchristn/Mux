@@ -3,7 +3,10 @@ import * as fs from 'fs';
 import * as vscode from 'vscode';
 import { PALETTE_UPDATE_SCRIPT, paletteStyleTag } from '../theme/palette';
 import { PaletteService } from '../theme/PaletteService';
+import type { TurnCompletedEvent } from '@mux/sdk/rest';
 import { ApiClient } from '../api/ApiClient';
+import { HistoryMessage } from '../api/types';
+import { approvalRequest, asText, toolRow } from './chatEvents';
 import { LargeFileMode, readSettings } from '../config/settings';
 import { collectContext, workspaceRootPath } from '../context/providers';
 import { ContextItem, composePrompt } from '../context/composePrompt';
@@ -33,7 +36,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
     private readonly extensionUri: vscode.Uri;
     private readonly lifecycle: MuxServerLifecycle;
     private view: vscode.WebviewView | undefined;
-    private history: Array<{ role: string; content: string; reasoning?: string | null; providerState?: unknown; toolCalls?: unknown[] | null; toolCallId?: string | null; displayOnly?: boolean }> = [];
+    private history: HistoryMessage[] = [];
     private sessionId = '';
     private activeRun: AbortController | undefined;
     private activeRunId: string | undefined;
@@ -116,7 +119,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
                         this.post({ type: 'thinking', text: event.text });
                         break;
                     case 'tool':
-                        this.post({ type: 'tool', tool: { Id: event.id, Name: event.name, Status: event.status, ElapsedMs: event.ms } });
+                        this.post({ type: 'tool', tool: { id: event.id, name: event.name, status: event.status, elapsedMs: event.ms } });
                         break;
                     case 'error':
                         this.post({ type: 'error', message: event.message });
@@ -158,12 +161,12 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
             const client = await this.lifecycle.getClient(new vscode.CancellationTokenSource().token);
             this.client = client;
             const detail = await client.getSessionDetail(id);
-            this.sessionId = detail.Id;
-            this.history = detail.Messages
-                .filter((m) => m.DisplayOnly || m.Role === 'user' || m.Role === 'assistant')
-                .map((m) => ({ role: m.Role, content: m.Content, reasoning: m.Reasoning ?? null, providerState: m.ProviderState, toolCalls: m.ToolCalls, toolCallId: m.ToolCallId, displayOnly: !!m.DisplayOnly }));
-            this.post({ type: 'load', messages: this.history, title: detail.Title });
-            this.startSessionSync(client, detail.Id);
+            this.sessionId = detail.id;
+            this.history = detail.messages
+                .filter((m) => m.displayOnly || m.role === 'user' || m.role === 'assistant')
+                .map((m) => ({ role: m.role, content: m.content, reasoning: m.reasoning ?? null, providerState: m.providerState, toolCalls: m.toolCalls, toolCallId: m.toolCallId, displayOnly: !!m.displayOnly }));
+            this.post({ type: 'load', messages: this.history, title: detail.title });
+            this.startSessionSync(client, detail.id);
         } catch (error) {
             logError('Failed to load a session into the panel.', error);
             this.post({ type: 'error', message: error instanceof Error ? error.message : String(error) });
@@ -283,12 +286,12 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
                     return;
                 }
 
-                const messages = detail.Messages
-                    .filter((m) => m.DisplayOnly || m.Role === 'user' || m.Role === 'assistant')
-                    .map((m) => ({ role: m.Role, content: m.Content, reasoning: m.Reasoning ?? null, providerState: m.ProviderState, toolCalls: m.ToolCalls, toolCallId: m.ToolCallId, displayOnly: !!m.DisplayOnly }));
+                const messages = detail.messages
+                    .filter((m) => m.displayOnly || m.role === 'user' || m.role === 'assistant')
+                    .map((m) => ({ role: m.role, content: m.content, reasoning: m.reasoning ?? null, providerState: m.providerState, toolCalls: m.toolCalls, toolCallId: m.toolCallId, displayOnly: !!m.displayOnly }));
                 if (messages.length > before || attempt === 7) {
                     this.history = messages;
-                    this.post({ type: 'load', messages: this.history, title: detail.Title });
+                    this.post({ type: 'load', messages: this.history, title: detail.title });
                     await vscode.commands.executeCommand('mux.sessions.refresh');
                     return;
                 }
@@ -332,7 +335,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
         try {
             const client = this.client ?? (await this.lifecycle.getClient(new vscode.CancellationTokenSource().token));
             const expansion = await client.expandSkill(slashText, workspaceRootPath());
-            return expansion.Matched && expansion.Prompt ? expansion.Prompt : undefined;
+            return expansion.matched && expansion.prompt ? expansion.prompt : undefined;
         } catch (error) {
             logError('skill expansion failed', error);
             return undefined;
@@ -465,7 +468,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
         if (endpointName) {
             try {
                 const details = await client.getEndpointDetails(signal);
-                contextWindow = details.find((e) => e.Name === endpointName)?.ContextWindow;
+                contextWindow = details.find((e) => e.name === endpointName)?.contextWindow;
             } catch {
                 contextWindow = undefined;
             }
@@ -502,9 +505,8 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
             await turnFinished;
             const client = await this.lifecycle.getClient(new vscode.CancellationTokenSource().token);
             const session = this.history === history ? this.sessionId : initialSession;
-            const saved = await client.putSession({ Id: session, Title: '', EndpointName: endpoint, Model: model,
-                Messages: history.map(m => ({ Role: m.role, Content: m.content, Reasoning: m.reasoning, ProviderState: m.providerState, ToolCalls: m.toolCalls, ToolCallId: m.toolCallId, DisplayOnly: m.displayOnly })) });
-            if (this.history === history && this.sessionId === session) this.sessionId = saved.Id;
+            const saved = await client.saveSession({ id: session, title: '', endpointName: endpoint, model, messages: history });
+            if (this.history === history && this.sessionId === session) this.sessionId = saved.id;
             await vscode.commands.executeCommand('mux.sessions.refresh');
         }).catch(error => { this.post({ type: 'error', message: `Could not save model switch: ${String(error)}` }); });
         return this.modelSwitchSave;
@@ -559,38 +561,43 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
                 },
                 controller.signal,
             )) {
-                switch (event.event) {
-                    case 'run':
-                        this.activeRunId = event.data.RunId;
+                switch (event.eventType) {
+                    case 'run_accepted':
+                        this.activeRunId = asText(event.runId);
                         break;
-                    case 'token':
-                        assistant += event.data;
-                        this.post({ type: 'token', text: event.data });
+                    case 'assistant_text':
+                        assistant += asText(event.text);
+                        this.post({ type: 'token', text: asText(event.text) });
                         break;
-                    case 'thinking':
-                        this.post({ type: 'thinking', text: event.data });
+                    case 'assistant_thinking':
+                        this.post({ type: 'thinking', text: asText(event.text) });
                         break;
-                    case 'tool':
-                        this.post({ type: 'tool', tool: event.data });
+                    case 'tool_call_proposed':
+                    case 'tool_call_completed':
+                        this.post({ type: 'tool', tool: toolRow(event) });
                         break;
-                    case 'approval':
-                        this.post({ type: 'approval', request: event.data });
+                    case 'approval_requested':
+                        this.post({ type: 'approval', request: approvalRequest(event) });
                         break;
-                    case 'done':
-                        assistant = event.data.Content || assistant;
-                        if (event.data.Id) {
-                            this.sessionId = event.data.Id;
+                    case 'turn_completed': {
+                        const done = event as TurnCompletedEvent;
+                        assistant = done.content || assistant;
+                        if (done.id) {
+                            this.sessionId = done.id;
                             // Now that this conversation is persisted with an id, keep it live-synced so a turn
-                            // added to it on another surface reloads here — a locally-created conversation was
-                            // previously never subscribed (only manual tree-resume was), so it never updated.
+                            // added to it on another surface reloads here.
                             this.startSessionSync(client, this.sessionId);
                         }
                         // Send the server's authoritative full content so the final render can't be missing a
                         // token that slipped during streaming.
-                        this.post({ type: 'done', stats: event.data.Stats, content: event.data.Content });
+                        this.post({ type: 'done', stats: done.stats ?? {}, content: done.content });
                         break;
+                    }
                     case 'error':
-                        this.post({ type: 'error', message: event.data });
+                        // A run's error envelope (with contractVersion) does not end the turn; the terminal error does.
+                        if (event.contractVersion === undefined) {
+                            this.post({ type: 'error', message: asText(event.message) });
+                        }
                         break;
                     default:
                         break;
@@ -641,8 +648,8 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
         }
 
         const endpoints = await client.getEndpoints();
-        const preferred = endpoints.find((e) => e.IsDefault) ?? endpoints[0];
-        return preferred?.Name;
+        const preferred = endpoints.find((e) => e.isDefault) ?? endpoints[0];
+        return preferred?.name;
     }
 
     private post(message: Record<string, unknown>): void {

@@ -529,16 +529,18 @@ namespace Test.Shared.Suites
 
                         JsonSerializerOptions json = new JsonSerializerOptions { NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals };
                         string fixture = JsonSerializer.Serialize(new { buckets, split, breakdown, heatmap, from, to, numbers, cells }, json);
+                        string camelFixture = JsonSerializer.Serialize(new { buckets, split, breakdown, heatmap }, new JsonSerializerOptions(json) { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
                         string vscodeModule = Path.Combine(FindRepoRoot(), "src", "Mux.VSCode", "out", "src", "manage", "usageCharts.js");
                         bool haveVsCode = File.Exists(vscodeModule);
                         string js = UsageRegion(html) + "\nvar F=JSON.parse(" + JsonSerializer.Serialize(fixture) + ",function(k,v){return v===\"NaN\"?NaN:(v===\"Infinity\"?Infinity:v);});"
+                            + "var C=JSON.parse(" + JsonSerializer.Serialize(camelFixture) + ",function(k,v){return v===\"NaN\"?NaN:(v===\"Infinity\"?Infinity:v);});"
                             + "usageState.range='all';usageState.dim='callkind';usageState.buckets=F.buckets;usageState.split=F.split;usageState.breakdown=F.breakdown;usageState.heatmap=F.heatmap;"
                             + "usageState.summary={FromUnixMs:F.from,ToUnixMs:F.to};usageState.loaded={buckets:true,split:true,breakdown:true,heatmap:true};"
                             + "var web={},vs={},cases=[['calls','calls','tokens'],['tokens','tokens','tokens'],['cost','cost','tokens'],['latency','latency','tokens'],['ttft','ttft','tokens'],['streaming','stream','tokens'],['throughput','throughput','tokens'],"
                             + "['split:tokens','split','tokens'],['split:calls','split','calls'],['split:cost','split','cost'],['breakdown','breakdown','tokens'],['heatmap','heatmap','tokens']];"
                             + "cases.forEach(function(c){usageState.tab=c[1];usageState.metric=c[2];var tb=usageCsvTable();web[c[0]]=tb?usageCsv(tb.header,tb.rows):null;});"
                             + (haveVsCode
-                                ? "var U=require(" + JsonSerializer.Serialize(vscodeModule) + ");cases.forEach(function(c){var tb=U.usageCsvTable(c[1]==='stream'?'streaming':c[1],{range:'all',metric:c[2],dimension:'callkind',buckets:F.buckets,split:F.split,breakdown:F.breakdown,heatmap:F.heatmap,fromUnixMs:F.from,toUnixMs:F.to});vs[c[0]]=tb?U.usageCsv(tb.header,tb.rows):null;});"
+                                ? "var U=require(" + JsonSerializer.Serialize(vscodeModule) + ");cases.forEach(function(c){var tb=U.usageCsvTable(c[1]==='stream'?'streaming':c[1],{range:'all',metric:c[2],dimension:'callkind',buckets:C.buckets,split:C.split,breakdown:C.breakdown,heatmap:C.heatmap,fromUnixMs:F.from,toUnixMs:F.to});vs[c[0]]=tb?U.usageCsv(tb.header,tb.rows):null;});"
                                   + "vs.numbers=F.numbers.map(U.csvNumber);vs.cells=F.cells.map(U.csvField);"
                                 : string.Empty)
                             + "web.numbers=F.numbers.map(csvNum);web.cells=F.cells.map(csvField);console.log(JSON.stringify({web:web,vs:vs}));";

@@ -1,9 +1,9 @@
 import * as vscode from 'vscode';
+import type { RequestBody } from '@mux/sdk/rest';
 import { ApiClient } from '../api/ApiClient';
-import { EndpointDetail, EndpointHeader, McpServer, MuxServerSettings, PromptCatalogEntry, PromptProfile, Subagent } from '../api/types';
+import { EndpointDetail, EndpointHeader, EndpointSummary, McpServer, MuxServerSettings, PromptCatalogEntry, PromptProfile, SkillSummary, Subagent } from '../api/types';
 import { MuxServerLifecycle } from '../server/lifecycle';
 import { logError } from '../util/logger';
-import { buildEndpointSaveList } from './endpointSaveList';
 import { FormField, FormPanel } from './FormPanel';
 import { formatMcpValidation } from './mcpValidation';
 import { isValidSkillCategory, KNOWN_SKILL_CATEGORIES, normalizeSkillCategory } from './skillCategories';
@@ -23,27 +23,27 @@ function splitLines(value: string): string[] {
 /** Renders an endpoint's headers as "Name: Value" lines for the custom-headers editor (values are blanked on read). */
 function endpointHeadersToText(headers: EndpointHeader[] | undefined): string {
     return (headers ?? [])
-        .map((h) => (h.Value && h.Value.length > 0 ? `${h.Key}: ${h.Value}` : `${h.Key}:`))
+        .map((h) => (h.value && h.value.length > 0 ? `${h.key}: ${h.value}` : `${h.key}:`))
         .join('\n');
 }
 
 /** Parses "Name: Value" lines into header entries, splitting on the first colon; a blank value preserves the stored one server-side. */
-function endpointTextToHeaders(value: string): EndpointHeader[] {
+function endpointTextToHeaders(value: string): Array<{ key: string; value: string }> {
     return splitLines(value)
         .map((line) => {
             const idx = line.indexOf(':');
             const key = (idx < 0 ? line : line.slice(0, idx)).trim();
             const val = idx < 0 ? '' : line.slice(idx + 1).trim();
-            return { Key: key, Value: val };
+            return { key, value: val };
         })
-        .filter((h) => h.Key.length > 0);
+        .filter((h) => h.key.length > 0);
 }
 
 /**
  * The management actions the tree's context menus invoke. Each obtains a client, mutates through the REST API
- * (the same one the dashboard and CLI use), and refreshes the tree. Editing a member of a collection follows
- * the server's contract: read the whole collection, replace the one item, PUT it all back — a blank secret
- * preserves the stored one. Errors surface as a message rather than failing silently.
+ * (the same one the dashboard and CLI use), and refreshes the tree. Each record is created, replaced, or deleted by
+ * its own `/v3.0` route, addressed by id; a blank secret preserves the stored one. Errors surface as a message
+ * rather than failing silently.
  */
 export class ManageActions {
     private readonly lifecycle: MuxServerLifecycle;
@@ -67,15 +67,15 @@ export class ManageActions {
 
     /** Edits the endpoint on a tree node. */
     public async editEndpoint(node: ManageNode): Promise<void> {
-        const summary = node.data as { Name: string } | undefined;
+        const summary = node.data as EndpointSummary | undefined;
         if (!summary) {
             return;
         }
 
         await this.withClient(async (client) => {
             const all = await client.getEndpointDetails();
-            const existing = all.find((e) => e.Name === summary.Name);
-            await this.editEndpointFormWith(client, all, existing);
+            const existing = all.find((e) => e.id === summary.id) ?? all.find((e) => e.name === summary.name);
+            await this.editEndpointFormWith(client, existing);
         });
     }
 
@@ -84,54 +84,51 @@ export class ManageActions {
      * (copies of this one, made on the server so stored keys carry over).
      */
     public async importModels(node: ManageNode): Promise<void> {
-        const summary = node.data as { Name: string } | undefined;
+        const summary = node.data as EndpointSummary | undefined;
         if (!summary) {
             return;
         }
 
         await this.withClient(async (client) => {
             const listing = await vscode.window.withProgress(
-                { location: vscode.ProgressLocation.Notification, title: vscode.l10n.t('Asking {0} for its models…', summary.Name) },
-                () => client.getEndpointModels(summary.Name),
+                { location: vscode.ProgressLocation.Notification, title: vscode.l10n.t('Asking {0} for its models…', summary.name) },
+                () => client.getEndpointModels(summary.id ?? summary.name),
             );
-            if (!listing.Success) {
-                void vscode.window.showWarningMessage(listing.ErrorMessage || vscode.l10n.t('The backend did not list its models.'));
+            if (!listing.success) {
+                void vscode.window.showWarningMessage(listing.errorMessage || vscode.l10n.t('The backend did not list its models.'));
                 return;
             }
 
             const all = await client.getEndpointDetails();
-            const source = all.find((e) => e.Name === summary.Name);
-            const sameBackend = (e: EndpointDetail): boolean => !!source && e.AdapterType === source.AdapterType
-                && (e.BaseUrl ?? '').replace(/\/+$/, '') === (source.BaseUrl ?? '').replace(/\/+$/, '');
-            const configured = new Set(all.filter(sameBackend).map((e) => (e.Model ?? '').toLowerCase()));
-            const fresh = listing.Models.filter((m) => !configured.has(m.toLowerCase()));
+            const source = all.find((e) => e.id === summary.id);
+            const sameBackend = (e: EndpointDetail): boolean => !!source && e.adapterType === source.adapterType
+                && (e.baseUrl ?? '').replace(/\/+$/, '') === (source.baseUrl ?? '').replace(/\/+$/, '');
+            const configured = new Set(all.filter(sameBackend).map((e) => (e.model ?? '').toLowerCase()));
+            const fresh = listing.models.filter((m) => !configured.has(m.toLowerCase()));
             if (fresh.length === 0) {
-                void vscode.window.showInformationMessage(vscode.l10n.t('No new models found on {0}.', summary.Name));
+                void vscode.window.showInformationMessage(vscode.l10n.t('No new models found on {0}.', summary.name));
                 return;
             }
 
             const picked = await vscode.window.showQuickPick(fresh.map((m) => ({ label: m })), {
                 canPickMany: true,
-                placeHolder: vscode.l10n.t('Models to add as endpoints (each copies {0}\'s settings and credentials)', summary.Name),
+                placeHolder: vscode.l10n.t('Models to add as endpoints (each copies {0}\'s settings and credentials)', summary.name),
             });
             if (!picked || picked.length === 0) {
                 return;
             }
 
-            await client.importEndpointModels(summary.Name, picked.map((p) => p.label));
+            await client.importEndpointModels(summary.id ?? summary.name, picked.map((p) => p.label));
             this.refresh();
             void vscode.window.showInformationMessage(vscode.l10n.t('Added {0} endpoint(s).', picked.length));
         });
     }
 
     private editEndpointForm(existing: EndpointDetail | undefined): Promise<void> {
-        return this.withClient(async (client) => {
-            const all = await client.getEndpointDetails();
-            await this.editEndpointFormWith(client, all, existing);
-        });
+        return this.withClient((client) => this.editEndpointFormWith(client, existing));
     }
 
-    private async editEndpointFormWith(client: ApiClient, all: EndpointDetail[], existing: EndpointDetail | undefined): Promise<void> {
+    private async editEndpointFormWith(client: ApiClient, existing: EndpointDetail | undefined): Promise<void> {
         // The Chat Completions adapters and Ollama honor a configurable auth placement (the openai adapter speaks
         // the OpenAI Responses API and always sends a bearer key); everything except the cloud-IAM adapters
         // (vertex/bedrock) takes an API key and custom headers. These drive the adaptive visibility.
@@ -139,24 +136,24 @@ export class ManageActions {
         const usesKey = [...openAiFamily, 'openai', 'ollama-cloud', 'xai', 'anthropic', 'gemini', 'azure-openai'];
 
         const fields: FormField[] = [
-            { key: 'Name', label: vscode.l10n.t('Name'), type: 'text', value: existing?.Name ?? '', required: true },
-            { key: 'AdapterType', label: vscode.l10n.t('Adapter'), type: 'select', options: ADAPTERS, value: existing?.AdapterType ?? 'openai-compatible' },
-            { key: 'BaseUrl', label: vscode.l10n.t('Base URL'), type: 'text', value: existing?.BaseUrl ?? '', hint: vscode.l10n.t('The API base URL, e.g. http://localhost:11434/v1') },
-            { key: 'Model', label: vscode.l10n.t('Model'), type: 'text', value: existing?.Model ?? '', required: true },
-            { key: 'AuthPlacement', label: vscode.l10n.t('API key placement'), type: 'select', options: ['bearer', 'header', 'query'], value: existing?.AuthPlacement ?? 'bearer', hint: vscode.l10n.t('How the API key is sent: an Authorization: Bearer header, a custom header, or a query-string parameter.'), showIf: [{ key: 'AdapterType', anyOf: openAiFamily }] },
-            { key: 'ApiKey', label: vscode.l10n.t('API key'), type: 'password', value: existing?.ApiKeySet ? true : '', hint: vscode.l10n.t('Leave blank to keep the stored key.'), showIf: [{ key: 'AdapterType', anyOf: usesKey }] },
-            { key: 'AuthParameterName', label: vscode.l10n.t('Parameter name'), type: 'text', value: existing?.AuthParameterName ?? '', hint: vscode.l10n.t('Header or query-string parameter that carries the key, e.g. x-api-key or key.'), showIf: [{ key: 'AdapterType', anyOf: openAiFamily }, { key: 'AuthPlacement', anyOf: ['header', 'query'] }] },
-            { key: 'Region', label: vscode.l10n.t('Region'), type: 'text', value: existing?.Region ?? '', hint: vscode.l10n.t('Cloud region, e.g. us-central1 (Vertex) or us-east-1 (Bedrock).'), showIf: [{ key: 'AdapterType', anyOf: ['vertex', 'bedrock'] }] },
-            { key: 'Project', label: vscode.l10n.t('Project'), type: 'text', value: existing?.Project ?? '', hint: vscode.l10n.t('Google Cloud project id.'), showIf: [{ key: 'AdapterType', anyOf: ['vertex'] }] },
-            { key: 'MaxTokens', label: vscode.l10n.t('Max tokens'), type: 'number', value: existing?.MaxTokens ?? 8192 },
-            { key: 'Temperature', label: vscode.l10n.t('Temperature'), type: 'number', value: existing?.Temperature ?? 0.1 },
-            { key: 'ContextWindow', label: vscode.l10n.t('Context window'), type: 'number', value: existing?.ContextWindow ?? 32768 },
-            { key: 'TimeoutMs', label: vscode.l10n.t('Timeout (ms)'), type: 'number', value: existing?.TimeoutMs ?? 120000 },
-            { key: 'Headers', label: vscode.l10n.t('Custom headers'), type: 'textarea', value: endpointHeadersToText(existing?.Headers), hint: vscode.l10n.t('Extra HTTP headers, one "Name: Value" per line. Leave a value blank to keep the stored one.'), showIf: [{ key: 'AdapterType', anyOf: usesKey }] },
-            { key: 'IsDefault', label: vscode.l10n.t('Default endpoint'), type: 'checkbox', value: existing?.IsDefault ?? false },
-            { key: 'ToolAutoApproveSeconds', label: vscode.l10n.t('Tool auto-approve seconds (blank = global, 0 = off)'), type: 'number', value: existing?.ToolAutoApproveSeconds ?? '' },
-            { key: 'AutoApproveTools', label: vscode.l10n.t('Auto-approve tools for this endpoint'), type: 'checkbox', value: existing?.AutoApproveTools ?? false },
-            { key: 'ShowThinking', label: vscode.l10n.t('Show model thinking'), type: 'checkbox', value: existing?.ShowThinking ?? false },
+            { key: 'Name', label: vscode.l10n.t('Name'), type: 'text', value: existing?.name ?? '', required: true },
+            { key: 'AdapterType', label: vscode.l10n.t('Adapter'), type: 'select', options: ADAPTERS, value: existing?.adapterType ?? 'openai-compatible' },
+            { key: 'BaseUrl', label: vscode.l10n.t('Base URL'), type: 'text', value: existing?.baseUrl ?? '', hint: vscode.l10n.t('The API base URL, e.g. http://localhost:11434/v1') },
+            { key: 'Model', label: vscode.l10n.t('Model'), type: 'text', value: existing?.model ?? '', required: true },
+            { key: 'AuthPlacement', label: vscode.l10n.t('API key placement'), type: 'select', options: ['bearer', 'header', 'query'], value: existing?.authPlacement ?? 'bearer', hint: vscode.l10n.t('How the API key is sent: an Authorization: Bearer header, a custom header, or a query-string parameter.'), showIf: [{ key: 'AdapterType', anyOf: openAiFamily }] },
+            { key: 'ApiKey', label: vscode.l10n.t('API key'), type: 'password', value: existing?.apiKeySet ? true : '', hint: vscode.l10n.t('Leave blank to keep the stored key.'), showIf: [{ key: 'AdapterType', anyOf: usesKey }] },
+            { key: 'AuthParameterName', label: vscode.l10n.t('Parameter name'), type: 'text', value: existing?.authParameterName ?? '', hint: vscode.l10n.t('Header or query-string parameter that carries the key, e.g. x-api-key or key.'), showIf: [{ key: 'AdapterType', anyOf: openAiFamily }, { key: 'AuthPlacement', anyOf: ['header', 'query'] }] },
+            { key: 'Region', label: vscode.l10n.t('Region'), type: 'text', value: existing?.region ?? '', hint: vscode.l10n.t('Cloud region, e.g. us-central1 (Vertex) or us-east-1 (Bedrock).'), showIf: [{ key: 'AdapterType', anyOf: ['vertex', 'bedrock'] }] },
+            { key: 'Project', label: vscode.l10n.t('Project'), type: 'text', value: existing?.project ?? '', hint: vscode.l10n.t('Google Cloud project id.'), showIf: [{ key: 'AdapterType', anyOf: ['vertex'] }] },
+            { key: 'MaxTokens', label: vscode.l10n.t('Max tokens'), type: 'number', value: existing?.maxTokens ?? 8192 },
+            { key: 'Temperature', label: vscode.l10n.t('Temperature'), type: 'number', value: existing?.temperature ?? 0.1 },
+            { key: 'ContextWindow', label: vscode.l10n.t('Context window'), type: 'number', value: existing?.contextWindow ?? 32768 },
+            { key: 'TimeoutMs', label: vscode.l10n.t('Timeout (ms)'), type: 'number', value: existing?.timeoutMs ?? 120000 },
+            { key: 'Headers', label: vscode.l10n.t('Custom headers'), type: 'textarea', value: endpointHeadersToText(existing?.headers), hint: vscode.l10n.t('Extra HTTP headers, one "Name: Value" per line. Leave a value blank to keep the stored one.'), showIf: [{ key: 'AdapterType', anyOf: usesKey }] },
+            { key: 'IsDefault', label: vscode.l10n.t('Default endpoint'), type: 'checkbox', value: existing?.isDefault ?? false },
+            { key: 'ToolAutoApproveSeconds', label: vscode.l10n.t('Tool auto-approve seconds (blank = global, 0 = off)'), type: 'number', value: existing?.toolAutoApproveSeconds ?? '' },
+            { key: 'AutoApproveTools', label: vscode.l10n.t('Auto-approve tools for this endpoint'), type: 'checkbox', value: existing?.autoApproveTools ?? false },
+            { key: 'ShowThinking', label: vscode.l10n.t('Show model thinking'), type: 'checkbox', value: existing?.showThinking ?? false },
         ];
 
         const result = await FormPanel.show(existing ? vscode.l10n.t('Edit endpoint') : vscode.l10n.t('Add endpoint'), fields);
@@ -164,49 +161,55 @@ export class ManageActions {
             return;
         }
 
-        const edited: EndpointDetail = {
-            ...(existing ?? {}),
-            Name: String(result.Name).trim(),
-            AdapterType: String(result.AdapterType),
-            BaseUrl: result.AdapterType === 'ollama-cloud' ? 'https://ollama.com' : (String(result.BaseUrl ?? '').trim() || (result.AdapterType === 'xai' ? 'https://api.x.ai/v1' : '')),
-            Model: String(result.Model).trim(),
-            IsDefault: Boolean(result.IsDefault),
-            MaxTokens: Number(result.MaxTokens) || undefined,
-            Temperature: Number(result.Temperature),
-            ContextWindow: Number(result.ContextWindow) || undefined,
-            TimeoutMs: Number(result.TimeoutMs) || undefined,
-            AutoApproveTools: Boolean(result.AutoApproveTools),
-            ToolAutoApproveSeconds: result.ToolAutoApproveSeconds === '' || result.ToolAutoApproveSeconds == null ? null : Math.max(0, Number(result.ToolAutoApproveSeconds)),
-            ShowThinking: Boolean(result.ShowThinking),
-            AuthPlacement: ['ollama-cloud', 'xai', 'openai'].includes(String(result.AdapterType)) ? 'bearer' : String(result.AuthPlacement ?? 'bearer'),
-            AuthParameterName: ['ollama-cloud', 'xai', 'openai'].includes(String(result.AdapterType)) ? '' : String(result.AuthParameterName ?? '').trim(),
-            Region: String(result.Region ?? '').trim(),
-            Project: String(result.Project ?? '').trim(),
+        const edited: RequestBody<EndpointDetail> = {
+            name: String(result.Name).trim(),
+            adapterType: String(result.AdapterType),
+            baseUrl: result.AdapterType === 'ollama-cloud' ? 'https://ollama.com' : (String(result.BaseUrl ?? '').trim() || (result.AdapterType === 'xai' ? 'https://api.x.ai/v1' : '')),
+            model: String(result.Model).trim(),
+            isDefault: Boolean(result.IsDefault),
+            maxTokens: Number(result.MaxTokens) || undefined,
+            temperature: Number(result.Temperature),
+            contextWindow: Number(result.ContextWindow) || undefined,
+            timeoutMs: Number(result.TimeoutMs) || undefined,
+            autoApproveTools: Boolean(result.AutoApproveTools),
+            toolAutoApproveSeconds: result.ToolAutoApproveSeconds === '' || result.ToolAutoApproveSeconds == null ? null : Math.max(0, Number(result.ToolAutoApproveSeconds)),
+            showThinking: Boolean(result.ShowThinking),
+            authPlacement: ['ollama-cloud', 'xai', 'openai'].includes(String(result.AdapterType)) ? 'bearer' : String(result.AuthPlacement ?? 'bearer'),
+            authParameterName: ['ollama-cloud', 'xai', 'openai'].includes(String(result.AdapterType)) ? '' : String(result.AuthParameterName ?? '').trim(),
+            region: String(result.Region ?? '').trim(),
+            project: String(result.Project ?? '').trim(),
             // Azure OpenAI uses the v1 API, so apiVersion is no longer edited; keep any stored value unchanged.
-            ApiVersion: String(existing?.ApiVersion ?? '').trim(),
-            Headers: endpointTextToHeaders(String(result.Headers ?? '')),
+            apiVersion: String(existing?.apiVersion ?? '').trim(),
+            headers: endpointTextToHeaders(String(result.Headers ?? '')),
         };
 
-        // A blank API key preserves the stored one (write-only field).
+        // A blank API key preserves the stored one (write-only field), so it is sent only when typed.
         const key = String(result.ApiKey ?? '').trim();
-        edited.ApiKey = key.length > 0 ? key : '';
+        if (key.length > 0) {
+            edited.apiKey = key;
+        }
 
-        // Replace the endpoint the form was opened from, keeping its id so a rename keeps the stored secrets, and
-        // clear the default flag on the others when this one becomes the default.
-        await client.putEndpoints(buildEndpointSaveList(all, existing, edited));
-        void vscode.window.showInformationMessage(vscode.l10n.t('Saved endpoint "{0}".', edited.Name));
+        // Patch the endpoint the form was opened from by id (a rename keeps its stored secrets), or create a new one.
+        // Making it the default goes through the default route, which clears the flag on every other endpoint.
+        const saved = existing?.id
+            ? await client.mux.endpoints.patchEndpoint(existing.id, { ...edited, headers: edited.headers ?? [] })
+            : await client.mux.endpoints.createEndpoint(edited);
+        if (edited.isDefault && saved.id && !(existing?.isDefault)) {
+            await client.mux.endpoints.setDefaultEndpoint(saved.id);
+        }
+        void vscode.window.showInformationMessage(vscode.l10n.t('Saved endpoint "{0}".', edited.name ?? ''));
         this.refresh();
     }
 
     /** Deletes the endpoint on a node after confirmation. */
     public async deleteEndpoint(node: ManageNode): Promise<void> {
-        const summary = node.data as { Name: string } | undefined;
+        const summary = node.data as EndpointSummary | undefined;
         if (!summary) {
             return;
         }
 
         const confirm = await vscode.window.showWarningMessage(
-            vscode.l10n.t('Delete endpoint "{0}"?', summary.Name),
+            vscode.l10n.t('Delete endpoint "{0}"?', summary.name),
             { modal: true },
             vscode.l10n.t('Delete'),
         );
@@ -215,22 +218,20 @@ export class ManageActions {
         }
 
         await this.withClient(async (client) => {
-            await client.deleteEndpoint(summary.Name);
+            await client.mux.endpoints.deleteEndpoint(summary.id ?? summary.name);
             this.refresh();
         });
     }
 
     /** Sets the endpoint on a node as the default. */
     public async setDefaultEndpoint(node: ManageNode): Promise<void> {
-        const summary = node.data as { Name: string } | undefined;
+        const summary = node.data as EndpointSummary | undefined;
         if (!summary) {
             return;
         }
 
         await this.withClient(async (client) => {
-            const all = await client.getEndpointDetails();
-            const next = all.map((e) => ({ ...e, IsDefault: e.Name === summary.Name, ApiKey: '' }));
-            await client.putEndpoints(next);
+            await client.mux.endpoints.setDefaultEndpoint(summary.id ?? summary.name);
             this.refresh();
         });
     }
@@ -248,18 +249,17 @@ export class ManageActions {
 
     private editMcpForm(existing: McpServer | undefined): Promise<void> {
         return this.withClient(async (client) => {
-            const all = await client.getMcpServers();
             const fields: FormField[] = [
-                { key: 'Name', label: vscode.l10n.t('Name'), type: 'text', value: existing?.Name ?? '', required: true },
-                { key: 'Transport', label: vscode.l10n.t('Transport'), type: 'select', options: ['stdio', 'http'], value: (existing?.Transport as string) ?? 'stdio' },
-                { key: 'Command', label: vscode.l10n.t('Command (stdio)'), type: 'text', value: (existing?.Command as string) ?? '' },
-                { key: 'Args', label: vscode.l10n.t('Args (one per line, stdio)'), type: 'textarea', value: ((existing?.Args as string[]) ?? []).join('\n') },
-                { key: 'Env', label: vscode.l10n.t('Env (KEY=VALUE per line, stdio)'), type: 'textarea', value: ((existing?.Env as string[]) ?? []).join('\n') },
-                { key: 'Url', label: vscode.l10n.t('URL (http)'), type: 'text', value: (existing?.Url as string) ?? '' },
-                { key: 'McpPath', label: vscode.l10n.t('MCP path (http)'), type: 'text', value: (existing?.McpPath as string) ?? '/mcp' },
-                { key: 'AuthType', label: vscode.l10n.t('Auth (http)'), type: 'select', options: ['none', 'bearer', 'apikey'], value: (existing?.AuthType as string) ?? 'none' },
-                { key: 'AuthHeader', label: vscode.l10n.t('API key header (apikey)'), type: 'text', value: (existing?.AuthHeader as string) ?? 'X-API-Key' },
-                { key: 'AuthSecret', label: vscode.l10n.t('Bearer token / API key'), type: 'password', value: existing?.AuthSecretSet ? true : '', hint: vscode.l10n.t('Leave blank to keep the stored secret.') },
+                { key: 'Name', label: vscode.l10n.t('Name'), type: 'text', value: existing?.name ?? '', required: true },
+                { key: 'Transport', label: vscode.l10n.t('Transport'), type: 'select', options: ['stdio', 'http'], value: (existing?.transport as string) ?? 'stdio' },
+                { key: 'Command', label: vscode.l10n.t('Command (stdio)'), type: 'text', value: (existing?.command as string) ?? '' },
+                { key: 'Args', label: vscode.l10n.t('Args (one per line, stdio)'), type: 'textarea', value: ((existing?.args as string[]) ?? []).join('\n') },
+                { key: 'Env', label: vscode.l10n.t('Env (KEY=VALUE per line, stdio)'), type: 'textarea', value: ((existing?.env as string[]) ?? []).join('\n') },
+                { key: 'Url', label: vscode.l10n.t('URL (http)'), type: 'text', value: (existing?.url as string) ?? '' },
+                { key: 'McpPath', label: vscode.l10n.t('MCP path (http)'), type: 'text', value: (existing?.mcpPath as string) ?? '/mcp' },
+                { key: 'AuthType', label: vscode.l10n.t('Auth (http)'), type: 'select', options: ['none', 'bearer', 'apikey'], value: (existing?.authType as string) ?? 'none' },
+                { key: 'AuthHeader', label: vscode.l10n.t('API key header (apikey)'), type: 'text', value: (existing?.authHeader as string) ?? 'X-API-Key' },
+                { key: 'AuthSecret', label: vscode.l10n.t('Bearer token / API key'), type: 'password', value: existing?.authSecretSet ? true : '', hint: vscode.l10n.t('Leave blank to keep the stored secret.') },
             ];
 
             const result = await FormPanel.show(existing ? vscode.l10n.t('Edit MCP server') : vscode.l10n.t('Add MCP server'), fields);
@@ -268,25 +268,26 @@ export class ManageActions {
             }
 
             const secret = String(result.AuthSecret ?? '').trim();
-            const edited: McpServer = {
-                ...(existing ?? {}),
-                Name: String(result.Name).trim(),
-                Transport: String(result.Transport),
-                Command: String(result.Command).trim() || undefined,
-                Args: splitLines(String(result.Args)),
-                Env: splitLines(String(result.Env)),
-                Url: String(result.Url).trim() || undefined,
-                McpPath: String(result.McpPath).trim() || undefined,
-                AuthType: String(result.AuthType),
-                AuthHeader: String(result.AuthHeader).trim() || undefined,
+            const edited: RequestBody<McpServer> = {
+                name: String(result.Name).trim(),
+                transport: String(result.Transport),
+                command: String(result.Command).trim() || undefined,
+                args: splitLines(String(result.Args)),
+                env: splitLines(String(result.Env)),
+                url: String(result.Url).trim() || undefined,
+                mcpPath: String(result.McpPath).trim() || undefined,
+                authType: String(result.AuthType),
+                authHeader: String(result.AuthHeader).trim() || undefined,
                 // Blank preserves the stored secret (write-only field).
-                AuthSecret: secret,
+                authSecret: secret,
             };
 
-            const next = all.filter((s) => s.Name !== (existing?.Name ?? edited.Name));
-            next.push(edited);
-            await client.putMcpServers(next);
-            void vscode.window.showInformationMessage(vscode.l10n.t('Saved MCP server "{0}".', edited.Name));
+            if (existing?.id) {
+                await client.mux.mcpServers.replaceMcpServer(existing.id, edited);
+            } else {
+                await client.mux.mcpServers.createMcpServer(edited);
+            }
+            void vscode.window.showInformationMessage(vscode.l10n.t('Saved MCP server "{0}".', edited.name ?? ''));
             this.refresh();
         });
     }
@@ -300,18 +301,18 @@ export class ManageActions {
 
         await this.withClient(async (client) => {
             const result = await vscode.window.withProgress(
-                { location: vscode.ProgressLocation.Notification, title: vscode.l10n.t('Validating MCP server "{0}"…', server.Name) },
-                () => client.validateMcpServer(server.Name),
+                { location: vscode.ProgressLocation.Notification, title: vscode.l10n.t('Validating MCP server "{0}"…', server.name) },
+                () => client.validateMcpServer(server.id ?? server.name),
             );
-            if (result.Connected) {
+            if (result.connected) {
                 void vscode.window.showInformationMessage(
-                    vscode.l10n.t('Connected to MCP server "{0}" ({1}): {2} tools.', result.Name, result.Method, String(result.ToolCount)),
+                    vscode.l10n.t('Connected to MCP server "{0}" ({1}): {2} tools.', result.name, result.method, String(result.toolCount)),
                 );
                 return;
             }
 
             const showDetails = vscode.l10n.t('Show details');
-            const choice = await vscode.window.showErrorMessage(result.Error ?? vscode.l10n.t('The MCP server did not connect.'), showDetails);
+            const choice = await vscode.window.showErrorMessage(result.error ?? vscode.l10n.t('The MCP server did not connect.'), showDetails);
             if (choice === showDetails) {
                 const document = await vscode.workspace.openTextDocument({ content: formatMcpValidation(result), language: 'plaintext' });
                 await vscode.window.showTextDocument(document, { preview: true });
@@ -327,7 +328,7 @@ export class ManageActions {
         }
 
         const confirm = await vscode.window.showWarningMessage(
-            vscode.l10n.t('Delete MCP server "{0}"?', server.Name),
+            vscode.l10n.t('Delete MCP server "{0}"?', server.name),
             { modal: true },
             vscode.l10n.t('Delete'),
         );
@@ -336,22 +337,20 @@ export class ManageActions {
         }
 
         await this.withClient(async (client) => {
-            await client.deleteMcpServer(server.Name);
+            await client.mux.mcpServers.deleteMcpServer(server.id ?? server.name);
             this.refresh();
         });
     }
 
     /** Marks the prompt profile on a node as the active one. */
     public async activatePrompt(node: ManageNode): Promise<void> {
-        const prompt = node.data as { Name: string } | undefined;
+        const prompt = node.data as PromptProfile | undefined;
         if (!prompt) {
             return;
         }
 
         await this.withClient(async (client) => {
-            const all = await client.getPrompts();
-            const next = all.map((p) => ({ ...p, IsActive: p.Name === prompt.Name }));
-            await client.putPrompts(next);
+            await client.mux.prompts.activatePromptProfile(prompt.id ?? prompt.name);
             this.refresh();
         });
     }
@@ -375,11 +374,11 @@ export class ManageActions {
 
     private async showPromptForm(client: ApiClient, all: PromptProfile[], existing: PromptProfile | undefined): Promise<void> {
         const fields: FormField[] = [
-            { key: 'Name', label: vscode.l10n.t('Name'), type: 'text', value: existing?.Name ?? '', required: true },
-            { key: 'SystemPrompt', label: vscode.l10n.t('System prompt'), type: 'textarea', value: existing?.SystemPrompt ?? '', hint: vscode.l10n.t('Blank uses the built-in default. {WorkingDirectory} and {ToolDescriptions} are filled in.') },
-            { key: 'ToolsDisabledPrompt', label: vscode.l10n.t('System prompt (tools disabled)'), type: 'textarea', value: existing?.ToolsDisabledPrompt ?? '', hint: vscode.l10n.t('Used when the endpoint has no tool support. Blank inherits the default.') },
-            { key: 'CompactionPrompt', label: vscode.l10n.t('Compaction system prompt'), type: 'textarea', value: existing?.CompactionPrompt ?? '', hint: vscode.l10n.t('The system prompt for automatic history compaction. Blank inherits the default.') },
-            { key: 'IsActive', label: vscode.l10n.t('Make this the active profile'), type: 'checkbox', value: existing?.IsActive ?? false },
+            { key: 'Name', label: vscode.l10n.t('Name'), type: 'text', value: existing?.name ?? '', required: true },
+            { key: 'SystemPrompt', label: vscode.l10n.t('System prompt'), type: 'textarea', value: existing?.systemPrompt ?? '', hint: vscode.l10n.t('Blank uses the built-in default. {WorkingDirectory} and {ToolDescriptions} are filled in.') },
+            { key: 'ToolsDisabledPrompt', label: vscode.l10n.t('System prompt (tools disabled)'), type: 'textarea', value: existing?.toolsDisabledPrompt ?? '', hint: vscode.l10n.t('Used when the endpoint has no tool support. Blank inherits the default.') },
+            { key: 'CompactionPrompt', label: vscode.l10n.t('Compaction system prompt'), type: 'textarea', value: existing?.compactionPrompt ?? '', hint: vscode.l10n.t('The system prompt for automatic history compaction. Blank inherits the default.') },
+            { key: 'IsActive', label: vscode.l10n.t('Make this the active profile'), type: 'checkbox', value: existing?.isActive ?? false },
         ];
 
         const result = await FormPanel.show(existing ? vscode.l10n.t('Edit prompt') : vscode.l10n.t('Add prompt'), fields);
@@ -388,25 +387,19 @@ export class ManageActions {
         }
 
         const name = String(result.Name).trim();
-        const makeActive = Boolean(result.IsActive);
-        let next = all.filter((p) => p.Name !== (existing?.Name ?? name));
-        if (makeActive) {
-            next = next.map((p) => ({ ...p, IsActive: false }));
+        const record = {
+            name,
+            systemPrompt: String(result.SystemPrompt),
+            toolsDisabledPrompt: String(result.ToolsDisabledPrompt),
+            compactionPrompt: String(result.CompactionPrompt),
+        };
+        const saved = existing?.id
+            ? await client.mux.prompts.replacePromptProfile(existing.id, record)
+            : await client.mux.prompts.createPromptProfile(record);
+        // Activate it when asked, or when no profile is active yet (one always is).
+        if (saved.id && !saved.isActive && (Boolean(result.IsActive) || !all.some((p) => p.isActive && p.id !== saved.id))) {
+            await client.mux.prompts.activatePromptProfile(saved.id);
         }
-        next.push({
-            ...(existing ?? {}),
-            Name: name,
-            SystemPrompt: String(result.SystemPrompt),
-            ToolsDisabledPrompt: String(result.ToolsDisabledPrompt),
-            CompactionPrompt: String(result.CompactionPrompt),
-            IsActive: makeActive,
-        });
-        // Guarantee at least one active profile.
-        if (!next.some((p) => p.IsActive) && next.length > 0) {
-            next[0].IsActive = true;
-        }
-
-        await client.putPrompts(next);
         void vscode.window.showInformationMessage(vscode.l10n.t('Saved prompt "{0}".', name));
         this.refresh();
     }
@@ -418,29 +411,29 @@ export class ManageActions {
             return;
         }
 
-        if (!entry.Editable) {
-            void vscode.window.showInformationMessage(vscode.l10n.t('"{0}" is part of a prompt profile — opening the profile editor.', entry.DisplayName));
+        if (!entry.editable) {
+            void vscode.window.showInformationMessage(vscode.l10n.t('"{0}" is part of a prompt profile — opening the profile editor.', entry.displayName));
             await this.withClient(async (client) => {
                 const all = await client.getPrompts();
-                const active = all.find((p) => p.IsActive) ?? all[0];
+                const active = all.find((p) => p.isActive) ?? all[0];
                 await this.showPromptForm(client, all, active);
             });
             return;
         }
 
-        const hint = entry.Placeholders.length > 0
-            ? vscode.l10n.t('{0} Keep these placeholders: {1}', entry.Description, entry.Placeholders.join(', '))
-            : entry.Description;
-        const result = await FormPanel.show(vscode.l10n.t('Edit prompt: {0}', entry.DisplayName), [
-            { key: 'Content', label: entry.DisplayName, type: 'textarea', value: entry.Effective, hint },
+        const hint = entry.placeholders.length > 0
+            ? vscode.l10n.t('{0} Keep these placeholders: {1}', entry.description, entry.placeholders.join(', '))
+            : entry.description;
+        const result = await FormPanel.show(vscode.l10n.t('Edit prompt: {0}', entry.displayName), [
+            { key: 'Content', label: entry.displayName, type: 'textarea', value: entry.effective, hint },
         ]);
         if (!result) {
             return;
         }
 
         await this.withClient(async (client) => {
-            await client.putPromptOverride(entry.Key, String(result.Content));
-            void vscode.window.showInformationMessage(vscode.l10n.t('Saved prompt "{0}".', entry.DisplayName));
+            await client.putPromptOverride(entry.key, String(result.Content));
+            void vscode.window.showInformationMessage(vscode.l10n.t('Saved prompt "{0}".', entry.displayName));
             this.refresh();
         });
     }
@@ -448,12 +441,12 @@ export class ManageActions {
     /** Clears an operational-prompt override on a node, restoring the built-in default. */
     public async resetCatalog(node: ManageNode): Promise<void> {
         const entry = node.data as PromptCatalogEntry | undefined;
-        if (!entry || !entry.Editable) {
+        if (!entry || !entry.editable) {
             return;
         }
 
         const confirm = await vscode.window.showWarningMessage(
-            vscode.l10n.t('Reset "{0}" to its default?', entry.DisplayName),
+            vscode.l10n.t('Reset "{0}" to its default?', entry.displayName),
             { modal: true },
             vscode.l10n.t('Reset'),
         );
@@ -462,7 +455,7 @@ export class ManageActions {
         }
 
         await this.withClient(async (client) => {
-            await client.putPromptOverride(entry.Key, '');
+            await client.putPromptOverride(entry.key, '');
             this.refresh();
         });
     }
@@ -481,16 +474,16 @@ export class ManageActions {
                 return;
             }
 
-            const confirm = await vscode.window.showWarningMessage(vscode.l10n.t('Delete prompt "{0}"?', prompt.Name), { modal: true }, vscode.l10n.t('Delete'));
+            const confirm = await vscode.window.showWarningMessage(vscode.l10n.t('Delete prompt "{0}"?', prompt.name), { modal: true }, vscode.l10n.t('Delete'));
             if (!confirm) {
                 return;
             }
 
-            let next = all.filter((p) => p.Name !== prompt.Name);
-            if (!next.some((p) => p.IsActive) && next.length > 0) {
-                next[0].IsActive = true;
+            await client.mux.prompts.deletePromptProfile(prompt.id ?? prompt.name);
+            const rest = all.filter((p) => p.id !== prompt.id);
+            if (prompt.isActive && rest.length > 0 && rest[0].id) {
+                await client.mux.prompts.activatePromptProfile(rest[0].id);
             }
-            await client.putPrompts(next);
             this.refresh();
         });
     }
@@ -507,14 +500,13 @@ export class ManageActions {
 
     private editSubagentForm(existing: Subagent | undefined): Promise<void> {
         return this.withClient(async (client) => {
-            const all = await client.getSubagents();
             const fields: FormField[] = [
-                { key: 'Name', label: vscode.l10n.t('Name'), type: 'text', value: existing?.Name ?? '', required: true },
-                { key: 'Description', label: vscode.l10n.t('Description'), type: 'text', value: existing?.Description ?? '' },
-                { key: 'SystemPrompt', label: vscode.l10n.t('System prompt'), type: 'textarea', value: existing?.SystemPrompt ?? '' },
-                { key: 'EndpointName', label: vscode.l10n.t('Endpoint (blank inherits default)'), type: 'text', value: existing?.EndpointName ?? '' },
-                { key: 'AllowedTools', label: vscode.l10n.t('Allowed tools (one per line, blank = all)'), type: 'textarea', value: (existing?.AllowedTools ?? []).join('\n') },
-                { key: 'MaxIterations', label: vscode.l10n.t('Max iterations (blank inherits)'), type: 'number', value: existing?.MaxIterations ?? '' },
+                { key: 'Name', label: vscode.l10n.t('Name'), type: 'text', value: existing?.name ?? '', required: true },
+                { key: 'Description', label: vscode.l10n.t('Description'), type: 'text', value: existing?.description ?? '' },
+                { key: 'SystemPrompt', label: vscode.l10n.t('System prompt'), type: 'textarea', value: existing?.systemPrompt ?? '' },
+                { key: 'EndpointName', label: vscode.l10n.t('Endpoint (blank inherits default)'), type: 'text', value: existing?.endpointName ?? '' },
+                { key: 'AllowedTools', label: vscode.l10n.t('Allowed tools (one per line, blank = all)'), type: 'textarea', value: (existing?.allowedTools ?? []).join('\n') },
+                { key: 'MaxIterations', label: vscode.l10n.t('Max iterations (blank inherits)'), type: 'number', value: existing?.maxIterations ?? '' },
             ];
 
             const result = await FormPanel.show(existing ? vscode.l10n.t('Edit subagent') : vscode.l10n.t('Add subagent'), fields);
@@ -524,19 +516,21 @@ export class ManageActions {
 
             const name = String(result.Name).trim();
             const iters = String(result.MaxIterations).trim();
-            const edited: Subagent = {
-                ...(existing ?? {}),
-                Name: name,
-                Description: String(result.Description).trim(),
-                SystemPrompt: String(result.SystemPrompt),
-                EndpointName: String(result.EndpointName).trim() || null,
-                AllowedTools: splitLines(String(result.AllowedTools)),
-                MaxIterations: iters ? Number(iters) : null,
+            const edited: RequestBody<Subagent> = {
+                isolation: existing?.isolation,
+                name: name,
+                description: String(result.Description).trim(),
+                systemPrompt: String(result.SystemPrompt),
+                endpointName: String(result.EndpointName).trim() || null,
+                allowedTools: splitLines(String(result.AllowedTools)),
+                maxIterations: iters ? Number(iters) : null,
             };
 
-            const next = all.filter((s) => s.Name !== (existing?.Name ?? name));
-            next.push(edited);
-            await client.putSubagents(next);
+            if (existing?.id) {
+                await client.mux.subagents.replaceSubagent(existing.id, edited);
+            } else {
+                await client.mux.subagents.createSubagent(edited);
+            }
             void vscode.window.showInformationMessage(vscode.l10n.t('Saved subagent "{0}".', name));
             this.refresh();
         });
@@ -549,27 +543,26 @@ export class ManageActions {
             return;
         }
 
-        const confirm = await vscode.window.showWarningMessage(vscode.l10n.t('Delete subagent "{0}"?', subagent.Name), { modal: true }, vscode.l10n.t('Delete'));
+        const confirm = await vscode.window.showWarningMessage(vscode.l10n.t('Delete subagent "{0}"?', subagent.name), { modal: true }, vscode.l10n.t('Delete'));
         if (!confirm) {
             return;
         }
 
         await this.withClient(async (client) => {
-            const all = await client.getSubagents();
-            await client.putSubagents(all.filter((s) => s.Name !== subagent.Name));
+            await client.mux.subagents.deleteSubagent(subagent.id ?? subagent.name);
             this.refresh();
         });
     }
 
     /** Toggles the skill on a node. */
     public async toggleSkill(node: ManageNode): Promise<void> {
-        const skill = node.data as { Name: string; Enabled: boolean } | undefined;
+        const skill = node.data as SkillSummary | undefined;
         if (!skill) {
             return;
         }
 
         await this.withClient(async (client) => {
-            await client.setSkillEnabled(skill.Name, !skill.Enabled);
+            await client.mux.skills.setSkillEnabled(skill.id, { enabled: !skill.enabled });
             this.refresh();
         });
     }
@@ -579,7 +572,7 @@ export class ManageActions {
      * built-in list), a custom value, and clearing the override; the override lives in skills.json, never SKILL.md.
      */
     public async setSkillCategory(node: ManageNode): Promise<void> {
-        const skill = node.data as { Name: string; Category?: string; CategoryOverridden?: boolean } | undefined;
+        const skill = node.data as SkillSummary | undefined;
         if (!skill) {
             return;
         }
@@ -588,8 +581,8 @@ export class ManageActions {
             let known: readonly string[] = KNOWN_SKILL_CATEGORIES;
             try {
                 const categories = await client.getSkillCategories();
-                if (categories.Known && categories.Known.length > 0) {
-                    known = categories.Known;
+                if (categories.known && categories.known.length > 0) {
+                    known = categories.known;
                 }
             } catch {
                 // Older servers have no categories route; the built-in list is the same.
@@ -597,8 +590,8 @@ export class ManageActions {
 
             const custom = vscode.l10n.t('Custom…');
             const clear = vscode.l10n.t('Clear override (use the SKILL.md category)');
-            const items = [...known.map((c) => (c === skill.Category ? `${c} ✓` : c)), custom, clear];
-            const picked = await vscode.window.showQuickPick(items, { placeHolder: vscode.l10n.t('Category for {0} (now {1})', skill.Name, skill.Category ?? 'general') });
+            const items = [...known.map((c) => (c === skill.category ? `${c} ✓` : c)), custom, clear];
+            const picked = await vscode.window.showQuickPick(items, { placeHolder: vscode.l10n.t('Category for {0} (now {1})', skill.name, skill.category ?? 'general') });
             if (!picked) {
                 return;
             }
@@ -608,8 +601,8 @@ export class ManageActions {
                 value = null;
             } else if (picked === custom) {
                 const typed = await vscode.window.showInputBox({
-                    prompt: vscode.l10n.t('Category for {0} (kebab-case, for example code-review)', skill.Name),
-                    value: skill.Category ?? '',
+                    prompt: vscode.l10n.t('Category for {0} (kebab-case, for example code-review)', skill.name),
+                    value: skill.category ?? '',
                     validateInput: (text) => {
                         const normalized = normalizeSkillCategory(text);
                         return normalized === undefined || isValidSkillCategory(normalized) ? undefined : vscode.l10n.t('Use letters, digits, and single hyphens (at most 40 characters).');
@@ -624,8 +617,8 @@ export class ManageActions {
                 value = picked.replace(/ ✓$/, '');
             }
 
-            const updated = await client.setSkillCategory(skill.Name, value);
-            void vscode.window.showInformationMessage(vscode.l10n.t('Skill "{0}" is now in category {1}.', skill.Name, updated.Category ?? value ?? 'general'));
+            const updated = await client.setSkillCategory(skill.id, value);
+            void vscode.window.showInformationMessage(vscode.l10n.t('Skill "{0}" is now in category {1}.', skill.name, updated.category ?? value ?? 'general'));
             this.refresh();
         });
     }
@@ -654,7 +647,7 @@ export class ManageActions {
                 return;
             }
 
-            await client.createSkill(String(result.Name).trim(), String(result.Body));
+            await client.mux.skills.createSkill({ name: String(result.Name).trim(), body: String(result.Body) });
             void vscode.window.showInformationMessage(vscode.l10n.t('Created skill "{0}".', String(result.Name).trim()));
             this.refresh();
         });
@@ -662,40 +655,40 @@ export class ManageActions {
 
     /** Edits a skill's SKILL.md body. */
     public async editSkill(node: ManageNode): Promise<void> {
-        const skill = node.data as { Name: string } | undefined;
+        const skill = node.data as SkillSummary | undefined;
         if (!skill) {
             return;
         }
 
         await this.withClient(async (client) => {
-            const body = await client.getSkillBody(skill.Name);
-            const result = await FormPanel.show(vscode.l10n.t('Edit skill: {0}', skill.Name), [
+            const body = await client.getSkillBody(skill.id);
+            const result = await FormPanel.show(vscode.l10n.t('Edit skill: {0}', skill.name), [
                 { key: 'Body', label: vscode.l10n.t('SKILL.md'), type: 'textarea', value: body, copyable: true },
             ]);
             if (!result) {
                 return;
             }
 
-            await client.setSkillBody(skill.Name, String(result.Body));
-            void vscode.window.showInformationMessage(vscode.l10n.t('Saved skill "{0}".', skill.Name));
+            await client.mux.skills.replaceSkill(skill.id, { body: String(result.Body) });
+            void vscode.window.showInformationMessage(vscode.l10n.t('Saved skill "{0}".', skill.name));
             this.refresh();
         });
     }
 
     /** Deletes the skill on a node after confirmation. */
     public async deleteSkill(node: ManageNode): Promise<void> {
-        const skill = node.data as { Name: string } | undefined;
+        const skill = node.data as SkillSummary | undefined;
         if (!skill) {
             return;
         }
 
-        const confirm = await vscode.window.showWarningMessage(vscode.l10n.t('Delete skill "{0}"?', skill.Name), { modal: true }, vscode.l10n.t('Delete'));
+        const confirm = await vscode.window.showWarningMessage(vscode.l10n.t('Delete skill "{0}"?', skill.name), { modal: true }, vscode.l10n.t('Delete'));
         if (!confirm) {
             return;
         }
 
         await this.withClient(async (client) => {
-            await client.deleteSkill(skill.Name);
+            await client.mux.skills.deleteSkill(skill.id);
             this.refresh();
         });
     }
@@ -705,20 +698,20 @@ export class ManageActions {
         return this.withClient(async (client) => {
             const settings = await client.getSettings();
             const fields: FormField[] = [
-                { key: 'ToolAutoApproveSeconds', label: vscode.l10n.t('Tool auto-approve seconds (0 = off)'), type: 'number', value: settings.ToolAutoApproveSeconds ?? 0 },
-                { key: 'DefaultApprovalPolicy', label: vscode.l10n.t('Default approval policy'), type: 'select', options: ['ask', 'auto', 'deny'], value: settings.DefaultApprovalPolicy },
-                { key: 'MaxAgentIterations', label: vscode.l10n.t('Max agent iterations'), type: 'number', value: settings.MaxAgentIterations, hint: '1–1024' },
-                { key: 'MaxConcurrency', label: vscode.l10n.t('Max concurrency'), type: 'number', value: settings.MaxConcurrency, hint: '1–32' },
-                { key: 'ToolTimeoutMs', label: vscode.l10n.t('Tool timeout (ms)'), type: 'number', value: settings.ToolTimeoutMs },
-                { key: 'ProcessTimeoutMs', label: vscode.l10n.t('Process timeout (ms)'), type: 'number', value: settings.ProcessTimeoutMs },
-                { key: 'AutoCompactEnabled', label: vscode.l10n.t('Auto-compaction'), type: 'checkbox', value: settings.AutoCompactEnabled },
-                { key: 'CompactionStrategy', label: vscode.l10n.t('Compaction strategy'), type: 'select', options: ['summary', 'trim'], value: settings.CompactionStrategy },
-                { key: 'CompactionPreserveTurns', label: vscode.l10n.t('Compaction preserve turns'), type: 'number', value: settings.CompactionPreserveTurns, hint: '1–10' },
-                { key: 'ContextWarningThresholdPercent', label: vscode.l10n.t('Context warning threshold %'), type: 'number', value: settings.ContextWarningThresholdPercent, hint: '50–95' },
-                { key: 'SkillsEnabled', label: vscode.l10n.t('Skills enabled'), type: 'checkbox', value: settings.SkillsEnabled },
-                { key: 'TaskPlanningEnabled', label: vscode.l10n.t('Task planning'), type: 'checkbox', value: settings.TaskPlanningEnabled },
-                { key: 'TaskParallelismEnabled', label: vscode.l10n.t('Task parallelism'), type: 'checkbox', value: settings.TaskParallelismEnabled },
-                { key: 'IgnoreCertErrors', label: vscode.l10n.t('Ignore TLS certificate errors'), type: 'checkbox', value: settings.IgnoreCertErrors },
+                { key: 'ToolAutoApproveSeconds', label: vscode.l10n.t('Tool auto-approve seconds (0 = off)'), type: 'number', value: settings.toolAutoApproveSeconds ?? 0 },
+                { key: 'DefaultApprovalPolicy', label: vscode.l10n.t('Default approval policy'), type: 'select', options: ['ask', 'auto', 'deny'], value: settings.defaultApprovalPolicy },
+                { key: 'MaxAgentIterations', label: vscode.l10n.t('Max agent iterations'), type: 'number', value: settings.maxAgentIterations, hint: '1–1024' },
+                { key: 'MaxConcurrency', label: vscode.l10n.t('Max concurrency'), type: 'number', value: settings.maxConcurrency, hint: '1–32' },
+                { key: 'ToolTimeoutMs', label: vscode.l10n.t('Tool timeout (ms)'), type: 'number', value: settings.toolTimeoutMs },
+                { key: 'ProcessTimeoutMs', label: vscode.l10n.t('Process timeout (ms)'), type: 'number', value: settings.processTimeoutMs },
+                { key: 'AutoCompactEnabled', label: vscode.l10n.t('Auto-compaction'), type: 'checkbox', value: settings.autoCompactEnabled },
+                { key: 'CompactionStrategy', label: vscode.l10n.t('Compaction strategy'), type: 'select', options: ['summary', 'trim'], value: settings.compactionStrategy },
+                { key: 'CompactionPreserveTurns', label: vscode.l10n.t('Compaction preserve turns'), type: 'number', value: settings.compactionPreserveTurns, hint: '1–10' },
+                { key: 'ContextWarningThresholdPercent', label: vscode.l10n.t('Context warning threshold %'), type: 'number', value: settings.contextWarningThresholdPercent, hint: '50–95' },
+                { key: 'SkillsEnabled', label: vscode.l10n.t('Skills enabled'), type: 'checkbox', value: settings.skillsEnabled },
+                { key: 'TaskPlanningEnabled', label: vscode.l10n.t('Task planning'), type: 'checkbox', value: settings.taskPlanningEnabled },
+                { key: 'TaskParallelismEnabled', label: vscode.l10n.t('Task parallelism'), type: 'checkbox', value: settings.taskParallelismEnabled },
+                { key: 'IgnoreCertErrors', label: vscode.l10n.t('Ignore TLS certificate errors'), type: 'checkbox', value: settings.ignoreCertErrors },
             ];
 
             const result = await FormPanel.show(vscode.l10n.t('mux settings'), fields);
@@ -728,23 +721,23 @@ export class ManageActions {
 
             const next: MuxServerSettings = {
                 ...settings,
-                DefaultApprovalPolicy: String(result.DefaultApprovalPolicy),
-                ToolAutoApproveSeconds: Math.max(0, Number(result.ToolAutoApproveSeconds) || 0),
-                MaxAgentIterations: Number(result.MaxAgentIterations),
-                MaxConcurrency: Number(result.MaxConcurrency),
-                ToolTimeoutMs: Number(result.ToolTimeoutMs),
-                ProcessTimeoutMs: Number(result.ProcessTimeoutMs),
-                AutoCompactEnabled: Boolean(result.AutoCompactEnabled),
-                CompactionStrategy: String(result.CompactionStrategy),
-                CompactionPreserveTurns: Number(result.CompactionPreserveTurns),
-                ContextWarningThresholdPercent: Number(result.ContextWarningThresholdPercent),
-                SkillsEnabled: Boolean(result.SkillsEnabled),
-                TaskPlanningEnabled: Boolean(result.TaskPlanningEnabled),
-                TaskParallelismEnabled: Boolean(result.TaskParallelismEnabled),
-                IgnoreCertErrors: Boolean(result.IgnoreCertErrors),
+                defaultApprovalPolicy: String(result.DefaultApprovalPolicy),
+                toolAutoApproveSeconds: Math.max(0, Number(result.ToolAutoApproveSeconds) || 0),
+                maxAgentIterations: Number(result.MaxAgentIterations),
+                maxConcurrency: Number(result.MaxConcurrency),
+                toolTimeoutMs: Number(result.ToolTimeoutMs),
+                processTimeoutMs: Number(result.ProcessTimeoutMs),
+                autoCompactEnabled: Boolean(result.AutoCompactEnabled),
+                compactionStrategy: String(result.CompactionStrategy),
+                compactionPreserveTurns: Number(result.CompactionPreserveTurns),
+                contextWarningThresholdPercent: Number(result.ContextWarningThresholdPercent),
+                skillsEnabled: Boolean(result.SkillsEnabled),
+                taskPlanningEnabled: Boolean(result.TaskPlanningEnabled),
+                taskParallelismEnabled: Boolean(result.TaskParallelismEnabled),
+                ignoreCertErrors: Boolean(result.IgnoreCertErrors),
             };
 
-            await client.putSettings(next);
+            await client.patchSettings(settings, next);
             void vscode.window.showInformationMessage(vscode.l10n.t('Settings saved.'));
             this.refresh();
         });

@@ -29,6 +29,12 @@ export interface MuxHttpOptions {
   fetch?: FetchLike;
 }
 
+/**
+ * A request body: every field optional at every depth, because the server fills defaults for what a create, replace,
+ * or patch leaves out (and nested records such as chat messages need only the fields that matter).
+ */
+export type RequestBody<T> = T extends (infer U)[] ? RequestBody<U>[] : T extends object ? { [K in keyof T]?: RequestBody<T[K]> } : T;
+
 /** Per-call options. */
 export interface RequestOptions {
   /** Abort the call. */

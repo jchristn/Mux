@@ -173,7 +173,7 @@
     "path": "/v3.0/api/context/instructions",
     "group": "context",
     "hasBody": false,
-    "hasQuery": false
+    "hasQuery": true
   },
   {
     "operationId": "setDefaultEndpoint",
@@ -285,7 +285,7 @@
     "path": "/v3.0/api/files/complete",
     "group": "context",
     "hasBody": false,
-    "hasQuery": false
+    "hasQuery": true
   },
   {
     "operationId": "getHealth",
@@ -371,7 +371,7 @@
     "operationId": "validateSavedMcpServer",
     "method": "POST",
     "path": "/v3.0/api/mcp-servers/{id}/validate",
-    "group": "mCPServers",
+    "group": "mcpServers",
     "hasBody": true,
     "hasQuery": false
   },
@@ -379,7 +379,7 @@
     "operationId": "deleteMcpServer",
     "method": "DELETE",
     "path": "/v3.0/api/mcp-servers/{id}",
-    "group": "mCPServers",
+    "group": "mcpServers",
     "hasBody": false,
     "hasQuery": false
   },
@@ -387,7 +387,7 @@
     "operationId": "getMcpServer",
     "method": "GET",
     "path": "/v3.0/api/mcp-servers/{id}",
-    "group": "mCPServers",
+    "group": "mcpServers",
     "hasBody": false,
     "hasQuery": false
   },
@@ -395,7 +395,7 @@
     "operationId": "replaceMcpServer",
     "method": "PUT",
     "path": "/v3.0/api/mcp-servers/{id}",
-    "group": "mCPServers",
+    "group": "mcpServers",
     "hasBody": true,
     "hasQuery": false
   },
@@ -403,7 +403,7 @@
     "operationId": "validateMcpServer",
     "method": "POST",
     "path": "/v3.0/api/mcp-servers/validate",
-    "group": "mCPServers",
+    "group": "mcpServers",
     "hasBody": true,
     "hasQuery": false
   },
@@ -411,7 +411,7 @@
     "operationId": "listMcpServers",
     "method": "GET",
     "path": "/v3.0/api/mcp-servers",
-    "group": "mCPServers",
+    "group": "mcpServers",
     "hasBody": false,
     "hasQuery": true
   },
@@ -419,7 +419,7 @@
     "operationId": "createMcpServer",
     "method": "POST",
     "path": "/v3.0/api/mcp-servers",
-    "group": "mCPServers",
+    "group": "mcpServers",
     "hasBody": true,
     "hasQuery": false
   },

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ApiError } from '../../src/api/ApiError';
+import { settingsPatch } from '../../src/api/ApiClient';
+import { approvalRequest, toolRow } from '../../src/chat/chatEvents';
 import { composePrompt, estimateTokens } from '../../src/context/composePrompt';
 import { checkContract } from '../../src/server/contract';
 import { formatList, formatRelativeTime, formatTokens } from '../../src/i18n/format';
@@ -9,19 +10,6 @@ import { reviewFileInvocation } from '../../src/commands/skillInvocation';
 import { copyButtonHtml, escapeHtml } from '../../src/manage/formCopy';
 import { formatMcpValidation } from '../../src/manage/mcpValidation';
 import { groupSkillsByCategory, isValidSkillCategory, KNOWN_SKILL_CATEGORIES, normalizeSkillCategory } from '../../src/manage/skillCategories';
-
-test('ApiError derives a message from a JSON body', () => {
-    const error = new ApiError(404, '{"error":"NotFound","message":"Unknown endpoint: nope"}');
-    assert.equal(error.status, 404);
-    assert.equal(error.message, 'Unknown endpoint: nope');
-    assert.ok(error instanceof ApiError);
-    assert.ok(error instanceof Error);
-});
-
-test('ApiError falls back to a status message for a non-JSON body', () => {
-    const error = new ApiError(500, 'boom');
-    assert.equal(error.message, 'Request failed with status 500');
-});
 
 test('composePrompt fences context before the user message and reports truncation', () => {
     const composed = composePrompt('fix this', [{ kind: 'selection', label: 'Selection', content: 'x'.repeat(20) }], 8);
@@ -88,9 +76,9 @@ test('escapeHtml escapes markup and quotes', () => {
 
 test('formatMcpValidation shows the failure cause and every detail line', () => {
     const text = formatMcpValidation({
-        Name: 'docs', Connected: false, Method: 'http', ToolCount: 0, Tools: [], ElapsedMs: 9,
-        Error: "Failed to connect to HTTP MCP server 'docs' at http://localhost:9: connection refused by localhost:9",
-        Details: 'Request: POST http://localhost:9/mcp\r\nHint: start the MCP server',
+        name: 'docs', connected: false, method: 'http', toolCount: 0, tools: [], elapsedMs: 9,
+        error: "Failed to connect to HTTP MCP server 'docs' at http://localhost:9: connection refused by localhost:9",
+        details: 'Request: POST http://localhost:9/mcp\r\nHint: start the MCP server',
     });
     assert.ok(text.startsWith('MCP server "docs": Failed (http, 9 ms)'));
     assert.ok(text.includes('connection refused by localhost:9'));
@@ -100,7 +88,7 @@ test('formatMcpValidation shows the failure cause and every detail line', () => 
 });
 
 test('formatMcpValidation lists the tools of a connected server', () => {
-    const text = formatMcpValidation({ Name: 'fs', Connected: true, Method: 'stdio', ToolCount: 2, Tools: ['fs.read', 'fs.write'], ElapsedMs: 40 });
+    const text = formatMcpValidation({ name: 'fs', connected: true, method: 'stdio', toolCount: 2, tools: ['fs.read', 'fs.write'], elapsedMs: 40 });
     assert.ok(text.includes('Connected (stdio, 40 ms)'));
     assert.ok(text.includes('Tools (2):\n  fs.read\n  fs.write'));
     assert.ok(!text.includes('Failed'));
@@ -108,15 +96,15 @@ test('formatMcpValidation lists the tools of a connected server', () => {
 
 test('groupSkillsByCategory orders canonical categories first, then others alphabetically', () => {
     const groups = groupSkillsByCategory([
-        { Name: 'a', Category: 'zeta-team' },
-        { Name: 'b', Category: 'review' },
-        { Name: 'c', Category: 'git' },
-        { Name: 'd' },
-        { Name: 'e', Category: 'alpha-team' },
-        { Name: 'f', Category: 'review' },
+        { name: 'a', category: 'zeta-team' },
+        { name: 'b', category: 'review' },
+        { name: 'c', category: 'git' },
+        { name: 'd' },
+        { name: 'e', category: 'alpha-team' },
+        { name: 'f', category: 'review' },
     ]);
     assert.deepEqual(groups.map((g) => g.category), ['git', 'review', 'general', 'alpha-team', 'zeta-team']);
-    assert.deepEqual(groups[1].skills.map((s) => s.Name), ['b', 'f']);
+    assert.deepEqual(groups[1].skills.map((s) => s.name), ['b', 'f']);
     assert.deepEqual(groupSkillsByCategory([]), []);
 });
 
@@ -131,4 +119,22 @@ test('normalizeSkillCategory and isValidSkillCategory match the server rules', (
     assert.ok(!isValidSkillCategory('a'.repeat(41)));
     assert.equal(KNOWN_SKILL_CATEGORIES[0], 'git');
     assert.ok(KNOWN_SKILL_CATEGORIES.includes('general'));
+});
+
+test('settingsPatch sends only the changed fields, section by section', () => {
+    const before = { maxConcurrency: 4, skillsEnabled: true, cloud: { serverUrl: 'https://app.usemux.ai', allowRemoteToolApproval: false }, rest: { port: 8710 } };
+    const after = { maxConcurrency: 8, skillsEnabled: true, cloud: { serverUrl: 'https://app.usemux.ai', allowRemoteToolApproval: true }, rest: { port: 8710 } };
+    assert.deepEqual(settingsPatch(before, after), { maxConcurrency: 8, cloud: { allowRemoteToolApproval: true } });
+    assert.deepEqual(settingsPatch(before, before), {});
+});
+
+test('chat stream events map to the tool and approval rows the chat view renders', () => {
+    assert.deepEqual(toolRow({ eventType: 'tool_call_proposed', toolCall: { id: 'c1', name: 'fs.read', arguments: {} } }), { id: 'c1', name: 'fs.read', status: 'running', elapsedMs: 0 });
+    assert.deepEqual(
+        toolRow({ eventType: 'tool_call_completed', toolCallId: 'c1', toolName: 'fs.read', elapsedMs: 12, result: { toolCallId: 'c1', success: false, content: '' } }),
+        { id: 'c1', name: 'fs.read', status: 'fail', elapsedMs: 12 },
+    );
+    const request = approvalRequest({ eventType: 'approval_requested', runId: 'r1', sessionId: 's1', toolCallId: 'c2', toolName: 'shell', arguments: { command: 'ls' }, toolAutoApproveSeconds: 5 });
+    assert.deepEqual(request, { runId: 'r1', toolCallId: 'c2', name: 'shell', arguments: '{"command":"ls"}', toolAutoApproveSeconds: 5 });
+    assert.equal(approvalRequest({ eventType: 'approval_requested', arguments: 'raw' }).arguments, 'raw');
 });

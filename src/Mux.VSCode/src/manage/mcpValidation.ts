@@ -7,20 +7,20 @@ import { McpValidation } from '../api/types';
  */
 export function formatMcpValidation(result: McpValidation): string {
     const lines: string[] = [];
-    const outcome = result.Connected ? 'Connected' : 'Failed';
-    lines.push(`MCP server "${result.Name}": ${outcome} (${result.Method || 'unknown transport'}, ${result.ElapsedMs ?? 0} ms)`);
+    const outcome = result.connected ? 'Connected' : 'Failed';
+    lines.push(`MCP server "${result.name}": ${outcome} (${result.method || 'unknown transport'}, ${result.elapsedMs ?? 0} ms)`);
     lines.push('');
-    if (result.Connected) {
-        const tools = result.Tools ?? [];
+    if (result.connected) {
+        const tools = result.tools ?? [];
         lines.push(`Tools (${tools.length}):`);
         for (const tool of tools) {
             lines.push(`  ${tool}`);
         }
     } else {
-        lines.push(result.Error ?? 'The MCP server did not connect.');
-        if (result.Details) {
+        lines.push(result.error ?? 'The MCP server did not connect.');
+        if (result.details) {
             lines.push('');
-            lines.push(...result.Details.replace(/\r\n/g, '\n').split('\n'));
+            lines.push(...result.details.replace(/\r\n/g, '\n').split('\n'));
         }
     }
 

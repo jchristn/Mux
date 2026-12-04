@@ -3,7 +3,7 @@ import { MuxServerLifecycle } from '../server/lifecycle';
 import { logError } from '../util/logger';
 import { CatalogGroup, groupCatalogByKind } from './catalog';
 import { groupSkillsByCategory } from './skillCategories';
-import { SkillSummary } from '../api/types';
+import { SkillSummary, UsageMetrics } from '../api/types';
 
 /**
  * The kind of a management tree node, used to route context-menu actions and to pick an icon. Section nodes
@@ -178,10 +178,10 @@ export class ManageTreeProvider implements vscode.TreeDataProvider<ManageNode> {
         }
 
         return endpoints.map((endpoint) => {
-            const node = new ManageNode(endpoint.Name, 'endpoint', vscode.TreeItemCollapsibleState.None, endpoint);
-            node.description = `${endpoint.AdapterType} · ${endpoint.Model}${endpoint.IsDefault ? ' · default' : ''}`;
-            node.iconPath = new vscode.ThemeIcon(endpoint.IsDefault ? 'star-full' : 'server');
-            node.tooltip = endpoint.BaseUrl ?? endpoint.Name;
+            const node = new ManageNode(endpoint.name, 'endpoint', vscode.TreeItemCollapsibleState.None, endpoint);
+            node.description = `${endpoint.adapterType} · ${endpoint.model}${endpoint.isDefault ? ' · default' : ''}`;
+            node.iconPath = new vscode.ThemeIcon(endpoint.isDefault ? 'star-full' : 'server');
+            node.tooltip = endpoint.baseUrl ?? endpoint.name;
             ManageTreeProvider.openOnClick(node, 'mux.manage.editEndpoint');
             return node;
         });
@@ -194,8 +194,8 @@ export class ManageTreeProvider implements vscode.TreeDataProvider<ManageNode> {
         }
 
         return servers.map((server) => {
-            const node = new ManageNode(server.Name, 'mcp', vscode.TreeItemCollapsibleState.None, server);
-            node.description = server.Transport ?? '';
+            const node = new ManageNode(server.name, 'mcp', vscode.TreeItemCollapsibleState.None, server);
+            node.description = server.transport ?? '';
             node.iconPath = new vscode.ThemeIcon('plug');
             ManageTreeProvider.openOnClick(node, 'mux.manage.editMcp');
             return node;
@@ -206,9 +206,9 @@ export class ManageTreeProvider implements vscode.TreeDataProvider<ManageNode> {
         const client = await this.client();
         const prompts = await client.getPrompts();
         const nodes: ManageNode[] = prompts.map((prompt) => {
-            const node = new ManageNode(prompt.Name, 'prompt', vscode.TreeItemCollapsibleState.None, prompt);
-            node.description = prompt.IsActive ? vscode.l10n.t('active') : '';
-            node.iconPath = new vscode.ThemeIcon(prompt.IsActive ? 'pass-filled' : 'note');
+            const node = new ManageNode(prompt.name, 'prompt', vscode.TreeItemCollapsibleState.None, prompt);
+            node.description = prompt.isActive ? vscode.l10n.t('active') : '';
+            node.iconPath = new vscode.ThemeIcon(prompt.isActive ? 'pass-filled' : 'note');
             ManageTreeProvider.openOnClick(node, 'mux.manage.editPrompt');
             return node;
         });
@@ -242,10 +242,10 @@ export class ManageTreeProvider implements vscode.TreeDataProvider<ManageNode> {
         }
 
         return group.entries.map((entry) => {
-            const node = new ManageNode(entry.DisplayName, 'catalog-entry', vscode.TreeItemCollapsibleState.None, entry);
-            node.description = entry.Overridden ? vscode.l10n.t('custom') : vscode.l10n.t('default');
-            node.iconPath = new vscode.ThemeIcon(entry.Overridden ? 'pencil' : 'note');
-            node.tooltip = entry.Editable ? entry.Description : `${entry.Description} ${vscode.l10n.t('(edited in the prompt profile)')}`;
+            const node = new ManageNode(entry.displayName, 'catalog-entry', vscode.TreeItemCollapsibleState.None, entry);
+            node.description = entry.overridden ? vscode.l10n.t('custom') : vscode.l10n.t('default');
+            node.iconPath = new vscode.ThemeIcon(entry.overridden ? 'pencil' : 'note');
+            node.tooltip = entry.editable ? entry.description : `${entry.description} ${vscode.l10n.t('(edited in the prompt profile)')}`;
             ManageTreeProvider.openOnClick(node, 'mux.manage.editCatalog');
             return node;
         });
@@ -258,8 +258,8 @@ export class ManageTreeProvider implements vscode.TreeDataProvider<ManageNode> {
         }
 
         return subagents.map((subagent) => {
-            const node = new ManageNode(subagent.Name, 'catalog-subagent', vscode.TreeItemCollapsibleState.None, subagent);
-            node.description = subagent.Description;
+            const node = new ManageNode(subagent.name, 'catalog-subagent', vscode.TreeItemCollapsibleState.None, subagent);
+            node.description = subagent.description;
             node.iconPath = new vscode.ThemeIcon('person');
             node.tooltip = vscode.l10n.t('Edit this persona in the Subagents editor.');
             ManageTreeProvider.openOnClick(node, 'mux.manage.editSubagent');
@@ -274,10 +274,10 @@ export class ManageTreeProvider implements vscode.TreeDataProvider<ManageNode> {
         }
 
         return subagents.map((subagent) => {
-            const node = new ManageNode(subagent.Name, 'subagent', vscode.TreeItemCollapsibleState.None, subagent);
-            node.description = subagent.Description;
+            const node = new ManageNode(subagent.name, 'subagent', vscode.TreeItemCollapsibleState.None, subagent);
+            node.description = subagent.description;
             node.iconPath = new vscode.ThemeIcon('person');
-            node.tooltip = subagent.Description;
+            node.tooltip = subagent.description;
             ManageTreeProvider.openOnClick(node, 'mux.manage.editSubagent');
             return node;
         });
@@ -301,11 +301,11 @@ export class ManageTreeProvider implements vscode.TreeDataProvider<ManageNode> {
 
     private skillLeafNodes(skills: SkillSummary[]): ManageNode[] {
         return skills.map((skill) => {
-            const node = new ManageNode(skill.Title || skill.Name, 'skill', vscode.TreeItemCollapsibleState.None, skill);
-            const state = skill.Enabled ? vscode.l10n.t('enabled') : vscode.l10n.t('disabled');
-            node.description = skill.CategoryOverridden ? `${state} · ${vscode.l10n.t('category overridden')}` : state;
-            node.iconPath = new vscode.ThemeIcon(skill.Enabled ? 'check' : 'circle-slash');
-            node.tooltip = skill.Description;
+            const node = new ManageNode(skill.title || skill.name, 'skill', vscode.TreeItemCollapsibleState.None, skill);
+            const state = skill.enabled ? vscode.l10n.t('enabled') : vscode.l10n.t('disabled');
+            node.description = skill.categoryOverridden ? `${state} · ${vscode.l10n.t('category overridden')}` : state;
+            node.iconPath = new vscode.ThemeIcon(skill.enabled ? 'check' : 'circle-slash');
+            node.tooltip = skill.description;
             ManageTreeProvider.openOnClick(node, 'mux.manage.editSkill');
             return node;
         });
@@ -313,7 +313,7 @@ export class ManageTreeProvider implements vscode.TreeDataProvider<ManageNode> {
 
     private async usageNodes(): Promise<ManageNode[]> {
         const summary = await (await this.client()).getUsageSummary('day');
-        const m = summary.Metrics;
+        const m: Partial<UsageMetrics> = summary.metrics ?? {};
         const row = (label: string, value: string): ManageNode => {
             const node = new ManageNode(label, 'usage', vscode.TreeItemCollapsibleState.None);
             node.description = value;
@@ -321,12 +321,12 @@ export class ManageTreeProvider implements vscode.TreeDataProvider<ManageNode> {
         };
 
         return [
-            row(vscode.l10n.t('Calls (24h)'), String(m.Calls)),
-            row(vscode.l10n.t('Tokens'), String(m.TotalTokens)),
-            row(vscode.l10n.t('Cost'), `$${(m.CostUsd ?? 0).toFixed(4)}`),
-            row(vscode.l10n.t('Errors'), String(m.Errors)),
-            row(vscode.l10n.t('Avg TTFT'), `${Math.round(m.AvgTtftMs ?? 0)} ms`),
-            row(vscode.l10n.t('Avg latency'), `${Math.round(m.AvgTotalMs ?? 0)} ms`),
+            row(vscode.l10n.t('Calls (24h)'), String(m.calls ?? 0)),
+            row(vscode.l10n.t('Tokens'), String(m.totalTokens ?? 0)),
+            row(vscode.l10n.t('Cost'), `$${(m.costUsd ?? 0).toFixed(4)}`),
+            row(vscode.l10n.t('Errors'), String(m.errors ?? 0)),
+            row(vscode.l10n.t('Avg TTFT'), `${Math.round(m.avgTtftMs ?? 0)} ms`),
+            row(vscode.l10n.t('Avg latency'), `${Math.round(m.avgTotalMs ?? 0)} ms`),
         ];
     }
 

@@ -1,6 +1,6 @@
 import { MuxApis } from "./generated/apis.ts";
 import type { ChatRequest } from "./generated/index.ts";
-import { MuxHttp, type MuxHttpOptions, type RequestOptions } from "./http.ts";
+import { MuxHttp, type MuxHttpOptions, type RequestBody, type RequestOptions } from "./http.ts";
 import { MuxSocket, type MuxSocketOptions } from "./socket.ts";
 import { readSse } from "./sse.ts";
 import { type ChatStreamEvent, isTerminalChatEvent } from "./streamEvents.ts";
@@ -34,7 +34,7 @@ export class MuxClient extends MuxApis {
    * `error`. Aborting `options.signal` stops reading; cancel the run itself with `runs.cancelRun(runId)`. A request
    * the server refuses throws {@link ApiError} before the first event.
    */
-  async *chatStream(body: Partial<ChatRequest>, options?: RequestOptions): AsyncGenerator<ChatStreamEvent, void, undefined> {
+  async *chatStream(body: RequestBody<ChatRequest>, options?: RequestOptions): AsyncGenerator<ChatStreamEvent, void, undefined> {
     const response = await this.http.send({ method: "POST", path: "/v3.0/api/chat/stream", body, accept: "text/event-stream" }, options);
     for await (const message of readSse(response)) {
       if (message.data.length === 0) continue;

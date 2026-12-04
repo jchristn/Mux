@@ -266,7 +266,7 @@ export class UsagePanel {
         const table = data
             ? usageCsvTable(tab, {
                 range: data.range, metric: UsagePanel.splitMetric, dimension: data.dimension, buckets: data.buckets, split: data.split,
-                breakdown: data.breakdown, heatmap: data.heatmap, fromUnixMs: data.summary.FromUnixMs, toUnixMs: data.summary.ToUnixMs,
+                breakdown: data.breakdown, heatmap: data.heatmap, fromUnixMs: data.summary.fromUnixMs, toUnixMs: data.summary.toUnixMs,
             })
             : null;
         if (!data || !table) {
@@ -318,7 +318,7 @@ export class UsagePanel {
             const [summary, buckets, filters, errors, split, breakdown, heat] = await Promise.all([
                 client.getUsageSummary(range, endpoint, model),
                 client.getUsageTimeseries(range, endpoint, model),
-                client.getUsageFilters().catch(() => ({ Enabled: true, Endpoints: [], Models: [] })),
+                client.getUsageFilters().catch(() => ({ enabled: true, endpoints: [], models: [] })),
                 client.getUsageErrors(range, endpoint, model).catch((): UsageErrorCount[] => []),
                 client.getUsageSplit(range, dimension, endpoint, model, SPLIT_TOP).catch((): UsageSeries[] => []),
                 client.getUsageBreakdown(range, dimension, endpoint, model).catch((): UsageBreakdownRow[] => []),
@@ -328,7 +328,7 @@ export class UsagePanel {
                 return;
             }
             UsagePanel.loaded = { range, dimension, summary, buckets, split, breakdown, heatmap: heat };
-            const m = summary.Metrics;
+            const m = summary.metrics;
             const payload: UsagePayload = {
                 type: 'usage',
                 seq,
@@ -339,16 +339,16 @@ export class UsagePanel {
                 dimension,
                 splitMetric: UsagePanel.splitMetric,
                 mode: UsagePanel.mode,
-                endpoints: filters.Endpoints ?? [],
-                models: filters.Models ?? [],
+                endpoints: filters.endpoints ?? [],
+                models: filters.models ?? [],
                 kpis: [
-                    { label: vscode.l10n.t('Calls'), value: formatCount(m.Calls) },
-                    { label: vscode.l10n.t('Tokens'), value: formatCount(m.TotalTokens) },
-                    { label: vscode.l10n.t('Cost'), value: `$${(m.CostUsd ?? 0).toFixed(4)}` },
-                    { label: vscode.l10n.t('Errors'), value: formatCount(m.Errors) },
+                    { label: vscode.l10n.t('Calls'), value: formatCount(m.calls) },
+                    { label: vscode.l10n.t('Tokens'), value: formatCount(m.totalTokens) },
+                    { label: vscode.l10n.t('Cost'), value: `$${(m.costUsd ?? 0).toFixed(4)}` },
+                    { label: vscode.l10n.t('Errors'), value: formatCount(m.errors) },
                     { label: vscode.l10n.t('Error rate'), value: formatPercent(callParts(m).errorRate) },
-                    { label: vscode.l10n.t('Avg TTFT'), value: `${Math.round(m.AvgTtftMs ?? 0)} ms` },
-                    { label: vscode.l10n.t('Avg latency'), value: `${Math.round(m.AvgTotalMs ?? 0)} ms` },
+                    { label: vscode.l10n.t('Avg TTFT'), value: `${Math.round(m.avgTtftMs ?? 0)} ms` },
+                    { label: vscode.l10n.t('Avg latency'), value: `${Math.round(m.avgTotalMs ?? 0)} ms` },
                 ],
                 ...UsagePanel.charts(range, buckets, split, breakdown),
                 heatmap: UsagePanel.heatmap(heat),
@@ -377,16 +377,16 @@ export class UsagePanel {
         split: UsageSeries[],
         breakdown: UsageBreakdownRow[],
     ): Pick<UsagePayload, 'series' | 'split' | 'breakdown' | 'splits' | 'breakdowns'> {
-        const starts = buckets.map((b) => b.BucketStartUnixMs);
+        const starts = buckets.map((b) => b.bucketStartUnixMs);
         const width = bucketWidthMs(starts, range);
         const kind = axisLabelKind(range, width, buckets.length);
         const series: SeriesPoint[] = buckets.map((b) => {
-            const w = drillWindow(b.BucketStartUnixMs, width);
-            const calls = callParts(b.Metrics);
-            const tokens = tokenParts(b.Metrics);
+            const w = drillWindow(b.bucketStartUnixMs, width);
+            const calls = callParts(b.metrics);
+            const tokens = tokenParts(b.metrics);
             return {
                 label: windowLabel(w.from, w.to, width),
-                xlabel: axisLabel(b.BucketStartUnixMs, kind),
+                xlabel: axisLabel(b.bucketStartUnixMs, kind),
                 from: w.from,
                 to: w.to,
                 ok: calls.ok,
@@ -395,12 +395,12 @@ export class UsagePanel {
                 input: tokens.input,
                 cached: tokens.cached,
                 output: tokens.output,
-                tokens: b.Metrics.TotalTokens ?? 0,
-                cost: b.Metrics.CostUsd ?? 0,
-                latency: dist(b.Metrics.TotalMsDist),
-                ttft: dist(b.Metrics.TtftMsDist),
-                streaming: dist(b.Metrics.StreamMsDist),
-                throughput: dist(b.Metrics.ThroughputDist),
+                tokens: b.metrics.totalTokens ?? 0,
+                cost: b.metrics.costUsd ?? 0,
+                latency: dist(b.metrics.totalMsDist),
+                ttft: dist(b.metrics.ttftMsDist),
+                streaming: dist(b.metrics.streamMsDist),
+                throughput: dist(b.metrics.throughputDist),
             };
         });
 
@@ -434,7 +434,7 @@ export class UsagePanel {
         if (!heat || grid.rows === 0) {
             return { rows: 0, cols: 0, rowLabels: [], colLabels: [], anchors: [], evenAnchors: true, colGroup: 1, cells: [], max: 0, caption: '', note: '' };
         }
-        const lay = heat.Layout;
+        const lay = heat.layout;
         const columnNames: Record<string, string> = {
             '5m': vscode.l10n.t('5 minutes starting'),
             '1h': vscode.l10n.t('hour of day'),
@@ -453,22 +453,22 @@ export class UsagePanel {
             week: vscode.l10n.t('week starting'),
             weeks: vscode.l10n.t('weeks after the column start'),
         };
-        const group = Math.max(1, lay.ColumnGroup || 1);
-        const anchors = lay.ColumnLabelAnchors?.length ? lay.ColumnLabelAnchors : Array.from({ length: Math.ceil(grid.cols / group) }, (_, i) => i * group);
+        const group = Math.max(1, lay.columnGroup || 1);
+        const anchors = lay.columnLabelAnchors?.length ? lay.columnLabelAnchors : Array.from({ length: Math.ceil(grid.cols / group) }, (_, i) => i * group);
         return {
             rows: grid.rows,
             cols: grid.cols,
             rowLabels: Array.from({ length: grid.rows }, (_, r) => heatmapRowLabel(lay, r)),
             colLabels: Array.from({ length: grid.cols }, (_, c) => heatmapColumnLabel(lay, c)),
             anchors,
-            evenAnchors: lay.ColumnKind !== 'month',
+            evenAnchors: lay.columnKind !== 'month',
             colGroup: group,
             cells: grid.cells.map((c) => ({
                 row: c.row, col: c.col, level: c.level, from: c.from, to: c.to, future: c.future, blank: c.blank,
                 label: vscode.l10n.t('{0}: {1} tokens · {2} calls', heatmapCellWindow(lay, c.from), formatCount(c.tokens), formatCount(c.calls)),
             })),
             max: grid.max,
-            caption: vscode.l10n.t('Columns: {0} · Rows: {1}', columnNames[lay.ColumnUnit] ?? columnNames.period, rowNames[lay.RowKind] ?? rowNames.weeks),
+            caption: vscode.l10n.t('Columns: {0} · Rows: {1}', columnNames[lay.columnUnit] ?? columnNames.period, rowNames[lay.rowKind] ?? rowNames.weeks),
             note: vscode.l10n.t('peak {0} tokens', formatCount(grid.max)),
         };
     }
@@ -484,12 +484,12 @@ export class UsagePanel {
         try {
             const client: ApiClient = await UsagePanel.lifecycle.getClient(new vscode.CancellationTokenSource().token);
             const page = await client.getUsageEvents(eventsQuery({ from, to }, UsagePanel.endpoint || undefined, UsagePanel.model || undefined));
-            const rows = page.Items.map((e) => eventRow(e, width));
+            const rows = page.items.map((e) => eventRow(e, width));
             let note = '';
             if (rows.length === 0) {
                 note = vscode.l10n.t('No calls in this bucket.');
-            } else if (page.TotalCount > rows.length) {
-                note = vscode.l10n.t('Showing {0} of {1} calls.', formatCount(rows.length), formatCount(page.TotalCount));
+            } else if (page.totalCount > rows.length) {
+                note = vscode.l10n.t('Showing {0} of {1} calls.', formatCount(rows.length), formatCount(page.totalCount));
             }
             const payload: DrillPayload = { type: 'drill', seq, title, rows, note, error: false };
             await UsagePanel.current?.webview.postMessage(payload);
@@ -1404,18 +1404,18 @@ function windowLabel(from: number, to: number, widthMs: number): string {
 
 // One drill-down table row from a raw call.
 function eventRow(e: UsageEventRow, widthMs: number): DrillPayload['rows'][number] {
-    const at = new Date(e.TimestampUnixMs);
-    const failed = !e.Success;
+    const at = new Date(e.timestampUnixMs);
+    const failed = !e.success;
     let status = vscode.l10n.t('Succeeded');
     if (failed) {
-        status = e.ErrorCode ? vscode.l10n.t('Failed ({0})', e.ErrorCode) : vscode.l10n.t('Failed');
+        status = e.errorCode ? vscode.l10n.t('Failed ({0})', e.errorCode) : vscode.l10n.t('Failed');
     }
     return {
         time: widthMs >= DAY_MS ? at.toLocaleString() : at.toLocaleTimeString(),
-        model: e.Model || '—',
-        endpoint: e.EndpointName || '—',
-        tokens: formatCount(e.TotalTokens ?? 0),
-        latency: typeof e.TotalMs === 'number' ? `${formatCount(e.TotalMs)} ms` : '—',
+        model: e.model || '—',
+        endpoint: e.endpointName || '—',
+        tokens: formatCount(e.totalTokens ?? 0),
+        latency: typeof e.totalMs === 'number' ? `${formatCount(e.totalMs)} ms` : '—',
         status,
         failed,
     };
@@ -1425,5 +1425,5 @@ function dist(d: UsageDistribution | undefined): Dist {
     if (!d) {
         return { min: 0, avg: 0, p95: 0, p99: 0, max: 0, count: 0 };
     }
-    return { min: d.Min ?? 0, avg: d.Avg ?? 0, p95: d.P95 ?? 0, p99: d.P99 ?? 0, max: d.Max ?? 0, count: d.Count ?? 0 };
+    return { min: d.min ?? 0, avg: d.avg ?? 0, p95: d.p95 ?? 0, p99: d.p99 ?? 0, max: d.max ?? 0, count: d.count ?? 0 };
 }

@@ -36,7 +36,8 @@ function slug(tag) {
 }
 
 function pascal(tag) {
-  return tag.split(/[^A-Za-z0-9]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join("");
+  // An acronym word reads as one word: "MCP Servers" becomes McpServers.
+  return tag.split(/[^A-Za-z0-9]+/).filter(Boolean).map((w) => w[0].toUpperCase() + (w === w.toUpperCase() ? w.slice(1).toLowerCase() : w.slice(1))).join("");
 }
 
 function camel(name) {
@@ -170,8 +171,8 @@ function emitOperation(entry, refs) {
     const json = op.requestBody.content["application/json"];
     if (json) {
       const schema = json.schema || {};
-      if (schema.$ref) bodyType = "Partial<" + tsType(schema, refs, "  ") + ">";
-      else if (schema.properties) bodyType = objectLiteral(schema, refs, "  ", true);
+      if (schema.$ref) bodyType = "RequestBody<" + tsType(schema, refs, "  ") + ">";
+      else if (schema.properties) bodyType = "RequestBody<" + objectLiteral(schema, refs, "  ", true) + ">";
       else bodyType = "Record<string, unknown>";
     }
   }
@@ -271,7 +272,8 @@ function generate(document) {
     }
     const cls = pascal(tag) + "Api";
     let text = header();
-    text += 'import type { MuxHttp, RequestOptions } from "../../http.ts";\n';
+    const usesBody = ops.some((x) => x.tag === tag && x.op.requestBody && x.op.requestBody.content && x.op.requestBody.content["application/json"]);
+    text += "import type { MuxHttp, " + (usesBody ? "RequestBody, " : "") + 'RequestOptions } from "../../http.ts";\n';
     text += imports(refs, null, owner, "../models/", "../../page.ts");
     text += decls;
     text += doc(["The `" + tag + "` operations of the mux `/v3.0` REST API."], "");

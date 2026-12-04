@@ -86,7 +86,7 @@ export async function resolveFileContext(
 
     try {
         const response = await options.fetcher({ path, content: body, mode: options.mode, endpointName: options.endpointName });
-        return { content: response.Text ?? body, noTruncate: true, mode: response.Mode || 'map', usedFallback: false };
+        return { content: response.text ?? body, noTruncate: true, mode: response.mode || 'map', usedFallback: false };
     } catch {
         // Server unreachable or errored: keep the original content and let the per-item cap truncate it.
         return { content: body, noTruncate: false, mode: 'truncate', usedFallback: true };

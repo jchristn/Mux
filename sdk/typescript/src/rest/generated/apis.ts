@@ -9,7 +9,7 @@ import { ContextApi } from "./api/context.ts";
 import { EndpointsApi } from "./api/endpoints.ts";
 import { HealthApi } from "./api/health.ts";
 import { KeybindingsApi } from "./api/keybindings.ts";
-import { MCPServersApi } from "./api/mcp-servers.ts";
+import { McpServersApi } from "./api/mcp-servers.ts";
 import { MemoryApi } from "./api/memory.ts";
 import { OverviewApi } from "./api/overview.ts";
 import { PalettesApi } from "./api/palettes.ts";
@@ -43,7 +43,7 @@ export class MuxApis {
   /** The `Keybindings` operations. */
   readonly keybindings: KeybindingsApi;
   /** The `MCP Servers` operations. */
-  readonly mCPServers: MCPServersApi;
+  readonly mcpServers: McpServersApi;
   /** The `Memory` operations. */
   readonly memory: MemoryApi;
   /** The `Overview` operations. */
@@ -81,7 +81,7 @@ export class MuxApis {
     this.endpoints = new EndpointsApi(http);
     this.health = new HealthApi(http);
     this.keybindings = new KeybindingsApi(http);
-    this.mCPServers = new MCPServersApi(http);
+    this.mcpServers = new McpServersApi(http);
     this.memory = new MemoryApi(http);
     this.overview = new OverviewApi(http);
     this.palettes = new PalettesApi(http);
