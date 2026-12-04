@@ -671,41 +671,6 @@ namespace Test.Shared.Suites
                     }
                 }
             });
-            AddSync("DashboardPacksPanel", "The dashboard has a Packs button and panel, translated in every language, and its JavaScript parses", (string dir) =>
-            {
-                string html = DashboardPage.Render("9.9.9-test");
-                MuxAssert.Contains("id=\"skills_packs\"", html, "button");
-                MuxAssert.Contains("on(\"skills_packs\",openPacks);", html, "wired");
-                MuxAssert.Contains("function openPack(id)", html, "pack view");
-                MuxAssert.Contains("api(\"/v3.0/api/skills/packs/\"+verb,\"POST\",{Pack:id,Skill:skill})", html, "install and remove call the API");
-                int languages = Regex.Matches(html, "\"add\\.skill\":").Count;
-                foreach (string key in new[] { "act.packs", "pack.none", "pack.install", "pack.remove", "pack.installAll", "pack.removeAll", "pack.installed", "pack.removed", "pack.skipped" })
-                {
-                    MuxAssert.AreEqual(languages, Regex.Matches(html, "\"" + Regex.Escape(key) + "\":").Count, key + " in every language");
-                }
-
-                string? node = FindOnPath("node");
-                if (node == null)
-                {
-                    return;
-                }
-
-                MatchCollection scripts = Regex.Matches(html, "<script(?![^>]*\\bsrc=)[^>]*>(.*?)</script>", RegexOptions.Singleline | RegexOptions.IgnoreCase);
-                string file = Path.Combine(dir, "dashboard.js");
-                StringBuilder all = new StringBuilder();
-                foreach (Match script in scripts) all.Append(script.Groups[1].Value).Append(";\n");
-                File.WriteAllText(file, all.ToString());
-                ProcessStartInfo info = new ProcessStartInfo(node) { RedirectStandardError = true, RedirectStandardOutput = true, UseShellExecute = false };
-                info.ArgumentList.Add("--check");
-                info.ArgumentList.Add(file);
-                using (Process process = Process.Start(info)!)
-                {
-                    string error = process.StandardError.ReadToEnd();
-                    process.WaitForExit(30000);
-                    MuxAssert.AreEqual(0, process.ExitCode, "dashboard JavaScript parses: " + error);
-                }
-            });
-
             AddSync("FrontmatterValuesReadBlockScalars", "Frontmatter values read folded (>) and literal (|) YAML blocks, so no pack skill shows '>-' as its description", (string dir) =>
             {
                 string folded = "---\nname: x\ndescription: >-\n  First line of the\n  description.\n\n  Second paragraph.\ncategory: data\n---\nBody\n";

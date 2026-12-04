@@ -1,5 +1,7 @@
 // Which dashboard I18N keys the desktop carries in DashboardStrings.cs, and the few translations the
-// desktop ships that the dashboard packs do not have yet. Edit here, then run: node tools/i18n/gen.js
+// desktop ships that the dashboard packs do not have yet. The packs lived in the old web dashboard
+// template, deleted in 3.0.0 when the dashboard moved to dashboard/, so gen.js now keeps DashboardStrings*.cs
+// frozen and this list only documents how they were built (P4.2 replaces this source).
 // - keys: emitted in this order for every locale; values come verbatim from the packs in
 //   src/Mux.Server/DashboardTemplate.cs (var I18N={...}). Every key must exist in the en pack.
 // - extra: { <locale>: { <key>: <value> } } used only when that locale's pack lacks the key; gen.js

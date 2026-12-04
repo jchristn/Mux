@@ -55,7 +55,7 @@ and [configuration](docs/CONFIG.md) for setup and Windows behavior.
 `mux` can read and write files, run commands, search code, and manage a project across five surfaces that all share one engine (`Mux.Core`):
 - **Interactive terminal UI** — a full-screen REPL with per-job transcripts, a tool-approval modal, slash commands, and resumable sessions (`mux`).
 - **Non-interactive command surface** — single-shot runs for scripting and automation, including machine-readable `jsonl` output (`mux print`, `mux --print`).
-- **Local web dashboard** — `mux serve` hosts a loopback, token-guarded REST + WebSocket API and a self-contained single-page dashboard (chat, configuration, usage/pricing analytics, sessions), run in the background by a cross-platform system-tray agent. Web chats persist server-side into the shared session store, so they appear (and resume) in the TUI and desktop app too; read-only by default, `mux serve --allow-tools` lets mutating tools prompt the browser for approval.
+- **Local web dashboard** — `mux serve` hosts a loopback, token-guarded REST + WebSocket API and an embedded single-page web dashboard (chat, configuration, usage/pricing analytics, sessions), run in the background by a cross-platform system-tray agent. Web chats persist server-side into the shared session store, so they appear (and resume) in the TUI and desktop app too; read-only by default, `mux serve --allow-tools` lets mutating tools prompt the browser for approval.
 - **Cross-platform desktop app** — `mux Desktop`, an Avalonia client with conversations/threads, streaming chat, the full set of configuration managers, and the usage dashboard.
 - **VS Code extension** — `mux` in the editor: a chat panel with in-editor tool approvals, inline commands and code actions (explain, fix, tests, refactor, commit message), editor context injection, and the shared session store, driven over the local `mux serve` API. Source in `src/Mux.VSCode`; see `docs/VSCODE.md`.
 
@@ -359,8 +359,8 @@ Start the local server and open the browser dashboard:
 mux serve                   # add --allow-tools to let browser chats run mutating tools with approval
 ```
 
-`mux serve` hosts a loopback-bound, token-guarded REST + WebSocket API and a self-contained single-page
-dashboard at the printed URL (default `http://127.0.0.1:8710/dashboard`) — chat, configuration, session
+`mux serve` hosts a loopback-bound, token-guarded REST + WebSocket API and the web dashboard (a React
+single-page application embedded in the server, see `dashboard/README.md`) at the printed URL (default `http://127.0.0.1:8710/dashboard`) — chat, configuration, session
 management, and usage/pricing analytics. A cross-platform system-tray agent can host it in the background;
 from the tray you can Launch Dashboard, Launch Terminal, or Launch Desktop. Chat supports slash-command
 completion and `/endpoint <name>` selection: Tab completes a suggestion, while Enter on an endpoint

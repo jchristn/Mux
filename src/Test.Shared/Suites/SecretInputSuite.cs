@@ -15,7 +15,7 @@ namespace Test.Shared.Suites
 
     /// <summary>
     /// Show/hide toggles on password and key fields: the console reader behind <c>mux cloud login</c>, the terminal
-    /// UI's Ctrl+R hint, the web dashboard's eye buttons and their strings, and the desktop strings.
+    /// UI's Ctrl+R hint, and the desktop strings (the web dashboard's PasswordInput is covered in dashboard/).
     /// </summary>
     public static class SecretInputSuite
     {
@@ -59,36 +59,6 @@ namespace Test.Shared.Suites
                     MuxAssert.AreEqual("Ctrl+R hide password", SecretFields.Hint(secret, "password"), "revealed");
                     MuxAssert.IsNull(SecretFields.Hint(new TextField(), "key"), "plain fields get no hint");
                     MuxAssert.IsNull(SecretFields.Hint(null, "key"), "no focus, no hint");
-                    return Task.CompletedTask;
-                }),
-                new TestCaseDescriptor(Suite, "DashboardSecretsHaveEyeButtons", "Every password input on the dashboard sits in a reveal wrapper, and form password fields get one too", (CancellationToken ct) =>
-                {
-                    string html = DashboardPage.Render("9.9.9-test");
-                    MatchCollection inputs = Regex.Matches(html, "<input type=\"password\"[^>]*>");
-                    MuxAssert.IsTrue(inputs.Count >= 2, "the cloud password and REST API key are password inputs");
-                    foreach (Match input in inputs)
-                    {
-                        int at = input.Index;
-                        string before = html.Substring(Math.Max(0, at - 30), Math.Min(30, at));
-                        string after = html.Substring(at + input.Length, Math.Min(80, html.Length - at - input.Length));
-                        MuxAssert.Contains("<div class=\"pwwrap\">", before, "wrapped: " + input.Value);
-                        MuxAssert.Contains("class=\"pwreveal\"", after, "followed by its eye button: " + input.Value);
-                    }
-
-                    MuxAssert.Contains("if(f.type===\"password\")inp=pwHtml(inp,", html, "form password fields (endpoint API key, MCP secret) get the toggle");
-                    MuxAssert.Contains("pwSyncAll(el(\"modalBody\"))", html, "modal buttons are labeled when the modal opens");
-                    MuxAssert.Contains("padding-inline-end:40px", html, "text never runs under the button, in either direction");
-                    return Task.CompletedTask;
-                }),
-                new TestCaseDescriptor(Suite, "DashboardStringsInEveryLocale", "Show/Hide password and key labels exist in every dashboard locale", (CancellationToken ct) =>
-                {
-                    string html = DashboardPage.Render("9.9.9-test");
-                    foreach (string key in RevealKeys)
-                    {
-                        int count = Regex.Matches(html, "\"" + Regex.Escape(key) + "\":\"[^\"]+\"").Count;
-                        MuxAssert.AreEqual(Locales.Length, count, key + " in every locale");
-                    }
-
                     return Task.CompletedTask;
                 }),
                 new TestCaseDescriptor(Suite, "DesktopStringsTranslated", "The desktop has the reveal labels in every locale", (CancellationToken ct) =>

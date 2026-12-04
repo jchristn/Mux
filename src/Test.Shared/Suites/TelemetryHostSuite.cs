@@ -45,8 +45,7 @@ namespace Test.Shared.Suites
                     new TestCaseDescriptor(Suite, "WatsonServerSpansAndMetrics", "The REST server emits a Watson server span that adopts the inbound traceparent", WatsonServerSpansAndMetricsAsync),
                     new TestCaseDescriptor(Suite, "PrometheusScrape", "The export host serves Mux metrics with second-scale buckets and survives a port conflict", PrometheusScrapeAsync),
                     new TestCaseDescriptor(Suite, "RequestLogCarriesTraceContext", "The server's request log line is emitted inside the request's trace so exported logs correlate", RequestLogCarriesTraceContextAsync),
-                    new TestCaseDescriptor(Suite, "OverviewReportsObservability", "The overview API reports export status and the External Services tool list", OverviewReportsObservabilityAsync),
-                    new TestCaseDescriptor(Suite, "DashboardExternalServicesCard", "The dashboard home page carries the External Services card in every locale", DashboardExternalServicesCardAsync)
+                    new TestCaseDescriptor(Suite, "OverviewReportsObservability", "The overview API reports export status and the External Services tool list", OverviewReportsObservabilityAsync)
                 });
         }
 
@@ -301,22 +300,6 @@ namespace Test.Shared.Suites
                 server?.Dispose();
                 try { Directory.Delete(sessions, true); } catch (Exception) { }
             }
-        }
-
-        private static Task DashboardExternalServicesCardAsync(CancellationToken ct)
-        {
-            string html = DashboardPage.Render("9.9.9-test");
-            MuxAssert.Contains("id=\"home_ext_card\"", html, "card present on the home view");
-            MuxAssert.Contains("function renderExternalServices(", html, "card renderer defined");
-            MuxAssert.Contains("renderExternalServices(d.Observability)", html, "card rendered from the overview payload");
-            MuxAssert.Contains("[data-copytext]", html, "copy control wired");
-            int locales = html.Split("\"ext.title\":").Length - 1;
-            MuxAssert.AreEqual(11, locales, "card title translated in all 11 locales");
-            MuxAssert.AreEqual(11, html.Split("\"ext.off\":").Length - 1, "export-off guidance translated in all 11 locales");
-            int quick = html.IndexOf("id=\"home_quick\"", StringComparison.Ordinal);
-            int card = html.IndexOf("id=\"home_ext_card\"", StringComparison.Ordinal);
-            MuxAssert.IsTrue(card > quick, "card sits low on the home page, below quick actions");
-            return Task.CompletedTask;
         }
 
         private static MuxServer? StartServer(string sessionsDir, Action<string>? logger, out int port)

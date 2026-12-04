@@ -34,15 +34,6 @@ namespace Test.Shared.Suites
                     MuxAssert.AreEqual(0, SlashCommandCompletion.Match("/end", 2, new[] { "endpoint" }).Count, "caret not at end");
                     return Task.CompletedTask;
                 }),
-                new TestCaseDescriptor(id, "DashboardEmbedsSharedCompletion", "Web dashboard embeds the shared completion UI without exposing hidden diagnostics", (CancellationToken ct) =>
-                {
-                    string html = Mux.Server.DashboardPage.Render("test");
-                    MuxAssert.Contains("id=\"slash-completions\"", html, "suggestion list");
-                    MuxAssert.Contains("MuxSlashCompletion.attach", html, "shared completion controller wired");
-                    MuxAssert.IsTrue(!html.Contains("__SLASH_COMPLETION_JS__"), "asset placeholder replaced");
-                    MuxAssert.Contains("CHAT_COMMAND_VIEWS", html, "client supported commands drive completion");
-                    return Task.CompletedTask;
-                }),
                 new TestCaseDescriptor(id, "DesktopSupportedAliases", "Desktop suggestions include supported endpoint aliases and omit hidden diagnostics", (CancellationToken ct) =>
                 {
                     var matches = SlashCommandCompletion.Match("/end", 4, DesktopSlashCommands.Aliases);

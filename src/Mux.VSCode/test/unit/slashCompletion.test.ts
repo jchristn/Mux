@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import * as path from 'node:path';
 import * as fs from 'node:fs';
 import { test } from 'node:test';
-import * as vm from 'node:vm';
 
 const root = path.join(__dirname, '..', '..', '..');
 const completion = require(path.join(root, 'dashboard', 'chat', 'slash-completion.js')) as {
@@ -116,61 +115,4 @@ test('endpoint argument completion supports selection while bare endpoint Enter 
     assert.equal(submitted, '/endpoint homedns-llama ');
     for (const text of ['/endpoints homedn', '/endpoint homedn\n', '/endpoint homedn '])
         assert.deepEqual(completion.matchArgument(text, text.length, 'endpoint', names), []);
-});
-
-test('complete dashboard bootstrap wires command and endpoint autocomplete into the chat composer', () => {
-    const source = fs.readFileSync(path.join(root, '..', 'Mux.Server', 'DashboardTemplate.cs'), 'utf8');
-    const asset = fs.readFileSync(path.join(root, 'dashboard', 'chat', 'slash-completion.js'), 'utf8');
-    const auth = fs.readFileSync(path.join(root, '..', 'Mux.Server', 'Assets', 'dashboard-auth.js'), 'utf8')
-        + '\n' + fs.readFileSync(path.join(root, '..', 'Mux.Server', 'Assets', 'dashboard-api.js'), 'utf8');
-    const script = source.split('<script>')[1].split('</script>')[0].replace('__SLASH_COMPLETION_JS__', asset).replace('__MUX_AUTH_JS__', auth);
-    const elements = new Map<string, any>();
-    function element(id: string): any {
-        if (!elements.has(id)) elements.set(id, Object.assign(new Element(), {
-            id, style: {}, dataset: {}, options: [], scrollHeight: 44,
-            querySelectorAll: () => [], querySelector: () => null,
-            classList: { add: () => {}, remove: () => {}, toggle: () => {}, contains: () => false },
-            getAttribute: () => null,
-        }));
-        return elements.get(id);
-    }
-    const sandbox: any = {
-        document: { getElementById: element, createElement: () => new Element(), querySelectorAll: () => [],
-            querySelector: () => null, documentElement: element('html'), addEventListener: () => {} },
-        localStorage: { getItem: () => null, setItem: () => {} },
-        location: { host: 'localhost', protocol: 'http:', hash: '' },
-        fetch: () => new Promise(() => {}), setTimeout: () => 1, setInterval: () => 1,
-        clearTimeout: () => {}, navigator: {}, console, Event,
-    };
-    sandbox.window = sandbox; sandbox.addEventListener = () => {};
-    vm.createContext(sandbox);
-    assert.doesNotThrow(() => vm.runInContext(script, sandbox));
-    const input = element('composer'), list = element('slash-completions');
-    input.value = '/end'; input.setSelectionRange(4, 4); input.dispatchEvent({ type: 'input' });
-    assert.equal(list.hidden, false);
-    assert.deepEqual(list.children.map((child: Element) => child.textContent), ['/endpoint', '/endpoints']);
-    element('endpointSelect').options = [{ value: 'homedns-gpt' }, { value: 'homedns-llama' }];
-    input.value = '/endpoint homedn'; input.setSelectionRange(input.value.length, input.value.length); input.dispatchEvent({ type: 'input' });
-    assert.deepEqual(list.children.map((child: Element) => child.textContent), ['/endpoint homedns-gpt', '/endpoint homedns-llama']);
-    const sendChat = sandbox.sendChat;
-    let submitted = false; sandbox.sendChat = () => { submitted = true; };
-    const event = { type: 'keydown', key: 'Tab', preventDefault() {}, stopImmediatePropagation() { (this as any).stopped = true; } };
-    input.dispatchEvent(event);
-    assert.equal(input.value, '/endpoint homedns-gpt ');
-    assert.equal(submitted, false);
-    // Exercise the real dashboard dispatcher, notice renderer, and endpoint selection in one Enter.
-    sandbox.sendChat = sendChat;
-    sandbox.warmModel = () => { sandbox.selectedEndpointName = element('endpointSelect').value; };
-    sandbox.persistConvo = () => Promise.resolve();
-    sandbox.selectedEndpointName = 'other';
-    const select = element('endpointSelect');
-    select.value = 'other'; select.selectedIndex = 0;
-    select.options = [{ value: 'homedns-gpt', dataset: { model: 'gpt-oss-20b' } }, { value: 'other', dataset: { model: 'other-model' } }];
-    input.value = '/endpoint homedns'; input.setSelectionRange(input.value.length, input.value.length); input.dispatchEvent({ type: 'input' });
-    input.dispatchEvent({ type: 'keydown', key: 'Enter', preventDefault() {}, stopImmediatePropagation() { (this as any).stopped = true; } });
-    assert.equal(select.value, 'homedns-gpt');
-    assert.equal(input.value, '');
-    assert.equal(sandbox.messages.length, 1);
-    assert.equal(sandbox.messages[0].displayOnly, true);
-    assert.ok(element('messages').innerHTML.includes('Switched to endpoint homedns-gpt (gpt-oss-20b)'));
 });

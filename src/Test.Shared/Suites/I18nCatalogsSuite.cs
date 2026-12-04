@@ -56,7 +56,6 @@ namespace Test.Shared.Suites
                                 Path.Combine("tools", "i18n", "gen.js"),
                                 Path.Combine("tools", "i18n", "desktop-i18n.js"),
                                 Path.Combine("tools", "i18n", "dashboard-keys.js"),
-                                Path.Combine("src", "Mux.Server", "DashboardTemplate.cs"),
                             };
                             string i18n = Path.Combine("src", "Mux.Desktop.Core", "I18n");
                             foreach (string pattern in new string[] { "DesktopStrings*.cs", "DashboardStrings*.cs" })

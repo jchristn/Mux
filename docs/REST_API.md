@@ -338,34 +338,20 @@ an unknown name a 404. These are the same operations as `mux worktree` and `/wor
 
 ## Web dashboard
 
-`GET /dashboard` serves a self-contained single-page dashboard (no external assets — CSS/JS/logos are
-inlined). Links can open a specific place: `/dashboard?session=<id>` or `/dashboard#session=<id>` opens that
-conversation in Chat (an unknown id leaves the normal view), and `/dashboard#settings` (or any other view name)
-opens that view. Mux Cloud uses the session link to open a machine's conversation. It provides:
+`GET /dashboard` serves the web dashboard: a React single-page application built from `dashboard/` and embedded
+in Mux.Server (see `dashboard/README.md`). `GET /` redirects to it. Every path under `/dashboard/` without a file
+extension returns the application page, so links can open a specific page directly, for example
+`/dashboard/endpoints` or `/dashboard/chat?session=<id>` (Mux Cloud uses the session link to open a machine's
+conversation). Files under `/dashboard/assets/` are fingerprinted and cached for a year; an unknown file is a 404.
+Behind the Mux Cloud relay the same page is served under `/m/{machineId}/dashboard`.
 
-- **Chat** — chat over any configured endpoint (endpoint picker, message bubbles, markdown + code blocks,
-  new-chat), with a per-message **(i)** hover showing time-to-first-token, streaming time, and token counts.
-  Backed by `POST /v3.0/api/chat`.
-- **Configuration** — full-width management tables with custom modal add/edit forms and icon row actions
-  (no browser dialogs) for **Endpoints, MCP Servers, Prompts, Subagents, Hooks & custom commands, Keybindings,
-  and Skills** (enable/disable/view/delete). Secrets are never shown; leave a secret blank to keep it. Backed
-  by the CRUD routes above. An MCP server's row menu has **Validate**, which calls
-  `POST /v3.0/api/mcp-servers/{id}/validate` and shows the tools, or the failure cause and full diagnosis with a
-  **Copy details** button.
-- **Sessions** — browse saved sessions, export any to HTML/Markdown (client-side download), or delete.
-- **Settings** — a form-based editor over `settings.json` (agent, context, features, REST server) with masked
-  secrets and per-group "restart required" hints. Backed by `GET`/`PUT /v3.0/api/settings`.
-- **Usage** — calls by outcome (with failure reasons), tokens by type, tokens, calls, or cost by model,
-  endpoint, provider, or call kind, cost, latency, TTFT, streaming-time, and throughput box plots, usage by dimension, and a token
-  heatmap on a labelled local-time grid, over selectable ranges (hour/day/week/month/quarter/year/all) with
-  endpoint/model/label/tag filters, a KPI strip, and inline SVG charts that switch between bars and lines and
-  export as CSV or PNG. Clicking a column filters the paginated per-call history table
-  to that bucket. Backed by the `GET /v3.0/api/usage/*` routes.
-- **Pricing** — a form-based editor over `pricing.json` (per-model input/cached/output rates in USD per
-  million tokens) used to derive usage cost. Backed by `/v3.0/api/pricing/models`.
-- **Server Info** — health/version/uptime and the configured endpoints.
-- Color palettes shared with every surface: the top-bar palette button opens a picker with previews of all
-  fourteen built-ins and your custom palettes, plus a form for creating or editing one with color pickers.
+The page holds no key: it signs in with a single-use bootstrap code in the URL fragment (`/dashboard#code=...`,
+minted by `POST /v3.0/api/bootstrap-codes`) or a typed API key, which it exchanges for a session cookie at
+`POST /v3.0/api/session`, and opens the event WebSocket with a ticket from `POST /v3.0/api/ws-tickets`. It uses
+only the routes in this document: chat, sessions, endpoints, MCP servers, prompts and the prompt catalog,
+subagents, hooks, commands, keybindings, skills and skill packs, memories, worktrees, processes, runs, usage,
+pricing, request history, audit, settings (saved with `PATCH /v3.0/api/settings`), Mux Cloud status and sign-in,
+palettes, and an API Explorer driven by `/openapi.json`.
 
 The usage routes read a shared local SQLite database (`~/.mux/usage.db`) written by every mux instance on
 the machine, so the dashboard reflects CLI activity too. When telemetry is disabled the query routes return

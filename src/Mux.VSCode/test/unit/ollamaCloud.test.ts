@@ -37,27 +37,4 @@ test(`${provider}: VS Code form shows its key and saves native bearer settings`,
     assert.equal(saved[0].ApiKey, '${OLLAMA_API_KEY}');
 });
 
-test(`${provider}: web form saves its native URL and bearer scheme`, () => {
-    const source = fs.readFileSync(path.join(__dirname, '../../../../Mux.Server/DashboardTemplate.cs'), 'utf8');
-    let fields: any[] = [];
-    let saved: any[] = [];
-    const sandbox: any = {
-        _ep: [], t: (value: string) => value,
-        formModal: (_title: string, value: any[], _initial: any, submit: (values: any) => void) => {
-            fields = value;
-            submit({ Name: 'cloud', AdapterType: provider, Model: 'deepseek-v4.1-flash', ApiKey: '${OLLAMA_API_KEY}', BaseUrl: '', AuthPlacement: 'query', AuthParameterName: 'stale' });
-        },
-        saveCollection: (_url: string, value: any[]) => { saved = value; },
-    };
-    vm.runInNewContext(source.slice(source.indexOf('function epIsOpenAiFamily('), source.indexOf('function epIndexByName(')), sandbox);
-    sandbox.openEp(-1);
-    assert.ok(fields.find(f => f.id === 'AdapterType').options.includes(provider));
-    assert.ok(fields.find(f => f.id === 'ApiKey').showIf({ AdapterType: provider }));
-    assert.ok(!fields.find(f => f.id === 'AuthPlacement').showIf({ AdapterType: provider }));
-    assert.equal(saved[0].BaseUrl, provider === 'xai' ? 'https://api.x.ai/v1' : 'https://ollama.com');
-    assert.equal(saved[0].AuthPlacement, 'bearer');
-    assert.equal(saved[0].AuthParameterName, '');
-    assert.equal(saved[0].ApiKey, '${OLLAMA_API_KEY}');
-});
-
 }

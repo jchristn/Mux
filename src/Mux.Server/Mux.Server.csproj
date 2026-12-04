@@ -17,9 +17,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="..\Mux.VSCode\dashboard\chat\slash-completion.js" LogicalName="Mux.Server.slash-completion.js" />
-    <EmbeddedResource Include="Assets\dashboard-auth.js" LogicalName="Mux.Server.dashboard-auth.js" />
-    <EmbeddedResource Include="Assets\dashboard-api.js" LogicalName="Mux.Server.dashboard-api.js" />
     <!-- Packaged into the NuGet package root (README rendered on nuget.org, icon as the package icon). -->
     <None Include="PACKAGE.md" Pack="true" PackagePath="README.md" />
     <None Include="..\..\assets\icon-black.png" Pack="true" PackagePath="icon.png" />
@@ -27,12 +24,6 @@
 
   <ItemGroup>
     <PackageReference Include="Watson" Version="7.3.2" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <EmbeddedResource Include="..\..\assets\icon-black.png" LogicalName="Mux.Server.logo-black.png" />
-    <EmbeddedResource Include="..\..\assets\icon-white.png" LogicalName="Mux.Server.logo-white.png" />
-    <EmbeddedResource Include="..\..\assets\icon-grey.png" LogicalName="Mux.Server.logo-grey.png" />
   </ItemGroup>
 
   <ItemGroup>
