@@ -69,11 +69,11 @@ namespace Test.Shared.Suites
             MuxAssert.IsTrue(capture.Sum(MuxTelemetryNames.CloudTunnelDisconnects, "reason=" + CloudReasonCodes.ServerRestarting) >= 1, "disconnect counted by reason");
             MuxAssert.IsTrue(capture.Any(MuxTelemetryNames.CloudTunnelConnectionDuration, "reason=" + CloudReasonCodes.ServerRestarting), "connection lifetime recorded");
 
-            await WaitUntilAsync(() => client.Status.State == CloudStateEnum.Connected).ConfigureAwait(false);
+            // The drop is counted before the status leaves Connected, so a state check can pass on the old connection
+            // and the stop then lands on an attempt that is not established. Wait for the second connect instead.
+            await WaitUntilAsync(() => capture.Sum(MuxTelemetryNames.CloudTunnelConnects, "outcome=connected", "reason=none") >= 2 && client.Status.State == CloudStateEnum.Connected).ConfigureAwait(false);
             await client.StopAsync().ConfigureAwait(false);
             MuxAssert.IsTrue(capture.Sum(MuxTelemetryNames.CloudTunnelDisconnects, "reason=" + CloudReasonCodes.TurnedOff) >= 1, "a stop is counted as turned_off");
-            // The gauge is process wide, so clients left by other suites can move it: require only that stopping
-            // this client lowers it.
             await WaitUntilAsync(() => LatestState(capture, "connected") <= connectedBefore - 1).ConfigureAwait(false);
             MuxAssert.IsTrue(LatestState(capture, "connected") <= connectedBefore - 1, "a stopped client leaves the gauge");
         }

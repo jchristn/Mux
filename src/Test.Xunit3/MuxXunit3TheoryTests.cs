@@ -33,6 +33,7 @@ namespace Test.Xunit3
         [MemberData(nameof(TestCases))]
         public Task RunTest(TouchstoneXunit3Case testCase)
         {
+            global::Test.Shared.Support.LocaleIsolation.ResetForCase();
             return TouchstoneXunit3.ExecuteAsync(testCase, TestContext.Current.CancellationToken);
         }
 

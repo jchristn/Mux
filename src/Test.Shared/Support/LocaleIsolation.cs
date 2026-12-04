@@ -17,6 +17,20 @@ namespace Test.Shared.Support
     /// </summary>
     public static class LocaleIsolation
     {
+        private static readonly CultureInfo _StartCulture = CultureInfo.CurrentCulture;
+        private static readonly CultureInfo _StartUiCulture = CultureInfo.CurrentUICulture;
+
+        /// <summary>
+        /// Puts the interface language back to English and the thread cultures back to what they were when the test
+        /// process started. The xUnit and NUnit hosts call this before every case, because they run cases without the
+        /// suite hooks that <see cref="Wrap(IEnumerable{TestSuiteDescriptor})"/> installs. Not thread safe: the hosts
+        /// run cases one at a time.
+        /// </summary>
+        public static void ResetForCase()
+        {
+            Reset(_StartCulture, _StartUiCulture);
+        }
+
         /// <summary>
         /// Wrap each suite's before and after hooks. Suite ids, names, and cases are unchanged; existing hooks still run.
         /// </summary>
