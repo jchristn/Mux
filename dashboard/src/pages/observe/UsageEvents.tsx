@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { api, usageApi, type UsageEvent } from '../../api';
+import { mux, type UsageEvent } from '../../api';
 import { StatePill } from '../../components/Badges';
 import { ConfirmModal } from '../../components/ConfirmModal';
 import { DataTable, EmptyState, type Column } from '../../components/DataTable';
@@ -52,7 +52,7 @@ export function UsageEvents({
     setLoading(true);
     setError(null);
     try {
-      const page = await usageApi.events(api, { ...(JSON.parse(key) as Query), pageNumber, pageSize });
+      const page = await mux.usage.listUsageEvents({ ...(JSON.parse(key) as Query), pageNumber, pageSize });
       if (mine === generation.current) setData(page);
     } catch (e) {
       if (mine === generation.current) setError(e);
@@ -238,7 +238,7 @@ export function UsageEvents({
           danger
           onClose={() => setRemove(null)}
           onConfirm={async () => {
-            await usageApi.removeEvent(api, remove.id);
+            await mux.usage.deleteUsageEvent(String(remove.id));
             toast.success(t('common.deleted'));
             onChanged();
             await load();
@@ -253,7 +253,7 @@ export function UsageEvents({
           danger
           onClose={() => setRemoveMatching(false)}
           onConfirm={async () => {
-            const result = await usageApi.removeEvents(api, query);
+            const result = await mux.usage.deleteUsageEvents(query);
             toast.success(t('requests.deletedCount', { count: result?.deletedCount ?? 0 }));
             onChanged();
             await load();

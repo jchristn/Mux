@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, skillPacksApi, type SkillPackDto, type SkillPackResultDto } from '../../api';
+import { mux, type SkillPackDto, type SkillPackResultDto } from '../../api';
 import { StatePill } from '../../components/Badges';
 import { ConfirmModal } from '../../components/ConfirmModal';
 import { ErrorBanner } from '../../components/ErrorBanner';
@@ -24,7 +24,7 @@ export function SkillPackModal({ packId, onClose, onChanged }: { packId: string;
 
   const load = useCallback(async () => {
     try {
-      setPack(await skillPacksApi.get(api, packId));
+      setPack(await mux.skills.getSkillPack(packId));
       setError(null);
     } catch (e) {
       setError(e);
@@ -46,8 +46,8 @@ export function SkillPackModal({ packId, onClose, onChanged }: { packId: string;
     try {
       const result =
         action.verb === 'install'
-          ? await skillPacksApi.install(api, packId, action.skill, withForce)
-          : await skillPacksApi.uninstall(api, packId, action.skill, withForce);
+          ? await mux.skills.installSkillPack(packId, { skill: action.skill ?? null, force: withForce })
+          : await mux.skills.uninstallSkillPack(packId, { skill: action.skill ?? null, force: withForce });
       report(action.verb, result);
       onChanged();
       await load();

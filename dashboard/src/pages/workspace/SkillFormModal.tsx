@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, skillsApi, type SkillDto } from '../../api';
+import { mux, type SkillDto } from '../../api';
 import { CopyButton } from '../../components/CopyButton';
 import { TextAreaField, TextField } from '../../components/Fields';
 import { useServerFieldErrors } from '../../components/FormField';
@@ -42,7 +42,7 @@ export function SkillFormModal({
   useEffect(() => {
     if (!source) return;
     let live = true;
-    skillsApi.get(api, source.id).then(
+    mux.skills.getSkill(source.id).then(
       (s) => live && setBody(s.body ?? ''),
       (e: unknown) => live && setLoadError(e),
     );
@@ -61,10 +61,10 @@ export function SkillFormModal({
     setBusy(true);
     setError(null);
     try {
-      const saved = editing ? await skillsApi.replace(api, source.id, body) : await skillsApi.create(api, id.trim(), body);
+      const saved = editing ? await mux.skills.replaceSkill(source.id, { body }) : await mux.skills.createSkill({ name: id.trim(), body });
       const wanted = normalizeCategory(category);
       const had = editing && source.categoryOverridden ? source.category : '';
-      if (wanted !== had) await skillsApi.setCategory(api, saved.id, wanted || null);
+      if (wanted !== had) await mux.skills.setSkillCategory(saved.id, { category: wanted || null });
       toast.success(t('common.saved'));
       onSaved();
     } catch (e) {

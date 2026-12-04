@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, skillsApi, type SkillCategoryCount, type SkillDto } from '../../api';
+import { mux, type SkillCategoryCount, type SkillDto } from '../../api';
 import { StatePill } from '../../components/Badges';
 import { ConfirmModal } from '../../components/ConfirmModal';
 import { DataTable, EmptyState, type Column } from '../../components/DataTable';
@@ -21,14 +21,14 @@ export function SkillsPanel() {
   const { t } = useTranslation();
   const locale = useLocale();
   const toast = useToast();
-  const list = useServerTable<SkillDto>('skills', ['q', 'category', 'enabled'], (query) => skillsApi.list(api, query));
+  const list = useServerTable<SkillDto>('skills', ['q', 'category', 'enabled'], (query) => mux.skills.listSkills(query));
   const modal = useRecordModals<SkillDto>();
   const [categories, setCategories] = useState<SkillCategoryCount[]>([]);
   const [categoryFor, setCategoryFor] = useState<SkillDto | null>(null);
   const { reload } = list;
 
   const loadCategories = useCallback(() => {
-    skillsApi.categories(api).then(
+    mux.skills.listSkillCategories({ pageSize: 1000, sortBy: 'category' }).then(
       (page) => setCategories(page.items),
       () => setCategories([]),
     );
@@ -42,7 +42,7 @@ export function SkillsPanel() {
 
   const toggle = async (s: SkillDto) => {
     try {
-      await skillsApi.setEnabled(api, s.id, !s.enabled);
+      await mux.skills.setSkillEnabled(s.id, { enabled: !s.enabled });
       toast.success(s.enabled ? t('skills.disabledToast', { name: s.id }) : t('skills.enabledToast', { name: s.id }));
       void reload();
     } catch (err) {
@@ -191,7 +191,7 @@ export function SkillsPanel() {
           danger
           onClose={modal.close}
           onConfirm={async () => {
-            await skillsApi.remove(api, modal.record!.id);
+            await mux.skills.deleteSkill(modal.record!.id);
             toast.success(t('common.deleted'));
             refresh();
           }}

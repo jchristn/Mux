@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, endpointsApi, type EndpointDto, type EndpointModelsDto } from '../../api';
+import { mux, type EndpointDto, type EndpointModelsDto } from '../../api';
 import { StatePill } from '../../components/Badges';
 import { ErrorBanner } from '../../components/ErrorBanner';
 import { Modal } from '../../components/Modal';
@@ -26,7 +26,7 @@ export function ModelsModal({
 
   useEffect(() => {
     let live = true;
-    endpointsApi.models(api, endpoint.id!).then(
+    mux.endpoints.listEndpointModels(endpoint.id!).then(
       (r) => live && setResult(r),
       (e) => live && setError(e),
     );
@@ -46,7 +46,7 @@ export function ModelsModal({
   const importSelected = async () => {
     setBusy(true);
     try {
-      const page = await endpointsApi.importModels(api, endpoint.id ?? endpoint.name, [...selected]);
+      const page = await mux.endpoints.importEndpointModels({ source: endpoint.id ?? endpoint.name, models: [...selected] });
       toast.success(t('endpoints.imported', { count: page?.items?.length ?? selected.size }));
       onImported();
       onClose();

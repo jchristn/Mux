@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
-import { api, endpointsApi, type EndpointDto } from '../../api';
+import { mux, type EndpointDto } from '../../api';
 import { StatePill } from '../../components/Badges';
 import { Banner } from '../../components/Banner';
 import { DataTable, EmptyState, type Column } from '../../components/DataTable';
@@ -41,7 +41,7 @@ export function SyncPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   usePageTitle(t('sync.title'));
-  const list = useServerTable<EndpointDto>('sync-endpoints', ['q'], (query) => endpointsApi.list(api, query));
+  const list = useServerTable<EndpointDto>('sync-endpoints', ['q'], (query) => mux.endpoints.listEndpoints(query));
   const modal = useRecordModals<EndpointDto>();
   useLiveReload(['endpoints'], () => void list.reload());
 

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { api, healthApi, type HealthResponse } from '../api';
+import { mux, type HealthResponse } from '../api';
 
 interface ServerInfoValue {
   health: HealthResponse | null;
@@ -21,7 +21,7 @@ export function ServerInfoProvider({ children }: { children: ReactNode }) {
 
   const check = useCallback(async () => {
     try {
-      const result = await healthApi.get(api);
+      const result = await mux.health.getHealth();
       setHealth(result);
       setHealthy(true);
       return true;

@@ -2,10 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import {
-  api,
+  mux,
   ApiError,
-  healthApi,
-  settingsApi,
   type SettingsFieldsResponse,
   type SettingsUpdateResponse,
 } from '../../api';
@@ -80,7 +78,7 @@ export function SettingsPage() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      accept(await settingsApi.fields(api));
+      accept(await mux.settings.getSettingsFields());
     } catch (e) {
       setError(e);
     }
@@ -125,7 +123,7 @@ export function SettingsPage() {
     if (!pending.changed.length) return;
     setSaving(true);
     try {
-      const result = await settingsApi.patch(api, pending.patch);
+      const result = await mux.settings.patchSettings(pending.patch);
       accept(result);
       toast.success(result.restartRequired.length ? t('settings.savedRestart') : t('settings.saved'));
     } catch (e) {
@@ -144,12 +142,12 @@ export function SettingsPage() {
   };
 
   const doRestart = async () => {
-    const before = await healthApi.get(api).catch(() => null);
-    await settingsApi.restart(api);
+    const before = await mux.health.getHealth().catch(() => null);
+    await mux.settings.restartServer();
     setRestart('waiting');
     const deadline = Date.now() + RESTART_WAIT_MS;
     const poll = async () => {
-      const now = await healthApi.get(api).catch(() => null);
+      const now = await mux.health.getHealth().catch(() => null);
       if (now && (!before || now.startedUtc !== before.startedUtc || now.pid !== before.pid)) {
         setRestart('idle');
         toast.success(t('settings.restarted'));

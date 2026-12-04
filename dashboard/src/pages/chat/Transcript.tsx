@@ -165,7 +165,7 @@ export function Transcript({
               );
             case 'error': {
               // Known API codes are translated; agent failure codes (for example context_overflow) show the machine's text.
-              const text = errorText(new ApiError(0, item.code, item.message));
+              const text = errorText(new ApiError(0, { code: item.code, message: item.message }));
               const translated = text.key === 'errors.generic' && item.message ? item.message : t(text.key, text.values);
               return (
                 <Banner key={item.id} tone={item.retryable ? 'danger' : 'warning'} title={item.retryable ? t('chat.errorTitle') : t('chat.warningTitle')}>

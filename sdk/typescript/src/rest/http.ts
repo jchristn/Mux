@@ -53,6 +53,8 @@ export interface RequestSpec {
   query?: object;
   /** JSON body. */
   body?: unknown;
+  /** A body sent exactly as given instead of {@link body} (`Content-Type: application/json` unless a header says otherwise). */
+  bodyText?: string;
   /** How to read a 2xx answer: parsed JSON (default), text, raw `Response`, or nothing. */
   responseKind?: "json" | "text" | "none" | "response";
   /** The `Accept` header. Default `application/json`. */
@@ -116,9 +118,23 @@ export class MuxHttp {
 
   /** Send a request and return the 2xx `Response` unread; a non-2xx answer throws {@link ApiError}. */
   async send(spec: RequestSpec, options?: RequestOptions): Promise<Response> {
+    const response = await this.sendUnchecked(spec, options);
+    if (!response.ok) throw await errorFrom(response);
+    return response;
+  }
+
+  /**
+   * Send a request and return the `Response` unread whatever its status, for callers that show raw answers (an API
+   * explorer). Only a transport failure throws
+   * ({@link ApiError} with status 0, or the abort error when `options.signal` fired).
+   */
+  async sendUnchecked(spec: RequestSpec, options?: RequestOptions): Promise<Response> {
     const headers: Record<string, string> = { Accept: spec.accept ?? "application/json", ...(await this.authHeaders()), ...(options?.headers ?? {}) };
     const init: RequestInit = { method: spec.method, headers };
-    if (spec.body !== undefined) {
+    if (spec.bodyText !== undefined) {
+      headers["Content-Type"] = headers["Content-Type"] ?? "application/json";
+      init.body = spec.bodyText;
+    } else if (spec.body !== undefined) {
       headers["Content-Type"] = "application/json";
       init.body = JSON.stringify(spec.body);
     }
@@ -131,7 +147,6 @@ export class MuxHttp {
       if (isAbort(err)) throw err;
       throw new ApiError(0, undefined, undefined, err);
     }
-    if (!response.ok) throw await errorFrom(response);
     return response;
   }
 }
@@ -146,6 +161,10 @@ export async function errorFrom(response: Response): Promise<ApiError> {
     if (parsed && typeof parsed === "object") body = parsed as Record<string, unknown>;
   } catch {
     body = undefined;
+  }
+  const retryAfter = response.headers.get("Retry-After");
+  if (retryAfter && /^\d+$/.test(retryAfter) && typeof body?.retryAfterSeconds !== "number") {
+    body = { ...(body ?? {}), retryAfterSeconds: Number(retryAfter) };
   }
   return new ApiError(response.status, body, requestId);
 }

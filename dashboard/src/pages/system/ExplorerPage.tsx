@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, openApi, settingsApi } from '../../api';
-import type { RawResult } from '../../api/client';
+import { mux } from '../../api';
 import { MethodBadge } from '../../components/Badges';
 import { ConfirmModal } from '../../components/ConfirmModal';
 import { CopyButton } from '../../components/CopyButton';
@@ -18,6 +17,7 @@ import { flattenOpenApi, resolvePath, type OpenApiOperation } from '../../lib/op
 import { ExplorerOperations, type ExplorerHistoryItem } from './ExplorerOperations';
 import { ExplorerResponse } from './ExplorerResponse';
 import { snippetBase, snippetHeaders } from './explorerModel';
+import { runRaw, type RawResult } from './explorerRequest';
 
 /**
  * API Explorer: every route of this server from its live `/openapi.json`, run with the page's own session (no key
@@ -46,10 +46,10 @@ export function ExplorerPage() {
 
   const loadSpec = useCallback(() => {
     setSpecError(null);
-    openApi
-      .document(api)
+    mux
+      .openApiDocument()
       .then((doc) => setOps(flattenOpenApi(doc, t('explorer.untagged'))))
-      .catch((e) => setSpecError(e));
+      .catch((e: unknown) => setSpecError(e));
   }, [t]);
 
   useEffect(() => {
@@ -59,8 +59,8 @@ export function ExplorerPage() {
   // Snippets from a relayed page target the machine's own listener, so they need its port.
   useEffect(() => {
     if (!relayed) return;
-    settingsApi
-      .fields(api)
+    mux.settings
+      .getSettingsFields()
       .then((r) => {
         const port = r.fields.find((f) => f.path === 'rest.port')?.value;
         const ssl = r.fields.find((f) => f.path === 'rest.ssl')?.value === true;
@@ -110,7 +110,7 @@ export function ExplorerPage() {
     setStreamed(null);
     abort.current = new AbortController();
     try {
-      const r = await api.raw(
+      const r = await runRaw(
         selected.method,
         path,
         sendsBody ? body : null,

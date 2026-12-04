@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { api, sessionApi } from '../api';
+import { mux } from '../api';
 import { MuxSocket, type MuxEvent, type SocketLike, type SocketState } from '../lib/muxSocket';
 import { useAuth } from './AuthContext';
 
@@ -21,10 +21,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (status !== 'authenticated') return;
     const client = new MuxSocket({
-      getUrl: async () => {
-        const ticket = await sessionApi.wsTicket(api);
-        return api.wsUrl('/v3.0/ws', { ticket: ticket.ticket }, window.location.origin);
-      },
+      getUrl: () => mux.socketUrl(),
       socketFactory: (url) => new WebSocket(url) as unknown as SocketLike,
       onEvent: (event) => {
         for (const listener of listeners.current) listener(event);

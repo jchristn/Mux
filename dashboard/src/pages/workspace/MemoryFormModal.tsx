@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, memoriesApi, type MemoryDto, type MemoryScope } from '../../api';
+import { mux, type MemoryDto, type MemoryScope } from '../../api';
 import { SelectField, TextAreaField, TextField } from '../../components/Fields';
 import { useServerFieldErrors } from '../../components/FormField';
 import { FormModal } from '../../components/FormModal';
@@ -38,8 +38,8 @@ export function MemoryFormModal({
     setBusy(true);
     setError(null);
     try {
-      if (editing) await memoriesApi.replace(api, source.id, source.scope, updateBody(form));
-      else await memoriesApi.create(api, createBody(form));
+      if (editing) await mux.memory.replaceMemory(source.id, updateBody(form), { scope: source.scope });
+      else await mux.memory.createMemory(createBody(form));
       toast.success(t('common.saved'));
       onSaved();
     } catch (e) {

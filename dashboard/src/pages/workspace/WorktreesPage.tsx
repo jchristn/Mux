@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, worktreesApi, type WorktreeDto } from '../../api';
+import { mux, type WorktreeDto } from '../../api';
 import { StatePill } from '../../components/Badges';
 import { ConfirmModal } from '../../components/ConfirmModal';
 import { CopyButton } from '../../components/CopyButton';
@@ -23,7 +23,7 @@ export function WorktreesPage() {
   const locale = useLocale();
   const toast = useToast();
   usePageTitle(t('worktrees.title'));
-  const list = useServerTable<WorktreeDto>('worktrees', ['q'], (query) => worktreesApi.list(api, query));
+  const list = useServerTable<WorktreeDto>('worktrees', ['q'], (query) => mux.worktrees.listWorktrees(query));
   const modal = useRecordModals<WorktreeDto>();
   const [pruning, setPruning] = useState(false);
   const [force, setForce] = useState(false);
@@ -58,7 +58,7 @@ export function WorktreesPage() {
   const prune = async () => {
     setPruning(true);
     try {
-      const result = await worktreesApi.prune(api);
+      const result = await mux.worktrees.pruneWorktrees();
       toast.success(t('worktrees.pruned', { count: result.count }));
       void list.reload();
     } catch (err) {
@@ -157,7 +157,7 @@ export function WorktreesPage() {
           danger
           onClose={modal.close}
           onConfirm={async () => {
-            await worktreesApi.remove(api, modal.record!.name, { force, keepBranch });
+            await mux.worktrees.removeWorktree(modal.record!.name, { force: force || undefined, keepBranch: keepBranch || undefined });
             toast.success(t('common.deleted'));
             void list.reload();
           }}

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, skillsApi, type SkillDto } from '../../api';
+import { mux, type SkillDto } from '../../api';
 import { FormModal } from '../../components/FormModal';
 import { useToast } from '../../context/ToastContext';
 import { CategoryField } from './CategoryField';
@@ -28,7 +28,7 @@ export function SkillCategoryModal({
     setBusy(true);
     setError(null);
     try {
-      await skillsApi.setCategory(api, skill.id, value);
+      await mux.skills.setSkillCategory(skill.id, { category: value });
       toast.success(t('skills.categorySaved'));
       onSaved();
     } catch (e) {

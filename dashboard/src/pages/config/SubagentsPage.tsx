@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, endpointsApi, subagentsApi, type SubagentDto } from '../../api';
+import { mux, type SubagentDto } from '../../api';
 import { StatePill } from '../../components/Badges';
 import { CopyableId } from '../../components/CopyButton';
 import type { Column } from '../../components/DataTable';
@@ -43,8 +43,8 @@ export function SubagentsPage() {
       subtitle={t('subagents.subtitle')}
       liveSection="subagents"
       columns={columns}
-      fetchPage={(q) => subagentsApi.list(api, q)}
-      remove={(id) => subagentsApi.remove(api, id)}
+      fetchPage={(q) => mux.subagents.listSubagents(q)}
+      remove={(id) => mux.subagents.deleteSubagent(id)}
       addLabel={t('subagents.add')}
       emptyIcon="bot"
       emptyTitle={t('subagents.empty')}
@@ -97,7 +97,7 @@ function SubagentFormModal({
   const set = <K extends keyof SubagentForm>(key: K, value: SubagentForm[K]) => setForm((f) => ({ ...f, [key]: value }));
 
   useEffect(() => {
-    endpointsApi.list(api, { pageSize: 1000, sortBy: 'name' }).then(
+    mux.endpoints.listEndpoints({ pageSize: 1000, sortBy: 'name' }).then(
       (page) => setEndpoints(page.items.map((e) => e.name)),
       () => setEndpoints([]),
     );
@@ -118,7 +118,7 @@ function SubagentFormModal({
     setError(null);
     try {
       const body = subagentBody(form);
-      const saved = mode === 'edit' && source?.id ? await subagentsApi.replace(api, source.id, body) : await subagentsApi.create(api, body);
+      const saved = mode === 'edit' && source?.id ? await mux.subagents.replaceSubagent(source.id, body) : await mux.subagents.createSubagent(body);
       toast.success(mode === 'edit' ? t('subagents.saved', { name: saved.name }) : t('subagents.created', { name: saved.name }));
       onSaved();
     } catch (e) {

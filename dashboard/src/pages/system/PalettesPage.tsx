@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, palettesApi, type PaletteActiveDto, type PaletteDto } from '../../api';
+import { mux, type PaletteActiveDto, type PaletteDto } from '../../api';
 import { StatePill } from '../../components/Badges';
 import { ConfirmModal } from '../../components/ConfirmModal';
 import { CopyableId } from '../../components/CopyButton';
@@ -21,7 +21,7 @@ export function PalettesPage() {
   const { t } = useTranslation();
   const toast = useToast();
   usePageTitle(t('palettes.title'));
-  const list = useServerTable<PaletteDto>('palettes', ['q'], (query) => palettesApi.list(api, query));
+  const list = useServerTable<PaletteDto>('palettes', ['q'], (query) => mux.palettes.listPalettes(query));
   const modal = useRecordModals<PaletteDto>();
   const [active, setActive] = useState<PaletteActiveDto | null>(null);
   const [activeError, setActiveError] = useState<unknown>(null);
@@ -31,8 +31,8 @@ export function PalettesPage() {
   const loadActive = useCallback(async () => {
     try {
       const [state, page] = await Promise.all([
-        palettesApi.active(api),
-        palettesApi.list(api, { pageSize: 100, sortBy: 'name' }),
+        mux.palettes.getActivePalette(),
+        mux.palettes.listPalettes({ pageSize: 100, sortBy: 'name' }),
       ]);
       setActive(state);
       setAll(page.items);
@@ -54,7 +54,7 @@ export function PalettesPage() {
   const choose = async (id: string) => {
     setBusy(true);
     try {
-      setActive(await palettesApi.setActive(api, id));
+      setActive(await mux.palettes.setActivePalette({ id }));
       const name = id === SYSTEM_PALETTE ? t('palettes.system') : (all.find((p) => p.id === id)?.name ?? id);
       toast.success(t('palettes.activated', { name }));
     } catch (e) {
@@ -217,7 +217,7 @@ export function PalettesPage() {
               title: t('palettes.colors'),
               rows: PALETTE_ROLES.filter(([role]) => modal.record!.colors[role]).map(([role, key]) => ({
                 label: t(key),
-                value: <ColorValue color={modal.record!.colors[role]} />,
+                value: <ColorValue color={String(modal.record!.colors[role])} />,
               })),
             },
           ]}
@@ -234,7 +234,7 @@ export function PalettesPage() {
           danger
           onClose={modal.close}
           onConfirm={async () => {
-            await palettesApi.remove(api, modal.record!.id);
+            await mux.palettes.deletePalette(modal.record!.id);
             toast.success(t('common.deleted'));
             void list.reload();
             void loadActive();
@@ -247,7 +247,7 @@ export function PalettesPage() {
 
 function Swatches({ palette }: { palette: PaletteDto }) {
   const { t } = useTranslation();
-  const c = palette.colors;
+  const c = palette.colors as Record<string, string>;
   return (
     <span
       className="palette-preview"

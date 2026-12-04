@@ -1,6 +1,6 @@
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, keybindingsApi, type KeybindingCommandDto } from '../../api';
+import { mux, type KeybindingCommandDto } from '../../api';
 import type { MenuItem } from '../../components/ActionMenu';
 import { StatePill } from '../../components/Badges';
 import { Banner } from '../../components/Banner';
@@ -51,7 +51,7 @@ export function KeybindingsPage() {
   const { t } = useTranslation();
   const toast = useToast();
   usePageTitle(t('keybindings.title'));
-  const list = useServerTable<KeybindingCommandDto>('keybindings', ['q'], (q) => keybindingsApi.commands(api, q));
+  const list = useServerTable<KeybindingCommandDto>('keybindings', ['q'], (q) => mux.keybindings.listKeybindingCommands(q));
   const [dialog, setDialog] = useState<{ mode: Dialog; command: KeybindingCommandDto } | null>(null);
   useLiveReload(['keybindings'], () => void list.reload());
   const close = () => setDialog(null);
@@ -140,7 +140,7 @@ export function KeybindingsPage() {
           danger
           onClose={close}
           onConfirm={async () => {
-            await keybindingsApi.reset(api, dialog.command.commandId);
+            await mux.keybindings.resetKeybinding(dialog.command.commandId);
             toast.success(t('keybindings.resetDone', { name: dialog.command.title }));
             void list.reload();
           }}
@@ -161,7 +161,7 @@ function ChordModal({ command, onClose, onSaved }: { command: KeybindingCommandD
   const conflict = text ? others.find((o) => o.commandId !== command.commandId && o.effectiveChord?.toLowerCase() === text) : undefined;
 
   useEffect(() => {
-    keybindingsApi.commands(api, { pageSize: 1000 }).then(
+    mux.keybindings.listKeybindingCommands({ pageSize: 1000 }).then(
       (page) => setOthers(page.items),
       () => setOthers([]),
     );
@@ -178,7 +178,7 @@ function ChordModal({ command, onClose, onSaved }: { command: KeybindingCommandD
     setBusy(true);
     setError(null);
     try {
-      await keybindingsApi.set(api, command.commandId, text);
+      await mux.keybindings.setKeybinding(command.commandId, { commandId: command.commandId, chord: text });
       toast.success(text ? t('keybindings.saved', { name: command.title, chord: text }) : t('keybindings.unboundDone', { name: command.title }));
       onSaved();
     } catch (e) {

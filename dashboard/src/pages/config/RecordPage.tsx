@@ -15,7 +15,7 @@ import { useServerTable, type ServerTable } from '../../hooks/useServerTable';
 import type { Page, PageQuery } from '../../types';
 
 /** What a Configure record page plugs into the shared list, inspector, and dialogs. */
-export interface RecordPageProps<T extends { id?: string; name: string }> {
+export interface RecordPageProps<T extends { id?: string | null; name: string }> {
   /** Table id (URL state and column preferences). */
   tableId: string;
   title: string;
@@ -24,7 +24,7 @@ export interface RecordPageProps<T extends { id?: string; name: string }> {
   liveSection: string;
   columns: Column<T>[];
   fetchPage: (query: PageQuery & Record<string, unknown>) => Promise<Page<T>>;
-  remove: (id: string) => Promise<void>;
+  remove: (id: string) => Promise<unknown>;
   /** Extra filters after the search box; their names must be listed in `filterNames`. */
   filterNames?: string[];
   filters?: (list: ServerTable<T>) => ReactNode;
@@ -56,7 +56,7 @@ export interface RecordPageProps<T extends { id?: string; name: string }> {
  * The standard Configure page: a server-paged table with search, sort, column chooser, and the row menu (View, Edit,
  * View JSON, Duplicate, extras, Delete), plus the inspector, the form, the JSON viewer, and the delete confirmation.
  */
-export function RecordPage<T extends { id?: string; name: string }>(props: RecordPageProps<T>) {
+export function RecordPage<T extends { id?: string | null; name: string }>(props: RecordPageProps<T>) {
   const { t } = useTranslation();
   const toast = useToast();
   usePageTitle(props.title);

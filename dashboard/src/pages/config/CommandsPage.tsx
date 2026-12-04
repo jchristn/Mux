@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, commandsApi, type CustomCommandDto } from '../../api';
+import { mux, type CustomCommandDto } from '../../api';
 import { CopyableId } from '../../components/CopyButton';
 import type { Column } from '../../components/DataTable';
 import { FieldSection, NumberField, TextField } from '../../components/Fields';
@@ -32,8 +32,8 @@ export function CommandsPage() {
       subtitle={t('commands.subtitle')}
       liveSection="hooks"
       columns={columns}
-      fetchPage={(q) => commandsApi.list(api, q)}
-      remove={(id) => commandsApi.remove(api, id)}
+      fetchPage={(q) => mux.plugins.listCustomCommands(q)}
+      remove={(id) => mux.plugins.deleteCustomCommand(id)}
       addLabel={t('commands.add')}
       emptyIcon="zap"
       emptyTitle={t('commands.empty')}
@@ -89,7 +89,7 @@ function CommandFormModal({
     setError(null);
     try {
       const body = commandBody(form);
-      const saved = mode === 'edit' && source?.id ? await commandsApi.replace(api, source.id, body) : await commandsApi.create(api, body);
+      const saved = mode === 'edit' && source?.id ? await mux.plugins.replaceCustomCommand(source.id, body) : await mux.plugins.createCustomCommand(body);
       toast.success(mode === 'edit' ? t('commands.saved', { name: saved.name }) : t('commands.created', { name: saved.name }));
       onSaved();
     } catch (e) {

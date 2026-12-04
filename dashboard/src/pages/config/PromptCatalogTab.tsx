@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, promptCatalogApi, type PromptCatalogEntryDto } from '../../api';
+import { mux, type PromptCatalogEntryDto } from '../../api';
 import { StatePill } from '../../components/Badges';
 import { Banner } from '../../components/Banner';
 import { Collapsible } from '../../components/Collapsible';
@@ -43,7 +43,7 @@ export function missingPlaceholders(entry: PromptCatalogEntryDto, draft: string)
 export function PromptCatalogTab() {
   const { t } = useTranslation();
   const toast = useToast();
-  const list = useServerTable<PromptCatalogEntryDto>('promptCatalog', ['q', 'kind', 'overridden'], (q) => promptCatalogApi.list(api, q), { prefix: 'c' });
+  const list = useServerTable<PromptCatalogEntryDto>('promptCatalog', ['q', 'kind', 'overridden'], (q) => mux.prompts.listPromptCatalog(q), { prefix: 'c' });
   const [dialog, setDialog] = useState<{ mode: Dialog; entry: PromptCatalogEntryDto } | null>(null);
   useLiveReload(['prompts'], () => void list.reload());
   const close = () => setDialog(null);
@@ -194,7 +194,7 @@ export function PromptCatalogTab() {
           danger
           onClose={close}
           onConfirm={async () => {
-            await promptCatalogApi.reset(api, dialog.entry.key);
+            await mux.prompts.resetPromptOverride(dialog.entry.key);
             toast.success(t('prompts.resetDone', { name: dialog.entry.displayName }));
             void list.reload();
           }}
@@ -220,7 +220,7 @@ function OverrideModal({ entry, onClose, onSaved }: { entry: PromptCatalogEntryD
     setBusy(true);
     setError(null);
     try {
-      await promptCatalogApi.set(api, entry.key, content);
+      await mux.prompts.setPromptOverride(entry.key, { content });
       toast.success(t('prompts.overrideSaved', { name: entry.displayName }));
       onSaved();
     } catch (e) {

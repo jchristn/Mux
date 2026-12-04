@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, hookRecordsApi, type HookRecord } from '../../api';
+import { mux, type HookDto } from '../../api';
 import { StatePill } from '../../components/Badges';
 import { CopyableId } from '../../components/CopyButton';
 import type { Column } from '../../components/DataTable';
@@ -28,9 +28,9 @@ const eventLabel = (event: string) => EVENT_LABEL[event];
 export function HooksPage() {
   const { t } = useTranslation();
   const locale = useLocale();
-  const commandLine = (h: HookRecord) => [h.command, joinArgs(h.args)].join(' ').trim();
+  const commandLine = (h: HookDto) => [h.command, joinArgs(h.args)].join(' ').trim();
   const event = (e: string) => (eventLabel(e) ? t(eventLabel(e)) : e);
-  const columns: Column<HookRecord>[] = [
+  const columns: Column<HookDto>[] = [
     { id: 'name', header: t('hooks.colName'), sortKey: 'name', mobile: 'title', render: (h) => (h.name ? <span className="cell-title">{h.name}</span> : <span className="muted small">{t('hooks.unnamed')}</span>) },
     { id: 'event', header: t('hooks.colEvent'), pinned: true, sortKey: 'event', mobile: 'badge', render: (h) => <StatePill tone="neutral" label={event(h.event)} title={h.event} /> },
     { id: 'matcher', header: t('hooks.colMatcher'), hideBelow: 'lg', className: 'mono', render: (h) => (isToolEvent(h.event) ? h.matcher || t('hooks.allTools') : '') },
@@ -41,14 +41,14 @@ export function HooksPage() {
   ];
 
   return (
-    <RecordPage<HookRecord>
+    <RecordPage<HookDto>
       tableId="hooks"
       title={t('hooks.title')}
       subtitle={t('hooks.subtitle')}
       liveSection="hooks"
       columns={columns}
-      fetchPage={(q) => hookRecordsApi.list(api, q)}
-      remove={(id) => hookRecordsApi.remove(api, id)}
+      fetchPage={(q) => mux.plugins.listHooks(q)}
+      remove={(id) => mux.plugins.deleteHook(id)}
       addLabel={t('hooks.add')}
       emptyIcon="hook"
       emptyTitle={t('hooks.empty')}
@@ -80,8 +80,8 @@ function HookFormModal({
   onSaved,
 }: {
   mode: 'create' | 'edit';
-  source: HookRecord | null;
-  rows: HookRecord[];
+  source: HookDto | null;
+  rows: HookDto[];
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -106,8 +106,8 @@ function HookFormModal({
     setError(null);
     try {
       const body = hookBody(form);
-      if (mode === 'edit' && source?.id) await hookRecordsApi.replace(api, source.id, body);
-      else await hookRecordsApi.create(api, body);
+      if (mode === 'edit' && source?.id) await mux.plugins.replaceHook(source.id, body);
+      else await mux.plugins.createHook(body);
       toast.success(mode === 'edit' ? t('hooks.saved') : t('hooks.created'));
       onSaved();
     } catch (e) {

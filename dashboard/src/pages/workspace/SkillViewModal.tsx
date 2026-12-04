@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, skillsApi, type SkillDto } from '../../api';
+import { mux, type SkillDto } from '../../api';
 import { StatePill } from '../../components/Badges';
 import { Banner } from '../../components/Banner';
 import { CodeBlock } from '../../components/CodeBlock';
@@ -16,7 +16,7 @@ export function SkillViewModal({ skill, onClose, onEdit }: { skill: SkillDto; on
 
   useEffect(() => {
     let live = true;
-    skillsApi.get(api, skill.id).then(
+    mux.skills.getSkill(skill.id).then(
       (s) => live && setDetail(s),
       (e: unknown) => live && setError(e),
     );

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, auditApi, type AuditRecord } from '../../api';
+import { mux, type AuditRecord } from '../../api';
 import { MethodBadge, StatePill, StatusCodeBadge } from '../../components/Badges';
 import { ConfirmModal } from '../../components/ConfirmModal';
 import { CopyableId } from '../../components/CopyButton';
@@ -68,7 +68,7 @@ export function AuditPage() {
   const [remove, setRemove] = useState<AuditRecord[] | null>(null);
   const [removeMatching, setRemoveMatching] = useState(false);
   const list = useServerTable<AuditRecord>('audit', AUDIT_FILTERS, (query) =>
-    auditApi.list(api, { ...pagingOf(query), ...auditFilterQuery(filterValues(query, AUDIT_FILTERS)) }),
+    mux.audit.listAudit({ ...pagingOf(query), ...auditFilterQuery(filterValues(query, AUDIT_FILTERS)) }),
   );
   const { table } = list;
   const filters = auditFilterQuery(table.filters);
@@ -306,7 +306,7 @@ export function AuditPage() {
           danger
           onClose={() => setRemove(null)}
           onConfirm={async () => {
-            const results = await Promise.allSettled(remove.map((r) => auditApi.remove(api, r.id)));
+            const results = await Promise.allSettled(remove.map((r) => mux.audit.deleteAuditRecord(r.id)));
             const failed = results.filter((r) => r.status === 'rejected').length;
             if (failed) toast.error(t('table.bulkPartial', { count: failed }));
             else toast.success(t('table.bulkDone', { count: remove.length }));
@@ -322,7 +322,7 @@ export function AuditPage() {
           danger
           onClose={() => setRemoveMatching(false)}
           onConfirm={async () => {
-            const result = await auditApi.removeMatching(api, filters);
+            const result = await mux.audit.deleteAudit(filters);
             toast.success(t('requests.deletedCount', { count: result?.deletedCount ?? 0 }));
             await list.reload();
           }}

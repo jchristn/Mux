@@ -55,7 +55,11 @@ until a Linux baseline run is recorded.
 
 ## Layout
 
-- `src/api`: the REST client, wire types, and the per-resource calls (`pending.ts` until `@mux/sdk` provides them).
+- `src/api`: the shared `@mux/sdk` REST client (`mux`) bound to this page's server, and the wire types re-exported
+  from the SDK. Pages call its operation groups (`mux.endpoints.listEndpoints(...)`) and never build API URLs. The SDK
+  is the npm dependency `file:../sdk/typescript`, compiled from its TypeScript source (the `@mux/sdk/rest` alias in
+  `vite.config.ts` and `tsconfig.app.json`), so the dashboard needs no SDK build step. When the dashboard needs a
+  call the SDK lacks, add it to `sdk/typescript` (regenerated from the server's OpenAPI document) rather than here.
 - `src/components`, `src/hooks`, `src/context`: shared UI, the shell, and app state (auth, events, server health).
 - `src/pages/<area>`: one folder per page group.
 - `src/i18n`: the i18next runtime and the catalogs. English lives in `catalog/en/<area>.ts`, translations in

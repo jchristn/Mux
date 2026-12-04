@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, endpointsApi, type EndpointDto } from '../../api';
+import { mux, type EndpointDto } from '../../api';
 import { StatePill } from '../../components/Badges';
 import { ConfirmModal } from '../../components/ConfirmModal';
 import { CopyableId } from '../../components/CopyButton';
@@ -30,7 +30,7 @@ export function EndpointsPage() {
   const locale = useLocale();
   const toast = useToast();
   usePageTitle(t('endpoints.title'));
-  const list = useServerTable<EndpointDto>('endpoints', ['q', 'adapterType'], (query) => endpointsApi.list(api, query));
+  const list = useServerTable<EndpointDto>('endpoints', ['q', 'adapterType'], (query) => mux.endpoints.listEndpoints(query));
   const modal = useRecordModals<EndpointDto>();
   const [renaming, setRenaming] = useState<EndpointDto | null>(null);
   const [modelsFor, setModelsFor] = useState<EndpointDto | null>(null);
@@ -38,7 +38,7 @@ export function EndpointsPage() {
 
   const makeDefault = async (e: EndpointDto) => {
     try {
-      await endpointsApi.makeDefault(api, e.id!);
+      await mux.endpoints.setDefaultEndpoint(e.id!);
       toast.success(t('endpoints.madeDefault', { name: e.name }));
       void list.reload();
     } catch (err) {
@@ -48,7 +48,7 @@ export function EndpointsPage() {
 
   const warm = async (e: EndpointDto) => {
     try {
-      const reply = await endpointsApi.load(api, e.id!);
+      const reply = await mux.endpoints.loadEndpointModel(e.id!);
       if (reply.ok) toast.success(t('endpoints.warmed', { name: e.name }));
       else toast.error(t('endpoints.warmFailed', { name: e.name, error: reply.error ?? '' }));
     } catch (err) {
@@ -59,7 +59,7 @@ export function EndpointsPage() {
 
   const exportMasked = async () => {
     try {
-      downloadJson('endpoints.json', await endpointsApi.exportMasked(api));
+      downloadJson('endpoints.json', await mux.endpoints.exportEndpoints());
     } catch (err) {
       toast.error(err);
     }
@@ -214,7 +214,7 @@ export function EndpointsPage() {
           danger
           onClose={modal.close}
           onConfirm={async () => {
-            await endpointsApi.remove(api, modal.record!.id!);
+            await mux.endpoints.deleteEndpoint(modal.record!.id!);
             toast.success(t('common.deleted'));
             void list.reload();
           }}
@@ -306,7 +306,7 @@ function RenameModal({ endpoint, onClose, onDone }: { endpoint: EndpointDto; onC
         setBusy(true);
         setError(null);
         try {
-          const saved = await endpointsApi.rename(api, endpoint.id!, name.trim());
+          const saved = await mux.endpoints.renameEndpoint(endpoint.id!, { name: name.trim() });
           toast.success(t('endpoints.renamed', { name: saved.name }));
           onDone();
         } catch (e) {

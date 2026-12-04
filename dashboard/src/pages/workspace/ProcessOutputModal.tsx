@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, processesApi, type ProcessDto, type ProcessOutputDto } from '../../api';
+import { mux, type ProcessDto, type ProcessOutputDto } from '../../api';
 import { StatePill } from '../../components/Badges';
 import { CopyButton } from '../../components/CopyButton';
 import { ErrorBanner } from '../../components/ErrorBanner';
@@ -32,7 +32,7 @@ export function ProcessOutputModal({
 
   const load = useCallback(async () => {
     try {
-      setOutput(await processesApi.output(api, p.id));
+      setOutput(await mux.runs.getProcessOutput(p.id, { chars: 20000 }));
       setError(null);
     } catch (e) {
       setError(e);
@@ -50,7 +50,7 @@ export function ProcessOutputModal({
   const stop = async () => {
     setStopping(true);
     try {
-      setOutput(await processesApi.stop(api, p.id));
+      setOutput(await mux.runs.stopProcess(p.id));
       toast.success(t('processes.stopped', { name: p.name }));
       onStopped();
     } catch (e) {

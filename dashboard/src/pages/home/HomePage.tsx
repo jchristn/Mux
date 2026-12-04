@@ -2,9 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import {
-  api,
-  overviewApi,
-  requestHistoryApi,
+  mux,
   type OverviewDto,
   type RequestHistoryEntry,
   type RequestHistorySummary,
@@ -58,11 +56,11 @@ export function HomePage() {
       }
     };
     await Promise.all([
-      settle(overviewApi.get(api), setOverview),
-      settle(requestHistoryApi.summary(api, range), setSummary),
-      settle(requestHistoryApi.summary(api, { ...dayRange, bucketMinutes: 1440 }), setDay),
+      settle(mux.overview.getOverview(), setOverview),
+      settle(mux.requestHistory.summarizeRequestHistory(range), setSummary),
+      settle(mux.requestHistory.summarizeRequestHistory({ ...dayRange, bucketMinutes: 1440 }), setDay),
       settle(
-        requestHistoryApi.list(api, { failed: true, pageSize: 5 }).then((page) => page.items),
+        mux.requestHistory.listRequestHistory({ failed: true, pageSize: 5 }).then((page) => page.items),
         setFailures,
       ),
     ]);
@@ -303,7 +301,7 @@ export function HomePage() {
           {t('home.external')}
         </h2>
         <p className="muted small">{t('home.externalHint')}</p>
-        {o && o.observability.services.length ? (
+        {o?.observability?.services.length ? (
           <ul className="service-list">
             {o.observability.services.map((s) => (
               <li key={s.kind + s.url}>

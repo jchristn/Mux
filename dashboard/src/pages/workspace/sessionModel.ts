@@ -1,4 +1,4 @@
-import type { SessionTranscriptDto, SessionMetadataPatch, SessionSaveRequest, SessionTagDto } from '../../api';
+import type { RequestBody, SessionDetailDto, SessionMetadataPatch, SessionSaveRequest, SessionTagDto } from '../../api';
 
 /** Split a comma-separated label list: trimmed, blanks dropped, duplicates removed case-insensitively. */
 export function parseLabels(text: string): string[] {
@@ -48,7 +48,7 @@ export function metadataPatch(
   current: { labels?: string[]; tags?: SessionTagDto[] },
   labels: string[],
   tags: SessionTagDto[],
-): SessionMetadataPatch | null {
+): RequestBody<SessionMetadataPatch> | null {
   const have = current.labels ?? [];
   const lower = (list: string[]) => new Set(list.map((l) => l.toLowerCase()));
   const want = lower(labels);
@@ -63,7 +63,7 @@ export function metadataPatch(
   });
   const removeTagKeys = [...oldTags.values()].filter((t) => !newKeys.has(t.key.toLowerCase())).map((t) => t.key);
   if (!addLabels.length && !removeLabels.length && !setTags.length && !removeTagKeys.length) return null;
-  const patch: SessionMetadataPatch = {};
+  const patch: RequestBody<SessionMetadataPatch> = {};
   if (addLabels.length) patch.addLabels = addLabels;
   if (removeLabels.length) patch.removeLabels = removeLabels;
   if (setTags.length) patch.setTags = setTags;
@@ -72,7 +72,7 @@ export function metadataPatch(
 }
 
 /** The replace body that renames a session and keeps everything else (`PUT /sessions/{id}` replaces the whole record). */
-export function renameBody(detail: SessionTranscriptDto, title: string): SessionSaveRequest {
+export function renameBody(detail: SessionDetailDto, title: string): SessionSaveRequest {
   return {
     title: title.trim(),
     endpointName: detail.endpointName ?? '',

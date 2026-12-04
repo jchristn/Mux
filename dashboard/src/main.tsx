@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { api } from './api';
+import { configureClient } from './api';
 import { i18next, initI18n } from './i18n/runtime';
 import { App } from './App';
 import './styles/index.css';
@@ -13,7 +13,7 @@ import './styles/system.css';
 import './styles/workspace.css';
 
 initI18n();
-api.configure({ getLocale: () => i18next.language });
+configureClient({ getLocale: () => i18next.language });
 
 // After an upgrade, a tab still running the previous build asks for chunk files that no longer exist. Reload once to
 // pick up the new build; the timestamp guard stops a reload loop if the chunk is missing for another reason.

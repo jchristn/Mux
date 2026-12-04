@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, memoriesApi, type MemoryDto, type MemorySettingsDto } from '../../api';
+import { mux, type MemoryDto, type MemorySettingsDto } from '../../api';
 import { StatePill } from '../../components/Badges';
 import { Banner } from '../../components/Banner';
 import { ConfirmModal } from '../../components/ConfirmModal';
@@ -24,12 +24,12 @@ export function MemoryPage() {
   const locale = useLocale();
   const toast = useToast();
   usePageTitle(t('memory.title'));
-  const list = useServerTable<MemoryDto>('memories', ['q', 'scope'], (query) => memoriesApi.list(api, query));
+  const list = useServerTable<MemoryDto>('memories', ['q', 'scope'], (query) => mux.memory.listMemories(query));
   const modal = useRecordModals<MemoryDto>();
   const [settings, setSettings] = useState<MemorySettingsDto | null>(null);
 
   useEffect(() => {
-    memoriesApi.settings(api).then(setSettings, () => setSettings(null));
+    mux.memory.getMemorySettings().then(setSettings, () => setSettings(null));
   }, []);
 
   const scopeLabel = (m: MemoryDto) => (m.scope === 'global' ? t('memory.scopeGlobal') : t('memory.scopeProject'));
@@ -168,7 +168,7 @@ export function MemoryPage() {
           danger
           onClose={modal.close}
           onConfirm={async () => {
-            await memoriesApi.remove(api, modal.record!.id, modal.record!.scope);
+            await mux.memory.deleteMemory(modal.record!.id, { scope: modal.record!.scope });
             toast.success(t('common.deleted'));
             void list.reload();
           }}

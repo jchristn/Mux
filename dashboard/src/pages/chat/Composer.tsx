@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, chatApi } from '../../api';
+import { mux } from '../../api';
 import { Icon } from '../../components/Icon';
 import { insertMention, matchArgument, matchCommands, mentionAt, type SlashEntry } from './slash';
 
@@ -79,8 +79,11 @@ export function Composer({
     }
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      chatApi
-        .completeFiles(api, mentionPrefix, workingDirectory, controller.signal)
+      mux.context
+        .completeFileMentions(
+          { prefix: mentionPrefix, workingDirectory: workingDirectory || undefined, max: 12 },
+          { signal: controller.signal },
+        )
         .then((reply) => setMentionPaths(reply.paths ?? []))
         .catch(() => setMentionPaths([]));
     }, 150);
@@ -185,7 +188,7 @@ export function Composer({
           setAttachError(t('chat.attachBinary', { name: file.name }));
           continue;
         }
-        const reply = await chatApi.fileContext(api, file.name, content, endpoint);
+        const reply = await mux.context.buildFileContext({ path: file.name, content, endpointName: endpoint || undefined });
         added.push({ name: file.name, block: reply.text });
       } catch {
         setAttachError(t('chat.attachFailed', { name: file.name }));

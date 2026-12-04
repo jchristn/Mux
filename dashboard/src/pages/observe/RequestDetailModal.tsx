@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, requestHistoryApi, type RequestHistoryEntry } from '../../api';
+import { mux, type RequestHistoryEntry } from '../../api';
 import { MethodBadge, StatePill, StatusCodeBadge } from '../../components/Badges';
 import { CodeBlock } from '../../components/CodeBlock';
 import { Collapsible } from '../../components/Collapsible';
@@ -60,8 +60,8 @@ export function RequestDetailModal({ entry, onClose }: { entry: RequestHistoryEn
 
   useEffect(() => {
     let live = true;
-    requestHistoryApi
-      .get(api, entry.id)
+    mux.requestHistory
+      .getRequestHistoryEntry(entry.id)
       .then((d) => live && setDetail(d))
       .catch((e: unknown) => live && setError(e));
     return () => {
