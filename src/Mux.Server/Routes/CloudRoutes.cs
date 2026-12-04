@@ -59,6 +59,7 @@ namespace Mux.Server.Routes
                 // a direct caller on this machine, never one relayed through Mux Cloud or arriving from the network.
                 if (!Security.LocalServerSecurity.IsDirectLoopback(req.Http))
                 {
+                    Security.AuthTelemetry.SetDenialReason(req.Http, Mux.Core.Observability.MuxAuthTelemetry.ReasonLoopbackOnly);
                     req.Http.Response.StatusCode = 403;
                     return (object)new ApiError("Forbidden", "Signing in to Mux Cloud is accepted only from this machine (a direct loopback call), never through the relay or the network.");
                 }

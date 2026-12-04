@@ -181,6 +181,67 @@ namespace Mux.Core.Observability
 
         #endregion
 
+        #region Cloud-Metrics
+
+        /// <summary>Observable gauge of live Mux Cloud tunnel clients in each connection state, labeled by state.</summary>
+        public const string CloudTunnelState = "mux.cloud.tunnel.state";
+
+        /// <summary>Counter of tunnel connection attempts, labeled by outcome and reason.</summary>
+        public const string CloudTunnelConnects = "mux.cloud.tunnel.connects";
+
+        /// <summary>Histogram of the time from dialing Mux Cloud to the welcome or refusal in seconds, labeled by outcome.</summary>
+        public const string CloudTunnelHandshakeDuration = "mux.cloud.tunnel.handshake.duration";
+
+        /// <summary>Counter of established tunnels that ended, labeled by reason.</summary>
+        public const string CloudTunnelDisconnects = "mux.cloud.tunnel.disconnects";
+
+        /// <summary>Histogram of how long established tunnels stayed up in seconds, labeled by reason.</summary>
+        public const string CloudTunnelConnectionDuration = "mux.cloud.tunnel.connection.duration";
+
+        /// <summary>Counter of relayed requests and WebSocket channels, labeled by kind and outcome.</summary>
+        public const string CloudRelayRequests = "mux.cloud.relay.requests";
+
+        /// <summary>Histogram of relayed request and channel duration in seconds, labeled by kind and outcome.</summary>
+        public const string CloudRelayDuration = "mux.cloud.relay.duration";
+
+        /// <summary>Up/down counter of relayed WebSocket channels open now.</summary>
+        public const string CloudWsChannelsActive = "mux.cloud.ws_channels.active";
+
+        #endregion
+
+        #region Auth-Metrics
+
+        /// <summary>Counter of local server requests by authentication scheme and result (AUTH-12).</summary>
+        public const string AuthRequests = "mux.auth.requests";
+
+        /// <summary>Counter of refused requests by denial reason (AUTH-12).</summary>
+        public const string AuthzDenials = "mux.authz.denials";
+
+        #endregion
+
+        #region McpServer-Metrics
+
+        /// <summary>Counter of inbound <c>mux mcp serve</c> tool calls, labeled by tool, transport, and outcome.</summary>
+        public const string McpServerCalls = "mux.mcp_server.calls";
+
+        /// <summary>Histogram of inbound <c>mux mcp serve</c> tool call duration in seconds, labeled by tool, transport, and outcome.</summary>
+        public const string McpServerCallDuration = "mux.mcp_server.call.duration";
+
+        #endregion
+
+        #region Config-Write-Metrics
+
+        /// <summary>Counter of configuration file write transactions, labeled by file and outcome.</summary>
+        public const string ConfigWrites = "mux.config.writes";
+
+        /// <summary>Histogram of configuration write duration in seconds (lock wait included), labeled by file and outcome.</summary>
+        public const string ConfigWriteDuration = "mux.config.write.duration";
+
+        /// <summary>Counter of configuration file changes a watcher reported, labeled by file.</summary>
+        public const string ConfigFileChanges = "mux.config.file_changes";
+
+        #endregion
+
         #region Label-Keys
 
         /// <summary>Label key: bounded outcome of an operation.</summary>
@@ -230,6 +291,30 @@ namespace Mux.Core.Observability
 
         /// <summary>Label key: .NET runtime description (build info only).</summary>
         public const string LabelRuntime = "runtime";
+
+        /// <summary>Label key: a bounded reason code (retries, tunnel connects and disconnects, denials).</summary>
+        public const string LabelReason = "reason";
+
+        /// <summary>Label key: Mux Cloud tunnel connection state.</summary>
+        public const string LabelState = "state";
+
+        /// <summary>Label key: relayed traffic kind (http or websocket).</summary>
+        public const string LabelKind = "kind";
+
+        /// <summary>Label key: authentication scheme (bearer, ticket, session, none).</summary>
+        public const string LabelScheme = "scheme";
+
+        /// <summary>Label key: authentication result (success, failure, anonymous).</summary>
+        public const string LabelResult = "result";
+
+        /// <summary>Label key: inbound MCP tool name (the fixed set <c>mux mcp serve</c> registers).</summary>
+        public const string LabelTool = "tool";
+
+        /// <summary>Label key: MCP server transport (stdio or http).</summary>
+        public const string LabelTransport = "transport";
+
+        /// <summary>Label key: configuration file (a fixed set of names, never a path).</summary>
+        public const string LabelFile = "file";
 
         #endregion
 
@@ -303,6 +388,9 @@ namespace Mux.Core.Observability
         /// <summary>Integration service: a plugin hook subprocess.</summary>
         public const string ServiceHook = "hook";
 
+        /// <summary>Integration service: the Mux Cloud enrollment and sign-out API.</summary>
+        public const string ServiceMuxCloud = "mux_cloud";
+
         #endregion
 
         #region Span-Attribute-Keys
@@ -363,6 +451,18 @@ namespace Mux.Core.Observability
 
         /// <summary>Span attribute: number of events in a usage write batch.</summary>
         public const string AttrBatchSize = "mux.usage.batch_size";
+
+        /// <summary>Span attribute: configuration file name written.</summary>
+        public const string AttrConfigFile = "mux.config.file";
+
+        /// <summary>Span attribute: relayed request method.</summary>
+        public const string AttrHttpMethod = "http.request.method";
+
+        /// <summary>Span attribute: status code the local API answered a relayed request with.</summary>
+        public const string AttrHttpStatusCode = "http.response.status_code";
+
+        /// <summary>Span attribute: Mux Cloud close or failure reason code of a tunnel connection.</summary>
+        public const string AttrCloudReason = "mux.cloud.reason";
 
         #endregion
     }

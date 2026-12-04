@@ -2,12 +2,14 @@ namespace Mux.Core.Settings
 {
     using System;
     using System.Collections.Generic;
+    using System.Diagnostics;
     using System.IO;
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
     using Mux.Core.ConfigRecords;
     using Mux.Core.Models;
+    using Mux.Core.Observability;
 
     /// <summary>
     /// Reads and writes the global settings (<c>settings.json</c>). Loading normalizes the file (and rewrites it only
@@ -100,11 +102,15 @@ namespace Mux.Core.Settings
         public void Save(MuxSettings settings)
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
-            using (ConfigFileLock held = ConfigFileLock.Acquire(ConfigDirectory, LockFileName, _LockTimeout, _What))
+            Write(() =>
             {
-                EnsureSeeded();
-                ConfigJson.WriteFile(FilePath, PrepareSave(settings));
-            }
+                using (ConfigFileLock held = ConfigFileLock.Acquire(ConfigDirectory, LockFileName, _LockTimeout, _What))
+                {
+                    EnsureSeeded();
+                    ConfigJson.WriteFile(FilePath, PrepareSave(settings));
+                    return true;
+                }
+            });
         }
 
         /// <summary>
@@ -119,11 +125,15 @@ namespace Mux.Core.Settings
         public async Task SaveAsync(MuxSettings settings, CancellationToken token)
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
-            using (ConfigFileLock held = await ConfigFileLock.AcquireAsync(ConfigDirectory, LockFileName, _LockTimeout, _What, token).ConfigureAwait(false))
+            await WriteAsync(async () =>
             {
-                EnsureSeeded();
-                await ConfigJson.WriteFileAsync(FilePath, PrepareSave(settings), token).ConfigureAwait(false);
-            }
+                using (ConfigFileLock held = await ConfigFileLock.AcquireAsync(ConfigDirectory, LockFileName, _LockTimeout, _What, token).ConfigureAwait(false))
+                {
+                    EnsureSeeded();
+                    await ConfigJson.WriteFileAsync(FilePath, PrepareSave(settings), token).ConfigureAwait(false);
+                    return true;
+                }
+            }).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -137,13 +147,16 @@ namespace Mux.Core.Settings
         public CloudSettings UpdateCloud(Action<CloudSettings> change)
         {
             if (change == null) throw new ArgumentNullException(nameof(change));
-            using (ConfigFileLock held = ConfigFileLock.Acquire(ConfigDirectory, LockFileName, _LockTimeout, _What))
+            return Write(() =>
             {
-                EnsureSeeded();
-                MuxSettings normalized = PrepareCloudUpdate(change);
-                ConfigJson.WriteFile(FilePath, normalized);
-                return normalized.Cloud;
-            }
+                using (ConfigFileLock held = ConfigFileLock.Acquire(ConfigDirectory, LockFileName, _LockTimeout, _What))
+                {
+                    EnsureSeeded();
+                    MuxSettings normalized = PrepareCloudUpdate(change);
+                    ConfigJson.WriteFile(FilePath, normalized);
+                    return normalized.Cloud;
+                }
+            });
         }
 
         /// <summary>
@@ -158,18 +171,60 @@ namespace Mux.Core.Settings
         public async Task<CloudSettings> UpdateCloudAsync(Action<CloudSettings> change, CancellationToken token)
         {
             if (change == null) throw new ArgumentNullException(nameof(change));
-            using (ConfigFileLock held = await ConfigFileLock.AcquireAsync(ConfigDirectory, LockFileName, _LockTimeout, _What, token).ConfigureAwait(false))
+            return await WriteAsync(async () =>
             {
-                EnsureSeeded();
-                MuxSettings normalized = PrepareCloudUpdate(change);
-                await ConfigJson.WriteFileAsync(FilePath, normalized, token).ConfigureAwait(false);
-                return normalized.Cloud;
-            }
+                using (ConfigFileLock held = await ConfigFileLock.AcquireAsync(ConfigDirectory, LockFileName, _LockTimeout, _What, token).ConfigureAwait(false))
+                {
+                    EnsureSeeded();
+                    MuxSettings normalized = PrepareCloudUpdate(change);
+                    await ConfigJson.WriteFileAsync(FilePath, normalized, token).ConfigureAwait(false);
+                    return normalized.Cloud;
+                }
+            }).ConfigureAwait(false);
         }
 
         #endregion
 
         #region Private-Methods
+
+        // One locked write transaction of settings.json, counted and traced (MuxConfigTelemetry).
+        private static T Write<T>(Func<T> body)
+        {
+            long started = Stopwatch.GetTimestamp();
+            Activity? span = MuxConfigTelemetry.StartWrite(FileName);
+            T result;
+            try
+            {
+                result = body();
+            }
+            catch (Exception e)
+            {
+                MuxConfigTelemetry.RecordWrite(span, FileName, MuxConfigTelemetry.OutcomeOf(e), started);
+                throw;
+            }
+
+            MuxConfigTelemetry.RecordWrite(span, FileName, MuxConfigTelemetry.OutcomeWritten, started);
+            return result;
+        }
+
+        private static async Task<T> WriteAsync<T>(Func<Task<T>> body)
+        {
+            long started = Stopwatch.GetTimestamp();
+            Activity? span = MuxConfigTelemetry.StartWrite(FileName);
+            T result;
+            try
+            {
+                result = await body().ConfigureAwait(false);
+            }
+            catch (Exception e)
+            {
+                MuxConfigTelemetry.RecordWrite(span, FileName, MuxConfigTelemetry.OutcomeOf(e), started);
+                throw;
+            }
+
+            MuxConfigTelemetry.RecordWrite(span, FileName, MuxConfigTelemetry.OutcomeWritten, started);
+            return result;
+        }
 
         private static MuxSettings Defaults()
         {
