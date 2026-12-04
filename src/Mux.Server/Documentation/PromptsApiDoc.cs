@@ -32,7 +32,7 @@ namespace Mux.Server.Documentation
             "Returns a page of the operational prompts the model reads, with each one's coded default, current effective value, required placeholders, and whether an override is in effect. `kind` and `overridden` filter.",
             operationId: "listPromptCatalog")), "key, kind")
             .WithParameter(Query("kind", "Only prompts of this kind.", false))
-            .WithParameter(Query("overridden", "`true` for overridden prompts only, `false` for defaults only.", false))
+            .WithParameter(Query("overridden", "`true` for overridden prompts only, `false` for defaults only.", false, M.Boolean()))
             .WithResponse(200, OkList("PromptCatalogEntryDto"))
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());

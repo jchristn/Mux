@@ -90,7 +90,7 @@ namespace Mux.Server.Documentation
             "Returns a page of the installed skills without their bodies. `category` and `enabled` filter; `q` searches the id, title, and description.",
             operationId: "listSkills")), "id, title, category")
             .WithParameter(Query("category", "Only skills in this category.", false))
-            .WithParameter(Query("enabled", "`true` or `false`.", false))
+            .WithParameter(Query("enabled", "`true` or `false`.", false, M.Boolean()))
             .WithResponse(200, OkList("SkillDto"))
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());

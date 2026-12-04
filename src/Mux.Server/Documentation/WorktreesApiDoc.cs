@@ -50,8 +50,8 @@ namespace Mux.Server.Documentation
             "Removes one worktree by name (its name, `mux/` branch, or path). Refuses with 409 when it has uncommitted changes or unmerged commits, unless `force=true` (discard) or `keepBranch=true` (keep the branch). 404 when no worktree matches.",
             operationId: "removeWorktree"))
             .WithParameter(PathParam("name", "The worktree name, branch, or path."))
-            .WithParameter(Query("force", "`true` to discard uncommitted changes and unmerged commits.", false, M.String()))
-            .WithParameter(Query("keepBranch", "`true` to remove the folder but keep the branch.", false, M.String()))
+            .WithParameter(Query("force", "`true` to discard uncommitted changes and unmerged commits.", false, M.Boolean()))
+            .WithParameter(Query("keepBranch", "`true` to remove the folder but keep the branch.", false, M.Boolean()))
             .WithParameter(Query("workingDirectory", "A folder inside the repository.", false, M.String()))
             .WithResponse(200, Ok("WorktreeDto"))
             .WithResponse(400, BadRequest())

@@ -35,9 +35,9 @@ export interface GetWorktreeQuery {
 /** Query parameters of `removeWorktree` (`DELETE /v3.0/api/worktrees/{name}`). */
 export interface RemoveWorktreeQuery {
   /** `true` to discard uncommitted changes and unmerged commits. */
-  force?: string;
+  force?: boolean;
   /** `true` to remove the folder but keep the branch. */
-  keepBranch?: string;
+  keepBranch?: boolean;
   /** A folder inside the repository. */
   workingDirectory?: string;
 }

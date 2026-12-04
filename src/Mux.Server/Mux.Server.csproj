@@ -23,6 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="TUIKit" Version="1.14.0" />
     <PackageReference Include="Watson" Version="7.3.2" />
   </ItemGroup>
 

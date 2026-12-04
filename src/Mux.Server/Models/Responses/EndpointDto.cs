@@ -40,17 +40,17 @@ namespace Mux.Server.Models
         /// <summary>Whether this endpoint is the default.</summary>
         public bool IsDefault { get; set; }
 
-        /// <summary>Max output tokens.</summary>
-        public int MaxTokens { get; set; }
+        /// <summary>Max output tokens (1024 to 131072). Defaults to 8192 when a create body omits it.</summary>
+        public int MaxTokens { get; set; } = EndpointConfig.DefaultMaxTokens;
 
-        /// <summary>Sampling temperature.</summary>
-        public double Temperature { get; set; }
+        /// <summary>Sampling temperature (0.0 to 2.0). Defaults to 0.1 when a create body omits it.</summary>
+        public double Temperature { get; set; } = EndpointConfig.DefaultTemperature;
 
-        /// <summary>Model context window.</summary>
-        public int ContextWindow { get; set; }
+        /// <summary>Model context window in tokens (1024 to 1048576). Defaults to 32768 when a create body omits it.</summary>
+        public int ContextWindow { get; set; } = EndpointConfig.DefaultContextWindow;
 
-        /// <summary>HTTP timeout in milliseconds.</summary>
-        public int TimeoutMs { get; set; }
+        /// <summary>HTTP timeout in milliseconds (at least 10000). Defaults to 120000 when a create body omits it.</summary>
+        public int TimeoutMs { get; set; } = EndpointConfig.DefaultTimeoutMs;
 
         /// <summary>Auto-approve tool calls when this endpoint is active.</summary>
         public bool AutoApproveTools { get; set; }

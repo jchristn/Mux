@@ -85,8 +85,8 @@ sockets that subscribed with `all: true`. Refresh the list with `GET /v3.0/api/s
 ### `transcript_changed`
 
 A session's transcript changed without a run streaming through this hub (a turn persisted by the terminal or
-desktop app, a `PUT /v3.0/api/sessions` upsert, or a session file changed on disk). Sent to sockets subscribed to
-that session. Reload with `GET /v3.0/api/sessions/detail?id=`.
+desktop app, a `POST /v3.0/api/sessions` or `PUT /v3.0/api/sessions/{id}` write, or a session file changed on disk).
+Sent to sockets subscribed to that session. Reload with `GET /v3.0/api/sessions/{id}`.
 
 | Field | Type | Description |
 | --- | --- | --- |

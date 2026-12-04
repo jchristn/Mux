@@ -37,7 +37,9 @@ namespace Mux.Server.Routes
 
         /// <summary>
         /// Persists a completed turn. Loads the existing snapshot first so prior turns' full-fidelity history
-        /// (including tool calls) is preserved, then appends the new user prompt and assistant reply. Never throws.
+        /// (including tool calls) is preserved, then appends the turn: the user prompt, every assistant message with
+        /// its tool calls, the tool results, and the final reply (or, without the loop's conversation, the prompt and
+        /// reply alone). Never throws.
         /// </summary>
         /// <param name="sessionId">The session id; blank skips persistence.</param>
         /// <param name="endpoint">The endpoint the turn ran on.</param>
@@ -47,7 +49,7 @@ namespace Mux.Server.Routes
         /// <param name="assistantText">The assistant reply.</param>
         /// <param name="assistantThinking">The assistant reasoning, or empty.</param>
         /// <param name="stats">The turn's timing and token statistics.</param>
-        /// <param name="completedConversation">The agent loop's final conversation, used for native xAI sessions.</param>
+        /// <param name="completedConversation">The agent loop's final conversation: the turn's messages are taken from it (the whole history for native xAI sessions).</param>
         /// <returns>A task that completes when the turn is saved (or skipped).</returns>
         internal async Task PersistTurnAsync(
             string sessionId,
@@ -108,6 +110,29 @@ namespace Mux.Server.Routes
                         finalAssistant.Reasoning = string.IsNullOrEmpty(assistantThinking) ? null : assistantThinking;
                     }
                 }
+                else if (completedConversation != null)
+                {
+                    // Keep the turn's tool calls and tool results, so a resumed conversation shows its tool cards.
+                    List<ConversationMessage>? turn = TurnMessages(completedConversation, prompt);
+                    if (turn != null)
+                    {
+                        ConversationMessage reply = updated[updated.Count - 1];
+                        ConversationMessage last = turn[turn.Count - 1];
+                        if (last.Role == RoleEnum.Assistant)
+                        {
+                            last.Telemetry = reply.Telemetry;
+                            if (!string.IsNullOrEmpty(assistantThinking)) last.Reasoning = assistantThinking;
+                        }
+                        else
+                        {
+                            turn.Add(reply);
+                        }
+
+                        updated = new List<ConversationMessage>(prior);
+                        updated.AddRange(turn);
+                    }
+                }
+
                 snapshot.ConversationHistory = updated;
                 snapshot.EndpointName = endpoint.Name;
                 snapshot.Model = endpoint.Model;
@@ -145,6 +170,26 @@ namespace Mux.Server.Routes
             {
                 // Best-effort persistence.
             }
+        }
+
+        // The messages the loop added for this turn: from the last user message carrying the prompt to the end, without
+        // system messages the model alone sees. Null when the prompt is not in the conversation.
+        private static List<ConversationMessage>? TurnMessages(IReadOnlyList<ConversationMessage> conversation, string prompt)
+        {
+            for (int i = conversation.Count - 1; i >= 0; i--)
+            {
+                ConversationMessage message = conversation[i];
+                if (message.Role != RoleEnum.User || !string.Equals(message.Content, prompt, StringComparison.Ordinal)) continue;
+                List<ConversationMessage> turn = new List<ConversationMessage>();
+                for (int j = i; j < conversation.Count; j++)
+                {
+                    if (conversation[j].Role != RoleEnum.System || conversation[j].DisplayOnly) turn.Add(conversation[j]);
+                }
+
+                return turn;
+            }
+
+            return null;
         }
 
         // Generates an AI title for a session and saves it unless a title was pinned meanwhile. Best-effort.

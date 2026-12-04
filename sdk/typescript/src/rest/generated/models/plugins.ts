@@ -26,7 +26,7 @@ export interface HookDto {
   revision?: string | null;
   /** Optional name. */
   name: string;
-  /** Lifecycle event: `session-start`, `user-prompt-submit`, or `session-end`. */
+  /** Hook event: `session-start`, `user-prompt-submit`, `session-end`, `pre-tool-use`, `post-tool-use`, or `stop`. */
   event: string;
   /** Tool-name glob for pre-tool-use and post-tool-use hooks (alternatives separated by |); empty matches every tool. */
   matcher: string;

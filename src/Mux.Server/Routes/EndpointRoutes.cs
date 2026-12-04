@@ -114,7 +114,10 @@ namespace Mux.Server.Routes
         {
             EndpointConfig config = EndpointDtoMapper.FromCreate(Api.ReadJson<EndpointDto>(ctx));
             EndpointChangeSet changes = await Mutations(ctx).AddAsync(config, ctx.Token).ConfigureAwait(false);
-            await Api.CreatedAsync(ctx, Saved(changes, changes.EndpointIds.FirstOrDefault())).ConfigureAwait(false);
+
+            // A default endpoint demotes the previous one, so the change set names two endpoints; names are unique.
+            EndpointConfig? created = changes.Endpoints.FirstOrDefault(e => string.Equals(e.Name, config.Name, StringComparison.OrdinalIgnoreCase));
+            await Api.CreatedAsync(ctx, Saved(changes, created?.Id)).ConfigureAwait(false);
         }
 
         private async Task PatchAsync(HttpContextBase ctx)

@@ -13,6 +13,7 @@ namespace Mux.Server.Routes
     using Mux.Server.Exceptions;
     using Mux.Server.Http;
     using Mux.Server.Models;
+    using TUIKit.Input;
     using WatsonWebserver.Core;
 
     /// <summary>
@@ -133,8 +134,26 @@ namespace Mux.Server.Routes
             string commandId = Api.Path(ctx, "commandId").Trim();
             KeybindingDto body = Api.ReadJson<KeybindingDto>(ctx);
             string? chord = String.IsNullOrWhiteSpace(body.Chord) ? null : body.Chord.Trim();
+            if (chord != null) ValidateChord(chord);
             await new KeybindingMutations(SettingsLoader.GetConfigDirectory(), Origin(ctx)).SetAsync(commandId, chord, ctx.Token).ConfigureAwait(false);
             await Api.OkAsync(ctx, new KeybindingDto { CommandId = commandId, Chord = chord }).ConfigureAwait(false);
+        }
+
+        // The terminal app skips an override its key parser rejects, so a chord it cannot bind is refused here.
+        private static void ValidateChord(string chord)
+        {
+            try
+            {
+                KeyChord.Parse(chord);
+            }
+            catch (ArgumentException e)
+            {
+                throw InvalidInputException.ForField("chord", "Invalid", "'" + chord + "' is not a key chord: " + e.Message);
+            }
+            catch (FormatException e)
+            {
+                throw InvalidInputException.ForField("chord", "Invalid", "'" + chord + "' is not a key chord: " + e.Message);
+            }
         }
 
         private async Task ResetKeybindingAsync(HttpContextBase ctx)

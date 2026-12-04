@@ -17,11 +17,15 @@ namespace Mux.Server.Documentation
             "Usage summary",
             "Returns aggregate usage metrics (calls, tokens, cost, latency/TTFT distributions) for a window, optionally filtered by endpoint and/or model. When telemetry is disabled, returns empty metrics.",
             operationId: "getUsageSummary"))
-            .WithParameter(Query("range", "Convenience window: `hour`, `day`, `week`, `month`, or `all`. Ignored when `fromUtc` or `toUtc` is supplied.", false, M.String()))
+            .WithParameter(Query("range", "Convenience window: `hour`, `day`, `week`, `month`, `quarter` (91 days), `year` (52 weeks), or `all`; any other value is refused with 400. Ignored when `fromUtc` or `toUtc` is supplied.", false, M.String()))
             .WithParameter(Query("fromUtc", "Window start, an ISO 8601 UTC time. Overrides `range`.", false, M.String()))
             .WithParameter(Query("toUtc", "Window end (exclusive), an ISO 8601 UTC time. Overrides `range`.", false, M.String()))
             .WithParameter(Query("endpoint", "Filter to a single endpoint name.", false, M.String()))
             .WithParameter(Query("model", "Filter to a single model.", false, M.String()))
+            .WithParameter(Query("session", "Filter to one session id.", false, M.String()))
+            .WithParameter(Query("label", "Comma-separated session labels; a call matches when its session has every label.", false, M.String()))
+            .WithParameter(Query("tag", "Comma-separated `key:value` session tags; a call matches when its session has every tag.", false, M.String()))
+            .WithParameter(Query("callKind", "Filter to one call kind: `primary`, `compaction`, `subagent`, `chat`, or `probe`.", false, M.String()))
             .WithResponse(200, Ok("UsageSummary"))
             .WithResponse(401, Unauthorized());
 
@@ -35,6 +39,12 @@ namespace Mux.Server.Documentation
             .WithParameter(Query("toUtc", "Window end (exclusive), an ISO 8601 UTC time. Overrides `range`.", false, M.String()))
             .WithParameter(Query("endpoint", "Filter to a single endpoint name.", false, M.String()))
             .WithParameter(Query("model", "Filter to a single model.", false, M.String()))
+            .WithParameter(Query("session", "Filter to one session id.", false, M.String()))
+            .WithParameter(Query("label", "Comma-separated session labels; a call matches when its session has every label.", false, M.String()))
+            .WithParameter(Query("tag", "Comma-separated `key:value` session tags; a call matches when its session has every tag.", false, M.String()))
+            .WithParameter(Query("callKind", "Filter to one call kind: `primary`, `compaction`, `subagent`, `chat`, or `probe`.", false, M.String()))
+            .WithParameter(Query("pageNumber", "One-based page number (default 1).", false, M.Integer()))
+            .WithParameter(Query("pageSize", "Page size, 1 to 1000 (default: every bucket on one page).", false, M.Integer()))
             .WithResponse(200, OkList("UsageBucket"))
             .WithResponse(401, Unauthorized());
 
@@ -49,6 +59,8 @@ namespace Mux.Server.Documentation
             .WithParameter(Query("model", "Filter to a single model.", false, M.String()))
             .WithParameter(Query("label", "Comma-separated session labels; a call matches when its session has every label.", false, M.String()))
             .WithParameter(Query("tag", "Comma-separated `key:value` session tags; a call matches when its session has every tag.", false, M.String()))
+            .WithParameter(Query("session", "Filter to one session id.", false, M.String()))
+            .WithParameter(Query("callKind", "Filter to one call kind: `primary`, `compaction`, `subagent`, `chat`, or `probe`.", false, M.String()))
             .WithResponse(200, Ok("UsageHeatmap"))
             .WithResponse(401, Unauthorized());
 
@@ -64,6 +76,10 @@ namespace Mux.Server.Documentation
             .WithParameter(Query("toUtc", "Window end (exclusive), an ISO 8601 UTC time. Overrides `range`.", false, M.String()))
             .WithParameter(Query("endpoint", "Filter to a single endpoint name.", false, M.String()))
             .WithParameter(Query("model", "Filter to a single model.", false, M.String()))
+            .WithParameter(Query("session", "Filter to one session id.", false, M.String()))
+            .WithParameter(Query("callKind", "Filter to one call kind: `primary`, `compaction`, `subagent`, `chat`, or `probe`.", false, M.String()))
+            .WithParameter(Query("pageNumber", "One-based page number (default 1).", false, M.Integer()))
+            .WithParameter(Query("pageSize", "Page size, 1 to 1000 (default: every series on one page).", false, M.Integer()))
             .WithResponse(200, OkList("UsageSeries"))
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
@@ -78,6 +94,12 @@ namespace Mux.Server.Documentation
             .WithParameter(Query("toUtc", "Window end (exclusive), an ISO 8601 UTC time. Overrides `range`.", false, M.String()))
             .WithParameter(Query("endpoint", "Filter to a single endpoint name.", false, M.String()))
             .WithParameter(Query("model", "Filter to a single model.", false, M.String()))
+            .WithParameter(Query("session", "Filter to one session id.", false, M.String()))
+            .WithParameter(Query("label", "Comma-separated session labels; a call matches when its session has every label.", false, M.String()))
+            .WithParameter(Query("tag", "Comma-separated `key:value` session tags; a call matches when its session has every tag.", false, M.String()))
+            .WithParameter(Query("callKind", "Filter to one call kind: `primary`, `compaction`, `subagent`, `chat`, or `probe`.", false, M.String()))
+            .WithParameter(Query("pageNumber", "One-based page number (default 1).", false, M.Integer()))
+            .WithParameter(Query("pageSize", "Page size, 1 to 1000 (default 25).", false, M.Integer()))
             .WithResponse(200, OkList("UsageErrorCount"))
             .WithResponse(401, Unauthorized());
 
@@ -90,6 +112,14 @@ namespace Mux.Server.Documentation
             .WithParameter(Query("range", "Convenience window: `hour`, `day`, `week`, `month`, `quarter` (91 days), `year` (52 weeks), or `all`.", false, M.String()))
             .WithParameter(Query("endpoint", "Filter to a single endpoint name.", false, M.String()))
             .WithParameter(Query("model", "Filter to a single model.", false, M.String()))
+            .WithParameter(Query("fromUtc", "Window start, an ISO 8601 UTC time. Overrides `range`.", false, M.String()))
+            .WithParameter(Query("toUtc", "Window end (exclusive), an ISO 8601 UTC time. Overrides `range`.", false, M.String()))
+            .WithParameter(Query("session", "Filter to one session id.", false, M.String()))
+            .WithParameter(Query("label", "Comma-separated session labels; a call matches when its session has every label.", false, M.String()))
+            .WithParameter(Query("tag", "Comma-separated `key:value` session tags; a call matches when its session has every tag.", false, M.String()))
+            .WithParameter(Query("callKind", "Filter to one call kind: `primary`, `compaction`, `subagent`, `chat`, or `probe`.", false, M.String()))
+            .WithParameter(Query("pageNumber", "One-based page number (default 1).", false, M.Integer()))
+            .WithParameter(Query("pageSize", "Page size, 1 to 1000 (default 25).", false, M.Integer()))
             .WithResponse(200, OkList("UsageBreakdownRow"))
             .WithResponse(401, Unauthorized());
 
@@ -107,7 +137,7 @@ namespace Mux.Server.Documentation
             .WithParameter(Query("label", "Comma-separated session labels.", false, M.String()))
             .WithParameter(Query("tag", "Comma-separated `key:value` session tags.", false, M.String()))
             .WithParameter(Query("callKind", "Filter to one call kind.", false, M.String()))
-            .WithParameter(Query("success", "`true` or `false`.", false, M.String()))
+            .WithParameter(Query("success", "`true` or `false`.", false, M.Boolean()))
             .WithParameter(Query("pageNumber", "1-based page number (default 1).", false, M.Integer()))
             .WithParameter(Query("pageSize", "Rows per page, 1 to 500 (default 25).", false, M.Integer()))
             .WithResponse(200, OkList("UsageEvent"))
@@ -138,7 +168,7 @@ namespace Mux.Server.Documentation
             .WithParameter(Query("label", "Comma-separated session labels.", false, M.String()))
             .WithParameter(Query("tag", "Comma-separated `key:value` session tags.", false, M.String()))
             .WithParameter(Query("callKind", "Filter to one call kind.", false, M.String()))
-            .WithParameter(Query("success", "`true` or `false`.", false, M.String()))
+            .WithParameter(Query("success", "`true` or `false`.", false, M.Boolean()))
             .WithResponse(200, Ok("DeletedCountResponse"))
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());

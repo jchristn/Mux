@@ -121,7 +121,9 @@ namespace Mux.Server.Routes
                 Endpoint = provider.Endpoint ?? string.Empty,
                 ApiKey = String.IsNullOrWhiteSpace(provider.ApiKey) ? stored?.ApiKey ?? string.Empty : provider.ApiKey.Trim(),
                 Enabled = provider.Enabled,
-                IsDefault = provider.IsDefault
+                // A provider stops being the default only when another one becomes it (POST .../default or a
+                // write with isDefault true), so a replace that omits or clears the flag keeps it.
+                IsDefault = provider.IsDefault || (stored?.IsDefault ?? false)
             };
 
             if (provider.TimeoutMs > 0) config.TimeoutMs = provider.TimeoutMs;

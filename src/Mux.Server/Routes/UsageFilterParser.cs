@@ -29,11 +29,12 @@ namespace Mux.Server.Routes
         /// <param name="ctx">The request.</param>
         /// <returns>The filter.</returns>
         /// <exception cref="ArgumentNullException">ctx is null.</exception>
-        /// <exception cref="InvalidInputException">A timestamp, <c>callKind</c>, or <c>success</c> is malformed, or
+        /// <exception cref="InvalidInputException">A timestamp, <c>range</c>, <c>callKind</c>, or <c>success</c> is malformed, or
         /// <c>toUtc</c> is not after <c>fromUtc</c>.</exception>
         public static UsageFilter Build(HttpContextBase ctx)
         {
             if (ctx == null) throw new ArgumentNullException(nameof(ctx));
+            ValidateRange(ctx);
             UsageFilter filter = new UsageFilter();
             long from = UnixMs(ListQueryParser.Utc(ctx, "fromUtc"));
             long to = UnixMs(ListQueryParser.Utc(ctx, "toUtc"));
@@ -72,6 +73,24 @@ namespace Mux.Server.Routes
 
             filter.Success = ListQueryParser.Bool(ctx, "success");
             return filter;
+        }
+
+        /// <summary>
+        /// Refuse a <c>range</c> that is not one of hour, day, week, month, quarter, year, or all (case-insensitive).
+        /// An absent or blank <c>range</c> passes.
+        /// </summary>
+        /// <param name="ctx">The request.</param>
+        /// <exception cref="ArgumentNullException">ctx is null.</exception>
+        /// <exception cref="InvalidInputException">The <c>range</c> is unknown (field <c>range</c>).</exception>
+        public static void ValidateRange(HttpContextBase ctx)
+        {
+            if (ctx == null) throw new ArgumentNullException(nameof(ctx));
+            string? range = Api.Query(ctx, "range");
+            if (String.IsNullOrWhiteSpace(range)) return;
+            if (UsageWindow.ParseRange(range, UsageRange.Day) == UsageRange.Day && !range.Trim().Equals("day", StringComparison.OrdinalIgnoreCase))
+            {
+                throw InvalidInputException.ForField("range", "Invalid", "range must be hour, day, week, month, quarter, year, or all.");
+            }
         }
 
         /// <summary>
