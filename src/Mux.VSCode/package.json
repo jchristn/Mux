@@ -5,6 +5,9 @@
   "version": "3.0.0",
   "icon": "dashboard/media/icon.png",
   "publisher": "LatticeAI",
+  "vsce": {
+    "dependencies": false
+  },
   "license": "MIT",
   "homepage": "https://github.com/jchristn/Mux/tree/main/src/Mux.VSCode#readme",
   "bugs": {
@@ -648,7 +651,7 @@
     }
   },
   "scripts": {
-    "vscode:prepublish": "npm run compile",
+    "vscode:prepublish": "npm run compile && node scripts/pack-sdk.mjs",
     "compile": "node scripts/build-sdk.mjs && tsc -p ./",
     "watch": "tsc -watch -p ./",
     "lint": "node scripts/build-sdk.mjs && tsc --noEmit -p ./",
