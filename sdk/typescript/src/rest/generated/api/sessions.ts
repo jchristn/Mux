@@ -81,7 +81,7 @@ export class SessionsApi {
   /**
    * Suggest working directories
    *
-   * Returns working-directory suggestions for a new conversation: the directories recent sessions ran in, most recently used first, then the user's home directory. Any existing directory may be passed as `WorkingDirectory` to `POST /v3.0/api/chat/stream`; these are only suggestions.
+   * Returns working-directory suggestions for a new conversation: the directories recent sessions ran in, most recently used first, then the user's home directory. Any existing directory may be passed as `workingDirectory` to `POST /v3.0/api/chat/stream`; these are only suggestions.
    *
    * `GET /v3.0/api/workspaces` (operation `listWorkspaces`).
    */
@@ -147,7 +147,7 @@ export class SessionsApi {
   /**
    * Compact a saved conversation
    *
-   * Summarizes the older turns of a saved conversation with the model (the `/compact` command) and saves the shorter history. The body is optional; `Endpoint` picks the model, else the session's endpoint, else the default. Returns 409 while a run for the session is in progress.
+   * Summarizes the older turns of a saved conversation with the model (the `/compact` command) and saves the shorter history. The body is optional; `endpoint` picks the model, else the session's endpoint, else the default. Returns 409 while a run for the session is in progress.
    *
    * `POST /v3.0/api/sessions/{id}/compact` (operation `compactSession`).
    */

@@ -55,6 +55,9 @@ namespace Test.Shared.Suites
         // Skill content is third-party text whose own API paths are not mux's.
         private static readonly string[] _SkippedDirectories = new[] { "src/Mux.Core/Skills" };
 
+        // The migration guide names the 2.x paths it replaces.
+        private static readonly string[] _SkippedFiles = new[] { "docs/MIGRATING_TO_3.0.md" };
+
         private static readonly HashSet<string> _ScannedExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".cs", ".ts", ".js", ".json", ".md", ".py", ".sh", ".ps1", ".bat" };
 
         private static readonly HashSet<string> _SkippedDirectoryNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "bin", "obj", "node_modules", "out", "dist", ".vscode-test" };
@@ -192,6 +195,7 @@ namespace Test.Shared.Suites
         {
             string relative = System.IO.Path.GetRelativePath(RepositoryRoot.Path, path).Replace('\\', '/');
             if (_SkippedDirectories.Any(d => relative.StartsWith(d + "/", StringComparison.Ordinal))) return true;
+            if (_SkippedFiles.Contains(relative, StringComparer.Ordinal)) return true;
             return relative.Split('/').Any(part => _SkippedDirectoryNames.Contains(part));
         }
 

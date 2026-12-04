@@ -16,7 +16,7 @@ namespace Mux.Server.Documentation
         /// <summary>Metadata for <c>POST /v3.0/api/session</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SessionCreate = m => Init(m,
             "Sign the dashboard in",
-            "Exchanges exactly one of a single-use `BootstrapCode` (60 seconds, from the dashboard URL fragment) or the typed `ApiKey` for the dashboard session cookie (`HttpOnly`, `SameSite=Strict`, 24 hours, lost on server restart). Refused with 403 when the request's `Origin` is another site, and with 429 and `Retry-After` after 10 failed attempts from one address within 60 seconds.",
+            "Exchanges exactly one of a single-use `bootstrapCode` (60 seconds, from the dashboard URL fragment) or the typed `apiKey` for the dashboard session cookie (`HttpOnly`, `SameSite=Strict`, 24 hours, lost on server restart). Refused with 403 when the request's `Origin` is another site, and with 429 and `Retry-After` after 10 failed attempts from one address within 60 seconds.",
             "createAuthSession")
             .WithRequestBody(new OpenApiRequestBodyMetadata
             {
@@ -51,7 +51,7 @@ namespace Mux.Server.Documentation
         /// <summary>Metadata for <c>POST /v3.0/api/bootstrap-codes</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> BootstrapCodeCreate = m => Sec(Init(m,
             "Issue a dashboard bootstrap code",
-            "Issues a single-use code, valid 60 seconds, that signs a browser in to the dashboard. Open `DashboardPath` (`/dashboard#code=...`) on this server; the page removes the code from the address bar and exchanges it at `POST /v3.0/api/session`.",
+            "Issues a single-use code, valid 60 seconds, that signs a browser in to the dashboard. Open `dashboardPath` (`/dashboard#code=...`) on this server; the page removes the code from the address bar and exchanges it at `POST /v3.0/api/session`.",
             "createBootstrapCode"))
             .WithResponse(201, OpenApiResponseMetadata.Json("Issued.", Obj(new Dictionary<string, M> { ["code"] = Str("The code."), ["expiresUtc"] = Str("Expiry, UTC.", "date-time"), ["dashboardPath"] = Str("Path to open, with the code in the fragment.") })))
             .WithResponse(401, Error("Not authenticated."));

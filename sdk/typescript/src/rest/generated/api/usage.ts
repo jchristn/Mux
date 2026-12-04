@@ -242,7 +242,7 @@ export class UsageApi {
   /**
    * Usage time series
    *
-   * Returns an evenly-spaced series of usage buckets for charting a window (60×1-min for the hour, 96×15-min for the day, 84×2-hour for the week, 60×12-hour for the month, 91×1-day for the quarter, 52×1-week for the year; `all` spans from the oldest matching event in about 90 buckets), optionally filtered by endpoint and/or model. Each bucket's `Calls` and `Errors` give the calls-by-outcome chart.
+   * Returns an evenly-spaced series of usage buckets for charting a window (60×1-min for the hour, 96×15-min for the day, 84×2-hour for the week, 60×12-hour for the month, 91×1-day for the quarter, 52×1-week for the year; `all` spans from the oldest matching event in about 90 buckets), optionally filtered by endpoint and/or model. Each bucket's `calls` and `errors` give the calls-by-outcome chart.
    *
    * `GET /v3.0/api/usage/timeseries` (operation `getUsageTimeseries`).
    */
@@ -253,7 +253,7 @@ export class UsageApi {
   /**
    * Usage time series split by a dimension
    *
-   * Returns one series per dimension value on the same buckets as `/usage/timeseries`, ranked by total tokens over the window. The top `top` values are kept and the rest are folded into one series keyed `Other` (`IsOther` true). Buckets carry totals and timing means, not percentiles.
+   * Returns one series per dimension value on the same buckets as `/usage/timeseries`, ranked by total tokens over the window. The top `top` values are kept and the rest are folded into one series keyed `Other` (`isOther` true). Buckets carry totals and timing means, not percentiles.
    *
    * `GET /v3.0/api/usage/timeseries/split` (operation `getUsageTimeseriesSplit`).
    */
@@ -264,7 +264,7 @@ export class UsageApi {
   /**
    * Usage token heatmap
    *
-   * Returns the token heatmap for a range on the clock-aligned grid every mux surface draws. `Columns` are the x-axis and `Rows` the y-axis; cell index i is row-major in display order (row x Columns + column). Time runs left to right: each column is one period in the viewer's local time (labeled along the x-axis) and each row one step within it (labeled on the left). hour = 12 five-minute columns x 5 one-minute rows; day = 24 hour columns x 4 quarter-hour rows; week = 7 day columns x 12 two-hour rows; quarter = 13 Monday-start week columns x 7 weekday rows; year = 52 or 53 Monday-start week columns x 7 weekday rows of daily cells covering the last 364 days, labeled by month; `all` picks the shape from its bucket width (2 to 7 rows) and adds columns back to the oldest matching event. month is a calendar instead: 14 half-day columns (Mon AM, Mon PM, ... Sun PM) x 5 or 6 Monday-start week rows, with a 6th row whenever the last 30 days do not fit in 5 weeks, so the whole window is always shown. `Layout` carries every cell's start (`CellStartsUnixMs`) and whether it is outside the window (`OutsideWindow`: in the future, or before `WindowFromUnixMs`), the label kinds, the instants and invariant-culture labels of every row and column, the columns that may carry a label (`ColumnLabelAnchors`), and `ColumnGroup` (columns sharing one label: 2 for half-days); `TotalTokens` and `Calls` hold one value per cell in the same display order. Changed in 1.7.0: the axes were transposed (rows used to be periods), and `RowMs`, `RowUnit`, and `RowStartsUnixMs` were replaced by `ColumnUnit`, `RowTimesUnixMs`, `ColumnTimesUnixMs`, `ColumnLabelAnchors`, `CellStartsUnixMs`, and `OutsideWindow`.
+   * Returns the token heatmap for a range on the clock-aligned grid every mux surface draws. `columns` are the x-axis and `rows` the y-axis; cell index i is row-major in display order (row x Columns + column). Time runs left to right: each column is one period in the viewer's local time (labeled along the x-axis) and each row one step within it (labeled on the left). hour = 12 five-minute columns x 5 one-minute rows; day = 24 hour columns x 4 quarter-hour rows; week = 7 day columns x 12 two-hour rows; quarter = 13 Monday-start week columns x 7 weekday rows; year = 52 or 53 Monday-start week columns x 7 weekday rows of daily cells covering the last 364 days, labeled by month; `all` picks the shape from its bucket width (2 to 7 rows) and adds columns back to the oldest matching event. month is a calendar instead: 14 half-day columns (Mon AM, Mon PM, ... Sun PM) x 5 or 6 Monday-start week rows, with a 6th row whenever the last 30 days do not fit in 5 weeks, so the whole window is always shown. `layout` carries every cell's start (`cellStartsUnixMs`) and whether it is outside the window (`outsideWindow`: in the future, or before `windowFromUnixMs`), the label kinds, the instants and invariant-culture labels of every row and column, the columns that may carry a label (`columnLabelAnchors`), and `columnGroup` (columns sharing one label: 2 for half-days); `totalTokens` and `calls` hold one value per cell in the same display order. Changed in 1.7.0: the axes were transposed (rows used to be periods), and `rowMs`, `rowUnit`, and `rowStartsUnixMs` were replaced by `columnUnit`, `rowTimesUnixMs`, `columnTimesUnixMs`, `columnLabelAnchors`, `cellStartsUnixMs`, and `outsideWindow`.
    *
    * `GET /v3.0/api/usage/heatmap` (operation `getUsageHeatmap`).
    */

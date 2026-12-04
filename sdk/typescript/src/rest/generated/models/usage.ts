@@ -171,7 +171,7 @@ export interface UsageHeatmapLayout {
   columnLabelAnchors: number[];
   /** Each cell's start in display order (CellCount entries). */
   cellStartsUnixMs: number[];
-  /** Whether each cell, in display order, is in the future or before `WindowFromUnixMs`: drawn blank and not clickable. */
+  /** Whether each cell, in display order, is in the future or before `windowFromUnixMs`: drawn blank and not clickable. */
   outsideWindow: boolean[];
   /** The English axis caption, for example `Columns: hour of day · Rows: minute of the hour`. */
   caption: string;

@@ -74,7 +74,7 @@ export class SettingsApi {
   /**
    * Mux Cloud connection status
    *
-   * Returns this machine's Mux Cloud tunnel status: `State` is one of `Disabled`, `Connecting`, `Connected`, `Reconnecting`, `SignedOut`, or `Revoked`, with the reason, server URL, machine name, account email, and whether remote tool approval is allowed.
+   * Returns this machine's Mux Cloud tunnel status: `state` is one of `Disabled`, `Connecting`, `Connected`, `Reconnecting`, `SignedOut`, or `Revoked`, with the reason, server URL, machine name, account email, and whether remote tool approval is allowed.
    *
    * `GET /v3.0/api/cloud/status` (operation `getCloudStatus`).
    */
@@ -107,7 +107,7 @@ export class SettingsApi {
   /**
    * Read settings
    *
-   * Returns the editable server settings. The REST API key is masked (`Rest.ApiKeySet` reports whether one is stored; `Rest.ApiKey` is never returned).
+   * Returns the editable server settings. The REST API key is masked (`rest.apiKeySet` reports whether one is stored; `rest.apiKey` is never returned).
    *
    * `GET /v3.0/api/settings` (operation `getSettings`).
    */
@@ -118,7 +118,7 @@ export class SettingsApi {
   /**
    * Update settings
    *
-   * Updates the server settings. Values are clamped/normalized on write. The REST API key changes only when a non-blank `Rest.ApiKey` is supplied.
+   * Updates the server settings. Values are clamped/normalized on write. The REST API key changes only when a non-blank `rest.apiKey` is supplied.
    *
    * `PUT /v3.0/api/settings` (operation `putSettings`).
    */
@@ -151,7 +151,7 @@ export class SettingsApi {
   /**
    * Restart the server
    *
-   * Asks the host to restart this server so restart-required settings take effect. Answers 202 first; the restart follows a moment later. The tray agent and the desktop app restart their embedded server; `mux serve` exits with code 75 so a supervisor starts it again. A host that cannot restart answers 409 `RestartUnavailable`. Audited as `server.restart`.
+   * Asks the host to restart this server so restart-required settings take effect. Answers 202 first; the restart follows a moment later. The tray agent and the desktop app restart their embedded server; `mux serve` stops its server and starts it again in the same process. A host that cannot restart answers 409 `RestartUnavailable`. Audited as `server.restart`.
    *
    * `POST /v3.0/api/restart` (operation `restartServer`).
    */

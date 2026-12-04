@@ -47,7 +47,7 @@ namespace Mux.Server.Documentation
         /// <summary>Metadata for <c>GET /v3.0/api/cloud/status</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> CloudStatusGet = m => Sec(Init(m, ApiDocTags.Settings,
             "Mux Cloud connection status",
-            "Returns this machine's Mux Cloud tunnel status: `State` is one of `Disabled`, `Connecting`, `Connected`, `Reconnecting`, `SignedOut`, or `Revoked`, with the reason, server URL, machine name, account email, and whether remote tool approval is allowed.",
+            "Returns this machine's Mux Cloud tunnel status: `state` is one of `Disabled`, `Connecting`, `Connected`, `Reconnecting`, `SignedOut`, or `Revoked`, with the reason, server URL, machine name, account email, and whether remote tool approval is allowed.",
             operationId: "getCloudStatus"))
             .WithResponse(200, Ok("CloudStatus"))
             .WithResponse(401, Unauthorized());
@@ -73,7 +73,7 @@ namespace Mux.Server.Documentation
         /// <summary>Metadata for <c>GET /v3.0/api/settings</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> Get = m => Sec(Init(m, ApiDocTags.Settings,
             "Read settings",
-            "Returns the editable server settings. The REST API key is masked (`Rest.ApiKeySet` reports whether one is stored; `Rest.ApiKey` is never returned).",
+            "Returns the editable server settings. The REST API key is masked (`rest.apiKeySet` reports whether one is stored; `rest.apiKey` is never returned).",
             operationId: "getSettings"))
             .WithResponse(200, Ok("SettingsDto"))
             .WithResponse(401, Unauthorized());
@@ -81,7 +81,7 @@ namespace Mux.Server.Documentation
         /// <summary>Metadata for <c>PUT /v3.0/api/settings</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> Put = m => Sec(Init(m, ApiDocTags.Settings,
             "Update settings",
-            "Updates the server settings. Values are clamped/normalized on write. The REST API key changes only when a non-blank `Rest.ApiKey` is supplied.",
+            "Updates the server settings. Values are clamped/normalized on write. The REST API key changes only when a non-blank `rest.apiKey` is supplied.",
             operationId: "putSettings"))
             .WithRequestBody(Body("SettingsDto", "The desired settings."))
             .WithResponse(200, Ok("SettingsDto"))

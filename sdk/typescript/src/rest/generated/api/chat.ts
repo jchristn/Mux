@@ -15,7 +15,7 @@ export class ChatApi {
   /**
    * Tool-approval capabilities for this caller
    *
-   * Reports whether tool calls that need approval prompt this caller (`ToolApprovals`) and whether it may ask runs to auto-approve them (`AutoApproveTools`). A request relayed through Mux Cloud while `cloud.allowRemoteToolApproval` is false gets `false` for both with `Reason` `remote_approval_off`; a hub without interactive approvals reports `read_only`. Chat runs enforce the same rule.
+   * Reports whether tool calls that need approval prompt this caller (`toolApprovals`) and whether it may ask runs to auto-approve them (`autoApproveTools`). A request relayed through Mux Cloud while `cloud.allowRemoteToolApproval` is false gets `false` for both with `reason` `remote_approval_off`; a hub without interactive approvals reports `read_only`. Chat runs enforce the same rule.
    *
    * `GET /v3.0/api/chat/capabilities` (operation `getChatCapabilities`).
    */
@@ -26,7 +26,7 @@ export class ChatApi {
   /**
    * Run a chat completion
    *
-   * Runs a completion against a configured endpoint and returns the assistant reply plus per-turn timing/token statistics. Pass the full conversation (including the new user turn) in `Messages`. Supply `Id` to associate the run with a session for telemetry; supply `WorkingDirectory` to resolve tool paths in a specific workspace.
+   * Runs a completion against a configured endpoint and returns the assistant reply plus per-turn timing/token statistics. Pass the full conversation (including the new user turn) in `messages`. Supply `id` to associate the run with a session for telemetry; supply `workingDirectory` to resolve tool paths in a specific workspace.
    *
    * `POST /v3.0/api/chat` (operation `chat`).
    */
@@ -37,7 +37,7 @@ export class ChatApi {
   /**
    * Answer an ask_user question
    *
-   * Resolves an `ask_user` event raised during a streaming run started with `askUser: true`: pick choice labels in `answers`, give free text in `other`, or set `skip`. Unanswered questions time out after 15 minutes and the model continues with a default. Questions have no side effects, so they are answerable through Mux Cloud even when remote tool approval is off.
+   * Resolves an `ask_user` event raised during a streaming run started with `askUser: true`: pick choice labels in `answers` (`Yes` or `No` for a `confirm` question; these wire labels are never localized), give free text in `other`, or set `skip`. Unanswered questions time out after 15 minutes and the model continues with a default. Questions have no side effects, so they are answerable through Mux Cloud even when remote tool approval is off.
    *
    * `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer` (operation `answerRunQuestion`).
    */

@@ -52,7 +52,7 @@ export class McpServersApi {
   /**
    * Validate an unsaved MCP server
    *
-   * Connects to an unsaved definition (`server`; a blank `authSecret` reuses the secret saved under the same name), runs the MCP handshake, and lists its tools. Always returns 200 with `Connected`; on failure `Error` is a one-line cause (for example `connection refused`, `host not found`, `HTTP 401 Unauthorized`, or `command 'x' was not found on PATH`) and `Details` holds the diagnosis: the request URL, HTTP status, content type, `WWW-Authenticate`, the start of the response body, the MCP client's error, or a stdio server's resolved command and stderr. Auth secrets are never returned.
+   * Connects to an unsaved definition (`server`; a blank `authSecret` reuses the secret saved under the same name), runs the MCP handshake, and lists its tools. Always returns 200 with `connected`; on failure `error` is a one-line cause (for example `connection refused`, `host not found`, `HTTP 401 Unauthorized`, or `command 'x' was not found on PATH`) and `details` holds the diagnosis: the request URL, HTTP status, content type, `WWW-Authenticate`, the start of the response body, the MCP client's error, or a stdio server's resolved command and stderr. Auth secrets are never returned.
    *
    * `POST /v3.0/api/mcp-servers/validate` (operation `validateMcpServer`).
    */

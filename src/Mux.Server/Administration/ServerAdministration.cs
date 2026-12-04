@@ -54,8 +54,8 @@ namespace Mux.Server.Administration
         /// <summary>
         /// Raised (on a thread-pool thread, shortly after the request that asked for it has answered) when a restart is
         /// requested through <c>POST /v3.0/api/restart</c>. The host that runs the server subscribes and restarts it:
-        /// the tray agent and the desktop app restart their embedded server, and <c>mux serve</c> exits with code 75 so
-        /// a supervisor starts it again. With no subscriber the route answers <c>409 RestartUnavailable</c>.
+        /// the tray agent and the desktop app restart their embedded server, and <c>mux serve</c> stops its server and
+        /// starts it again in the same process. With no subscriber the route answers <c>409 RestartUnavailable</c>.
         /// </summary>
         public event EventHandler? RestartRequested;
 

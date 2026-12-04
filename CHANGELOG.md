@@ -5,9 +5,37 @@ released goes under `## [Unreleased]`.
 
 ## [Unreleased]
 
+mux 3.0.0, in step with Mux Cloud 3.0.0. A breaking release of the local server's API: everything moved from `/v1.0`
+to `/v3.0` and changed shape, and a 2.x client gets `426 ClientUpgradeRequired` instead of a partial answer.
+Upgrading is described in [docs/MIGRATING_TO_3.0.md](docs/MIGRATING_TO_3.0.md); every route is in
+[docs/REST_API.md](docs/REST_API.md), every socket frame in [WEBSOCKETS_API.md](WEBSOCKETS_API.md), and the MCP server
+in [MCP_API.md](MCP_API.md).
+
 ### Breaking
 
 - .NET 8 is no longer a target; Mux and Mux Cloud build, test, and ship for .NET 10 only.
+- **One version for everything.** Product 3.0.0, REST under `/v3.0/api`, the WebSocket at `/v3.0/ws`, and Mux Cloud
+  tunnel protocol 3. Every `/v1.0` request answers `426` in the 2.x shape `{ "Error", "Message" }`, pointing to the
+  migration guide.
+- **camelCase JSON** on every response, Server-Sent Event, and WebSocket frame (2.x replied in PascalCase).
+- **One error body.** `ErrorResponse { code, message, requestId, errors?, field?, detailCode?, args? }` plus the 403
+  denial fields, shared with Mux Cloud, replaces `{ Error, Message }`. Status codes are consistent: `201` on create,
+  `404` for an unknown id, `409` for a conflict, `400` with per-field errors, `412` for a stale `If-Match`.
+- **Every collection is a page** `{ items, pageNumber, pageSize, totalCount, totalPages }` with `pageNumber`,
+  `pageSize`, `sortBy` (a per-route allow-list), and `sortDir`.
+- **One record at a time.** The whole-list `PUT` is gone for endpoints, MCP servers, prompt profiles, subagents, hooks
+  and commands, keybindings, palettes, search providers, and pricing. Records carry ids (`ep_`, `mcp_`, `prm_`,
+  `sag_`, `hok_`, `cmd_`, `srp_`) and revisions (`ETag` and `If-Match`), and are addressed by path id instead of
+  `?id=` or `?name=`. New sessions get `ses_` ids.
+- **Renamed routes**, among them `/memory` to `/memories`, `/skills/packs` to `/skill-packs`, `/skills/categories` to
+  `/skill-categories`, `/prompts/catalog` to `/prompt-catalog/{key}`, `/usage/pricing` to `/pricing/models`,
+  `/model/load` to `/endpoints/{id}/load`, and `/chat/approve` and `/chat/answer` to
+  `/runs/{runId}/approvals/{toolCallId}` and `/runs/{runId}/questions/{questionId}/answer`. The full table is in the
+  migration guide.
+- **Usage routes take `fromUtc` and `toUtc`** (ISO 8601, end exclusive) instead of Unix-millisecond `from` and `to`.
+- **Settings.** `PATCH /v3.0/api/settings` is the validated, field-by-field write; `PUT` stays as the lenient merge
+  for older clients.
+- **Configuration files gain record ids.** Running 2.x against files 3.0 has written is not supported.
 
 ### Security
 
@@ -65,6 +93,12 @@ released goes under `## [Unreleased]`.
   integration. New Grafana dashboard Mux / Cloud Tunnel (`assets/grafana/mux-cloud.json`), new rows on Mux / HTTP
   (authentication), Mux / Integrations (inbound MCP), and Mux / Jobs & Background (configuration), and three alerts.
   See TELEMETRY.md.
+
+- **Documentation for 3.0.** `docs/REST_API.md` documents every `/v3.0` operation with its parameters, request,
+  response, status codes, and a real example; `MCP_API.md` documents `mux mcp serve` (transports, tools, arguments,
+  results, errors); `docs/MIGRATING_TO_3.0.md` is the 2.x-to-3.0 guide; and the Postman collection
+  (`assets/postman/mux.postman_collection.json`) has a request for every operation. The `DocsParity` suite checks that
+  the route table, `/openapi.json`, REST_API.md, and the collection list the same operations.
 
 ### Changed
 
@@ -331,7 +365,7 @@ or Google accounts, and does not use subscription quotas.
   142 passed. The web dashboard was driven in headless Chrome (palette picker, a light palette, the palette
   form) with no script errors.
 
-## [1.7.0] (not released separately; shipped in 1.8.0)
+## [1.7.0] - 2026-11-11 (not released separately; shipped in 1.8.0)
 
 ### Added
 
@@ -453,7 +487,7 @@ or Google accounts, and does not use subscription quotas.
   always starts the server. Settings files that still contain it load normally, and the field is dropped on
   the next save.
 
-## [1.6.0] (not released separately; shipped in 1.8.0)
+## [1.6.0] - 2026-11-02 (not released separately; shipped in 1.8.0)
 
 ### Added
 
@@ -576,7 +610,7 @@ or Google accounts, and does not use subscription quotas.
 - The AutoSafe approval allowlist (`AgentLoopOptions.AutoSafeApprovalAllowlist`) accepts glob patterns with the
   `--allow-tools` syntax, not only exact tool names.
 
-## [1.4.1]
+## [1.4.1] - 2026-10-15
 
 ### Fixed
 
@@ -1087,7 +1121,7 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
   `DefaultSkills` cases (playbook builder, no em-dashes, colon headings) and a `SkillCommand` case for
   `mux skill trust`.
 
-## [1.1.1]
+## [1.1.1] - 2026-10-03
 
 ### Changed
 
@@ -1116,7 +1150,7 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
   local mock server now records request query strings.
 - Automated (net8.0 and net10.0), xUnit, and NUnit runners all pass.
 
-## [1.1.0]
+## [1.1.0] - 2026-10-03
 
 ### Added
 
@@ -1167,7 +1201,7 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
 - `RunProcessTool.TimeoutKillsProcess` now uses `sleep 30` on macOS/Linux (`ping -n 30` only counts pings on
   Windows, so the test could never time out elsewhere).
 
-## [1.0.3]
+## [1.0.3] - 2026-09-30
 
 ### Fixed
 
@@ -1184,7 +1218,7 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
   reverse order and a denied call's result names every `functionResponse` after its function, both live and
   after the session JSON round trip.
 
-## [1.0.2]
+## [1.0.2] - 2026-09-30
 
 ### Fixed
 
@@ -1211,7 +1245,7 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
 - `CoreMapping.ToolCallThoughtSignatureSurvivesDto`: signed and unsigned calls round-trip through
   `ChatMessageMapper`.
 
-## [1.0.1]
+## [1.0.1] - 2026-09-30
 
 ### Fixed
 
@@ -1232,7 +1266,7 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
   server gains a `fail_tool` that always throws, and a new `ExecuteAsyncToolErrorResultIsFailure` case covers
   handler errors becoming failed results while normal results on the same connection still succeed.
 
-## [1.0.0]
+## [1.0.0] - 2026-09-17
 
 ### Added
 
@@ -1277,7 +1311,7 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
 - **First stable release.** All shipping components are versioned `1.0.0`, and the reusable libraries
   (`Mux.Core`, `Mux.Server`, `Mux.Desktop.Core`) are packaged for NuGet with symbol packages.
 
-## [0.12.3]
+## [0.12.3] - 2026-09-16
 
 ### Added
 
@@ -1340,7 +1374,7 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
   renamed (`openPrice`/`priceFields`/`delPrice`) so the Prompts row and add button open the prompt editor, and
   a regression test now fails if any duplicate management-function name is reintroduced.
 
-## [0.12.2]
+## [0.12.2] - 2026-09-16
 
 ### Fixed
 
@@ -1374,7 +1408,7 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
   - Because a stale tray-agent hub runs the old bridge and silently breaks this sync, the product version bump
     forces the agent launcher to replace an older running hub with this build.
 
-## [0.12.0]
+## [0.12.0] - 2026-09-15
 
 ### Added
 
@@ -1413,7 +1447,7 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
   API-key scheme is declared and advertised on every operation. Both doc routes are unauthenticated (reachable
   without a key even when one is configured), so a client can discover the surface before authenticating.
 
-## [0.11.0]
+## [0.11.0] - 2026-09-14
 
 ### Added
 
@@ -1460,7 +1494,7 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
     chat prompt the browser for approval (streamed over SSE, answered via `POST /v1.0/api/chat/approve`)
     instead of being auto-denied. The default remains read-only (mutating tools denied).
 
-## [0.10.0]
+## [0.10.0] - 2026-09-11
 
 ### Added
 

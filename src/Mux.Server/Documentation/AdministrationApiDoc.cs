@@ -131,7 +131,7 @@ namespace Mux.Server.Documentation
         /// <summary>Metadata for <c>POST /v3.0/api/restart</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> Restart = m => Sec(Init(m, ApiDocTags.Settings,
             "Restart the server",
-            "Asks the host to restart this server so restart-required settings take effect. Answers 202 first; the restart follows a moment later. The tray agent and the desktop app restart their embedded server; `mux serve` exits with code 75 so a supervisor starts it again. A host that cannot restart answers 409 `RestartUnavailable`. Audited as `server.restart`.",
+            "Asks the host to restart this server so restart-required settings take effect. Answers 202 first; the restart follows a moment later. The tray agent and the desktop app restart their embedded server; `mux serve` stops its server and starts it again in the same process. A host that cannot restart answers 409 `RestartUnavailable`. Audited as `server.restart`.",
             operationId: "restartServer"))
             .WithResponse(202, Ok("RestartResponse"))
             .WithResponse(401, Error("Authentication required."))

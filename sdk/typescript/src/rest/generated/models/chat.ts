@@ -6,7 +6,7 @@ export interface ChatAnswerRequest {
   runId: string;
   /** The question id from the `ask_user` event. */
   questionId: string;
-  /** The selected choice labels. */
+  /** The selected choice labels, verbatim from the question's options (`Yes` or `No` for a `confirm` question; never localized). */
   answers: string[];
   /** A free-text answer. */
   other?: string | null;
@@ -28,7 +28,7 @@ export interface ChatApproveRequest {
 export interface ChatCapabilities {
   /** Whether tool calls that need approval prompt this caller. */
   toolApprovals: boolean;
-  /** Whether this caller may set `AutoApproveTools` on a chat run. */
+  /** Whether this caller may set `autoApproveTools` on a chat run. */
   autoApproveTools: boolean;
   /** Whether the request came through the Mux Cloud relay. */
   relayed: boolean;

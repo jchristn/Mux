@@ -45,9 +45,11 @@ namespace Mux.Server.Documentation
                         "use the session cookie from `POST /v3.0/api/session`. A server started without a " +
                         "configured key generates one for the life of the process; there is no unauthenticated " +
                         "mode. This documentation and the Swagger UI are always reachable without a key.\n\n" +
-                        "**Conventions.** JSON is PascalCase. Collections are returned as `{ \"Items\": [...], " +
-                        "\"Count\": n }`. Secrets are never returned: a `*Set` boolean reports whether one is " +
-                        "stored, the value field is write-only, and sending it blank preserves the stored value.",
+                        "**Conventions.** JSON property names are camelCase. Collections are returned as one page: " +
+                        "`{ \"items\": [...], \"pageNumber\": 1, \"pageSize\": 25, \"totalCount\": n, \"totalPages\": n }`. " +
+                        "Errors are one `ErrorResponse`: `{ \"code\", \"message\", \"requestId\", ... }`. Secrets are " +
+                        "never returned: a `*Set` boolean reports whether one is stored, the value field is " +
+                        "write-only, and sending it blank preserves the stored value. Reference: docs/REST_API.md.",
                     Contact = new OpenApiContact
                     {
                         Name = "mux",

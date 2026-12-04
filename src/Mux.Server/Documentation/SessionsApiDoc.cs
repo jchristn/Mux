@@ -15,7 +15,7 @@ namespace Mux.Server.Documentation
         /// <summary>Metadata for <c>POST /v3.0/api/sessions/{id}/compact</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SessionCompact = m => Sec(Init(m, ApiDocTags.Sessions,
             "Compact a saved conversation",
-            "Summarizes the older turns of a saved conversation with the model (the `/compact` command) and saves the shorter history. The body is optional; `Endpoint` picks the model, else the session's endpoint, else the default. Returns 409 while a run for the session is in progress.",
+            "Summarizes the older turns of a saved conversation with the model (the `/compact` command) and saves the shorter history. The body is optional; `endpoint` picks the model, else the session's endpoint, else the default. Returns 409 while a run for the session is in progress.",
             operationId: "compactSession"))
             .WithRequestBody(Body("SessionCompactRequest", "Optional: the endpoint that writes the summary."))
             .WithResponse(200, Ok("SessionCompactResult"))
@@ -41,7 +41,7 @@ namespace Mux.Server.Documentation
         /// <summary>Metadata for <c>GET /v3.0/api/workspaces</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> WorkspacesGet = m => Sec(Init(m, ApiDocTags.Sessions,
             "Suggest working directories",
-            "Returns working-directory suggestions for a new conversation: the directories recent sessions ran in, most recently used first, then the user's home directory. Any existing directory may be passed as `WorkingDirectory` to `POST /v3.0/api/chat/stream`; these are only suggestions.",
+            "Returns working-directory suggestions for a new conversation: the directories recent sessions ran in, most recently used first, then the user's home directory. Any existing directory may be passed as `workingDirectory` to `POST /v3.0/api/chat/stream`; these are only suggestions.",
             operationId: "listWorkspaces"))
             .WithResponse(200, OkList("WorkspaceDto"))
             .WithResponse(401, Unauthorized());
