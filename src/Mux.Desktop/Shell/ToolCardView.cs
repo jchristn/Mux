@@ -6,6 +6,7 @@ namespace Mux.Desktop.Shell
     using Avalonia.Controls;
     using Avalonia.Media;
     using Mux.Core.Models;
+    using Mux.Localization;
 
     /// <summary>
     /// A collapsible transcript card for a single tool call, built on <see cref="CollapsibleSection"/>. The
@@ -32,10 +33,10 @@ namespace Mux.Desktop.Shell
             ArgumentNullException.ThrowIfNull(theme);
 
             _Theme = theme;
-            _ToolName = string.IsNullOrEmpty(toolCall.Name) ? "tool" : toolCall.Name;
+            _ToolName = string.IsNullOrEmpty(toolCall.Name) ? Loc.T("toolCard.unnamedTool") : toolCall.Name;
 
-            _Section = new CollapsibleSection("🔧 " + _ToolName + " · running…", theme);
-            _Section.Body.Children.Add(SectionLabel("Arguments"));
+            _Section = new CollapsibleSection(Loc.T("toolCard.running", _ToolName), theme);
+            _Section.Body.Children.Add(SectionLabel(Loc.T("toolCard.arguments")));
             _Section.Body.Children.Add(CodeBlock(FormatJson(toolCall.Arguments)));
         }
 
@@ -54,7 +55,7 @@ namespace Mux.Desktop.Shell
         public void Complete(bool success, long elapsedMs, string? resultContent)
         {
             _Section.SetHeader((success ? "✓ " : "✗ ") + _ToolName + "  (" + elapsedMs + " ms)", success ? _Theme.Success : _Theme.Error);
-            _Section.Body.Children.Add(SectionLabel("Result"));
+            _Section.Body.Children.Add(SectionLabel(Loc.T("toolCard.result")));
             _Section.Body.Children.Add(CodeBlock(Truncate(resultContent ?? string.Empty)));
         }
 

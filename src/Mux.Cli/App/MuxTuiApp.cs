@@ -14,6 +14,7 @@ namespace Mux.Cli.App
     using Mux.Core.Settings;
     using Mux.Core.Skills;
     using Mux.Core.Tools;
+    using Mux.Localization;
     using TUIKit;
     using TUIKit.Content;
     using TUIKit.Hosting;
@@ -147,7 +148,7 @@ namespace Mux.Cli.App
                 Mux.Core.Sessions.SessionStoreWatcher watcher = new Mux.Core.Sessions.SessionStoreWatcher(_Context.Store.RootDirectory);
                 watcher.Changed += id =>
                 {
-                    SyncDiagnostics.Log("WATCH changed id=" + id + " active=" + _Context.ActiveSessionId + " match=" + string.Equals(id, _Context.ActiveSessionId, StringComparison.Ordinal));
+                    SyncDiagnostics.Log("WATCH changed id=" + id + " active=" + _Context.ActiveSessionId + " match=" + string.Equals(id, _Context.ActiveSessionId, StringComparison.Ordinal)); // i18n: ignore
                     if (string.Equals(id, _Context.ActiveSessionId, StringComparison.Ordinal))
                     {
                         _ = _Controllers.Session.ReloadMirroredSessionAsync(id);
@@ -161,7 +162,7 @@ namespace Mux.Cli.App
                 _StoreWatcher = watcher;
             }
 
-            SyncDiagnostics.Log("TUI start store=" + (_Context.Store?.RootDirectory ?? "<null>") + " launchSession=" + _Context.JobManager.SessionId + " activeSession=" + _Context.ActiveSessionId + " watcherOn=" + (_StoreWatcher != null));
+            SyncDiagnostics.Log("TUI start store=" + (_Context.Store?.RootDirectory ?? "<null>") + " launchSession=" + _Context.JobManager.SessionId + " activeSession=" + _Context.ActiveSessionId + " watcherOn=" + (_StoreWatcher != null)); // i18n: ignore
             _Context.OnEndpointSelected = onEndpointSelected;
             _Context.OnValidateModel = onValidateModel;
             _Context.OnPromptProfileSelected = onPromptProfileSelected;
@@ -253,8 +254,8 @@ namespace Mux.Cli.App
                 // Terminal.app draws block glyphs from the font with gaps between rows; there the wordmark is drawn
                 // as filled cells above the splash text instead.
                 MuxBoxModal splash = Mux.Core.Branding.BlockArt.TerminalMode() == Mux.Core.Branding.BlockArtMode.Cells
-                    ? new MuxBoxModal("mux", MuxBanner.SplashText(Defaults.ProductVersion), "press any key to start", centered: true, blockArt: MuxBanner.WordmarkLines())
-                    : new MuxBoxModal("mux", MuxBanner.SplashLines(Defaults.ProductVersion), "press any key to start", centered: true);
+                    ? new MuxBoxModal("mux", MuxBanner.SplashText(Defaults.ProductVersion), Loc.T("tui.app.pressAnyKey"), centered: true, blockArt: MuxBanner.WordmarkLines())
+                    : new MuxBoxModal("mux", MuxBanner.SplashLines(Defaults.ProductVersion), Loc.T("tui.app.pressAnyKey"), centered: true);
                 _SplashDuration = splashDuration ?? TimeSpan.FromSeconds(2.5);
                 _Context.SplashModal = splash;
                 _App.Modals.Push(splash);
@@ -1245,8 +1246,7 @@ namespace Mux.Cli.App
             // A blank spacer above the header so the transcript never butts into the queue strip.
             _QueuePane.WriteLine(Text.From(string.Empty));
 
-            string hint = paused ? "paused: editing" : "CTRL-G/edit";
-            _QueuePane.WriteLine(Text.From($"QUEUED ({queued.Count}) · {hint}").Yellow().Bold());
+            _QueuePane.WriteLine(Text.From(Loc.Plural("tui.queue.stripHeader", queued.Count, Loc.T(paused ? "tui.queue.stripPaused" : "tui.queue.stripEditHint"))).Yellow().Bold());
 
             // A spacer row and a header row, then up to MaxQueueStripRows-2 prompt rows; the last row
             // summarizes any excess.
@@ -1266,7 +1266,7 @@ namespace Mux.Cli.App
                 _QueuePane.WriteLine(Text.From($"  {i + 1}. {TuiPresentation.PromptPreview(queued[i])}").Dim());
             }
 
-            _QueuePane.WriteLine(Text.From($"  …and {queued.Count - (promptRows - 1)} more").Dim());
+            _QueuePane.WriteLine(Text.From(Loc.Plural("tui.queue.stripMore", queued.Count - (promptRows - 1))).Dim());
         }
 
         private void WriteNotice(string text)
@@ -1322,7 +1322,7 @@ namespace Mux.Cli.App
             }
 
             commandMenuWidth += 2; // a little breathing room inside the box
-            WideSelectModal modal = new WideSelectModal("Commands: ↑↓ then Enter to run", labels, commandMenuWidth);
+            WideSelectModal modal = new WideSelectModal(Loc.T("tui.app.commandMenuTitle"), labels, commandMenuWidth);
             _App.Modals.Push(modal);
             _ = ResolveCommandMenuAsync(modal, commands);
         }
@@ -1341,8 +1341,8 @@ namespace Mux.Cli.App
         {
             MessageModal modal = new MessageModal(
                 string.Empty,
-                TuiPresentation.CenterMessage("Exit mux?"),
-                new List<string> { "Exit", "Cancel" });
+                TuiPresentation.CenterMessage(Loc.T("tui.app.exitConfirm")),
+                new List<string> { Loc.T("tui.app.exit"), Loc.T("tui.app.cancel") });
             _App.Modals.Push(modal);
             _ = ResolveQuitAsync(modal);
         }
@@ -1397,7 +1397,7 @@ namespace Mux.Cli.App
 
         private void WriteHeader()
         {
-            _Context.Conversation.WriteLine(Text.From("mux v" + Defaults.ProductVersion).Cyan().Bold());
+            _Context.Conversation.WriteLine(Text.From("mux v" + Defaults.ProductVersion).Cyan().Bold()); // i18n: ignore
             _Context.Conversation.WriteLine(Text.From(Mux.Core.Utility.WelcomeQuips.Next()).Green().Bold());
         }
 

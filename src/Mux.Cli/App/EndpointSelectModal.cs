@@ -2,6 +2,7 @@ namespace Mux.Cli.App
 {
     using System;
     using System.Collections.Generic;
+    using Mux.Localization;
     using TUIKit;
     using TUIKit.Input;
     using TUIKit.Layout;
@@ -285,12 +286,12 @@ namespace Mux.Cli.App
             _HintZones.Clear();
             Segment[] segments =
             {
-                new Segment("↑↓ move", null),
-                new Segment("Enter switch", EndpointModalActivationEnum.Select),
-                new Segment("+ add", EndpointModalActivationEnum.Add),
-                new Segment("e edit", EndpointModalActivationEnum.Edit),
-                new Segment("v validate", EndpointModalActivationEnum.Validate),
-                new Segment("d/Del remove", EndpointModalActivationEnum.Remove),
+                new Segment(Loc.T("tui.endpoints.hintMove"), null),
+                new Segment(Loc.T("tui.endpoints.hintSwitch"), EndpointModalActivationEnum.Select),
+                new Segment(Loc.T("tui.endpoints.hintAdd"), EndpointModalActivationEnum.Add),
+                new Segment(Loc.T("tui.endpoints.hintEdit"), EndpointModalActivationEnum.Edit),
+                new Segment(Loc.T("tui.endpoints.hintValidate"), EndpointModalActivationEnum.Validate),
+                new Segment(Loc.T("tui.endpoints.hintRemove"), EndpointModalActivationEnum.Remove),
             };
 
             System.Text.StringBuilder builder = new System.Text.StringBuilder();

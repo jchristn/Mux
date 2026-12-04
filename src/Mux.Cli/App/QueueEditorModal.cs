@@ -2,6 +2,7 @@ namespace Mux.Cli.App
 {
     using System;
     using System.Collections.Generic;
+    using Mux.Localization;
     using TUIKit;
     using TUIKit.Input;
     using TUIKit.Modals;
@@ -135,18 +136,18 @@ namespace Mux.Cli.App
             Rect box = new Rect(boxX, boxY, boxWidth, boxHeight);
 
             surface.Fill(box, Cell.Blank(CellStyle.Default));
-            surface.DrawBox(box, CellStyle.Default.WithForeground(Color.FromPalette(8)), "Edit queue");
+            surface.DrawBox(box, CellStyle.Default.WithForeground(Color.FromPalette(8)), Loc.T("tui.queue.editorTitle"));
 
             int contentX = boxX + 1 + PadX;
             int row = boxY + 1 + PadY;
 
-            surface.DrawText(contentX, row, Trim("↑↓ move · e edit · d delete · [ ] reorder · Esc done", contentWidth), CellStyle.Default.WithForeground(Color.FromPalette(8)));
+            surface.DrawText(contentX, row, Trim(Loc.T("tui.queue.editorHint"), contentWidth), CellStyle.Default.WithForeground(Color.FromPalette(8)));
             row += 2;
             _ListTop = row;
 
             if (_Items.Count == 0)
             {
-                surface.DrawText(contentX, row, Trim("(queue is empty)", contentWidth), CellStyle.Default.WithForeground(Color.FromPalette(8)));
+                surface.DrawText(contentX, row, Trim(Loc.T("tui.queue.empty"), contentWidth), CellStyle.Default.WithForeground(Color.FromPalette(8)));
                 return;
             }
 

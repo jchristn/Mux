@@ -728,7 +728,7 @@ namespace Test.Shared.Suites
                         MuxAssert.AreEqual(0, result.ExitCode, "exits 0: " + all);
                         MuxAssert.Contains("Loop L1: self-paced, at most 4 iterations.", all, "start notice");
                         MuxAssert.Contains("Loop L1, iteration 2 of at most 4.", all, "second iteration ran");
-                        MuxAssert.Contains("ended after 2 iteration(s): the iteration ended without calling schedule_next", all, "stopped without a decision");
+                        MuxAssert.Contains("ended after 2 iterations: the iteration ended without calling schedule_next", all, "stopped without a decision");
                         MuxAssert.Contains("All green, nothing left.", result.StdOut, "final answer printed");
                     }
                 }

@@ -2,6 +2,7 @@ namespace Mux.Cli.App
 {
     using System;
     using System.Collections.Generic;
+    using Mux.Localization;
     using TUIKit.Widgets;
 
     /// <summary>
@@ -12,8 +13,6 @@ namespace Mux.Cli.App
     /// </summary>
     public static class MenuBarBuilder
     {
-        private const string DefaultCategory = "Commands";
-
         /// <summary>
         /// Builds the grouped menus for the catalog. Exposed for inspection/testing.
         /// </summary>
@@ -29,7 +28,7 @@ namespace Mux.Cli.App
 
             foreach (CommandDescriptor descriptor in catalog.Commands)
             {
-                string category = string.IsNullOrWhiteSpace(descriptor.Category) ? DefaultCategory : descriptor.Category;
+                string category = string.IsNullOrWhiteSpace(descriptor.Category) ? Loc.T("tui.menu.commands") : descriptor.Category;
                 if (!byCategory.TryGetValue(category, out Menu? menu))
                 {
                     menu = new Menu(category);

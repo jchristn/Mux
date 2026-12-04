@@ -2,6 +2,7 @@ namespace Mux.Cli.App
 {
     using System;
     using System.Collections.Generic;
+    using Mux.Localization;
 
     /// <summary>
     /// The <c>/usage</c> view of the interactive shell.
@@ -45,7 +46,7 @@ namespace Mux.Cli.App
 
             if (_Context.UsageQuery == null)
             {
-                _Shell.App.Modals.Push(new MuxBoxModal("Usage", BuildUsageLines(), "Enter / Esc to close", centered: false));
+                _Shell.App.Modals.Push(new MuxBoxModal(Loc.T("tui.usage.title"), BuildUsageLines(), Loc.T("tui.usage.closeHint"), centered: false));
                 return;
             }
 
@@ -82,14 +83,14 @@ namespace Mux.Cli.App
                 }
                 else
                 {
-                    _Shell.WriteNotice("⚠  Use /usage label <label> or /usage tag <key: value>");
+                    _Shell.WriteNotice(Loc.T("tui.usage.filterUsage"));
                     return;
                 }
             }
 
             if (_Context.UsageQuery == null)
             {
-                _Shell.App.Modals.Push(new MuxBoxModal("Usage", BuildUsageLines(), "Enter / Esc to close", centered: false));
+                _Shell.App.Modals.Push(new MuxBoxModal(Loc.T("tui.usage.title"), BuildUsageLines(), Loc.T("tui.usage.closeHint"), centered: false));
                 return;
             }
 
@@ -106,7 +107,7 @@ namespace Mux.Cli.App
         private void PushUsageCharts()
         {
             UsageChartQueries queries = new UsageChartQueries(_Context.UsageQuery!, _UsageFilterLabels, _UsageFilterTags, _Shell.ShutdownToken);
-            _Shell.App.Modals.Push(new UsageChartsModal("Usage", queries.Load, Mux.Core.Telemetry.UsageRange.Day, queries.LoadDimension, queries.LoadCalls));
+            _Shell.App.Modals.Push(new UsageChartsModal(Loc.T("tui.usage.title"), queries.Load, Mux.Core.Telemetry.UsageRange.Day, queries.LoadDimension, queries.LoadCalls));
         }
 
         private List<string> BuildUsageLines()
@@ -114,8 +115,8 @@ namespace Mux.Cli.App
             List<string> lines = new List<string>();
             if (_Context.UsageQuery == null)
             {
-                lines.Add("Usage telemetry is disabled.");
-                lines.Add("Enable it with telemetry.enabled in settings.json.");
+                lines.Add(Loc.T("tui.usage.telemetryDisabled"));
+                lines.Add(Loc.T("tui.usage.telemetryEnableHint"));
                 return lines;
             }
 
@@ -127,16 +128,16 @@ namespace Mux.Cli.App
                 Mux.Core.Telemetry.UsageSummary week = _Context.UsageQuery.GetSummaryAsync(WindowFilter(now, 7L * day), _Shell.ShutdownToken).GetAwaiter().GetResult();
                 List<Mux.Core.Telemetry.UsageBreakdownRow> topModels = _Context.UsageQuery.GetBreakdownAsync("model", WindowFilter(now, 7L * day), _Shell.ShutdownToken).GetAwaiter().GetResult();
 
-                lines.Add("Last 24 hours");
+                lines.Add(Loc.T("tui.usage.last24Hours"));
                 AddSummaryLines(lines, today.Metrics);
                 lines.Add(string.Empty);
-                lines.Add("Last 7 days");
+                lines.Add(Loc.T("tui.usage.last7Days"));
                 AddSummaryLines(lines, week.Metrics);
 
                 if (topModels.Count > 0)
                 {
                     lines.Add(string.Empty);
-                    lines.Add("Top models (7d) by cost");
+                    lines.Add(Loc.T("tui.usage.topModels"));
                     int shown = 0;
                     foreach (Mux.Core.Telemetry.UsageBreakdownRow row in topModels)
                     {
@@ -146,17 +147,17 @@ namespace Mux.Cli.App
                         }
 
                         shown++;
-                        lines.Add("  " + row.Value + "   " + UsdShort(row.Metrics.CostUsd) + "   " + TokShort(row.Metrics.TotalTokens) + " tok");
+                        lines.Add(Loc.T("tui.usage.topModelRow", row.Value, UsdShort(row.Metrics.CostUsd), TokShort(row.Metrics.TotalTokens)));
                     }
                 }
 
                 lines.Add(string.Empty);
-                lines.Add("Reads the shared usage database (all mux instances).");
+                lines.Add(Loc.T("tui.usage.sharedDatabase"));
             }
             catch (Exception ex)
             {
                 lines.Clear();
-                lines.Add("Failed to read usage telemetry:");
+                lines.Add(Loc.T("tui.usage.readTelemetryFailed"));
                 lines.Add(ex.Message);
             }
 
@@ -165,12 +166,12 @@ namespace Mux.Cli.App
 
         private static void AddSummaryLines(List<string> lines, Mux.Core.Telemetry.UsageMetrics m)
         {
-            lines.Add("  Tokens   " + TokShort(m.TotalTokens) + "  (in " + TokShort(m.InputTokens) + " / out " + TokShort(m.OutputTokens) + ")");
-            lines.Add("  Cost     " + UsdShort(m.CostUsd));
-            lines.Add("  Calls    " + m.Calls + "   Errors " + m.Errors);
-            lines.Add("  TTFT     avg " + MsShort(m.AvgTtftMs) + "   p95 " + MsShort(m.P95TtftMs));
-            lines.Add("  Latency  avg " + MsShort(m.AvgTotalMs) + "   p95 " + MsShort(m.P95TotalMs));
-            lines.Add("  Speed    " + m.AvgTokensPerSec.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " tok/s");
+            lines.Add(Loc.T("tui.usage.summaryTokens", TokShort(m.TotalTokens), TokShort(m.InputTokens), TokShort(m.OutputTokens)));
+            lines.Add(Loc.T("tui.usage.summaryCost", UsdShort(m.CostUsd)));
+            lines.Add(Loc.T("tui.usage.summaryCalls", m.Calls, m.Errors));
+            lines.Add(Loc.T("tui.usage.summaryTtft", MsShort(m.AvgTtftMs), MsShort(m.P95TtftMs)));
+            lines.Add(Loc.T("tui.usage.summaryLatency", MsShort(m.AvgTotalMs), MsShort(m.P95TotalMs)));
+            lines.Add(Loc.T("tui.usage.summarySpeed", m.AvgTokensPerSec.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)));
         }
 
         private static Mux.Core.Telemetry.UsageFilter WindowFilter(long nowMs, long spanMs)

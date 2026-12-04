@@ -22,6 +22,7 @@ namespace Mux.Cli.Commands
     using Mux.Core.Skills;
     using Mux.Core.Tools;
     using Mux.Core.Utility;
+    using Mux.Localization;
 
     /// <summary>
     /// Settings specific to the print (single-shot) command.
@@ -214,7 +215,7 @@ namespace Mux.Cli.Commands
                     jsonlInput = true;
                     break;
                 default:
-                    EmitBootstrapError(settings, $"Unsupported input format '{settings.InputFormat}'. Supported values: text, jsonl.");
+                    EmitBootstrapError(settings, $"Unsupported input format '{settings.InputFormat}'. Supported values: text, jsonl."); // i18n: ignore
                     return 1;
             }
 
@@ -234,7 +235,7 @@ namespace Mux.Cli.Commands
                 {
                     if (!LoopCommand.TryParseInterval(pacing, out TimeSpan parsedInterval))
                     {
-                        EmitBootstrapError(settings, $"Invalid --loop '{settings.Loop}'. Use an interval such as 30s, 5m, or 1h30m, or 'self' for a self-paced loop.");
+                        EmitBootstrapError(settings, $"Invalid --loop '{settings.Loop}'. Use an interval such as 30s, 5m, or 1h30m, or 'self' for a self-paced loop."); // i18n: ignore
                         return 1;
                     }
 
@@ -285,7 +286,7 @@ namespace Mux.Cli.Commands
                 prompt = ResolvePrompt(settings);
                 if (string.IsNullOrWhiteSpace(prompt))
                 {
-                    EmitBootstrapError(settings, "No prompt provided. Pass a prompt argument or pipe input via stdin.");
+                    EmitBootstrapError(settings, "No prompt provided. Pass a prompt argument or pipe input via stdin."); // i18n: ignore
                     return 1;
                 }
             }
@@ -330,7 +331,7 @@ namespace Mux.Cli.Commands
             }
             catch (Exception ex)
             {
-                EmitBootstrapError(settings, $"Invalid --output-last-message path: {ex.Message}");
+                EmitBootstrapError(settings, $"Invalid --output-last-message path: {ex.Message}"); // i18n: ignore
                 return 1;
             }
 
@@ -377,7 +378,7 @@ namespace Mux.Cli.Commands
                 }
                 catch (Exception ex)
                 {
-                    EmitBootstrapError(settings, $"Invalid --output-schema path: {ex.Message}");
+                    EmitBootstrapError(settings, $"Invalid --output-schema path: {ex.Message}"); // i18n: ignore
                     return 1;
                 }
 
@@ -402,7 +403,7 @@ namespace Mux.Cli.Commands
                 }
                 catch (Exception ex)
                 {
-                    EmitBootstrapError(settings, $"Invalid --mcp-config: {ex.Message}");
+                    EmitBootstrapError(settings, $"Invalid --mcp-config: {ex.Message}"); // i18n: ignore
                     return 1;
                 }
             }
@@ -452,7 +453,7 @@ namespace Mux.Cli.Commands
                 TaskPlan = runtime.MuxSettings.TaskPlanningEnabled ? new Mux.Core.Tasks.TaskPlan() : null,
                 Hooks = Mux.Core.Plugins.PluginRegistry.LoadHooksOrNull(),
                 OnRetry = (int attempt, int maxRetries, string message) =>
-                    Console.Error.WriteLine(ConsoleMessageStyler.Notification($"Retry {attempt}/{maxRetries}: {message}"))
+                    Console.Error.WriteLine(ConsoleMessageStyler.Notification(Loc.T("cli.print.retry", attempt, maxRetries, message)))
             };
 
             if (mcpRequested)
@@ -468,8 +469,7 @@ namespace Mux.Cli.Commands
 
             if (runtime.MuxSettings.IgnoreCertErrors)
             {
-                Console.Error.WriteLine(ConsoleMessageStyler.Notification(
-                    "Warning: TLS certificate validation is disabled for mux-owned network requests."));
+                Console.Error.WriteLine(ConsoleMessageStyler.Notification(Loc.T("cli.print.tlsValidationDisabled")));
             }
 
             McpRuntime? mcpRuntime = null;
@@ -591,7 +591,7 @@ namespace Mux.Cli.Commands
 
                         if (turnCount == 0)
                         {
-                            EmitBootstrapError(settings, "No input records were provided on stdin for --input-format jsonl.");
+                            EmitBootstrapError(settings, "No input records were provided on stdin for --input-format jsonl."); // i18n: ignore
                             exitCode = 1;
                         }
                     }
@@ -604,12 +604,12 @@ namespace Mux.Cli.Commands
                         LoopDefinition created = loopScheduler.Create(
                             ExpandPrompt(prompt, skillRuntime, runtime, cts.Token), loopInterval, settings.LoopMax);
                         Console.Error.WriteLine(ConsoleMessageStyler.Notification(
-                            "Loop " + created.Id + ": " + (created.IsSelfPaced ? "self-paced" : "every " + LoopCommand.FormatInterval(loopInterval!.Value)) + ", at most " + created.MaxIterations + " iterations."));
+                            created.IsSelfPaced ? Loc.Plural("cli.print.loopStartedSelfPaced", created.MaxIterations, created.Id) : Loc.Plural("cli.print.loopStartedInterval", created.MaxIterations, created.Id, LoopCommand.FormatInterval(loopInterval!.Value))));
 
                         LoopDriver driver = new LoopDriver(loopScheduler);
                         await driver.RunAsync(async (LoopDefinition loop, string iterationPrompt, CancellationToken token) =>
                         {
-                            Console.Error.WriteLine(ConsoleMessageStyler.Notification("Loop " + loop.Id + ", iteration " + loop.IterationCount + " of at most " + loop.MaxIterations + "."));
+                            Console.Error.WriteLine(ConsoleMessageStyler.Notification(Loc.Plural("cli.print.loopIteration", loop.MaxIterations, loop.Id, loop.IterationCount)));
                             loopOptions.ConversationHistory = history;
                             PrintTurnResult iteration = await RunTurnAsync(
                                 iterationPrompt, loopOptions, runtime, plan, outputSchemaJson, sessionId, settings.Verbose, token).ConfigureAwait(false);
@@ -624,7 +624,7 @@ namespace Mux.Cli.Commands
                         if (final != null)
                         {
                             Console.Error.WriteLine(ConsoleMessageStyler.Notification(
-                                "Loop " + final.Id + " ended after " + final.IterationCount + " iteration(s): " + (final.StatusReason ?? final.Status.ToString().ToLowerInvariant()) + "."));
+                                Loc.Plural("cli.print.loopEnded", final.IterationCount, final.Id, final.StatusReason ?? final.Status.ToString().ToLowerInvariant())));
                         }
 
                         cts.Token.ThrowIfCancellationRequested();
@@ -654,7 +654,7 @@ namespace Mux.Cli.Commands
                             sessionId,
                             loadedSnapshot,
                             runtime,
-                            jsonlInput ? "(multi-turn session)" : prompt,
+                            jsonlInput ? "(multi-turn session)" : prompt, // i18n: ignore
                             latestConversation,
                             settings.Labels,
                             settings.Tags,
@@ -665,7 +665,7 @@ namespace Mux.Cli.Commands
                 {
                     EmitRuntimeError(
                         outputFormat,
-                        CreateRuntimeError("cancelled", "Operation was cancelled.", runtime),
+                        CreateRuntimeError("cancelled", "Operation was cancelled.", runtime), // i18n: ignore
                         runtime.MuxSettings.IgnoreCertErrors);
                     exitCode = 1;
                 }
@@ -709,7 +709,7 @@ namespace Mux.Cli.Commands
                     {
                         ToolCallId = toolName,
                         Success = false,
-                        Content = JsonSerializer.Serialize(new { error = "unknown_mcp_tool", message = $"MCP tool '{toolName}' is not available." })
+                        Content = JsonSerializer.Serialize(new { error = "unknown_mcp_tool", message = $"MCP tool '{toolName}' is not available." }) // i18n: ignore
                     }));
 
             loopOptions.PermissionPrompt = prompter.PromptAsync;
@@ -733,7 +733,7 @@ namespace Mux.Cli.Commands
             if (!available)
             {
                 Console.Error.WriteLine(ConsoleMessageStyler.Notification(
-                    $"Warning: permission prompt tool '{prompter.ToolName}' is not available; tool calls that need approval will be denied."));
+                    Loc.T("cli.print.permissionToolUnavailable", prompter.ToolName)));
             }
         }
 
@@ -832,7 +832,7 @@ namespace Mux.Cli.Commands
                             stepCount = heartbeatEvent.StepNumber;
                             if (plan.Format == OutputFormatEnum.Text)
                             {
-                                Console.Error.WriteLine(ConsoleMessageStyler.Notification($"Working... (step {heartbeatEvent.StepNumber})"));
+                                Console.Error.WriteLine(ConsoleMessageStyler.Notification(Loc.T("cli.print.working", heartbeatEvent.StepNumber)));
                             }
                             break;
 
@@ -840,7 +840,7 @@ namespace Mux.Cli.Commands
                             if (plan.Format == OutputFormatEnum.Text)
                             {
                                 string contextLine =
-                                    $"Context usage: est. {contextStatusEvent.EstimatedTokens} / {contextStatusEvent.UsableInputLimit} tokens | {contextStatusEvent.RemainingTokens} remaining.";
+                                    Loc.T("cli.print.contextUsage", contextStatusEvent.EstimatedTokens, contextStatusEvent.UsableInputLimit, contextStatusEvent.RemainingTokens);
                                 if (string.Equals(contextStatusEvent.WarningLevel, "critical", StringComparison.Ordinal))
                                 {
                                     Console.Error.WriteLine(ConsoleMessageStyler.Failure(contextLine));
@@ -857,14 +857,14 @@ namespace Mux.Cli.Commands
                             {
                                 Console.Error.WriteLine(
                                     ConsoleMessageStyler.Notification(
-                                        $"Auto-compacted context ({contextCompactedEvent.Strategy}): est. {contextCompactedEvent.EstimatedTokensBefore} -> {contextCompactedEvent.EstimatedTokensAfter} tokens."));
+                                        Loc.T("cli.print.autoCompacted", contextCompactedEvent.Strategy, contextCompactedEvent.EstimatedTokensBefore, contextCompactedEvent.EstimatedTokensAfter)));
                             }
                             break;
 
                         case ErrorEvent errorEvent:
                             if (plan.Format == OutputFormatEnum.Text)
                             {
-                                Console.Error.WriteLine(ConsoleMessageStyler.Failure($"Error: {errorEvent.Code}: {errorEvent.Message}"));
+                                Console.Error.WriteLine(ConsoleMessageStyler.Failure(Loc.T("cli.print.errorWithCode", errorEvent.Code, errorEvent.Message)));
                                 CertificateWarningHint.WriteIfNeeded(
                                     errorEvent.Code,
                                     errorEvent.Message,
@@ -880,7 +880,7 @@ namespace Mux.Cli.Commands
                             stepCount++;
                             if (plan.Format == OutputFormatEnum.Text)
                             {
-                                Console.Error.WriteLine(ConsoleMessageStyler.Notification($"Working... (step {stepCount})"));
+                                Console.Error.WriteLine(ConsoleMessageStyler.Notification(Loc.T("cli.print.working", stepCount)));
                                 if (verbose)
                                 {
                                     string summary = ToolCallRenderer.FormatToolSummary(
@@ -900,7 +900,7 @@ namespace Mux.Cli.Commands
                                     Console.Error.WriteLine(
                                         ConsoleMessageStyler.Failure(
                                             ToolCallRenderer.FormatToolLogLine(
-                                                $"Tool call denied in non-interactive mode: {proposedEvent.ToolCall.Name}",
+                                                Loc.T("cli.print.toolCallDenied", proposedEvent.ToolCall.Name),
                                                 isTerminal: true)));
                                 }
                                 if (exitCode == 0) exitCode = 2;
@@ -912,7 +912,7 @@ namespace Mux.Cli.Commands
                             {
                                 if (verbose)
                                 {
-                                    string resultPreview = completedEvent.Result.Content ?? "(no content)";
+                                    string resultPreview = completedEvent.Result.Content ?? Loc.T("cli.print.noContent");
                                     if (resultPreview.Length > 200)
                                     {
                                         resultPreview = resultPreview.Substring(0, 200) + "...";
@@ -963,7 +963,7 @@ namespace Mux.Cli.Commands
                     {
                         EmitRuntimeError(
                             plan.Format,
-                            CreateRuntimeError("schema_validation_failed", $"Output did not conform to --output-schema: {schemaViolation}", runtime),
+                            CreateRuntimeError("schema_validation_failed", $"Output did not conform to --output-schema: {schemaViolation}", runtime), // i18n: ignore
                             runtime.MuxSettings.IgnoreCertErrors);
                         exitCode = 1;
                         schemaFailed = true;
@@ -1089,10 +1089,10 @@ namespace Mux.Cli.Commands
 
         private static string BuildSchemaDirective(string schemaJson)
         {
-            return "You must respond with a single JSON value that strictly conforms to the following JSON "
-                + "Schema. Output only the JSON value — no prose, no explanation, and no Markdown code fences."
+            return "You must respond with a single JSON value that strictly conforms to the following JSON " // i18n: ignore
+                + "Schema. Output only the JSON value — no prose, no explanation, and no Markdown code fences." // i18n: ignore
                 + Environment.NewLine + Environment.NewLine
-                + "JSON Schema:" + Environment.NewLine + schemaJson;
+                + "JSON Schema:" + Environment.NewLine + schemaJson; // i18n: ignore
         }
 
         private static string ResolvePrompt(PrintSettings settings)
@@ -1312,7 +1312,7 @@ namespace Mux.Cli.Commands
             }
             else
             {
-                Console.Error.WriteLine(ConsoleMessageStyler.Failure($"Error: {errorEvent.Message}"));
+                Console.Error.WriteLine(ConsoleMessageStyler.Failure(Loc.T("cli.print.error", errorEvent.Message)));
                 CertificateWarningHint.WriteIfNeeded(errorEvent.Code, errorEvent.Message, ignoreCertErrors);
             }
         }

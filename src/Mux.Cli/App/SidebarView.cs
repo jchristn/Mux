@@ -4,6 +4,7 @@ namespace Mux.Cli.App
     using System.Collections.Generic;
     using Mux.Core.Conversation;
     using Mux.Core.Jobs;
+    using Mux.Localization;
     using TUIKit;
     using TUIKit.Content;
 
@@ -104,34 +105,34 @@ namespace Mux.Cli.App
 
                 _Pane.WriteLine(Text.From(string.Empty));
 
-                string status = stats.Busy ? "running" : "idle";
+                string status = Loc.T(stats.Busy ? "tui.sidebar.statusRunning" : "tui.sidebar.statusIdle");
                 if (stats.Queued > 0)
                 {
-                    status += $" · {stats.Queued} queued";
+                    status = Loc.Plural("tui.sidebar.statusQueued", stats.Queued, status);
                 }
 
-                _Pane.WriteLine(Text.From(Fit("STATUS")).Bold());
+                _Pane.WriteLine(Text.From(Fit(Loc.T("tui.sidebar.status"))).Bold());
                 _Pane.WriteLine(Text.From(Fit(" " + status)).Dim());
 
                 if (stats.TaskTotal > 0)
                 {
-                    _Pane.WriteLine(Text.From(Fit(Row("TASKS", stats.TaskCompleted + "/" + stats.TaskTotal))).Dim());
+                    _Pane.WriteLine(Text.From(Fit(Row(Loc.T("tui.sidebar.tasks"), stats.TaskCompleted + "/" + stats.TaskTotal))).Dim());
                 }
 
                 if (_EffortLabel.Length > 0)
                 {
-                    _Pane.WriteLine(Text.From(Fit(Row("EFFORT", _EffortLabel))).Dim());
+                    _Pane.WriteLine(Text.From(Fit(Row(Loc.T("tui.sidebar.effort"), _EffortLabel))).Dim());
                 }
 
                 if (_ThinkingLabel.Length > 0)
                 {
-                    _Pane.WriteLine(Text.From(Fit(Row("THINK", _ThinkingLabel))).Dim());
+                    _Pane.WriteLine(Text.From(Fit(Row(Loc.T("tui.sidebar.think"), _ThinkingLabel))).Dim());
                 }
 
                 if (_LoopLines.Count > 0)
                 {
                     _Pane.WriteLine(Text.From(string.Empty));
-                    _Pane.WriteLine(Text.From(Fit("LOOPS")).Bold());
+                    _Pane.WriteLine(Text.From(Fit(Loc.T("tui.sidebar.loops"))).Bold());
                     foreach (string line in _LoopLines)
                     {
                         _Pane.WriteLine(Text.From(Fit(line)).Dim());
@@ -141,7 +142,7 @@ namespace Mux.Cli.App
                 if (_ProcessLines.Count > 0)
                 {
                     _Pane.WriteLine(Text.From(string.Empty));
-                    _Pane.WriteLine(Text.From(Fit("PROCESSES")).Bold());
+                    _Pane.WriteLine(Text.From(Fit(Loc.T("tui.sidebar.processes"))).Bold());
                     foreach (string line in _ProcessLines)
                     {
                         _Pane.WriteLine(Text.From(Fit(line)).Dim());
@@ -149,25 +150,25 @@ namespace Mux.Cli.App
                 }
 
                 _Pane.WriteLine(Text.From(string.Empty));
-                _Pane.WriteLine(Text.From(Fit("THIS TURN")).Bold());
-                _Pane.WriteLine(Text.From(Fit(Row("TTFT", FormatMs(stats.LastTtftMs)))));
-                _Pane.WriteLine(Text.From(Fit(Row("Stream", FormatMs(stats.LastStreamMs)))));
-                _Pane.WriteLine(Text.From(Fit(Row("Context", FormatTokens(stats.LastContextTokens)))));
+                _Pane.WriteLine(Text.From(Fit(Loc.T("tui.sidebar.thisTurn"))).Bold());
+                _Pane.WriteLine(Text.From(Fit(Row(Loc.T("tui.sidebar.ttft"), FormatMs(stats.LastTtftMs)))));
+                _Pane.WriteLine(Text.From(Fit(Row(Loc.T("tui.sidebar.stream"), FormatMs(stats.LastStreamMs)))));
+                _Pane.WriteLine(Text.From(Fit(Row(Loc.T("tui.sidebar.context"), FormatTokens(stats.LastContextTokens)))));
 
                 _Pane.WriteLine(Text.From(string.Empty));
-                _Pane.WriteLine(Text.From(Fit("SESSION")).Bold());
-                _Pane.WriteLine(Text.From(Fit(Row("Turns", stats.Turns.ToString()))));
-                _Pane.WriteLine(Text.From(Fit(Row("TTFT avg", FormatMs(AverageTtft(stats))))));
-                _Pane.WriteLine(Text.From(Fit(Row("Stream", FormatMs(stats.SessionStreamMs)))));
-                _Pane.WriteLine(Text.From(Fit(Row("In tok", FormatTokens(stats.InputTokens)))));
-                _Pane.WriteLine(Text.From(Fit(Row("Out tok", FormatTokens(stats.OutputTokens)))));
-                _Pane.WriteLine(Text.From(Fit(Row("Cached", FormatTokens(stats.CachedTokens)))));
+                _Pane.WriteLine(Text.From(Fit(Loc.T("tui.sidebar.session"))).Bold());
+                _Pane.WriteLine(Text.From(Fit(Row(Loc.T("tui.sidebar.turns"), stats.Turns.ToString()))));
+                _Pane.WriteLine(Text.From(Fit(Row(Loc.T("tui.sidebar.ttftAverage"), FormatMs(AverageTtft(stats))))));
+                _Pane.WriteLine(Text.From(Fit(Row(Loc.T("tui.sidebar.stream"), FormatMs(stats.SessionStreamMs)))));
+                _Pane.WriteLine(Text.From(Fit(Row(Loc.T("tui.sidebar.inputTokens"), FormatTokens(stats.InputTokens)))));
+                _Pane.WriteLine(Text.From(Fit(Row(Loc.T("tui.sidebar.outputTokens"), FormatTokens(stats.OutputTokens)))));
+                _Pane.WriteLine(Text.From(Fit(Row(Loc.T("tui.sidebar.cachedTokens"), FormatTokens(stats.CachedTokens)))));
 
                 // Only surface cost once there is spend to show, so a zero-cost session (local models, or
                 // before any priced tokens) does not carry a "$—" row.
                 if (stats.SessionCostUsd > 0)
                 {
-                    _Pane.WriteLine(Text.From(Fit(Row("Cost", FormatUsd(stats.SessionCostUsd)))));
+                    _Pane.WriteLine(Text.From(Fit(Row(Loc.T("tui.sidebar.cost"), FormatUsd(stats.SessionCostUsd)))));
                 }
             }
         }
@@ -184,13 +185,13 @@ namespace Mux.Cli.App
         {
             if (loop is null) throw new ArgumentNullException(nameof(loop));
 
-            string pacing = loop.IsSelfPaced ? "self" : LoopCommand.FormatInterval(TimeSpan.FromSeconds(loop.IntervalSeconds!.Value));
+            string pacing = loop.IsSelfPaced ? Loc.T("tui.sidebar.loopSelfPaced") : LoopCommand.FormatInterval(TimeSpan.FromSeconds(loop.IntervalSeconds!.Value));
             string state = loop.Status switch
             {
-                LoopStatusEnum.Running => "running",
-                LoopStatusEnum.Paused => "paused",
-                LoopStatusEnum.Scheduled => loop.NextFireUtc.HasValue && loop.NextFireUtc.Value > now ? "in " + LoopCommand.FormatInterval(loop.NextFireUtc.Value - now) : "due",
-                _ => "done"
+                LoopStatusEnum.Running => Loc.T("tui.sidebar.statusRunning"),
+                LoopStatusEnum.Paused => Loc.T("tui.sidebar.loopPaused"),
+                LoopStatusEnum.Scheduled => loop.NextFireUtc.HasValue && loop.NextFireUtc.Value > now ? Loc.T("tui.sidebar.loopNextIn", LoopCommand.FormatInterval(loop.NextFireUtc.Value - now)) : Loc.T("tui.sidebar.loopDue"),
+                _ => Loc.T("tui.sidebar.loopDone")
             };
 
             return " " + loop.Id + " " + pacing + " " + loop.IterationCount + "/" + loop.MaxIterations + " " + state;
@@ -213,7 +214,7 @@ namespace Mux.Cli.App
                 return " ● " + info.Id + " " + label;
             }
 
-            string state = info.StoppedByUser ? "stopped" : "exit " + (info.ExitCode.HasValue ? info.ExitCode.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "?");
+            string state = info.StoppedByUser ? Loc.T("tui.sidebar.processStopped") : Loc.T("tui.sidebar.processExit", info.ExitCode.HasValue ? info.ExitCode.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "?");
             return " ○ " + info.Id + " " + state + " " + label;
         }
 

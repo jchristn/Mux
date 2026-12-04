@@ -4,6 +4,7 @@ namespace Mux.Cli.App
     using System.Collections.Generic;
     using System.Threading;
     using Mux.Core.Jobs;
+    using Mux.Localization;
 
     /// <summary>
     /// Recurring prompts (<c>/loop</c>, <c>/loops</c>) for the interactive shell.
@@ -56,7 +57,7 @@ namespace Mux.Cli.App
         {
             if (_Context.Loops == null)
             {
-                _Shell.WriteNotice("Loops are not available in this shell.");
+                _Shell.WriteNotice(Loc.T("tui.loops.unavailable"));
                 return;
             }
 
@@ -69,7 +70,7 @@ namespace Mux.Cli.App
 
             if (!LoopCommand.TryParse(argument, out LoopCommand? command, out string error) || command == null)
             {
-                _Shell.WriteNotice("⚠ " + error);
+                _Shell.WriteNotice(Loc.T("tui.presentation.warning", error));
                 return;
             }
 
@@ -80,17 +81,15 @@ namespace Mux.Cli.App
             }
             catch (ArgumentException ex)
             {
-                _Shell.WriteNotice("⚠ " + ex.Message.Split(" (Parameter")[0]);
+                _Shell.WriteNotice(Loc.T("tui.presentation.warning", ex.Message.Split(" (Parameter")[0]));
                 return;
             }
 
             string pacing = loop.IsSelfPaced
-                ? "self-paced (the model schedules each next run with schedule_next, or stops)"
-                : "every " + LoopCommand.FormatInterval(TimeSpan.FromSeconds(loop.IntervalSeconds!.Value));
-            string capped = command.MaxIterations.HasValue && command.MaxIterations.Value > loop.MaxIterations
-                ? " (lowered to the loopMaxIterations setting)"
-                : string.Empty;
-            _Shell.WriteNotice("✓ Loop " + loop.Id + " created: " + pacing + ", at most " + loop.MaxIterations + " iterations" + capped + ". It starts when the shell is idle. /loops lists loops; /loops cancel " + loop.Id + " stops it.");
+                ? Loc.T("tui.loops.selfPaced")
+                : Loc.T("tui.loops.every", LoopCommand.FormatInterval(TimeSpan.FromSeconds(loop.IntervalSeconds!.Value)));
+            bool capped = command.MaxIterations.HasValue && command.MaxIterations.Value > loop.MaxIterations;
+            _Shell.WriteNotice(Loc.Plural(capped ? "tui.loops.createdCapped" : "tui.loops.created", loop.MaxIterations, loop.Id, pacing));
             _Controllers.Session.AutoSave();
             _Shell.RefreshSidebar();
             OnLoopTick();
@@ -104,7 +103,7 @@ namespace Mux.Cli.App
         {
             if (_Context.Loops == null)
             {
-                _Shell.WriteNotice("Loops are not available in this shell.");
+                _Shell.WriteNotice(Loc.T("tui.loops.unavailable"));
                 return;
             }
 
@@ -119,13 +118,13 @@ namespace Mux.Cli.App
 
             if (verb != "cancel" && verb != "stop" && verb != "pause" && verb != "resume")
             {
-                _Shell.WriteNotice("Usage: /loops [list | cancel <id|all> | pause <id> | resume <id>]");
+                _Shell.WriteNotice(Loc.T("tui.loops.usage"));
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(target))
             {
-                _Shell.WriteNotice("⚠ Name a loop: /loops " + verb + " <id>" + (verb == "pause" || verb == "resume" ? string.Empty : " (or all)") + ".");
+                _Shell.WriteNotice(Loc.T(verb == "pause" || verb == "resume" ? "tui.loops.nameLoop" : "tui.loops.nameLoopOrAll", verb));
                 return;
             }
 
@@ -135,14 +134,14 @@ namespace Mux.Cli.App
             {
                 int count = _Context.Loops.CancelAll();
                 changed = count > 0;
-                done = count == 1 ? "Stopped 1 loop." : "Stopped " + count + " loops.";
+                done = Loc.Plural("tui.loops.stoppedAll", count);
             }
             else
             {
                 LoopDefinition? loop = _Context.Loops.Get(target);
                 if (loop == null)
                 {
-                    _Shell.WriteNotice("⚠ No loop has the id '" + target + "'. /loops lists them.");
+                    _Shell.WriteNotice(Loc.T("tui.loops.notFound", target));
                     return;
                 }
 
@@ -150,22 +149,22 @@ namespace Mux.Cli.App
                 {
                     case "pause":
                         changed = _Context.Loops.Pause(loop.Id);
-                        done = changed ? "Paused loop " + loop.Id + "." : "Loop " + loop.Id + " is " + loop.Status.ToString().ToLowerInvariant() + " and cannot be paused now.";
+                        done = changed ? Loc.T("tui.loops.paused", loop.Id) : Loc.T("tui.loops.cannotPause", loop.Id, StatusLabel(loop.Status));
                         break;
                     case "resume":
                         changed = _Context.Loops.Resume(loop.Id);
-                        done = changed ? "Resumed loop " + loop.Id + "." : "Loop " + loop.Id + " is " + loop.Status.ToString().ToLowerInvariant() + ", not paused.";
+                        done = changed ? Loc.T("tui.loops.resumed", loop.Id) : Loc.T("tui.loops.notPaused", loop.Id, StatusLabel(loop.Status));
                         break;
                     default:
                         changed = _Context.Loops.Cancel(loop.Id);
                         done = changed
-                            ? "Stopped loop " + loop.Id + (loop.Status == LoopStatusEnum.Running ? "; the running iteration finishes first." : ".")
-                            : "Loop " + loop.Id + " has already ended.";
+                            ? Loc.T(loop.Status == LoopStatusEnum.Running ? "tui.loops.stoppedRunning" : "tui.loops.stopped", loop.Id)
+                            : Loc.T("tui.loops.alreadyEnded", loop.Id);
                         break;
                 }
             }
 
-            _Shell.WriteNotice((changed ? "✓ " : "⚠ ") + done);
+            _Shell.WriteNotice(Loc.T(changed ? "tui.presentation.success" : "tui.presentation.warning", done));
             if (changed)
             {
                 _Controllers.Session.AutoSave();
@@ -253,17 +252,17 @@ namespace Mux.Cli.App
                     }
 
                     loops.Complete(started.Id, failed: true);
-                    _Shell.WriteNotice("⚠ Loop " + started.Id + " paused: a user-prompt-submit hook blocked its prompt.");
+                    _Shell.WriteNotice(Loc.T("tui.loops.hookBlocked", started.Id));
                     _Shell.RefreshSidebar();
                     return;
                 }
 
-                _Shell.WriteNotice("↻ Loop " + started.Id + ", iteration " + started.IterationCount + " of at most " + started.MaxIterations);
+                _Shell.WriteNotice(Loc.Plural("tui.loops.iterationStarted", started.MaxIterations, started.Id, started.IterationCount));
                 _Controllers.Turns.RunTurn(prompt);
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("⚠ Loop tick failed: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.loops.tickFailed", ex.Message));
             }
             finally
             {
@@ -293,16 +292,18 @@ namespace Mux.Cli.App
             {
                 case LoopStatusEnum.Scheduled:
                     string wait = loop.NextFireUtc.HasValue ? LoopCommand.FormatInterval(loop.NextFireUtc.Value - _Context.Loops.UtcNow) : "0s";
-                    _Shell.WriteNotice("↻ Loop " + loop.Id + ": next iteration in " + wait + (loop.IsSelfPaced && !string.IsNullOrEmpty(loop.LastReason) ? " (" + loop.LastReason + ")" : string.Empty) + ".");
+                    _Shell.WriteNotice(loop.IsSelfPaced && !string.IsNullOrEmpty(loop.LastReason)
+                        ? Loc.T("tui.loops.nextIterationReason", loop.Id, wait, loop.LastReason)
+                        : Loc.T("tui.loops.nextIteration", loop.Id, wait));
                     break;
                 case LoopStatusEnum.Paused:
-                    _Shell.WriteNotice("⏸ Loop " + loop.Id + " paused: " + loop.StatusReason + ".");
+                    _Shell.WriteNotice(Loc.T("tui.loops.pausedReason", loop.Id, loop.StatusReason));
                     break;
                 case LoopStatusEnum.Completed:
-                    _Shell.WriteNotice("✓ Loop " + loop.Id + " finished: " + loop.StatusReason + ".");
+                    _Shell.WriteNotice(Loc.T("tui.loops.finishedReason", loop.Id, loop.StatusReason));
                     break;
                 default:
-                    _Shell.WriteNotice("■ Loop " + loop.Id + " stopped: " + loop.StatusReason + ".");
+                    _Shell.WriteNotice(Loc.T("tui.loops.stoppedReason", loop.Id, loop.StatusReason));
                     break;
             }
         }
@@ -321,12 +322,12 @@ namespace Mux.Cli.App
             IReadOnlyList<LoopDefinition> loops = _Context.Loops.List();
             if (loops.Count == 0)
             {
-                _Shell.WriteNotice("No loops. Start one with /loop 5m <prompt> (fixed interval) or /loop <prompt> (self-paced).");
+                _Shell.WriteNotice(Loc.T("tui.loops.empty"));
                 return;
             }
 
             DateTime now = _Context.Loops.UtcNow;
-            _Shell.WriteNotice("Loops (id, pacing, iterations, state, prompt):");
+            _Shell.WriteNotice(Loc.T("tui.loops.listHeader"));
             foreach (LoopDefinition loop in loops)
             {
                 string line = "  " + LoopScheduler.Describe(loop, now);
@@ -336,6 +337,18 @@ namespace Mux.Cli.App
                 }
 
                 _Shell.WriteNotice(line);
+            }
+        }
+
+        private static string StatusLabel(LoopStatusEnum status)
+        {
+            switch (status)
+            {
+                case LoopStatusEnum.Scheduled: return Loc.T("tui.loops.statusScheduled");
+                case LoopStatusEnum.Running: return Loc.T("tui.loops.statusRunning");
+                case LoopStatusEnum.Paused: return Loc.T("tui.loops.statusPaused");
+                case LoopStatusEnum.Completed: return Loc.T("tui.loops.statusCompleted");
+                default: return Loc.T("tui.loops.statusStopped");
             }
         }
 

@@ -2,6 +2,7 @@ namespace Mux.Desktop.Conversation
 {
     using System;
     using System.Globalization;
+    using Mux.Localization;
 
     /// <summary>
     /// The telemetry shown under a finished chat turn: timing (time to first token, streaming, total), token
@@ -56,16 +57,28 @@ namespace Mux.Desktop.Conversation
         #region Public-Methods
 
         /// <summary>
-        /// The compact label shown under the turn, for example <c>ⓘ  1.2 s · 345 tokens processed · 2 model calls</c>.
+        /// The compact label shown under the turn in English, for example
+        /// <c>ⓘ  1.2 s · 345 tokens processed · 2 model calls</c>.
         /// </summary>
         /// <returns>The summary label.</returns>
         public string BuildSummary()
         {
-            string summary = "ⓘ  " + FormatMs(TotalMs) + " · " + TotalTokens.ToString("N0", CultureInfo.InvariantCulture) + " tokens processed";
+            return BuildSummary(null);
+        }
+
+        /// <summary>
+        /// The compact label shown under the turn in a translator's language, for example
+        /// <c>ⓘ  1.2 s · 345 tokens processed · 2 model calls</c> in English.
+        /// </summary>
+        /// <param name="translator">The translator for the display language, or null for English.</param>
+        /// <returns>The summary label.</returns>
+        public string BuildSummary(Translator? translator)
+        {
+            Translator text = translator ?? _English;
+            string summary = text.Plural("turn.info.summary", TotalTokens, FormatMs(TotalMs));
             if (ModelCalls.HasValue)
             {
-                summary += " · " + ModelCalls.Value.ToString(CultureInfo.InvariantCulture)
-                    + (ModelCalls.Value == 1 ? " model call" : " model calls");
+                summary += " · " + text.Plural("turn.info.modelCalls", ModelCalls.Value);
             }
 
             return summary;
@@ -106,8 +119,10 @@ namespace Mux.Desktop.Conversation
 
         #region Private-Members
 
-        private const string DefaultTimingFormat = "First model call: time to first token {0} ms\nModel streaming (all calls): {1} ms\nTotal turn time: {2}\nTokens processed across this turn: input {3} · output {4} · total {5}";
-        private const string DefaultActivityFormat = "Model calls: {5} · steps: {0} · tool calls: {1} · run errors: {2}\nEstimated context: ~{3} tokens · status: {4}";
+        private static readonly Translator _English = new Translator(LocaleRegistry.SourceLocaleCode);
+
+        private static string DefaultTimingFormat => _English.T("main.turnInfo.tip");
+        private static string DefaultActivityFormat => _English.T("main.turnInfo.more");
 
         #endregion
 

@@ -4,11 +4,11 @@ namespace Mux.Desktop.I18n
     /// Stable translation keys for user-facing strings. Keys — not English sentences — are the identifiers
     /// used throughout the UI, so a locale change never requires editing view code. Desktop-specific keys are
     /// defined here; keys shared with the <c>mux serve</c> dashboard (nav, actions, tags) reuse the dashboard's
-    /// dotted names so the two front ends share the same authored translations (see <c>DashboardStrings</c>).
+    /// dotted names, resolved through the shared Mux.Localization catalog (desktop area).
     /// </summary>
     public static class StringKeys
     {
-        // --- Desktop-specific chrome (see DesktopStrings) ---
+        // --- Desktop-specific chrome ---
 
         /// <summary>The application title ("mux").</summary>
         public const string AppTitle = "app.title";
@@ -67,7 +67,7 @@ namespace Mux.Desktop.I18n
         /// <summary>License descriptor shown in the About window.</summary>
         public const string License = "about.license";
 
-        // --- Shared with the dashboard (see DashboardStrings) ---
+        // --- Usage and navigation keys ---
 
         /// <summary>Language selector label.</summary>
         public const string LangLabel = "lang.label";

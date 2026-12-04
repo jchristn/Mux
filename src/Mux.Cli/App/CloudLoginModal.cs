@@ -3,6 +3,7 @@ namespace Mux.Cli.App
     using System;
     using System.Collections.Generic;
     using Mux.Core.Cloud;
+    using Mux.Localization;
     using TUIKit;
     using TUIKit.Input;
     using TUIKit.Modals;
@@ -45,11 +46,11 @@ namespace Mux.Cli.App
             _ServerUrl = new TextField { Value = serverUrl ?? string.Empty };
             _MachineName = new TextField { Value = machineName ?? string.Empty };
             _Form = new Form();
-            _Form.AddSection("Sign in to Mux Cloud");
-            _Form.Add("Email", _Email, () => string.IsNullOrWhiteSpace(_Email.Value) ? "Email is required." : null);
-            _Form.Add("Password", _Password, () => string.IsNullOrEmpty(_Password.Value) ? "Password is required." : null);
-            _Form.Add("Server URL", _ServerUrl);
-            _Form.Add("Machine name", _MachineName);
+            _Form.AddSection(Loc.T("tui.cloud.signInSection"));
+            _Form.Add(Loc.T("tui.cloud.email"), _Email, () => string.IsNullOrWhiteSpace(_Email.Value) ? Loc.T("tui.cloud.emailRequired") : null);
+            _Form.Add(Loc.T("tui.cloud.password"), _Password, () => string.IsNullOrEmpty(_Password.Value) ? Loc.T("tui.cloud.passwordRequired") : null);
+            _Form.Add(Loc.T("tui.cloud.serverUrl"), _ServerUrl);
+            _Form.Add(Loc.T("tui.cloud.machineName"), _MachineName);
             _Form.SubmitRequested += (sender, e) => Close(new CloudLoginInput
             {
                 Email = _Email.Value.Trim(),
@@ -145,7 +146,7 @@ namespace Mux.Cli.App
 
             string? errors = _Host.ErrorSummary;
             string? reveal = SecretFields.Hint(_Form.FocusedLeaf, "password");
-            string hint = errors ?? (reveal == null ? "Tab/↑↓ move · Enter sign in · Esc cancel" : "Tab/↑↓ move · " + reveal + " · Enter sign in · Esc cancel");
+            string hint = errors ?? (reveal == null ? Loc.T("tui.cloud.formHint") : Loc.T("tui.cloud.formHintSecret", reveal));
             surface.DrawText(contentX, hintRow, hint.Length > contentWidth ? hint.Substring(0, contentWidth) : hint, CellStyle.Default.WithForeground(Color.FromPalette((byte)(errors != null ? 9 : 8))));
         }
 

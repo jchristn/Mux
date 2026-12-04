@@ -5,6 +5,7 @@ namespace Mux.Cli.App
     using System.Diagnostics;
     using System.IO;
     using System.Text;
+    using Mux.Localization;
 
     /// <summary>
     /// Copies text to the system clipboard from the terminal. It tries the platform's clipboard command first
@@ -62,12 +63,11 @@ namespace Mux.Cli.App
         public static string Copy(string? text)
         {
             string value = text ?? string.Empty;
-            string count = value.Length == 1 ? "1 character" : value.Length + " characters";
             foreach (string[] candidate in GetCommandCandidates(OperatingSystem.IsWindows(), OperatingSystem.IsMacOS()))
             {
                 if (TryRunCommand(candidate, value))
                 {
-                    return "Copied " + count + " to the clipboard (" + candidate[0] + ").";
+                    return Loc.Plural("tui.clipboard.copied", value.Length, candidate[0]);
                 }
             }
 
@@ -76,11 +76,11 @@ namespace Mux.Cli.App
                 TextWriter output = Console.Out;
                 output.Write(BuildOsc52(value));
                 output.Flush();
-                return "Sent " + count + " to the terminal clipboard (OSC 52); paste to check your terminal allows it.";
+                return Loc.Plural("tui.clipboard.sentOsc52", value.Length);
             }
             catch (Exception ex)
             {
-                return "Copy failed: " + ex.Message;
+                return Loc.T("tui.clipboard.failed", ex.Message);
             }
         }
 

@@ -16,13 +16,13 @@ namespace Test.Shared.Suites
     using Mux.Core.Models;
     using Mux.Core.Sessions;
     using Mux.Core.Telemetry;
-    using Mux.Desktop.I18n;
     using Mux.Server;
+    using Test.Shared.Support;
     using Touchstone.Core;
 
     /// <summary>
     /// Touchstone suite for the usage charts shared by the clients: the chart strings the desktop takes from the
-    /// shared <see cref="DashboardStrings"/> catalog in every locale, CSV parity between Mux.Core's
+    /// shared Mux.Localization catalog in every locale, CSV parity between Mux.Core's
     /// <see cref="UsageCsv"/> and the VS Code charts, and a live server over a seeded store answering each call the
     /// charts make. The web dashboard's usage page is covered by its own tests in <c>dashboard/</c>.
     /// </summary>
@@ -64,13 +64,13 @@ namespace Test.Shared.Suites
                 "Usage charts: shared strings, CSV parity with Mux.Core, and the usage API",
                 new List<TestCaseDescriptor>
                 {
-                    new TestCaseDescriptor(SuiteId, "Localized", "Every usage-chart string the desktop shares is in DashboardStrings for every locale, with real translations", (CancellationToken ct) =>
+                    new TestCaseDescriptor(SuiteId, "Localized", "Every usage-chart string the desktop shares is in the shared catalog for every locale, with real translations", (CancellationToken ct) =>
                     {
-                        Dictionary<string, Dictionary<string, string>> catalog = DashboardStrings.Build();
-                        MuxAssert.AreEqual(11, DashboardStrings.Locales.Count, "eleven locales");
+                        Dictionary<string, Dictionary<string, string>> catalog = CatalogMaps.Build();
+                        MuxAssert.AreEqual(12, CatalogMaps.Locales.Count, "twelve locales");
                         foreach (string key in _NewKeys)
                         {
-                            foreach (string locale in DashboardStrings.Locales)
+                            foreach (string locale in CatalogMaps.Locales)
                             {
                                 MuxAssert.IsTrue(catalog[locale].TryGetValue(key, out string? value) && !string.IsNullOrWhiteSpace(value), locale + ":" + key);
                             }
@@ -78,7 +78,7 @@ namespace Test.Shared.Suites
 
                         foreach (string key in new[] { "us.failures", "us.noFailures", "us.empty", "us.drill.hint", "us.r.quarter", "us.dim.callkind", "us.m.calls", "us.mode.lines", "us.exp.csv", "us.exp.png", "us.exp.none", "us.metric.tip" })
                         {
-                            foreach (string locale in DashboardStrings.Locales)
+                            foreach (string locale in CatalogMaps.Locales)
                             {
                                 if (locale == "en") continue;
                                 MuxAssert.AreNotEqual(catalog["en"][key], catalog[locale][key], locale + ":" + key + " is translated");

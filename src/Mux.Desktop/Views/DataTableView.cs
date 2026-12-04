@@ -9,6 +9,7 @@ namespace Mux.Desktop.Views
     using Avalonia.Media;
     using Avalonia.Threading;
     using Mux.Desktop.I18n;
+    using Mux.Localization;
 
     /// <summary>
     /// A lightweight, dependency-free sortable table. Columns are described by <see cref="TableColumn{TRow}"/>
@@ -125,7 +126,7 @@ namespace Mux.Desktop.Views
                     headerControl = new TextBlock { Text = column.Header, Foreground = theme.Muted, FontWeight = FontWeight.SemiBold };
                 }
 
-                string headerTip = column.Tooltip ?? (column.SortKey != null ? "Click to sort by " + column.Header : column.Header);
+                string headerTip = column.Tooltip ?? (column.SortKey != null ? Loc.T("table.sortBy.tip", column.Header) : column.Header);
                 headerControl.Tip(headerTip);
                 Grid.SetColumn(headerControl, c);
                 _HeaderGrid.Children.Add(headerControl);

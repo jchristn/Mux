@@ -6,13 +6,14 @@ namespace Test.Shared.Suites
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
+    using Test.Shared.Support;
     using Touchstone.Core;
 
     /// <summary>
-    /// Touchstone suite for the generated desktop string catalogs: <c>node tools/i18n/gen.js --check</c> passes
-    /// against the checked-in <c>DesktopStrings*.cs</c> and <c>DashboardStrings*.cs</c> files (a facade plus one class
-    /// per locale each), and the check fails (naming the key) when a catalog is edited by hand. Skipped when <c>node</c> is not on PATH or the source tree is not
-    /// next to the test build.
+    /// Touchstone suite for the generated VS Code string files: <c>node tools/i18n/gen.js --check</c> passes against
+    /// the checked-in <c>package.nls.*.json</c> and <c>l10n/bundle.l10n.*.json</c>, and fails (naming the file) when a
+    /// generated file is edited by hand. Skipped when <c>node</c> is not on PATH or the source tree is not next to the
+    /// test build.
     /// </summary>
     public static class I18nCatalogsSuite
     {
@@ -39,55 +40,36 @@ namespace Test.Shared.Suites
                 "Generated i18n catalogs",
                 new List<TestCaseDescriptor>
                 {
-                    new TestCaseDescriptor(SuiteId, "CatalogsMatchGenerator", "DesktopStrings*.cs and DashboardStrings*.cs are exactly what tools/i18n/gen.js generates (gen.js --check)", (CancellationToken ct) =>
+                    new TestCaseDescriptor(SuiteId, "CatalogsMatchGenerator", "The VS Code string files are exactly what tools/i18n/gen.js generates from the catalog (gen.js --check)", (CancellationToken ct) =>
                     {
-                        (int exit, string output) = RunCheck(node!, Path.Combine(repo!, "tools", "i18n", "gen.js"));
-                        MuxAssert.AreEqual(0, exit, "gen.js --check passes; run 'node tools/i18n/gen.js' after moving hand edits into the sources:\n" + output);
+                        ProcessOutcome result = RunCheck(node!, Path.Combine(repo!, "tools", "i18n", "gen.js"));
+                        MuxAssert.AreEqual(0, result.ExitCode, "gen.js --check passes; run 'node tools/i18n/gen.js' after editing the catalog:\n" + result.Output);
                         return Task.CompletedTask;
                     }, skipReason: skip),
 
-                    new TestCaseDescriptor(SuiteId, "CheckCatchesHandEdits", "gen.js --check fails and names the key when a catalog is edited by hand", (CancellationToken ct) =>
+                    new TestCaseDescriptor(SuiteId, "CheckCatchesHandEdits", "gen.js --check fails and names the file when a generated bundle is edited by hand", (CancellationToken ct) =>
                     {
                         string dir = Path.Combine(Path.GetTempPath(), "mux-i18n-" + Guid.NewGuid().ToString("N"));
                         try
                         {
-                            List<string> files = new List<string>
-                            {
-                                Path.Combine("tools", "i18n", "gen.js"),
-                                Path.Combine("tools", "i18n", "desktop-i18n.js"),
-                                Path.Combine("tools", "i18n", "dashboard-keys.js"),
-                            };
-                            string i18n = Path.Combine("src", "Mux.Desktop.Core", "I18n");
-                            foreach (string pattern in new string[] { "DesktopStrings*.cs", "DashboardStrings*.cs" })
-                            {
-                                foreach (string path in Directory.GetFiles(Path.Combine(repo!, i18n), pattern))
-                                {
-                                    files.Add(Path.Combine(i18n, Path.GetFileName(path)));
-                                }
-                            }
-
-                            foreach (string rel in files)
-                            {
-                                string target = Path.Combine(dir, rel);
-                                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                                File.Copy(Path.Combine(repo!, rel), target);
-                            }
+                            CopyTree(Path.Combine(repo!, "tools", "i18n"), Path.Combine(dir, "tools", "i18n"), "*.js");
+                            CopyTree(Path.Combine(repo!, "src", "Mux.Localization", "Catalog"), Path.Combine(dir, "src", "Mux.Localization", "Catalog"), "vscode-*.json");
+                            string extension = Path.Combine(repo!, "src", "Mux.VSCode");
+                            string target = Path.Combine(dir, "src", "Mux.VSCode");
+                            CopyTree(extension, target, "package.nls*.json", false);
+                            CopyTree(Path.Combine(extension, "l10n"), Path.Combine(target, "l10n"), "*.json");
 
                             string gen = Path.Combine(dir, "tools", "i18n", "gen.js");
-                            (int cleanExit, string cleanOutput) = RunCheck(node!, gen);
-                            MuxAssert.AreEqual(0, cleanExit, "a copied tree passes the check:\n" + cleanOutput);
+                            ProcessOutcome clean = RunCheck(node!, gen);
+                            MuxAssert.AreEqual(0, clean.ExitCode, "a copied tree passes the check:\n" + clean.Output);
 
-                            string desktop = Path.Combine(dir, "src", "Mux.Desktop.Core", "I18n", "DesktopStringsEn.cs");
-                            string text = File.ReadAllText(desktop);
-                            int at = text.IndexOf("new Dictionary<string, string>(StringComparer.Ordinal)", StringComparison.Ordinal);
-                            MuxAssert.IsTrue(at >= 0, "found the en map");
-                            int open = text.IndexOf('{', at);
-                            int lineEnd = text.IndexOf('\n', open) + 1;
-                            string eol = text[lineEnd - 2] == '\r' ? "\r\n" : "\n";
-                            File.WriteAllText(desktop, text.Insert(lineEnd, "                { \"zz.handEdited\", \"Hand edited\" }," + eol));
-                            (int exit, string output) = RunCheck(node!, gen);
-                            MuxAssert.AreEqual(1, exit, "a hand-added key fails the check:\n" + output);
-                            MuxAssert.IsTrue(output.Contains("zz.handEdited", StringComparison.Ordinal), "the report names the key:\n" + output);
+                            string bundle = Path.Combine(target, "l10n", "bundle.l10n.de.json");
+                            string original = File.ReadAllText(bundle);
+                            int brace = original.IndexOf('{');
+                            File.WriteAllText(bundle, original.Substring(0, brace + 1) + " \"Hand edited\": \"Von Hand\"," + original.Substring(brace + 1));
+                            ProcessOutcome edited = RunCheck(node!, gen);
+                            MuxAssert.AreEqual(1, edited.ExitCode, "a hand edit fails the check:\n" + edited.Output);
+                            MuxAssert.IsTrue(edited.Output.Contains("bundle.l10n.de.json", StringComparison.Ordinal), "the report names the file:\n" + edited.Output);
                         }
                         finally
                         {
@@ -109,7 +91,17 @@ namespace Test.Shared.Suites
 
         #region Private-Methods
 
-        private static (int Exit, string Output) RunCheck(string node, string genJs)
+        private static void CopyTree(string source, string target, string pattern, bool recursive = true)
+        {
+            foreach (string path in Directory.GetFiles(source, pattern, recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly))
+            {
+                string destination = Path.Combine(target, Path.GetRelativePath(source, path));
+                Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+                File.Copy(path, destination);
+            }
+        }
+
+        private static ProcessOutcome RunCheck(string node, string genJs)
         {
             ProcessStartInfo info = new ProcessStartInfo(node) { RedirectStandardError = true, RedirectStandardOutput = true, UseShellExecute = false };
             info.ArgumentList.Add(genJs);
@@ -120,14 +112,14 @@ namespace Test.Shared.Suites
             if (!process.WaitForExit(60000))
             {
                 try { process.Kill(true); } catch (Exception) { }
-                return (-1, "gen.js --check timed out");
+                return new ProcessOutcome(-1, "gen.js --check timed out");
             }
 
-            return (process.ExitCode, stdout.Result + stderr.Result);
+            return new ProcessOutcome(process.ExitCode, stdout.Result + stderr.Result);
         }
 
         /// <summary>
-        /// The repository root (the directory holding <c>tools/i18n/gen.js</c> and <c>src/</c>) found by walking up
+        /// The repository root (the directory holding <c>tools/i18n/gen.js</c> and the catalog) found by walking up
         /// from the test build, or null when the source tree is not next to it.
         /// </summary>
         private static string? FindRepoRoot()
@@ -136,7 +128,7 @@ namespace Test.Shared.Suites
             while (directory != null)
             {
                 if (File.Exists(Path.Combine(directory.FullName, "tools", "i18n", "gen.js"))
-                    && File.Exists(Path.Combine(directory.FullName, "src", "Mux.Desktop.Core", "I18n", "DesktopStrings.cs")))
+                    && Directory.Exists(Path.Combine(directory.FullName, "src", "Mux.Localization", "Catalog")))
                 {
                     return directory.FullName;
                 }

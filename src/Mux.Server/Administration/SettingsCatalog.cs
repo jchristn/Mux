@@ -94,6 +94,7 @@ namespace Mux.Server.Administration
                 Flag("ignoreCertErrors", Live, s => s.IgnoreCertErrors, (s, v) => s.IgnoreCertErrors = v, "Ignore TLS certificate errors when calling model endpoints.", "MUX_IGNORE_CERT_ERRORS"),
                 Flag("showBoundaryLines", Live, s => s.ShowBoundaryLines, (s, v) => s.ShowBoundaryLines = v, "Show boundary lines in the terminal.", null),
                 Text("systemPromptPath", Live, s => s.SystemPromptPath ?? String.Empty, (s, v) => s.SystemPromptPath = String.IsNullOrWhiteSpace(v) ? null : v.Trim(), "File with a custom system prompt; empty uses the built-in one.", SettingsTextFormatEnum.Any, null),
+                Text("locale", Live, s => s.Locale ?? String.Empty, (s, v) => s.Locale = v, "Interface language (en, es, pt, fr, it, de, zh, ar, ru, ms, hi, ja); empty follows LC_ALL, LANG, and the OS.", SettingsTextFormatEnum.Any, "MUX_LOCALE"),
                 Flag("setupCompleted", Live, s => s.SetupCompleted, (s, v) => s.SetupCompleted = v, "Whether first-run setup was completed or dismissed.", null),
                 Flag("skillsEnabled", Live, s => s.SkillsEnabled, (s, v) => s.SkillsEnabled = v, "Load skills.", null),
                 Int("skillRefreshIntervalSeconds", Live, 5, 86400, s => s.SkillRefreshIntervalSeconds, (s, v) => s.SkillRefreshIntervalSeconds = v, "How often skills are rescanned, in seconds."),

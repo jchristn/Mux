@@ -6,6 +6,7 @@ namespace Mux.Cli.Commands
     using System.Threading;
     using System.Threading.Tasks;
     using Mux.Core.Worktrees;
+    using Mux.Localization;
 
     /// <summary>
     /// Implements <c>mux worktree list|prune|remove</c>: manages the git worktrees that isolated subagents and jobs
@@ -14,8 +15,6 @@ namespace Mux.Cli.Commands
     public sealed class WorktreeCommand
     {
         #region Private-Members
-
-        private const string Usage = "Usage: mux worktree list|prune|remove <name> [--force] [--keep-branch] [--cwd <dir>] [--output-format json]";
 
         private readonly WorktreeManager _Manager;
 
@@ -60,7 +59,7 @@ namespace Mux.Cli.Commands
                 else if (arg == "--output-format" && i + 1 < args.Length) json = string.Equals(args[++i], "json", StringComparison.OrdinalIgnoreCase);
                 else if (arg.StartsWith("-", StringComparison.Ordinal))
                 {
-                    Console.Error.WriteLine("Unknown option '" + arg + "'. " + Usage);
+                    Console.Error.WriteLine(Loc.T("cli.worktree.unknownOption", arg, Loc.T("cli.worktree.usage")));
                     return 2;
                 }
                 else positional.Add(arg);
@@ -84,7 +83,7 @@ namespace Mux.Cli.Commands
                         }
                         else
                         {
-                            Console.WriteLine(pruned.Count == 0 ? "Nothing to prune." : "Pruned " + pruned.Count + ": " + string.Join(", ", pruned));
+                            Console.WriteLine(pruned.Count == 0 ? Loc.T("cli.worktree.nothingToPrune") : Loc.Plural("cli.worktree.pruned", pruned.Count, string.Join(", ", pruned)));
                         }
 
                         return 0;
@@ -92,7 +91,7 @@ namespace Mux.Cli.Commands
                     case "rm":
                         if (string.IsNullOrWhiteSpace(target))
                         {
-                            Console.Error.WriteLine(Usage);
+                            Console.Error.WriteLine(Loc.T("cli.worktree.usage"));
                             return 2;
                         }
 
@@ -103,12 +102,12 @@ namespace Mux.Cli.Commands
                         }
                         else
                         {
-                            Console.WriteLine("Removed worktree " + removed.Name + (keepBranch ? " (kept branch " + removed.Branch + ")" : " and branch " + removed.Branch) + ".");
+                            Console.WriteLine(keepBranch ? Loc.T("cli.worktree.removedKeptBranch", removed.Name, removed.Branch) : Loc.T("cli.worktree.removed", removed.Name, removed.Branch));
                         }
 
                         return 0;
                     default:
-                        Console.Error.WriteLine(Usage);
+                        Console.Error.WriteLine(Loc.T("cli.worktree.usage"));
                         return 2;
                 }
             }
@@ -148,7 +147,7 @@ namespace Mux.Cli.Commands
 
             if (worktrees.Count == 0)
             {
-                Console.WriteLine("No mux worktrees.");
+                Console.WriteLine(Loc.T("cli.worktree.none"));
                 return 0;
             }
 
@@ -170,11 +169,11 @@ namespace Mux.Cli.Commands
             if (info == null) throw new ArgumentNullException(nameof(info));
 
             List<string> state = new List<string>();
-            if (!info.Exists) state.Add("missing");
-            if (info.Dirty) state.Add("uncommitted changes");
-            if (info.CommitsAhead > 0) state.Add(info.CommitsAhead + " commit(s)");
-            if (info.Exists && !info.Dirty && info.CommitsAhead == 0) state.Add("no changes");
-            return info.Name + "  " + (info.Branch.Length > 0 ? info.Branch : "(detached)") + "  " + string.Join(", ", state) + "  " + info.Path;
+            if (!info.Exists) state.Add(Loc.T("cli.worktree.stateMissing"));
+            if (info.Dirty) state.Add(Loc.T("cli.worktree.stateDirty"));
+            if (info.CommitsAhead > 0) state.Add(Loc.Plural("cli.worktree.stateCommits", info.CommitsAhead));
+            if (info.Exists && !info.Dirty && info.CommitsAhead == 0) state.Add(Loc.T("cli.worktree.stateClean"));
+            return info.Name + "  " + (info.Branch.Length > 0 ? info.Branch : Loc.T("cli.worktree.detached")) + "  " + string.Join(", ", state) + "  " + info.Path;
         }
 
         #endregion

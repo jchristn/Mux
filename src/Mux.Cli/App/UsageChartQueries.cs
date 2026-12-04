@@ -6,6 +6,7 @@ namespace Mux.Cli.App
     using System.Threading;
     using Mux.Core.Sessions;
     using Mux.Core.Telemetry;
+    using Mux.Localization;
 
     /// <summary>
     /// The in-process data providers behind <see cref="UsageChartsModal"/>: builds <see cref="UsageChartData"/>,
@@ -151,7 +152,7 @@ namespace Mux.Cli.App
 
             UsageMetrics kpi = totals ?? new UsageMetrics();
             string line = KpiLine(kpi);
-            data.HeaderLines.Add(string.IsNullOrEmpty(scope) ? line : scope + " — " + line);
+            data.HeaderLines.Add(string.IsNullOrEmpty(scope) ? line : Loc.T("tui.usage.scopedHeader", scope, line));
 
             if (series != null)
             {
@@ -319,8 +320,8 @@ namespace Mux.Cli.App
         {
             if (m == null) throw new ArgumentNullException(nameof(m));
             double rate = m.Calls > 0 ? (double)m.Errors / m.Calls : 0;
-            return UsageChartFormat.Tokens(m.TotalTokens) + " tok · " + UsageChartFormat.Usd(m.CostUsd) + " · " + m.Calls + " calls · "
-                + m.Errors + " err (" + UsageChartFormat.Percent(rate) + ")";
+            return Loc.Plural("tui.usage.kpiLine", m.Calls, UsageChartFormat.Tokens(m.TotalTokens), UsageChartFormat.Usd(m.CostUsd), m.Errors,
+                UsageChartFormat.Percent(rate));
         }
 
         #endregion

@@ -5,6 +5,7 @@ namespace Mux.Cli.Rendering
     using System.Text.Json;
     using System.Threading.Tasks;
     using Mux.Core.Models;
+    using Mux.Localization;
 
     /// <summary>
     /// Renders tool call approval prompts in a compact Claude Code-inspired style.
@@ -49,7 +50,7 @@ namespace Mux.Cli.Rendering
         /// <returns>The approval prompt markup.</returns>
         public static string FormatApprovalPromptMarkup()
         {
-            return $"[yellow]{Markup.Escape(ToolLogLeafPrefix)}Allow?[/] [[[green]Y[/]/[red]n[/]/[blue]always[/]]] ";
+            return $"[yellow]{Markup.Escape(ToolLogLeafPrefix)}{Markup.Escape(Loc.T("cli.render.allowPrompt"))}[/] [[[green]Y[/]/[red]n[/]/[blue]always[/]]] "; // i18n: ignore (answer tokens)
         }
 
         /// <summary>
@@ -59,7 +60,7 @@ namespace Mux.Cli.Rendering
         /// <returns>The prefixed notification line.</returns>
         public static string FormatToolCallLine(string summary)
         {
-            return $"{ToolLogBranchPrefix}Tool call: {summary}";
+            return ToolLogBranchPrefix + Loc.T("cli.render.toolCall", summary);
         }
 
         /// <summary>
@@ -72,7 +73,7 @@ namespace Mux.Cli.Rendering
         /// <returns>The prefixed result line.</returns>
         public static string FormatToolExecutionLine(string toolName, string summary, string status, long elapsedMs)
         {
-            return $"{ToolLogLeafPrefix}Tool {toolName}: {summary} {status} {elapsedMs}ms";
+            return ToolLogLeafPrefix + Loc.T("cli.render.toolExecution", toolName, summary, status, elapsedMs);
         }
 
         /// <summary>
@@ -140,7 +141,7 @@ namespace Mux.Cli.Rendering
                         string editPath = GetShortPath(root.FilePath ?? string.Empty);
                         if (root.Edits != null)
                         {
-                            return $"{editPath} ({root.Edits.Count} edits)";
+                            return Loc.Plural("cli.render.fileEdits", root.Edits.Count, editPath);
                         }
                         return editPath;
 

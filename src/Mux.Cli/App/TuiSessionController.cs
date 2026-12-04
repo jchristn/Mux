@@ -9,6 +9,7 @@ namespace Mux.Cli.App
     using Mux.Core.Models;
     using Mux.Core.Sessions;
     using Mux.Core.Settings;
+    using Mux.Localization;
     using TUIKit;
 
     /// <summary>
@@ -150,13 +151,13 @@ namespace Mux.Cli.App
             await _Context.SaveGate.WaitAsync(_Shell.ShutdownToken).ConfigureAwait(false);
             try
             {
-                SyncDiagnostics.Log("SAVE begin session=" + snapshot.Id + " count=" + snapshot.ConversationHistory.Count + " store=" + _Context.Store.RootDirectory);
+                SyncDiagnostics.Log("SAVE begin session=" + snapshot.Id + " count=" + snapshot.ConversationHistory.Count + " store=" + _Context.Store.RootDirectory); // i18n: ignore
                 SessionSnapshot persisted = await new SessionService(_Context.Store).PersistConversationAsync(snapshot, _Shell.ShutdownToken).ConfigureAwait(false);
-                SyncDiagnostics.Log("SAVE ok session=" + persisted.Id + " persistedCount=" + persisted.ConversationHistory.Count);
+                SyncDiagnostics.Log("SAVE ok session=" + persisted.Id + " persistedCount=" + persisted.ConversationHistory.Count); // i18n: ignore
             }
             catch (Exception ex)
             {
-                SyncDiagnostics.Log("SAVE EX session=" + snapshot.Id + " " + ex.GetType().Name + ": " + ex.Message);
+                SyncDiagnostics.Log("SAVE EX session=" + snapshot.Id + " " + ex.GetType().Name + ": " + ex.Message); // i18n: ignore
                 throw;
             }
             finally
@@ -222,7 +223,7 @@ namespace Mux.Cli.App
             foreach (PersistedJobSnapshot job in resume.InterruptedJobs)
             {
                 if (!replayFlat) ReplayJob(job, interrupted: true);
-                else _Shell.WriteNotice("⚠ interrupted: re-run required: " + job.Prompt);
+                else _Shell.WriteNotice(Loc.T("tui.session.interruptedRerun", job.Prompt));
             }
 
             // Loops come back paused: a resumed session never starts running prompts on its own.
@@ -231,7 +232,7 @@ namespace Mux.Cli.App
                 int restored = _Context.Loops.Restore(resume.Loops);
                 if (restored > 0)
                 {
-                    _Shell.WriteNotice("↻ " + restored + (restored == 1 ? " loop was" : " loops were") + " restored paused. /loops lists them; /loops resume <id> starts one.");
+                    _Shell.WriteNotice(Loc.Plural("tui.session.loopsRestored", restored));
                 }
             }
 
@@ -259,7 +260,7 @@ namespace Mux.Cli.App
         {
             if (_Context.Store == null)
             {
-                _Shell.WriteNotice("Session persistence is disabled.");
+                _Shell.WriteNotice(Loc.T("tui.sessions.persistenceDisabled"));
                 return;
             }
 
@@ -289,11 +290,11 @@ namespace Mux.Cli.App
                 System.IO.File.WriteAllText(htmlPath, SessionExporter.ToHtml(snapshot));
                 System.IO.File.WriteAllText(mdPath, SessionExporter.ToMarkdown(snapshot));
 
-                _Shell.WriteNotice("✓ Exported session to " + htmlPath + " and " + mdPath);
+                _Shell.WriteNotice(Loc.T("tui.session.exported", htmlPath, mdPath));
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("Export failed: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.session.exportFailed", ex.Message));
             }
         }
 
@@ -304,7 +305,7 @@ namespace Mux.Cli.App
         {
             if (_Context.CheckpointManager == null)
             {
-                _Shell.WriteNotice("Undo is unavailable (not a git repository).");
+                _Shell.WriteNotice(Loc.T("tui.session.undoUnavailable"));
                 return;
             }
 
@@ -313,15 +314,15 @@ namespace Mux.Cli.App
                 Mux.Core.Checkpoints.Checkpoint? restored = _Context.CheckpointManager.UndoAsync(_Shell.ShutdownToken).GetAwaiter().GetResult();
                 if (restored == null)
                 {
-                    _Shell.WriteNotice("Nothing to undo.");
+                    _Shell.WriteNotice(Loc.T("tui.session.nothingToUndo"));
                     return;
                 }
 
-                _Shell.WriteNotice("✓ Undid \"" + restored.Label + "\": working tree restored. Use /redo to reapply.");
+                _Shell.WriteNotice(Loc.T("tui.session.undid", restored.Label));
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("Undo failed: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.session.undoFailed", ex.Message));
             }
         }
 
@@ -332,7 +333,7 @@ namespace Mux.Cli.App
         {
             if (_Context.CheckpointManager == null)
             {
-                _Shell.WriteNotice("Redo is unavailable (not a git repository).");
+                _Shell.WriteNotice(Loc.T("tui.session.redoUnavailable"));
                 return;
             }
 
@@ -341,15 +342,15 @@ namespace Mux.Cli.App
                 Mux.Core.Checkpoints.Checkpoint? restored = _Context.CheckpointManager.RedoAsync(_Shell.ShutdownToken).GetAwaiter().GetResult();
                 if (restored == null)
                 {
-                    _Shell.WriteNotice("Nothing to redo.");
+                    _Shell.WriteNotice(Loc.T("tui.session.nothingToRedo"));
                     return;
                 }
 
-                _Shell.WriteNotice("✓ Redid \"" + restored.Label + "\": working tree reapplied.");
+                _Shell.WriteNotice(Loc.T("tui.session.redid", restored.Label));
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("Redo failed: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.session.redoFailed", ex.Message));
             }
         }
 
@@ -520,18 +521,18 @@ namespace Mux.Cli.App
             try
             {
                 await SaveSessionAsync().ConfigureAwait(false);
-                _Shell.WriteNotice("✓ Session saved.");
+                _Shell.WriteNotice(Loc.T("tui.session.saved"));
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("Save failed: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.session.saveFailed", ex.Message));
             }
         }
 
         private void ReplayJob(PersistedJobSnapshot job, bool interrupted)
         {
             string label = string.IsNullOrWhiteSpace(job.Title) ? job.Prompt : job.Title;
-            _Context.Conversation.WriteLine(Text.From($"« resumed: {label} »").Dim());
+            _Context.Conversation.WriteLine(Text.From(Loc.T("tui.session.resumedJob", label)).Dim());
 
             foreach (ConversationMessage message in job.ConversationHistory)
             {
@@ -559,7 +560,7 @@ namespace Mux.Cli.App
 
             if (interrupted)
             {
-                _Context.Conversation.WriteLine(Text.From("⚠ interrupted: re-run required").Yellow());
+                _Context.Conversation.WriteLine(Text.From(Loc.T("tui.session.interrupted")).Yellow());
             }
 
             // Re-point the cross-surface mirror at the resumed conversation.
@@ -576,21 +577,21 @@ namespace Mux.Cli.App
 
             if (snapshot.Count == 0)
             {
-                _Shell.PostNotice("There is nothing to compact yet.");
+                _Shell.PostNotice(Loc.T("tui.session.nothingToCompact"));
                 return;
             }
 
             EndpointConfig? endpoint = _Controllers.ModelSettings.LoadActiveEndpoint();
             if (endpoint == null)
             {
-                _Shell.PostNotice("No endpoint is configured to compact with.");
+                _Shell.PostNotice(Loc.T("tui.session.noCompactEndpoint"));
                 return;
             }
 
             MuxSettings settings = SettingsLoader.LoadSettings();
             string compactionPrompt = SettingsLoader.GetActivePromptProfile().CompactionPrompt ?? string.Empty;
 
-            _Shell.PostNotice("Compacting the conversation…");
+            _Shell.PostNotice(Loc.T("tui.session.compacting"));
 
             CompactionResult result = await ConversationCompactor.CompactAsync(
                 snapshot,
@@ -642,7 +643,7 @@ namespace Mux.Cli.App
                 else if (message.Role == RoleEnum.System && !string.IsNullOrEmpty(message.Content)
                     && message.Content!.StartsWith(ConversationCompactor.SummaryPrefix, StringComparison.Ordinal))
                 {
-                    _Shell.WriteNotice("« earlier conversation summarized to save context »");
+                    _Shell.WriteNotice(Loc.T("tui.session.summarized"));
                 }
             }
         }

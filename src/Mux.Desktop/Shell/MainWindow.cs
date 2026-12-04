@@ -126,7 +126,7 @@ namespace Mux.Desktop.Shell
             DesktopPreferences prefs = new DesktopPreferencesStore(configDirectory).Load();
             LayoutBuilder.SidebarCollapsed = prefs.SidebarCollapsed;
             ThemeController.AutoExpandThinking = prefs.AutoExpandThinking;
-            ThemeController.LocaleCode = string.IsNullOrEmpty(prefs.LocaleCode) ? Localization.CurrentLocale : prefs.LocaleCode;
+            ThemeController.LocaleCode = string.IsNullOrEmpty(prefs.LocaleCode) ? Mux.Localization.LocaleResolver.Resolve(SettingsLoader.LoadSettings().Locale) : prefs.LocaleCode;
             Localization.SetActiveLocale(ThemeController.LocaleCode);
             ThemeController.LocaleCode = Localization.CurrentLocale;
             FlowDirection = Localization.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;

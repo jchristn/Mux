@@ -9,6 +9,7 @@ namespace Test.Shared.Suites
     using Mux.Core.Telemetry;
     using Mux.Desktop.I18n;
     using Mux.Desktop.Services;
+    using Test.Shared.Support;
     using Touchstone.Core;
 
     /// <summary>
@@ -84,8 +85,8 @@ namespace Test.Shared.Suites
 
                     new TestCaseDescriptor(SuiteId, "NewStringsTranslatedEverywhere", "Every new usage string has its own entry in every locale with the same placeholders", (CancellationToken ct) =>
                     {
-                        Dictionary<string, Dictionary<string, string>> all = DesktopStrings.Build();
-                        MuxAssert.AreEqual(11, all.Count, "locale count");
+                        Dictionary<string, Dictionary<string, string>> all = CatalogMaps.Build();
+                        MuxAssert.AreEqual(12, all.Count, "locale count");
                         foreach (KeyValuePair<string, Dictionary<string, string>> locale in all)
                         {
                             foreach (string key in NewKeys)
@@ -206,8 +207,8 @@ namespace Test.Shared.Suites
                         MuxAssert.AreEqual(UsageHeatmapScale.Levels, UsageChartShaping.HeatmapRampDark.Count, "a dark step per level");
 
                         long now = new DateTimeOffset(2026, 11, 11, 15, 30, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
-                        Dictionary<string, string> en = DashboardStrings.Build()["en"];
-                        Dictionary<string, string> de = DashboardStrings.Build()["de"];
+                        Dictionary<string, string> en = CatalogMaps.Build()["en"];
+                        Dictionary<string, string> de = CatalogMaps.Build()["de"];
                         UsageHeatmapLayout day = UsageHeatmapLayout.Compute(UsageRange.Day, now, 0);
                         MuxAssert.AreEqual(day.Caption, UsageChartShaping.HeatmapCaption(day, k => en[k]), "English caption matches Mux.Core's");
                         MuxAssert.AreEqual("Columns: hour of day · Rows: minute of the hour", UsageChartShaping.HeatmapCaption(day, k => en[k]), "x first, then y");
@@ -221,7 +222,7 @@ namespace Test.Shared.Suites
                             MuxAssert.IsTrue(layout.Rows * height <= 360, "the grid stays short for " + range);
                             List<int> labeled = UsageChartShaping.HeatmapLabeledRows(layout.Rows, height);
                             MuxAssert.AreEqual(layout.Rows, labeled.Count, "every row labeled for " + range);
-                            foreach (KeyValuePair<string, Dictionary<string, string>> pack in DashboardStrings.Build())
+                            foreach (KeyValuePair<string, Dictionary<string, string>> pack in CatalogMaps.Build())
                             {
                                 MuxAssert.IsTrue(pack.Value.ContainsKey(UsageChartShaping.HeatmapColumnKey(layout.ColumnUnit)), "x caption for " + range + " in " + pack.Key);
                                 MuxAssert.IsTrue(pack.Value.ContainsKey(UsageChartShaping.HeatmapRowKey(layout.RowKind)), "y caption for " + range + " in " + pack.Key);
@@ -232,7 +233,7 @@ namespace Test.Shared.Suites
                         {
                             UsageHeatmapLayout all = UsageHeatmapLayout.Compute(UsageRange.All, now, 0, now - span);
                             MuxAssert.AreEqual(all.Caption, UsageChartShaping.HeatmapCaption(all, k => en[k]), "all-time caption");
-                            MuxAssert.IsTrue(DashboardStrings.Build()["de"].ContainsKey(UsageChartShaping.HeatmapRowKey(all.RowKind)), "all-time y caption in German");
+                            MuxAssert.IsTrue(CatalogMaps.Build()["de"].ContainsKey(UsageChartShaping.HeatmapRowKey(all.RowKind)), "all-time y caption in German");
                         }
 
                         UsageHeatmapLayout month = UsageHeatmapLayout.Compute(UsageRange.Month, now, 0);

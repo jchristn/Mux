@@ -18,6 +18,7 @@ namespace Mux.Cli
     using Mux.Core.Settings;
     using Mux.Core.Skills;
     using Mux.Core.Tools;
+    using Mux.Localization;
     using TUIKit.Terminal;
 
     /// <summary>
@@ -34,6 +35,25 @@ namespace Mux.Cli
         /// <returns>The process exit code.</returns>
         public static int Main(string[] args)
         {
+            // The interface language comes from settings, MUX_LOCALE, LC_ALL, LANG, or the OS (CliLocale). It is
+            // restored on return so an in-process caller (the test hosts) keeps its own locale.
+            string previousLocale = Loc.LocaleCode;
+            try
+            {
+                return Run(args);
+            }
+            finally
+            {
+                Loc.SetLocale(previousLocale);
+            }
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private static int Run(string[] args)
+        {
             Console.OutputEncoding = System.Text.Encoding.UTF8;
 
             bool isVersionRequest = args.Any(a => a == "--version" || a == "/version")
@@ -44,13 +64,14 @@ namespace Mux.Cli
                 return 0;
             }
 
+            string? configDirectoryOverride = GetConfigDirectoryOverride(args);
+            CliLocale.Apply(configDirectoryOverride);
             if (args.Any(a => a == "--help" || a == "-h" || a == "-?" || a == "/?"))
             {
                 PrintHelp();
                 return 0;
             }
 
-            string? configDirectoryOverride = GetConfigDirectoryOverride(args);
             using IDisposable configScope = SettingsLoader.PushConfigDirectoryOverride(configDirectoryOverride);
 
             // OpenTelemetry export (off unless "observability.enabled" or MUX_OBSERVABILITY_ENABLED). One host per
@@ -79,7 +100,7 @@ namespace Mux.Cli
             {
                 // Printed to the normal screen (before the TUI switches to its alternate screen) so the
                 // wordmark stays in the terminal scrollback after mux exits. Blank lines fence the art.
-                Console.WriteLine($"mux v{Defaults.ProductVersion} - AI agent for local and remote LLMs");
+                Console.WriteLine(Loc.T("cli.banner.tagline", Defaults.ProductVersion));
                 Console.WriteLine();
                 // Terminal.app draws block glyphs from the font, leaving bands between rows, so there the
                 // wordmark is printed as reverse-video cells instead (MUX_BLOCK_ART overrides the choice).
@@ -99,143 +120,12 @@ namespace Mux.Cli
             return Dispatch(args);
         }
 
-        #endregion
-
-        #region Private-Methods
-
         /// <summary>
         /// Prints the branded help text matching the mux specification.
         /// </summary>
         private static void PrintHelp()
         {
-            string help = $@"mux v{Defaults.ProductVersion} - AI agent for local and remote LLMs
-(c)2026 Joel Christner - MIT License
-
-USAGE:
-    mux [prompt]                         Interactive REPL (default)
-    mux [OPTIONS] [prompt]               Interactive with overrides
-    mux --prompt ""<prompt>""              Interactive, no splash, runs the prompt first
-    mux --print [OPTIONS] <prompt>       Single-shot mode
-    echo ""prompt"" | mux --print          Read prompt from stdin
-    mux probe [OPTIONS]                  Validate config and backend access
-    mux endpoint <list|ls|show|models> [OPTIONS] Inspect endpoints and enumerate models
-    mux export <id> [OPTIONS]            Export a saved session to Markdown or HTML
-    mux plugin list [OPTIONS]            List configured event hooks and custom commands
-    mux worktree <list|prune|remove>     Manage worktrees left by isolated subagents and jobs
-    mux mirror <sessionId> [OPTIONS]     Live-tail a run on a running mux server (read-only)
-    mux mcp serve [OPTIONS]              Serve mux as an MCP server (stdio, or --http <port>)
-    mux agent <start|status>             Start the tray agent (server, dashboard), or show whether it runs
-    mux cloud <login|logout|status>      Connect this machine to Mux Cloud (use it from a browser or phone)
-
-OPTIONS:
-    -h, --help, /?                       Show this help message and exit
-        --version, /version, -v          Show version and exit
-        --prompt <text>                  Interactive: skip the splash and submit this prompt as the first turn
-    -p, --print                          Single-shot: process prompt, print result, exit
-        --output-format <format>         text, json, or jsonl depending on the command
-        --stats, --no-stats              print: include or omit run statistics and token usage
-        --buffer, --no-stream            print: buffer text output and emit it once at the end (text only)
-        --input-format <format>          print: text (default) or jsonl (multi-turn stdin records)
-        --config-dir <path>              Override active config directory
-
-  Endpoint / Model:
-    -e, --endpoint <name>                Named endpoint from active config endpoints.json
-    -m, --model <name>                   Override model name
-        --base-url <url>                 Override base URL
-        --adapter-type <type>            Adapter: ollama, ollama-cloud, xai, openai, vllm, openai-compatible
-        --temperature <float>            Override temperature (0.0 - 2.0)
-        --max-tokens <int>               Override max output tokens
-        --context-window <int>           Override the context window size in tokens
-        --max-turns <int>                Override max agent loop iterations (1-1024)
-        --max-token-budget <int>         Stop with budget_exceeded when estimated context tokens exceed this
-        --compaction-strategy <mode>     summary or trim
-        --effort <level>                 Reasoning effort: off, none, minimal, low, medium, high, xhigh, max
-        --effort-openai-value <str>      Override the exact OpenAI effort value
-        --effort-gemini-budget <int>     Override the Gemini thinking budget (-1..32768)
-        --effort-ollama-think <val>      Override the Ollama think value (low/medium/high/true/false)
-        --show-thinking                  Surface the model's reasoning (thinking) for this run
-
-  Approval / Safety:
-        --yolo                           Auto-approve all tool calls
-        --approval-policy <policy>       interactive: ask, auto, or deny | print/probe: auto or deny
-        --sandbox <posture>              none (default), read-only, or workspace-write
-        --allow-tools <globs>            Comma-separated tool-name globs; only matching tools are allowed
-        --deny-tools <globs>             Comma-separated tool-name globs to deny (deny wins over allow)
-
-  Execution:
-    -w, --working-directory <path>       Set working directory for tool execution
-        --add-dir <path>                 Additional writable root under workspace-write (repeatable)
-        --system-prompt <path>           Path to system prompt file
-        --append-system-prompt <text>    Append text to the resolved system prompt
-        --no-project-instructions        Do not load MUX.md / AGENTS.md / CLAUDE.md into the system prompt
-        --no-repetition-guard            Do not stop a model that degenerates into repetition
-        --trust-project-skills           Load the project's checked-in skills with commands for this run
-        --output-schema <path>           print: constrain the final response to a JSON Schema file
-        --output-last-message <path>     Write only the final assistant response text to a file
-        --mcp-config <path|json>         print: load MCP servers from a file or inline JSON (enables MCP)
-        --strict-mcp-config              print: use only --mcp-config servers, ignoring mcp-servers.json
-        --permission-prompt-tool <tool>  print: MCP tool (server.tool) that approves or denies tool calls (enables ask)
-        --permission-prompt-timeout <s>  print: seconds to wait for the prompt tool's answer (default 900)
-        --auto-approve-tools <globs>     print: tools that run without asking the prompt tool (comma or | separated)
-        --no-mcp                         Interactive only: skip MCP server initialization
-        --ignore-cert-errors, --insecure Disable TLS certificate validation for mux-owned network requests
-    -v, --verbose                        Emit detailed progress to stderr
-
-  Print Sessions (opt-in persistence; single-shot stays stateless without a session flag):
-        --resume <id|title>              Resume a persisted session by id or title
-        --continue                       Continue the most recently updated persisted session
-        --session-id <id>                Run under a specific session id, creating it if absent
-        --fork-session                   Persist the resumed run under a new session id
-        --no-session-persistence         Do not persist the session to disk for this run
-
-PROBE:
-    mux probe --output-format json       Machine-readable health check
-    mux probe -e openai-prod             Validate a specific configured endpoint
-    mux probe --require-tools            Fail if the selected endpoint cannot use tools
-
-ENDPOINTS:
-    mux endpoint list --output-format json
-    mux endpoint ls --output-format json
-    mux endpoint show openai-prod --output-format json
-    mux endpoint models --output-format json      Live-enumerate available models per endpoint
-    mux endpoint models openai-prod                Enumerate one endpoint's backend models
-
-EXPORT (local, server-free session sharing):
-    mux export --list                              List saved session ids
-    mux export <id> --format html --output out.html
-    mux export <id> --format md                    Render Markdown to stdout
-
-PLUGIN (event hooks + custom commands from ~/.mux/hooks.json):
-    mux plugin list                                Show configured hooks and custom commands
-    mux plugin list --output-format json
-
-WORKTREE (isolated subagents and jobs, branches mux/<kind>/<id>):
-    mux worktree list [--cwd <dir>] [--output-format json]
-    mux worktree prune                             Remove worktrees with no changes; forget missing ones
-    mux worktree remove <name> [--force] [--keep-branch]
-
-EXAMPLES:
-    mux                                  Start interactive session (default endpoint)
-    mux --prompt ""summarize README.md""   Interactive, skip splash, run the prompt immediately
-    mux --endpoint ollama-qwen           Start with specific endpoint
-    mux -p --yolo ""read README.md""       Single-shot with auto-approval
-    mux print --output-format jsonl --yolo ""read README.md""
-    mux print --output-last-message out.txt --yolo ""read README.md""
-    mux -p -e openai-gpt4 ""explain x""   Single-shot with OpenAI
-    mux probe --output-format json
-    mux endpoint list --output-format json
-    mux endpoint ls --output-format json
-    mux --base-url http://localhost:11434/v1 --model llama3.1:70b
-                                         Ad-hoc endpoint, no config needed
-
-CONFIG:
-    Active config dir defaults to ~/.mux/
-    Override with MUX_CONFIG_DIR or --config-dir for isolated runs and orchestration
-
-    See CONFIG.md for full configuration reference.
-    See USAGE.md for detailed usage examples.";
-
-            Console.WriteLine(help);
+            Console.WriteLine(Loc.T("cli.help.text", Defaults.ProductVersion));
         }
 
         // Normalize launch-time --label/--tag values and seed them onto the interactive app. Invalid entries
@@ -866,16 +756,16 @@ CONFIG:
                         names.Add(relative.StartsWith("..", StringComparison.Ordinal) ? source : relative.Replace('\\', '/'));
                     }
 
-                    string dropped = instructions.DroppedSources.Count > 0
-                        ? $" ({instructions.DroppedSources.Count} more skipped: over projectInstructionsMaxBytes)"
-                        : (instructions.Truncated ? " (truncated: over projectInstructionsMaxBytes)" : string.Empty);
-                    shell.PostNotice("Project instructions: " + string.Join(", ", names) + dropped);
+                    string list = string.Join(", ", names);
+                    shell.PostNotice(instructions.DroppedSources.Count > 0
+                        ? Loc.Plural("tui.notice.projectInstructionsSkipped", instructions.DroppedSources.Count, list)
+                        : Loc.T(instructions.Truncated ? "tui.notice.projectInstructionsTruncated" : "tui.notice.projectInstructions", list));
                 }
 
                 SkillCatalogView? view = skills?.GetView(workingDirectory);
                 if (view != null && view.BlockedCount > 0 && view.TrustLevel == ProjectTrustLevelEnum.Unknown)
                 {
-                    shell.PostNotice($"This project ships {view.BlockedCount} skill(s) with runnable commands. They stay blocked until you decide: /trust all, /trust playbooks, or /trust ignore.");
+                    shell.PostNotice(Loc.Plural("tui.notice.projectSkillsBlocked", view.BlockedCount));
                 }
             }
             catch (Exception)

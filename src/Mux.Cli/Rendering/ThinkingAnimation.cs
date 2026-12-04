@@ -4,6 +4,7 @@ namespace Mux.Cli.Rendering
     using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
+    using Mux.Localization;
 
     /// <summary>
     /// Renders an animated "Thinking..." indicator where a 2-character bright window
@@ -13,15 +14,15 @@ namespace Mux.Cli.Rendering
     {
         #region Private-Members
 
-        private static readonly string _Text = "Thinking...";
         private static readonly int _IntervalMs = 120;
 
-        // ANSI 256-color codes — avoid Spectre markup to prevent flicker
+        // ANSI 256-color codes: avoid Spectre markup to prevent flicker
         private static readonly string _DarkGrey = "\x1b[38;5;240m";   // dark grey (base)
         private static readonly string _Grey = "\x1b[38;5;248m";       // grey (flank)
         private static readonly string _LightGrey = "\x1b[38;5;255m";  // light grey (center)
         private static readonly string _Reset = "\x1b[0m";
 
+        private readonly string _Text = Loc.T("cli.render.thinking");
         private CancellationTokenSource _Cts = new CancellationTokenSource();
         private Task? _AnimationTask = null;
         private int _Stopped = 0;

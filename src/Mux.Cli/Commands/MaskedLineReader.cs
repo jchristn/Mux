@@ -3,6 +3,7 @@ namespace Mux.Cli.Commands
     using System;
     using System.IO;
     using System.Text;
+    using Mux.Localization;
 
     /// <summary>
     /// Reads a secret from the console a key at a time for prompts such as <c>mux cloud login</c>'s password. Each
@@ -18,7 +19,10 @@ namespace Mux.Cli.Commands
         public const char MaskChar = '*';
 
         /// <summary>The prompt suffix that names the reveal key, for example "Password (Ctrl+R to show): ".</summary>
-        public const string RevealHint = "Ctrl+R to show";
+        public static string RevealHint
+        {
+            get { return Loc.T("cli.args.revealHint"); }
+        }
 
         #endregion
 

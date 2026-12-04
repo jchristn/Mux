@@ -13,6 +13,7 @@ namespace Mux.Cli.Commands
     using Mux.Core.Models;
     using Mux.Core.Prompting;
     using Mux.Core.Utility;
+    using Mux.Localization;
 
     /// <summary>
     /// Settings specific to the probe command.
@@ -43,6 +44,8 @@ namespace Mux.Cli.Commands
     /// </summary>
     public class ProbeCommand : AsyncCommand<ProbeSettings>
     {
+        private static readonly Translator _English = new Translator(LocaleRegistry.SourceLocaleCode);
+
         #region Public-Methods
 
         /// <inheritdoc />
@@ -66,8 +69,7 @@ namespace Mux.Cli.Commands
                 Mux.Core.Settings.SettingsLoader.ValidateEnvironmentReferences(runtime.Endpoint);
                 if (runtime.MuxSettings.IgnoreCertErrors)
                 {
-                    Console.Error.WriteLine(ConsoleMessageStyler.Notification(
-                        "Warning: TLS certificate validation is disabled for mux-owned network requests."));
+                    Console.Error.WriteLine(ConsoleMessageStyler.Notification(Loc.T("cli.probe.tlsDisabled")));
                 }
 
                 ProbeResult result = await RunProbeAsync(runtime, settings, cancellationToken).ConfigureAwait(false);
@@ -76,7 +78,7 @@ namespace Mux.Cli.Commands
                     result.Advisories.Add(new ProbeAdvisory { Code = advisory.Code, Message = advisory.Message });
                     if (outputFormat != OutputFormatEnum.Json)
                     {
-                        Console.Error.WriteLine(ConsoleMessageStyler.Notification("Note: " + advisory.Message));
+                        Console.Error.WriteLine(ConsoleMessageStyler.Notification(Loc.T("cli.probe.note", advisory.Message)));
                     }
                 }
 
@@ -88,17 +90,20 @@ namespace Mux.Cli.Commands
                 {
                     if (result.Success)
                     {
-                        Console.WriteLine(ConsoleMessageStyler.Success($"Probe succeeded for endpoint '{result.EndpointName}' using model '{result.Model}'."));
-                        Console.WriteLine($"Base URL: {result.BaseUrl}");
-                        Console.WriteLine($"Duration: {result.DurationMs}ms");
+                        Console.WriteLine(ConsoleMessageStyler.Success(Loc.T("cli.probe.succeeded", result.EndpointName, result.Model)));
+                        Console.WriteLine(Loc.T("cli.probe.baseUrl", result.BaseUrl));
+                        Console.WriteLine(Loc.T("cli.probe.duration", result.DurationMs));
                         if (!string.IsNullOrWhiteSpace(result.ResponsePreview))
                         {
-                            Console.WriteLine($"Response: {result.ResponsePreview}");
+                            Console.WriteLine(Loc.T("cli.probe.response", result.ResponsePreview));
                         }
                     }
                     else
                     {
-                        Console.Error.WriteLine(ConsoleMessageStyler.Failure($"Probe failed for endpoint '{result.EndpointName}': {result.ErrorMessage}"));
+                        string failureText = string.Equals(result.ErrorCode, "tools_required", StringComparison.Ordinal)
+                            ? Loc.T("cli.probe.toolsRequired")
+                            : result.ErrorMessage;
+                        Console.Error.WriteLine(ConsoleMessageStyler.Failure(Loc.T("cli.probe.failed", result.EndpointName, failureText)));
                         CertificateWarningHint.WriteIfNeeded(
                             result.ErrorCode,
                             result.ErrorMessage,
@@ -123,7 +128,7 @@ namespace Mux.Cli.Commands
                 }
                 else
                 {
-                    Console.Error.WriteLine(ConsoleMessageStyler.Failure($"Error: {ex.Message}"));
+                    Console.Error.WriteLine(ConsoleMessageStyler.Failure(Loc.T("cli.probe.error", ex.Message)));
                     CertificateWarningHint.WriteIfNeeded(
                         null,
                         ex.Message,
@@ -175,13 +180,13 @@ namespace Mux.Cli.Commands
                     result.DurationMs = stopwatch.ElapsedMilliseconds;
                     result.ErrorCode = "tools_required";
                     result.FailureCategory = "capability";
-                    result.ErrorMessage = "The selected endpoint does not support tool calling required for Armada-style captain work.";
+                    result.ErrorMessage = _English.T("cli.probe.toolsRequired");
                     return result;
                 }
 
                 using LlmClient client = new LlmClient(runtime.Endpoint, runtime.MuxSettings.IgnoreCertErrors);
                 client.OnRetry = (int attempt, int maxRetries, string message) =>
-                    Console.Error.WriteLine(ConsoleMessageStyler.Notification($"Retry {attempt}/{maxRetries}: {message}"));
+                    Console.Error.WriteLine(ConsoleMessageStyler.Notification(Loc.T("cli.probe.retry", attempt, maxRetries, message)));
                 List<ConversationMessage> messages = new List<ConversationMessage>
                 {
                     new ConversationMessage
@@ -245,7 +250,7 @@ namespace Mux.Cli.Commands
             }
             else
             {
-                Console.Error.WriteLine(ConsoleMessageStyler.Failure($"Error: {message}"));
+                Console.Error.WriteLine(ConsoleMessageStyler.Failure(Loc.T("cli.probe.error", message)));
             }
         }
 

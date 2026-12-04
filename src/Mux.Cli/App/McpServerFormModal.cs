@@ -4,6 +4,7 @@ namespace Mux.Cli.App
     using System.Collections.Generic;
     using Mux.Core.Enums;
     using Mux.Core.Models;
+    using Mux.Localization;
     using TUIKit;
     using TUIKit.Input;
     using TUIKit.Modals;
@@ -59,7 +60,7 @@ namespace Mux.Cli.App
         /// <param name="existing">An MCP server to pre-fill for editing, or null to start empty.</param>
         public McpServerFormModal(string title, McpServerConfig? existing = null)
         {
-            _Title = title ?? "MCP server";
+            _Title = title ?? Loc.T("tui.mcp.formTitle");
 
             _Name = new TextField();
             _Transport = new RadioGroup(_Transports);
@@ -203,7 +204,7 @@ namespace Mux.Cli.App
             else
             {
                 string? reveal = SecretFields.Hint(_Host.Form.FocusedLeaf, "secret");
-                string hint = reveal == null ? "Tab/↑↓ move · Enter save · Esc cancel" : "Tab/↑↓ move · " + reveal + " · Enter save · Esc cancel";
+                string hint = reveal == null ? Loc.T("tui.mcp.formHint") : Loc.T("tui.endpoints.formHintSecret", reveal);
                 surface.DrawText(contentX, hintRow, Trim(hint, contentWidth), CellStyle.Default.WithForeground(Color.FromPalette(8)));
             }
         }
@@ -216,30 +217,30 @@ namespace Mux.Cli.App
         {
             Form form = new Form();
 
-            form.Add("Name", _Name, () => _Name.Value.Trim().Length == 0 ? "Name is required." : null);
-            form.Add("Transport", _Transport);
+            form.Add(Loc.T("tui.endpoints.name"), _Name, () => _Name.Value.Trim().Length == 0 ? Loc.T("tui.endpoints.nameRequired") : null);
+            form.Add(Loc.T("tui.mcp.transport"), _Transport);
 
             if (ParseTransport(_Transport.SelectedOption) == McpTransportTypeEnum.Stdio)
             {
-                form.Add("Command (stdio)", _Command, () => _Command.Value.Trim().Length == 0 ? "Command is required for stdio." : null);
-                form.Add("Args (space-separated)", _Args);
-                form.Add("Env (KEY=VALUE, comma-sep)", _Env);
+                form.Add(Loc.T("tui.mcp.command"), _Command, () => _Command.Value.Trim().Length == 0 ? Loc.T("tui.mcp.commandRequired") : null);
+                form.Add(Loc.T("tui.mcp.args"), _Args);
+                form.Add(Loc.T("tui.mcp.env"), _Env);
             }
             else
             {
-                form.Add("URL (http)", _Url, () => _Url.Value.Trim().Length == 0 ? "URL is required for http." : null);
-                form.Add("MCP path (http)", _McpPath);
-                form.Add("Auth (none/bearer/apikey)", _AuthType);
+                form.Add(Loc.T("tui.mcp.url"), _Url, () => _Url.Value.Trim().Length == 0 ? Loc.T("tui.mcp.urlRequired") : null);
+                form.Add(Loc.T("tui.mcp.mcpPath"), _McpPath);
+                form.Add(Loc.T("tui.mcp.auth"), _AuthType);
 
                 switch (ParseAuthType(_AuthType.SelectedOption))
                 {
                     case McpAuthTypeEnum.Bearer:
-                        form.Add("Bearer token", _BearerToken, () => _BearerToken.Value.Trim().Length == 0 ? "Bearer token is required." : null);
+                        form.Add(Loc.T("tui.mcp.bearerToken"), _BearerToken, () => _BearerToken.Value.Trim().Length == 0 ? Loc.T("tui.mcp.bearerTokenRequired") : null);
                         break;
 
                     case McpAuthTypeEnum.ApiKey:
-                        form.Add("API key header", _ApiKeyHeader, () => _ApiKeyHeader.Value.Trim().Length == 0 ? "API key header is required." : null);
-                        form.Add("API key value", _ApiKeyValue, () => _ApiKeyValue.Value.Trim().Length == 0 ? "API key value is required." : null);
+                        form.Add(Loc.T("tui.mcp.apiKeyHeader"), _ApiKeyHeader, () => _ApiKeyHeader.Value.Trim().Length == 0 ? Loc.T("tui.mcp.apiKeyHeaderRequired") : null);
+                        form.Add(Loc.T("tui.mcp.apiKeyValue"), _ApiKeyValue, () => _ApiKeyValue.Value.Trim().Length == 0 ? Loc.T("tui.mcp.apiKeyValueRequired") : null);
                         break;
 
                     case McpAuthTypeEnum.None:

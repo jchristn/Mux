@@ -1,376 +1,124 @@
-// Generate the desktop string catalogs from their authored sources.
+// Generate the VS Code extension's string files from the one catalog source (docs/I18N.md).
 //
-//   node tools/i18n/gen.js           regenerate every .cs catalog file in place
-//   node tools/i18n/gen.js --check   write nothing; exit 1 (with a per-key report) when any
-//                                    checked-in .cs file differs from what this script produces
+//   node tools/i18n/gen.js           write the generated files
+//   node tools/i18n/gen.js --check   write nothing; exit 1 and name each file that differs from what this script
+//                                    produces (a hand edit, or a catalog change that was not regenerated)
 //
-// Run from any directory (paths resolve relative to this file). Needs only node, no packages.
-// The Touchstone suite "I18nCatalogs" (src/Test.Shared/Suites/I18nCatalogsSuite.cs) runs --check.
+// Source: src/Mux.Localization/Catalog/<locale>/vscode-manifest.json (keys "vscode.manifest.<nls key>") and
+// vscode-runtime.json (keys "vscode.<name>", whose English value is the message the TypeScript passes to
+// vscode.l10n.t; VS Code keys its runtime bundles by that English text, the platform exception in docs/I18N.md).
 //
-// Catalogs (all under src/Mux.Desktop.Core/I18n):
-// 1. DesktopStrings.cs plus one class per locale (DesktopStringsEn.cs, DesktopStringsEs.cs, ...) from
-//    tools/i18n/desktop-i18n.js. desktop-i18n.js exports { "<key>": { en, es, pt, fr, it, de, zh, ar, ru, ms, hi }, ... }.
-//    English (en) is required per key; any locale omitted for a key falls back to English at
-//    runtime (LocalizationService). Keys that intentionally stay English (long help text) supply
-//    only `en`. Keys named after dashboard keys (e.g. "nav.endpoints") OVERRIDE the dashboard pack
-//    for the desktop (LocalizationService merges DesktopStrings over DashboardStrings).
-// 2. DashboardStrings.cs plus one class per locale (DashboardStringsEn.cs, ...), generated from the old web
-//    dashboard's I18N packs (var I18N={...} in src/Mux.Server/DashboardTemplate.cs), limited to and ordered by
-//    the key list in tools/i18n/dashboard-keys.js, plus that file's `extra` translations. The web dashboard
-//    moved to dashboard/ (React, i18next catalogs) in 3.0.0 and the template was deleted, so these files are
-//    frozen: while the template is absent, generate and --check take them verbatim from disk. P4.2 replaces
-//    this source with the shared catalog.
+// Output, under src/Mux.VSCode:
+//   package.nls.json and package.nls.<locale>.json   manifest strings; a key a locale lacks gets English
+//   l10n/bundle.l10n.<locale>.json                    runtime strings, English text to translation; a key a locale
+//                                                     lacks is left out, so VS Code shows the English text
+//   qps-ploc for both, generated from English with the same expansion the C# catalog uses (PseudoLocalizer.cs)
 //
-// File layout: DesktopStrings.cs and DashboardStrings.cs are facades whose Build() assembles the
-// per-locale classes, so callers see the same surface as when each catalog was one file. A locale with
-// more than MAX_ENTRIES_PER_FILE keys is cut, in authored key order, into balanced parts
-// (DesktopStringsEn.cs, DesktopStringsEnPart2.cs, ...) so no generated file passes the 800-line budget;
-// the first part's Build() appends the later parts, so key order is unchanged.
-//
-// Do not edit the .cs files by hand: add or change strings in the sources above and regenerate.
+// The C# surfaces (TUI, CLI, desktop, server) read the same catalog at run time: Mux.Localization embeds every
+// other catalog file, so they need no generated copy. Needs only node, no packages.
+'use strict';
 const fs = require('fs');
 const path = require('path');
-const vm = require('vm');
 
-const LANGS = ['en', 'es', 'pt', 'fr', 'it', 'de', 'zh', 'ar', 'ru', 'ms', 'hi'];
+const LOCALES = ['es', 'pt', 'fr', 'it', 'de', 'zh', 'ar', 'ru', 'ms', 'hi', 'ja'];
+const PSEUDO = 'qps-ploc';
 const root = path.join(__dirname, '..', '..');
-const i18nDir = path.join(root, 'src', 'Mux.Desktop.Core', 'I18n');
-const MAX_ENTRIES_PER_FILE = 600;
-const GENERATED_FILE = /^(Desktop|Dashboard)Strings[A-Z][a-z](Part\d+)?\.cs$/;
-const dashboardTemplate = path.join(root, 'src', 'Mux.Server', 'DashboardTemplate.cs');
+const catalogDir = path.join(root, 'src', 'Mux.Localization', 'Catalog');
+const extensionDir = path.join(root, 'src', 'Mux.VSCode');
 
 const args = process.argv.slice(2);
 const checkMode = args.includes('--check');
-const unknown = args.filter(a => a !== '--check');
-if (unknown.length) {
+if (args.some((a) => a !== '--check')) {
   console.error('usage: node tools/i18n/gen.js [--check]');
   process.exit(2);
 }
 
-function csEsc(s) {
-  return s.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r/g, '').replace(/\n/g, '\\n');
-}
+const PLAIN = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const ACCENTED = 'ȧƀƈḓḗƒɠħīĵķŀḿƞǿƥɋřşŧŭṽẇẋẏẑȦƁƇḒḖƑƓĦĪĴĶĿḾȠǾƤɊŘŞŦŬṼẆẊẎẐ';
 
-// A C# string literal body.
-function csLit(s) {
-  return csEsc(s);
-}
-
-function suffix(lang) {
-  return lang.charAt(0).toUpperCase() + lang.slice(1);
-}
-
-function partClass(prefix, lang, part) {
-  return prefix + suffix(lang) + (part > 1 ? 'Part' + part : '');
-}
-
-function entryLine(k, v) {
-  const line = '                { "' + csLit(k) + '", "' + csLit(v) + '" },';
-  return line + '\n';
-}
-
-// Cut a locale's keys, in order, into the fewest balanced parts of at most MAX_ENTRIES_PER_FILE keys.
-function cutParts(keys) {
-  const count = Math.max(1, Math.ceil(keys.length / MAX_ENTRIES_PER_FILE));
-  const size = Math.ceil(keys.length / count);
-  const parts = [];
-  for (let i = 0; i < count; i++) { parts.push(keys.slice(i * size, (i + 1) * size)); }
-  return parts;
-}
-
-// The per-locale files of one catalog: [{ name, text }], part 1 first.
-function emitLocaleFiles(prefix, what, lang, map) {
-  const parts = cutParts(Object.keys(map));
-  const files = [];
-  for (let p = 1; p <= parts.length; p++) {
-    const cls = partClass(prefix, lang, p);
-    const keys = parts[p - 1];
-    const partText = parts.length > 1 ? ', part ' + p + ' of ' + parts.length : '';
-    let out = '';
-    out += 'namespace Mux.Desktop.I18n\n{\n';
-    out += '    using System;\n';
-    out += '    using System.Collections.Generic;\n\n';
-    out += '    /// <summary>\n';
-    out += '    /// ' + what + ' for the "' + lang + '" locale' + partText + '. GENERATED by <c>tools/i18n/gen.js</c>;\n';
-    out += '    /// do not edit by hand. Assembled by <see cref="' + prefix + '"/>.\n';
-    out += '    /// </summary>\n';
-    out += '    internal static class ' + cls + '\n    {\n';
-    out += '        /// <summary>\n';
-    out += '        /// Build the "' + lang + '" (key to value) map' + (p > 1 ? ' entries of this part' : '') + ', keys in authored order.\n';
-    out += '        /// </summary>\n';
-    out += '        /// <returns>A new map; keys compare ordinally.</returns>\n';
-    out += '        internal static Dictionary<string, string> Build()\n        {\n';
-    out += '            Dictionary<string, string> map = new Dictionary<string, string>(StringComparer.Ordinal)\n            {\n';
-    for (const k of keys) { out += entryLine(k, map[k]); }
-    out += '            };\n\n';
-    if (p === 1) {
-      for (let q = 2; q <= parts.length; q++) {
-        out += '            foreach (KeyValuePair<string, string> entry in ' + partClass(prefix, lang, q) + '.Build())\n';
-        out += '            {\n                map.Add(entry.Key, entry.Value);\n            }\n\n';
-      }
+// The qps-ploc form: accented letters outside {placeholders}, bracketed, padded about 35 percent.
+function expand(value) {
+  let out = '[';
+  for (let i = 0; i < value.length;) {
+    const c = value[i];
+    if (c === '{' || c === '}') {
+      if (value[i + 1] === c) { out += c + c; i += 2; continue; }
+      const close = c === '{' ? value.indexOf('}', i + 1) : -1;
+      const end = close < 0 ? i + 1 : close + 1;
+      out += value.slice(i, end);
+      i = end;
+      continue;
     }
-    out += '            return map;\n        }\n    }\n}\n';
-    files.push({ name: cls + '.cs', text: out });
+    const index = PLAIN.indexOf(c);
+    out += index >= 0 ? ACCENTED[index] : c;
+    i++;
   }
+  return out + ' ' + '~'.repeat(Math.max(1, Math.round(value.length * 0.35))) + ']';
+}
+
+function readArea(locale, area) {
+  const file = path.join(catalogDir, locale, area + '.json');
+  if (!fs.existsSync(file)) return {};
+  return JSON.parse(fs.readFileSync(file, 'utf8'));
+}
+
+function json(value) {
+  return JSON.stringify(value, null, 2) + '\n';
+}
+
+// Every generated file: [{ rel, text }].
+function build() {
+  const files = [];
+  const manifestPrefix = 'vscode.manifest.';
+  const enManifest = readArea('en', 'vscode-manifest');
+  const enRuntime = readArea('en', 'vscode-runtime');
+
+  const nls = (map) => {
+    const out = {};
+    for (const key of Object.keys(enManifest)) {
+      out[key.slice(manifestPrefix.length)] = map[key] !== undefined ? map[key] : enManifest[key];
+    }
+    return out;
+  };
+  const bundle = (map) => {
+    const out = {};
+    for (const key of Object.keys(enRuntime)) {
+      if (map[key] !== undefined) out[enRuntime[key]] = map[key];
+    }
+    return out;
+  };
+
+  files.push({ rel: 'package.nls.json', text: json(nls(enManifest)) });
+  for (const locale of LOCALES) {
+    files.push({ rel: `package.nls.${locale}.json`, text: json(nls(readArea(locale, 'vscode-manifest'))) });
+    files.push({ rel: path.join('l10n', `bundle.l10n.${locale}.json`), text: json(bundle(readArea(locale, 'vscode-runtime'))) });
+  }
+
+  const pseudoManifest = {};
+  for (const [key, value] of Object.entries(enManifest)) pseudoManifest[key] = expand(value);
+  const pseudoRuntime = {};
+  for (const [key, value] of Object.entries(enRuntime)) pseudoRuntime[key] = expand(value);
+  files.push({ rel: `package.nls.${PSEUDO}.json`, text: json(nls(pseudoManifest)) });
+  files.push({ rel: path.join('l10n', `bundle.l10n.${PSEUDO}.json`), text: json(bundle(pseudoRuntime)) });
   return files;
 }
 
-function emitBuild(prefix) {
-  let out = '';
-  out += '        internal static Dictionary<string, Dictionary<string, string>> Build()\n        {\n';
-  out += '            Dictionary<string, Dictionary<string, string>> all =\n';
-  out += '                new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);\n\n';
-  for (const lang of LANGS) { out += '            all["' + lang + '"] = ' + partClass(prefix, lang, 1) + '.Build();\n'; }
-  out += '\n            return all;\n        }\n    }\n}\n';
-  return out;
-}
-
-// ---------------------------------------------------------------- DesktopStrings.cs
-
-function generateDesktop() {
-  const catalog = require('./desktop-i18n.js');
-  const keys = Object.keys(catalog);
-  let bad = 0;
-  for (const k of keys) {
-    if (!catalog[k] || typeof catalog[k].en !== 'string' || catalog[k].en.length === 0) {
-      console.error('MISSING en for key:', k);
-      bad++;
-    }
-  }
-  if (bad) { throw new Error(bad + ' key(s) missing English in desktop-i18n.js'); }
-
-  // A key appears in a locale only when that locale has a translation (English always; others
-  // only when present) so missing ones fall back to English at runtime.
-  const byLocale = {};
-  for (const lang of LANGS) { byLocale[lang] = {}; }
-  for (const k of keys) {
-    for (const lang of LANGS) {
-      const v = catalog[k][lang];
-      if (typeof v === 'string' && v.length > 0) { byLocale[lang][k] = v; }
-    }
-  }
-
-  let out = '';
-  out += 'namespace Mux.Desktop.I18n\n{\n';
-  out += '    using System;\n';
-  out += '    using System.Collections.Generic;\n\n';
-  out += '    /// <summary>\n';
-  out += '    /// Desktop-specific string catalogs. GENERATED by <c>tools/i18n/gen.js</c> from\n';
-  out += '    /// <c>tools/i18n/desktop-i18n.js</c>; do not edit by hand: edit the authored table and regenerate.\n';
-  out += '    /// Covers every desktop window/form/dialog label; keys named after dashboard keys override the\n';
-  out += '    /// shared pack for the desktop. Merged over <see cref="DashboardStrings"/> by\n';
-  out += '    /// <see cref="LocalizationService"/>; any locale missing a key falls back to English.\n';
-  out += '    /// Each locale lives in its own generated class (<see cref="DesktopStringsEn"/> and so on).\n';
-  out += '    /// Regenerate with <c>node tools/i18n/gen.js</c>; <c>node tools/i18n/gen.js --check</c> fails when\n';
-  out += '    /// these files no longer match their source.\n';
-  out += '    /// </summary>\n';
-  out += '    internal static class DesktopStrings\n    {\n';
-  out += '        /// <summary>\n';
-  out += '        /// Build the per-locale (key \u2192 value) catalogs for the desktop-specific strings.\n';
-  out += '        /// </summary>\n';
-  out += '        /// <returns>A dictionary of locale code to its (key \u2192 value) map.</returns>\n';
-  out += emitBuild('DesktopStrings');
-
-  const files = [{ name: 'DesktopStrings.cs', text: out }];
-  for (const lang of LANGS) { files.push(...emitLocaleFiles('DesktopStrings', 'Desktop-specific strings', lang, byLocale[lang])); }
-
-  const untranslated = {};
-  for (const lang of LANGS) { untranslated[lang] = keys.length - Object.keys(byLocale[lang]).length; }
-  return { name: 'DesktopStrings', files: files, summary: keys.length + ' keys; untranslated (fall back to en) per locale: ' + JSON.stringify(untranslated) };
-}
-
-// ---------------------------------------------------------------- DashboardStrings.cs
-
-function readDashboardPacks() {
-  // Normalize a CRLF working-tree checkout (core.autocrlf on Windows) so the markers match.
-  const txt = fs.readFileSync(dashboardTemplate, 'utf8').replace(/\r\n/g, '\n');
-  const start = txt.indexOf('var I18N={');
-  const end = start < 0 ? -1 : txt.indexOf('\n};\n', start);
-  if (start < 0 || end < 0) { throw new Error('could not find "var I18N={ ... };" in ' + dashboardTemplate); }
-  // The template is a C# raw string literal, so the JavaScript between the markers is verbatim.
-  return vm.runInNewContext('(' + txt.slice(start + 'var I18N='.length, end + 2) + ')', {});
-}
-
-function generateDashboard() {
-  // Frozen since the template was retired (see the header): keep the checked-in files exactly as they are.
-  if (!fs.existsSync(dashboardTemplate)) {
-    const files = existingFiles('DashboardStrings').sort().map(name => ({ name: name, text: fs.readFileSync(path.join(i18nDir, name), 'utf8') }));
-    return { name: 'DashboardStrings', files: files, summary: 'frozen; the web dashboard moved to dashboard/' };
-  }
-  const spec = require('./dashboard-keys.js');
-  const packs = readDashboardPacks();
-  const extra = spec.extra || {};
-  const seen = new Set();
-  const problems = [];
-  for (const k of spec.keys) {
-    if (seen.has(k)) { problems.push('duplicate key in dashboard-keys.js: ' + k); }
-    seen.add(k);
-    if (!(packs.en && typeof packs.en[k] === 'string') && !(extra.en && typeof extra.en[k] === 'string')) {
-      problems.push('key not in the dashboard en pack: ' + k);
-    }
-  }
-  for (const lang of Object.keys(extra)) {
-    if (!LANGS.includes(lang)) { problems.push('unknown locale in extra: ' + lang); continue; }
-    for (const k of Object.keys(extra[lang])) {
-      if (!seen.has(k)) { problems.push('extra.' + lang + ' names a key not in keys: ' + k); }
-    }
-  }
-  if (problems.length) { throw new Error('dashboard-keys.js:\n  ' + problems.join('\n  ')); }
-
-  const byLocale = {};
-  const shadowed = [];
-  for (const lang of LANGS) {
-    byLocale[lang] = {};
-    const pack = packs[lang] || {};
-    const ext = extra[lang] || {};
-    for (const k of spec.keys) {
-      const pv = pack[k];
-      if (typeof pv === 'string' && pv.length > 0) {
-        byLocale[lang][k] = pv;
-        if (typeof ext[k] === 'string') { shadowed.push(lang + ':' + k); }
-      } else if (typeof ext[k] === 'string' && ext[k].length > 0) {
-        byLocale[lang][k] = ext[k];
-      }
-    }
-  }
-  if (shadowed.length) {
-    console.error('NOTE: the dashboard packs now carry these; drop them from dashboard-keys.js extra: ' + shadowed.join(' '));
-  }
-
-  let out = '';
-  out += 'namespace Mux.Desktop.I18n\n{\n';
-  out += '    using System;\n';
-  out += '    using System.Collections.Generic;\n\n';
-  out += '    /// <summary>\n';
-  out += '    /// Chrome string catalogs ported verbatim from the <c>mux serve</c> dashboard I18N packs\n';
-  out += '    /// (<c>src/Mux.Server/DashboardTemplate.cs</c>) so the desktop app and the web dashboard share the\n';
-  out += '    /// same authored translations for the same keys. GENERATED by <c>tools/i18n/gen.js</c> from those\n';
-  out += '    /// packs and the key list in <c>tools/i18n/dashboard-keys.js</c>; do not edit by hand: regenerate\n';
-  out += '    /// with <c>node tools/i18n/gen.js</c> (<c>--check</c> fails when these files no longer match).\n';
-  out += '    /// Covers the "chrome" tier (nav, actions, table, toasts, empty states, column headers, tags, chat,\n';
-  out += '    /// settings section headers); long help text stays English by design, matching the dashboard\'s\n';
-  out += '    /// own translated/untranslated boundary. Each locale lives in its own generated class\n';
-  out += '    /// (<see cref="DashboardStringsEn"/> and so on).\n';
-  out += '    /// </summary>\n';
-  out += '    internal static class DashboardStrings\n    {\n';
-  out += '        /// <summary>The locale codes this catalog carries, English first.</summary>\n';
-  out += '        internal static IReadOnlyList<string> Locales { get; } = new List<string>\n        {\n';
-  out += '            ' + LANGS.map(l => '"' + l + '"').join(', ') + '\n';
-  out += '        };\n\n';
-  out += '        /// <summary>\n';
-  out += '        /// Build the per-locale (key \u2192 value) catalogs.\n';
-  out += '        /// </summary>\n';
-  out += '        /// <returns>A dictionary of locale code to its (key \u2192 value) map.</returns>\n';
-  out += emitBuild('DashboardStrings');
-
-  const files = [{ name: 'DashboardStrings.cs', text: out }];
-  for (const lang of LANGS) { files.push(...emitLocaleFiles('DashboardStrings', 'Dashboard-shared chrome strings', lang, byLocale[lang])); }
-
-  const counts = {};
-  for (const lang of LANGS) { counts[lang] = Object.keys(byLocale[lang]).length; }
-  return { name: 'DashboardStrings', files: files, summary: spec.keys.length + ' keys; per locale: ' + JSON.stringify(counts) };
-}
-
-// ---------------------------------------------------------------- --check reporting
-
-// Parse a catalog's .cs files (concatenated, part 1 of each locale first) into { lang: Map(key -> value) }
-// so a mismatch can be reported per key. The locale comes from the per-locale class name (or, in a
-// single-file catalog from before the per-locale split, from its all["xx"] line).
-function parseCatalog(text) {
-  const unesc = s => s.replace(/\\(u[0-9A-Fa-f]{4}|.)/g, (m, c) => (c === 'n' ? '\n' : c.length === 5 ? String.fromCharCode(parseInt(c.slice(1), 16)) : c));
-  const out = {};
-  let cur = null;
-  for (const line of text.split(/\r?\n/)) {
-    let m = line.match(/^\s*internal static class (?:Desktop|Dashboard)Strings([A-Z][a-z])(?:Part\d+)?\s*$/);
-    if (!m) { m = line.match(/^\s*all\["(\w+)"\] = new/); }
-    if (m) { cur = m[1].toLowerCase(); if (!out[cur]) { out[cur] = new Map(); } continue; }
-    m = line.match(/^\s*\{ "((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)" \},(?:\s*\/\/.*)?\s*$/);
-    if (m && cur) { out[cur].set(unesc(m[1]), unesc(m[2])); }
-  }
-  return out;
-}
-
-function describeDiff(actual, expected) {
-  const a = parseCatalog(actual);
-  const e = parseCatalog(expected);
-  const lines = [];
-  for (const lang of LANGS) {
-    const am = a[lang] || new Map();
-    const em = e[lang] || new Map();
-    const onlyFile = [...am.keys()].filter(k => !em.has(k));
-    const onlySource = [...em.keys()].filter(k => !am.has(k));
-    const changed = [...am.keys()].filter(k => em.has(k) && em.get(k) !== am.get(k));
-    const common = [...am.keys()].filter(k => em.has(k));
-    const commonExpected = [...em.keys()].filter(k => am.has(k));
-    const reordered = common.join('\u0000') !== commonExpected.join('\u0000');
-    if (onlyFile.length) { lines.push('  ' + lang + ': in the .cs but not the source (' + onlyFile.length + '): ' + onlyFile.join(' ')); }
-    if (onlySource.length) { lines.push('  ' + lang + ': in the source but not the .cs (' + onlySource.length + '): ' + onlySource.join(' ')); }
-    if (changed.length) { lines.push('  ' + lang + ': value differs (' + changed.length + '): ' + changed.join(' ')); }
-    if (reordered) { lines.push('  ' + lang + ': key order differs'); }
-  }
-  if (!lines.length) {
-    const al = actual.split('\n');
-    const el = expected.split('\n');
-    let i = 0;
-    while (i < al.length && i < el.length && al[i] === el[i]) { i++; }
-    lines.push('  formatting differs first at line ' + (i + 1) + ':');
-    lines.push('    .cs:       ' + JSON.stringify(al[i]));
-    lines.push('    generated: ' + JSON.stringify(el[i]));
-  }
-  return lines.join('\n');
-}
-
-// ---------------------------------------------------------------- main
-
-// Generated files of the given catalog already on disk (DesktopStrings.cs, DesktopStringsEn.cs, ...).
-function existingFiles(catalogName) {
-  return fs.readdirSync(i18nDir).filter(f => {
-    const m = f.match(GENERATED_FILE);
-    return f === catalogName + '.cs' || (m && m[1] + 'Strings' === catalogName);
-  });
-}
-
-const results = [generateDesktop(), generateDashboard()];
-let stale = 0;
-for (const r of results) {
-  const expected = new Set(r.files.map(f => f.name));
-  const strays = existingFiles(r.name).filter(f => !expected.has(f));
-  const relDir = path.relative(root, i18nDir);
+const stale = [];
+for (const file of build()) {
+  const target = path.join(extensionDir, file.rel);
+  const current = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null;
+  if (current === file.text) continue;
   if (checkMode) {
-    const mismatched = [];
-    let crlf = false;
-    for (const f of r.files) {
-      const full = path.join(i18nDir, f.name);
-      const actual = fs.existsSync(full) ? fs.readFileSync(full, 'utf8') : '';
-      if (actual === f.text) { continue; }
-      // A CRLF working-tree checkout (core.autocrlf) of an LF file in git is not drift.
-      if (actual.replace(/\r\n/g, '\n') === f.text) { crlf = true; continue; }
-      mismatched.push(f.name);
-    }
-    if (!mismatched.length && !strays.length) {
-      console.error('OK     ' + relDir + '/' + r.name + '*.cs (' + r.files.length + ' files' + (crlf ? ', CRLF checkout' : '') + '; ' + r.summary + ')');
-    } else {
-      stale++;
-      console.error('STALE  ' + relDir + '/' + r.name + '*.cs differ from what tools/i18n/gen.js generates:');
-      if (mismatched.length) { console.error('  files that differ or are missing: ' + mismatched.join(' ')); }
-      if (strays.length) { console.error('  files the generator no longer produces: ' + strays.join(' ')); }
-      const read = n => (fs.existsSync(path.join(i18nDir, n)) ? fs.readFileSync(path.join(i18nDir, n), 'utf8').replace(/\r\n/g, '\n') : '');
-      const actualAll = r.files.map(f => read(f.name)).concat(strays.map(read)).join('\n');
-      const expectedAll = r.files.map(f => f.text).join('\n');
-      console.error(describeDiff(actualAll, expectedAll));
-    }
+    stale.push(file.rel.split(path.sep).join('/'));
   } else {
-    let bytes = 0;
-    for (const f of r.files) {
-      fs.writeFileSync(path.join(i18nDir, f.name), f.text, 'utf8');
-      bytes += Buffer.byteLength(f.text, 'utf8');
-    }
-    for (const f of strays) { fs.unlinkSync(path.join(i18nDir, f)); }
-    console.error('Wrote  ' + relDir + '/' + r.name + '*.cs, ' + r.files.length + ' files, ' + bytes + ' bytes' +
-      (strays.length ? ', removed ' + strays.join(' ') : '') + ' (' + r.summary + ')');
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, file.text, 'utf8');
   }
 }
-if (stale) {
-  console.error(stale + ' catalog(s) out of date. Move hand edits into the sources named above, then run: node tools/i18n/gen.js');
+
+if (checkMode && stale.length > 0) {
+  console.error('i18n: generated files are out of date; run node tools/i18n/gen.js:');
+  for (const rel of stale) console.error('  src/Mux.VSCode/' + rel);
   process.exit(1);
 }
+if (!checkMode) console.error('i18n: VS Code string files generated from src/Mux.Localization/Catalog.');

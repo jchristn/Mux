@@ -4,6 +4,7 @@ namespace Mux.Cli.App
     using System.Collections.Generic;
     using System.Globalization;
     using Mux.Core.Telemetry;
+    using Mux.Localization;
     using TUIKit;
     using TUIKit.Input;
     using TUIKit.Modals;
@@ -40,7 +41,7 @@ namespace Mux.Cli.App
         /// <param name="showDate">True to include the date in each row's time (for buckets of a day or longer).</param>
         public UsageCallsModal(string title, UsageEventPage? page, string? error = null, bool showDate = false)
         {
-            _Title = title ?? "Calls";
+            _Title = title ?? Loc.T("tui.usage.calls");
             _Rows = page?.Items ?? new List<UsageEventRow>();
             _TotalCount = Math.Max(page?.TotalCount ?? 0, _Rows.Count);
             _Error = error ?? string.Empty;
@@ -125,12 +126,13 @@ namespace Mux.Cli.App
             }
             else if (_Rows.Count == 0)
             {
-                surface.DrawText(x, top, UsageChartFormat.Trim("No calls in this bucket.", w), muted);
+                surface.DrawText(x, top, UsageChartFormat.Trim(Loc.T("tui.usage.noCallsInBucket"), w), muted);
             }
             else
             {
                 Columns(w, out int timeW, out int modelW, out int endpointW, out int tokensW, out int latencyW, out int statusW);
-                surface.DrawText(x, top, UsageChartFormat.Trim(Row(timeW, modelW, endpointW, tokensW, latencyW, statusW, "Time", "Model", "Endpoint", "Tokens", "Latency", "Status"), w), heading);
+                surface.DrawText(x, top, UsageChartFormat.Trim(Row(timeW, modelW, endpointW, tokensW, latencyW, statusW, Loc.T("tui.usage.columnTime"), Loc.T("tui.usage.columnModel"),
+                    Loc.T("tui.usage.columnEndpoint"), Loc.T("tui.usage.columnTokens"), Loc.T("tui.usage.columnLatency"), Loc.T("tui.usage.columnStatus")), w), heading);
                 _VisibleRows = Math.Max(1, footer - top - 1);
                 _Offset = Math.Clamp(_Offset, 0, Math.Max(0, _Rows.Count - _VisibleRows));
                 for (int i = 0; i < _VisibleRows && _Offset + i < _Rows.Count; i++)
@@ -148,9 +150,10 @@ namespace Mux.Cli.App
             }
 
             string shown = _Rows.Count == 0 ? string.Empty
-                : "calls " + (_Offset + 1) + "–" + Math.Min(_Rows.Count, _Offset + _VisibleRows) + " of " + _TotalCount
-                  + (_TotalCount > _Rows.Count ? " (newest " + _Rows.Count + ")" : string.Empty) + " · ";
-            surface.DrawText(x, footer, UsageChartFormat.Trim(shown + "↑/↓ PgUp/PgDn scroll · Esc back", w), muted);
+                : (_TotalCount > _Rows.Count
+                    ? Loc.T("tui.usage.callsShownNewest", _Offset + 1, Math.Min(_Rows.Count, _Offset + _VisibleRows), _TotalCount, _Rows.Count)
+                    : Loc.T("tui.usage.callsShown", _Offset + 1, Math.Min(_Rows.Count, _Offset + _VisibleRows), _TotalCount)) + " · ";
+            surface.DrawText(x, footer, UsageChartFormat.Trim(shown + Loc.T("tui.usage.callsFooterHint"), w), muted);
         }
 
         #endregion
@@ -189,7 +192,7 @@ namespace Mux.Cli.App
 
         private static string Status(UsageEventRow row)
         {
-            return row.Success ? "ok" : (string.IsNullOrWhiteSpace(row.ErrorCode) ? "failed" : row.ErrorCode!);
+            return row.Success ? Loc.T("tui.usage.statusOk") : (string.IsNullOrWhiteSpace(row.ErrorCode) ? Loc.T("tui.usage.failed") : row.ErrorCode!);
         }
 
         private static string Blank(string? text)

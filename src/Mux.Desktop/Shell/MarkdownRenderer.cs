@@ -9,6 +9,7 @@ namespace Mux.Desktop.Shell
     using Avalonia.Controls.Documents;
     using Avalonia.Layout;
     using Avalonia.Media;
+    using Mux.Localization;
 
     /// <summary>
     /// A lightweight Markdown-to-Avalonia renderer for assistant messages. Handles the constructs language
@@ -313,10 +314,10 @@ namespace Mux.Desktop.Shell
             string joined = string.Join("\n", block);
 
             Match summaryMatch = Regex.Match(joined, "<summary>(.*?)</summary>", RegexOptions.IgnoreCase | RegexOptions.Singleline);
-            string summary = summaryMatch.Success ? StripTags(summaryMatch.Groups[1].Value).Trim() : "Details";
+            string summary = summaryMatch.Success ? StripTags(summaryMatch.Groups[1].Value).Trim() : Loc.T("markdown.details");
             if (summary.Length == 0)
             {
-                summary = "Details";
+                summary = Loc.T("markdown.details");
             }
 
             string inner = Regex.Replace(joined, "<summary>.*?</summary>", string.Empty, RegexOptions.IgnoreCase | RegexOptions.Singleline);

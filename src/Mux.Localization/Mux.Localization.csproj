@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Title>Mux.Localization</Title>
+    <PackageId>Mux.Localization</PackageId>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Description>The mux string catalog and locale services shared by the TUI, CLI, desktop app, and local server: twelve locales plus pseudo-locales, CLDR plural categories, locale resolution, and locale-aware formatters.</Description>
+    <PackageTags>mux;ai;agent;i18n;localization</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <DebugType>portable</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="PACKAGE.md" Pack="true" PackagePath="README.md" />
+    <None Include="..\..\assets\icon-black.png" Pack="true" PackagePath="icon.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The one catalog source (docs/I18N.md). Every locale folder is embedded under its relative path; the VS Code
+         areas are data for tools/i18n/gen.js only and are not embedded. -->
+    <None Remove="Catalog\**" />
+    <EmbeddedResource Include="Catalog\**\*.json" Exclude="Catalog\**\vscode-*.json" LogicalName="MuxCatalog/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Test.Shared" />
+  </ItemGroup>
+
+</Project>

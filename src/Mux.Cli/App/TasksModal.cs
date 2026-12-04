@@ -4,6 +4,7 @@ namespace Mux.Cli.App
     using System.Collections.Generic;
     using Mux.Core.Enums;
     using Mux.Core.Tasks;
+    using Mux.Localization;
     using TUIKit;
     using TUIKit.Content;
     using TUIKit.Input;
@@ -126,7 +127,7 @@ namespace Mux.Cli.App
             int screenHeight = surface.Size.Height;
 
             int contentWidth = Math.Max(8, Math.Min(ContentWidth, screenWidth - 2 - (2 * PadX)));
-            IReadOnlyList<string> hintLines = HintText.Wrap("↑↓ move · c complete · i start · b block · k skip · p pending · n note · Esc done", contentWidth);
+            IReadOnlyList<string> hintLines = HintText.Wrap(Loc.T("tui.tasks.hint"), contentWidth);
             int listRows = Math.Max(1, _Tasks.Count);
             int bodyRows = 1 /* header */ + hintLines.Count /* hint */ + 1 /* blank */ + listRows;
             int boxHeight = Math.Min(screenHeight, bodyRows + 2 + (2 * PadY));
@@ -137,12 +138,12 @@ namespace Mux.Cli.App
             Rect box = new Rect(boxX, boxY, boxWidth, boxHeight);
 
             surface.Fill(box, Cell.Blank(CellStyle.Default));
-            surface.DrawBox(box, CellStyle.Default.WithForeground(Color.FromPalette(8)), "Tasks");
+            surface.DrawBox(box, CellStyle.Default.WithForeground(Color.FromPalette(8)), Loc.T("tui.tasks.title"));
 
             int contentX = boxX + 1 + PadX;
             int row = boxY + 1 + PadY;
 
-            surface.DrawText(contentX, row, Trim($"{CompletedCount()}/{_Tasks.Count} complete", contentWidth), CellStyle.Default.WithForeground(Color.FromPalette(7)));
+            surface.DrawText(contentX, row, Trim(Loc.Plural("tui.tasks.completeCount", _Tasks.Count, CompletedCount()), contentWidth), CellStyle.Default.WithForeground(Color.FromPalette(7)));
             row++;
             foreach (string hintLine in hintLines)
             {
@@ -155,7 +156,7 @@ namespace Mux.Cli.App
 
             if (_Tasks.Count == 0)
             {
-                surface.DrawText(contentX, row, Trim("(no task plan for the focused job)", contentWidth), CellStyle.Default.WithForeground(Color.FromPalette(8)));
+                surface.DrawText(contentX, row, Trim(Loc.T("tui.tasks.empty"), contentWidth), CellStyle.Default.WithForeground(Color.FromPalette(8)));
                 return;
             }
 

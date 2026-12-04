@@ -6,6 +6,7 @@ namespace Mux.Cli.Commands
     using System.Threading;
     using System.Threading.Tasks;
     using Mux.Core.Memory;
+    using Mux.Localization;
 
     /// <summary>
     /// Implements <c>mux memory</c>: list, show, add, and delete persistent memories for the current directory's
@@ -13,12 +14,6 @@ namespace Mux.Cli.Commands
     /// </summary>
     public sealed class MemoryCommand
     {
-        #region Private-Members
-
-        private const string Usage = "Usage: mux memory list [--query <words>] [--output-format json] | show <name> | add <text> [--name <name>] [--global] | delete <name> [--global] [--cwd <dir>]";
-
-        #endregion
-
         #region Public-Methods
 
         /// <summary>
@@ -66,7 +61,7 @@ namespace Mux.Cli.Commands
 
                         if (entries.Count == 0)
                         {
-                            Console.WriteLine("No memories" + (string.IsNullOrWhiteSpace(query) ? "." : " match '" + query + "'."));
+                            Console.WriteLine(string.IsNullOrWhiteSpace(query) ? Loc.T("cli.memory.none") : Loc.T("cli.memory.noneMatch", query));
                             return Task.FromResult(0);
                         }
 
@@ -80,7 +75,7 @@ namespace Mux.Cli.Commands
                         MemoryEntry? found = positional.Count > 0 ? store.Get(positional[0], global ? scope : (MemoryScopeEnum?)null, directory) : null;
                         if (found == null)
                         {
-                            Console.Error.WriteLine(positional.Count == 0 ? Usage : "No memory named '" + positional[0] + "'.");
+                            Console.Error.WriteLine(positional.Count == 0 ? Loc.T("cli.memory.usage") : Loc.T("cli.memory.notFound", positional[0]));
                             return Task.FromResult(1);
                         }
 
@@ -93,26 +88,26 @@ namespace Mux.Cli.Commands
                         string text = string.Join(" ", positional).Trim();
                         if (text.Length == 0)
                         {
-                            Console.Error.WriteLine(Usage);
+                            Console.Error.WriteLine(Loc.T("cli.memory.usage"));
                             return Task.FromResult(1);
                         }
 
                         MemoryEntry saved = store.Save(string.IsNullOrWhiteSpace(name) ? MemoryStore.NameFromText(text) : name!, text, text, scope, directory, out bool created);
-                        Console.WriteLine((created ? "Remembered " : "Updated ") + ScopeName(saved.Scope) + " memory '" + saved.Slug + "'.");
+                        Console.WriteLine(SavedMessage(created, saved.Scope == MemoryScopeEnum.Global, saved.Slug));
                         return Task.FromResult(0);
                     case "delete":
                     case "rm":
                         MemoryEntry? deleted = positional.Count > 0 ? store.Delete(positional[0], global ? scope : (MemoryScopeEnum?)null, directory) : null;
                         if (deleted == null)
                         {
-                            Console.Error.WriteLine(positional.Count == 0 ? Usage : "No memory named '" + positional[0] + "'.");
+                            Console.Error.WriteLine(positional.Count == 0 ? Loc.T("cli.memory.usage") : Loc.T("cli.memory.notFound", positional[0]));
                             return Task.FromResult(1);
                         }
 
-                        Console.WriteLine("Deleted " + ScopeName(deleted.Scope) + " memory '" + deleted.Slug + "'.");
+                        Console.WriteLine(Loc.T(deleted.Scope == MemoryScopeEnum.Global ? "cli.memory.deletedGlobal" : "cli.memory.deletedProject", deleted.Slug));
                         return Task.FromResult(0);
                     default:
-                        Console.Error.WriteLine(Usage);
+                        Console.Error.WriteLine(Loc.T("cli.memory.usage"));
                         return Task.FromResult(1);
                 }
             }
@@ -126,6 +121,12 @@ namespace Mux.Cli.Commands
         #endregion
 
         #region Private-Methods
+
+        private static string SavedMessage(bool created, bool global, string slug)
+        {
+            if (created) return Loc.T(global ? "cli.memory.rememberedGlobal" : "cli.memory.rememberedProject", slug);
+            return Loc.T(global ? "cli.memory.updatedGlobal" : "cli.memory.updatedProject", slug);
+        }
 
         private static string ScopeName(MemoryScopeEnum scope)
         {

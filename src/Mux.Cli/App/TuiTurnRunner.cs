@@ -8,6 +8,7 @@ namespace Mux.Cli.App
     using Mux.Core.Enums;
     using Mux.Core.Jobs;
     using Mux.Core.Models;
+    using Mux.Localization;
     using TUIKit;
     using TUIKit.Modals;
 
@@ -294,9 +295,9 @@ namespace Mux.Cli.App
             _Context.Mode = mode;
             _Shell.WriteNotice(mode switch
             {
-                Mux.Core.Interaction.InteractionModeEnum.Plan => "Mode: plan. Turns explore read-only and end with a plan for you to approve (Shift+Tab or /plan to leave).",
-                Mux.Core.Interaction.InteractionModeEnum.AutoApprove => "Mode: auto-approve. Every tool call runs without asking (Shift+Tab to change).",
-                _ => "Mode: normal approvals."
+                Mux.Core.Interaction.InteractionModeEnum.Plan => Loc.T("tui.turn.modePlan"),
+                Mux.Core.Interaction.InteractionModeEnum.AutoApprove => Loc.T("tui.turn.modeAutoApprove"),
+                _ => Loc.T("tui.turn.modeNormal")
             });
             _Shell.RefreshSidebar();
             _Controllers.Completion.RefreshFooter();
@@ -341,13 +342,13 @@ namespace Mux.Cli.App
                 labels.Add(string.IsNullOrWhiteSpace(option.Description) ? option.Label : option.Label + ": " + option.Description);
             }
 
-            const string otherLabel = "Other (type an answer)";
+            string otherLabel = Loc.T("tui.turn.askOther");
             labels.Add(otherLabel);
             List<string> chosen = new List<string>();
             bool other = false;
             if (request.MultiSelect)
             {
-                MultiSelectModal<string> modal = new MultiSelectModal<string>(request.Question + " (Space to check, Enter to confirm)", labels, null);
+                MultiSelectModal<string> modal = new MultiSelectModal<string>(Loc.T("tui.turn.askMultiSelectTitle", request.Question), labels, null);
                 _Shell.App.Modals.Push(modal);
                 object? result;
                 using (CancellationTokenRegistration registration = Link(cancellationToken, () => modal.RequestClose(null)))
@@ -369,7 +370,7 @@ namespace Mux.Cli.App
             else
             {
                 WideSelectModal modal = request.Kind == Mux.Core.Interaction.AskUserKindEnum.Confirm
-                    ? AskUserConfirmPrompt.Create(request.Question, "Yes", "No", otherLabel)
+                    ? AskUserConfirmPrompt.Create(request.Question, Loc.T("tui.turn.askYes"), Loc.T("tui.turn.askNo"), otherLabel)
                     : WideSelectModal.Fit(request.Question, labels);
                 _Shell.App.Modals.Push(modal);
                 object? result;
@@ -420,13 +421,13 @@ namespace Mux.Cli.App
         {
             if (proposal is null) throw new ArgumentNullException(nameof(proposal));
 
-            _Shell.WriteNotice("── Proposed plan ──");
+            _Shell.WriteNotice(Loc.T("tui.turn.proposedPlan"));
             _Context.Conversation.WriteMarkdown(proposal.ToText(), MarkdownOptions.Create());
-            WideSelectModal modal = WideSelectModal.Fit("Approve this plan?", new List<string>
+            WideSelectModal modal = WideSelectModal.Fit(Loc.T("tui.turn.planApproveTitle"), new List<string>
             {
-                "Approve and auto-accept edits",
-                "Approve (ask before edits)",
-                "Keep planning (give feedback)"
+                Loc.T("tui.turn.planApproveAutoAccept"),
+                Loc.T("tui.turn.planApprove"),
+                Loc.T("tui.turn.planKeepPlanning")
             });
             _Shell.App.Modals.Push(modal);
             object? result;
@@ -453,7 +454,7 @@ namespace Mux.Cli.App
             string? feedback = null;
             if (index == 2)
             {
-                PromptModal prompt = new PromptModal("What should change in the plan?", string.Empty);
+                PromptModal prompt = new PromptModal(Loc.T("tui.turn.planFeedbackTitle"), string.Empty);
                 _Shell.App.Modals.Push(prompt);
                 using (CancellationTokenRegistration registration = Link(cancellationToken, () => prompt.RequestClose(null)))
                 {
@@ -464,7 +465,7 @@ namespace Mux.Cli.App
             return new Mux.Core.Interaction.PlanReview
             {
                 Decision = Mux.Core.Interaction.PlanReviewDecisionEnum.KeepPlanning,
-                Feedback = string.IsNullOrWhiteSpace(feedback) ? "The user did not approve the plan yet; ask what to change or refine it." : feedback!
+                Feedback = string.IsNullOrWhiteSpace(feedback) ? "The user did not approve the plan yet; ask what to change or refine it." : feedback! // i18n: ignore
             };
         }
 
@@ -561,7 +562,7 @@ namespace Mux.Cli.App
 
         private void OnTurnComplete(string prompt, AgentEventProjector projector, long totalMs, long ttftMs)
         {
-            SyncDiagnostics.Log("TURN complete active=" + _Context.ActiveSessionId + " answerChars=" + (projector.CapturedAssistantText?.Length ?? 0) + " completed=" + (projector.LastRunCompleted != null) + " cancelled=" + projector.WasCancelled);
+            SyncDiagnostics.Log("TURN complete active=" + _Context.ActiveSessionId + " answerChars=" + (projector.CapturedAssistantText?.Length ?? 0) + " completed=" + (projector.LastRunCompleted != null) + " cancelled=" + projector.WasCancelled); // i18n: ignore
 
             // Safety net: dismiss the indicator even if the turn produced no observable output.
             _Controllers.Thinking.StopThinking();
@@ -687,7 +688,7 @@ namespace Mux.Cli.App
             SetInteractionMode(decision == Mux.Core.Interaction.PlanReviewDecisionEnum.ApproveAutoAccept
                 ? Mux.Core.Interaction.InteractionModeEnum.AutoApprove
                 : Mux.Core.Interaction.InteractionModeEnum.Normal);
-            _Shell.WriteNotice("✓ Plan approved. Carrying it out" + (decision == Mux.Core.Interaction.PlanReviewDecisionEnum.ApproveAutoAccept ? " with edits auto-approved." : " with normal approvals."));
+            _Shell.WriteNotice(Loc.T(decision == Mux.Core.Interaction.PlanReviewDecisionEnum.ApproveAutoAccept ? "tui.turn.planApprovedAutoAccept" : "tui.turn.planApprovedNormal"));
             EnqueueOrRun(plan.ToExecutionPrompt());
         }
 
@@ -713,12 +714,11 @@ namespace Mux.Cli.App
                 return;
             }
 
-            _Context.Conversation.WriteLine(Text.From("⚠ The model ended the turn without a final response.").Yellow());
+            _Context.Conversation.WriteLine(Text.From(Loc.T("tui.turn.emptyResponse")).Yellow());
 
             if (string.Equals(_Context.ThinkingLabel, "off", StringComparison.OrdinalIgnoreCase))
             {
-                _Context.Conversation.WriteLine(Text.From(
-                    "  It may have replied only in its reasoning, which is hidden while THINK is off for this endpoint: enable it and retry to see the model's steps.").Dim());
+                _Context.Conversation.WriteLine(Text.From(Loc.T("tui.turn.emptyResponseThinkingHint")).Dim());
             }
         }
 

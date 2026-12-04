@@ -4,6 +4,7 @@ namespace Mux.Cli.Commands
     using System.Collections.Generic;
     using System.Globalization;
     using System.Linq;
+    using Mux.Localization;
 
     /// <summary>
     /// Small parser for mux's documented command-line surface.
@@ -87,7 +88,7 @@ namespace Mux.Cli.Commands
                         string loopMax = ReadValue(option, inlineValue, values, ref index);
                         if (!int.TryParse(loopMax, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsedLoopMax))
                         {
-                            throw new InvalidOperationException($"--loop-max must be a whole number (got '{loopMax}').");
+                            throw new InvalidOperationException(Loc.T("cli.args.loopMaxInvalid", loopMax));
                         }
 
                         settings.LoopMax = parsedLoopMax;
@@ -99,7 +100,7 @@ namespace Mux.Cli.Commands
                         string promptTimeout = ReadValue(option, inlineValue, values, ref index);
                         if (!int.TryParse(promptTimeout, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsedPromptTimeout))
                         {
-                            throw new InvalidOperationException($"--permission-prompt-timeout must be a whole number of seconds (got '{promptTimeout}').");
+                            throw new InvalidOperationException(Loc.T("cli.args.permissionPromptTimeoutInvalid", promptTimeout));
                         }
 
                         settings.PermissionPromptTimeout = parsedPromptTimeout;
@@ -164,7 +165,7 @@ namespace Mux.Cli.Commands
                     default:
                         if (IsOption(arg))
                         {
-                            throw new InvalidOperationException($"Unknown endpoint option '{arg}'.");
+                            throw new InvalidOperationException(Loc.T("cli.args.unknownEndpointOption", arg));
                         }
 
                         positionals.Add(arg);
@@ -230,7 +231,7 @@ namespace Mux.Cli.Commands
                         string top = ReadValue(option, inlineValue, args, ref i);
                         if (!int.TryParse(top, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int topValue) || topValue < 1)
                         {
-                            throw new InvalidOperationException($"--top needs a positive whole number, got '{top}'.");
+                            throw new InvalidOperationException(Loc.T("cli.args.topInvalid", top));
                         }
 
                         settings.Top = topValue;
@@ -247,7 +248,7 @@ namespace Mux.Cli.Commands
                     default:
                         if (IsOption(arg))
                         {
-                            throw new InvalidOperationException($"Unknown skill option '{arg}'.");
+                            throw new InvalidOperationException(Loc.T("cli.args.unknownSkillOption", arg));
                         }
 
                         positionals.Add(arg);
@@ -415,7 +416,7 @@ namespace Mux.Cli.Commands
                     default:
                         if (IsOption(arg))
                         {
-                            throw new InvalidOperationException($"Unknown option '{arg}'.");
+                            throw new InvalidOperationException(Loc.T("cli.args.unknownOption", arg));
                         }
 
                         positionals.Add(arg);
@@ -449,7 +450,7 @@ namespace Mux.Cli.Commands
 
             if (index + 1 >= args.Length)
             {
-                throw new InvalidOperationException($"Option '{option}' requires a value.");
+                throw new InvalidOperationException(Loc.T("cli.args.requiresValue", option));
             }
 
             index++;
@@ -479,7 +480,7 @@ namespace Mux.Cli.Commands
                 case "off":
                     return false;
                 default:
-                    throw new InvalidOperationException($"Option '{option}' expects a boolean value.");
+                    throw new InvalidOperationException(Loc.T("cli.args.expectsBoolean", option));
             }
         }
 
@@ -498,7 +499,7 @@ namespace Mux.Cli.Commands
                 case "max":
                     return normalized;
                 default:
-                    throw new InvalidOperationException($"Option '{option}' expects one of: off, none, minimal, low, medium, high, xhigh, max.");
+                    throw new InvalidOperationException(Loc.T("cli.args.expectsEffort", option));
             }
         }
 

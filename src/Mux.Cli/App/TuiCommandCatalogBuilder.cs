@@ -3,6 +3,7 @@ namespace Mux.Cli.App
     using System;
     using System.Collections.Generic;
     using Mux.Core.Settings;
+    using Mux.Localization;
     using TUIKit.Input;
 
     /// <summary>
@@ -27,48 +28,48 @@ namespace Mux.Cli.App
             if (shell == null) throw new ArgumentNullException(nameof(shell));
             if (controllers == null) throw new ArgumentNullException(nameof(controllers));
 
-            catalog.Add(new CommandDescriptor("mux.quit", "Exit", "ctrl+q", shell.RequestQuit, "Session", new[] { "quit", "exit", "q" }));
-            catalog.Add(new CommandDescriptor("mux.endpoint", "Endpoints / models", "ctrl+e", controllers.Endpoints.OpenEndpointModal, "Model", new[] { "endpoint", "endpoints", "model", "models" }));
-            catalog.Add(new CommandDescriptor("mux.clear", "Clear transcript", "ctrl+l", controllers.Session.ClearTranscript, "View", new[] { "clear" }));
-            catalog.Add(new CommandDescriptor("mux.sidebar.toggle", "Toggle sidebar", "ctrl+b", shell.ToggleSidebar, "View", new[] { "sidebar" }));
-            catalog.Add(new CommandDescriptor("mux.save", "Save session", "ctrl+s", controllers.Session.SaveSession, "Session", new[] { "save" }));
-            catalog.Add(new CommandDescriptor("mux.export", "Export session", null, controllers.Session.ExportSession, "Session", new[] { "export", "share" }));
-            catalog.Add(new CommandDescriptor("mux.undo", "Undo last turn's changes", null, controllers.Session.UndoLastTurn, "Session", new[] { "undo" }));
-            catalog.Add(new CommandDescriptor("mux.redo", "Redo undone changes", null, controllers.Session.RedoLastUndo, "Session", new[] { "redo" }));
-            catalog.Add(new CommandDescriptor("mux.queue", "Edit queue", "ctrl+g", controllers.Turns.OpenQueueEditor, "Session", new[] { "queue", "edit queue", "pending" }));
-            catalog.Add(new CommandDescriptor("mux.prompts", "Prompts", "ctrl+p", controllers.ModelSettings.OpenPromptEditor, "Model", new[] { "prompts", "prompt", "system prompt" }));
-            catalog.Add(new CommandDescriptor("mux.prompt-catalog", "Operational prompts", null, controllers.ModelSettings.OpenPromptCatalog, "Model", new[] { "operational-prompts", "prompt-catalog", "catalog" }));
-            catalog.Add(new CommandDescriptor("mux.mcp", "MCP servers", null, controllers.Mcp.OpenMcpModal, "Model", new[] { "mcp", "mcp-servers", "mcpservers", "servers" }));
-            catalog.Add(new CommandDescriptor("mux.skills", "Skills", null, controllers.Skills.OpenSkillsModal, "Model", new[] { "skills", "skill" }, controllers.Skills.HandleSkillsArgument));
-            catalog.Add(new CommandDescriptor("mux.packs", "Skill packs", null, controllers.SkillPacks.OpenPacksModal, "Model", new[] { "packs", "skill-packs" }, controllers.SkillPacks.HandlePacksArgument));
-            catalog.Add(new CommandDescriptor("mux.trust", "Project skill trust", null, () => controllers.Skills.HandleTrustArgument(string.Empty), "Model", new[] { "trust" }, controllers.Skills.HandleTrustArgument));
-            catalog.Add(new CommandDescriptor("mux.plan", "Plan mode", null, () => controllers.Turns.HandlePlanArgument(string.Empty), "Session", new[] { "plan" }, controllers.Turns.HandlePlanArgument));
-            catalog.Add(new CommandDescriptor("mux.loop", "Repeat a prompt", null, () => controllers.Loops.HandleLoopArgument(string.Empty), "Session", new[] { "loop" }, controllers.Loops.HandleLoopArgument));
-            catalog.Add(new CommandDescriptor("mux.memory", "Memory", null, () => controllers.Memory.HandleMemoryArgument(string.Empty), "Session", new[] { "memory", "memories" }, controllers.Memory.HandleMemoryArgument));
-            catalog.Add(new CommandDescriptor("mux.cloud", "Mux Cloud", null, () => controllers.Cloud.HandleCloudArgument(string.Empty), "Session", new[] { "cloud" }, controllers.Cloud.HandleCloudArgument));
-            catalog.Add(new CommandDescriptor("mux.worktrees", "Worktrees", null, () => controllers.Processes.HandleWorktreesArgument(string.Empty), "Session", new[] { "worktrees", "worktree" }, controllers.Processes.HandleWorktreesArgument));
-            catalog.Add(new CommandDescriptor("mux.processes", "Background processes", null, () => controllers.Processes.HandleProcessesArgument(string.Empty), "Session", new[] { "processes", "ps", "procs" }, controllers.Processes.HandleProcessesArgument));
-            catalog.Add(new CommandDescriptor("mux.loops", "Loops", null, () => controllers.Loops.HandleLoopsArgument(string.Empty), "Session", new[] { "loops" }, controllers.Loops.HandleLoopsArgument));
-            catalog.Add(new CommandDescriptor("mux.sessions", "Sessions", null, controllers.SessionBrowser.OpenSessionBrowser, "Session", new[] { "sessions" }));
-            catalog.Add(new CommandDescriptor("mux.rename", "Rename session", null, () => controllers.SessionMetadata.HandleRenameArgument(string.Empty), "Session", new[] { "rename", "title" }, controllers.SessionMetadata.HandleRenameArgument));
-            catalog.Add(new CommandDescriptor("mux.cwd", "Working directory", null, controllers.SessionMetadata.ShowWorkingDirectory, "Session", new[] { "cwd", "cd", "chdir" }, controllers.SessionMetadata.ChangeWorkingDirectory));
-            catalog.Add(new CommandDescriptor("mux.label", "Labels", null, controllers.SessionMetadata.ShowSessionLabels, "Session", new[] { "label", "labels" }, controllers.SessionMetadata.HandleLabelArgument));
-            catalog.Add(new CommandDescriptor("mux.tag", "Tags", null, controllers.SessionMetadata.ShowSessionTags, "Session", new[] { "tag", "tags" }, controllers.SessionMetadata.HandleTagArgument));
-            catalog.Add(new CommandDescriptor("mux.tasks", "Tasks", null, controllers.Turns.OpenTasksModal, "View", new[] { "tasks", "task", "todo" }));
-            catalog.Add(new CommandDescriptor("mux.usage", "Usage", null, controllers.Usage.OpenUsageView, "View", new[] { "usage", "stats", "spend" }, controllers.Usage.OpenUsageViewFiltered));
-            catalog.Add(new CommandDescriptor("mux.effort", "Reasoning effort", null, controllers.ModelSettings.OpenEffortSelector, "Model", new[] { "effort", "reasoning", "reasoning-effort" }));
-            catalog.Add(new CommandDescriptor("mux.compact", "Compact conversation", null, controllers.Session.CompactConversation, "Session", new[] { "compact", "compress", "summarize" }));
-            catalog.Add(new CommandDescriptor("mux.settings", "Settings", null, controllers.ModelSettings.OpenSettingsModal, "Model", new[] { "settings", "config", "preferences", "prefs" }));
-            catalog.Add(new CommandDescriptor("mux.setup", "Setup wizard", null, controllers.Wizard.OpenSetupWizard, "Model", new[] { "setup", "wizard", "onboarding", "getting-started" }));
-            catalog.Add(new CommandDescriptor("mux.theme", "Theme", null, controllers.Theme.OpenThemeSelector, "View", new[] { "theme" }));
-            catalog.Add(new CommandDescriptor("mux.theme.dark", "Dark mode", null, () => controllers.Theme.ApplyThemeByName("dark", persist: true), "View", new[] { "dark" }));
-            catalog.Add(new CommandDescriptor("mux.theme.light", "Light mode", null, () => controllers.Theme.ApplyThemeByName("light", persist: true), "View", new[] { "light" }));
-            catalog.Add(new CommandDescriptor("mux.palette", "Color palette", null, controllers.Theme.OpenThemeSelector, "View", new[] { "palette", "palettes", "colors" }));
-            catalog.Add(new CommandDescriptor("mux.mouse", "Toggle mouse capture", "f12", controllers.Theme.ToggleMouseCapture, "View", new[] { "mouse" }));
-            catalog.Add(new CommandDescriptor("mux.borders", "Toggle boundary lines", null, controllers.Theme.ToggleBoundaries, "View", new[] { "borders", "boundaries", "boundary", "lines" }));
-            catalog.Add(new CommandDescriptor("mux.thinking", "Toggle thinking display", null, controllers.ModelSettings.ToggleThinking, "View", new[] { "thinking", "think", "reasoning-display" }));
-            catalog.Add(new CommandDescriptor("mux.menu", "Command menu", "f1", shell.OpenCommandMenu, "Help", new[] { "menu" }));
-            catalog.Add(new CommandDescriptor("mux.help", "Help", null, shell.OpenCommandMenu, "Help", new[] { "help", "?" }));
+            catalog.Add(new CommandDescriptor("mux.quit", Loc.T("tui.commands.quit"), "ctrl+q", shell.RequestQuit, Loc.T("tui.commands.groupSession"), new[] { "quit", "exit", "q" }));
+            catalog.Add(new CommandDescriptor("mux.endpoint", Loc.T("tui.commands.endpoint"), "ctrl+e", controllers.Endpoints.OpenEndpointModal, Loc.T("tui.commands.groupModel"), new[] { "endpoint", "endpoints", "model", "models" }));
+            catalog.Add(new CommandDescriptor("mux.clear", Loc.T("tui.commands.clear"), "ctrl+l", controllers.Session.ClearTranscript, Loc.T("tui.commands.groupView"), new[] { "clear" }));
+            catalog.Add(new CommandDescriptor("mux.sidebar.toggle", Loc.T("tui.commands.sidebarToggle"), "ctrl+b", shell.ToggleSidebar, Loc.T("tui.commands.groupView"), new[] { "sidebar" }));
+            catalog.Add(new CommandDescriptor("mux.save", Loc.T("tui.commands.save"), "ctrl+s", controllers.Session.SaveSession, Loc.T("tui.commands.groupSession"), new[] { "save" }));
+            catalog.Add(new CommandDescriptor("mux.export", Loc.T("tui.commands.export"), null, controllers.Session.ExportSession, Loc.T("tui.commands.groupSession"), new[] { "export", "share" }));
+            catalog.Add(new CommandDescriptor("mux.undo", Loc.T("tui.commands.undo"), null, controllers.Session.UndoLastTurn, Loc.T("tui.commands.groupSession"), new[] { "undo" }));
+            catalog.Add(new CommandDescriptor("mux.redo", Loc.T("tui.commands.redo"), null, controllers.Session.RedoLastUndo, Loc.T("tui.commands.groupSession"), new[] { "redo" }));
+            catalog.Add(new CommandDescriptor("mux.queue", Loc.T("tui.commands.queue"), "ctrl+g", controllers.Turns.OpenQueueEditor, Loc.T("tui.commands.groupSession"), new[] { "queue", "edit queue", "pending" }));
+            catalog.Add(new CommandDescriptor("mux.prompts", Loc.T("tui.commands.prompts"), "ctrl+p", controllers.ModelSettings.OpenPromptEditor, Loc.T("tui.commands.groupModel"), new[] { "prompts", "prompt", "system prompt" }));
+            catalog.Add(new CommandDescriptor("mux.prompt-catalog", Loc.T("tui.commands.promptCatalog"), null, controllers.ModelSettings.OpenPromptCatalog, Loc.T("tui.commands.groupModel"), new[] { "operational-prompts", "prompt-catalog", "catalog" }));
+            catalog.Add(new CommandDescriptor("mux.mcp", Loc.T("tui.commands.mcp"), null, controllers.Mcp.OpenMcpModal, Loc.T("tui.commands.groupModel"), new[] { "mcp", "mcp-servers", "mcpservers", "servers" }));
+            catalog.Add(new CommandDescriptor("mux.skills", Loc.T("tui.commands.skills"), null, controllers.Skills.OpenSkillsModal, Loc.T("tui.commands.groupModel"), new[] { "skills", "skill" }, controllers.Skills.HandleSkillsArgument));
+            catalog.Add(new CommandDescriptor("mux.packs", Loc.T("tui.commands.packs"), null, controllers.SkillPacks.OpenPacksModal, Loc.T("tui.commands.groupModel"), new[] { "packs", "skill-packs" }, controllers.SkillPacks.HandlePacksArgument));
+            catalog.Add(new CommandDescriptor("mux.trust", Loc.T("tui.commands.trust"), null, () => controllers.Skills.HandleTrustArgument(string.Empty), Loc.T("tui.commands.groupModel"), new[] { "trust" }, controllers.Skills.HandleTrustArgument));
+            catalog.Add(new CommandDescriptor("mux.plan", Loc.T("tui.commands.plan"), null, () => controllers.Turns.HandlePlanArgument(string.Empty), Loc.T("tui.commands.groupSession"), new[] { "plan" }, controllers.Turns.HandlePlanArgument));
+            catalog.Add(new CommandDescriptor("mux.loop", Loc.T("tui.commands.loop"), null, () => controllers.Loops.HandleLoopArgument(string.Empty), Loc.T("tui.commands.groupSession"), new[] { "loop" }, controllers.Loops.HandleLoopArgument));
+            catalog.Add(new CommandDescriptor("mux.memory", Loc.T("tui.commands.memory"), null, () => controllers.Memory.HandleMemoryArgument(string.Empty), Loc.T("tui.commands.groupSession"), new[] { "memory", "memories" }, controllers.Memory.HandleMemoryArgument));
+            catalog.Add(new CommandDescriptor("mux.cloud", Loc.T("tui.commands.cloud"), null, () => controllers.Cloud.HandleCloudArgument(string.Empty), Loc.T("tui.commands.groupSession"), new[] { "cloud" }, controllers.Cloud.HandleCloudArgument));
+            catalog.Add(new CommandDescriptor("mux.worktrees", Loc.T("tui.commands.worktrees"), null, () => controllers.Processes.HandleWorktreesArgument(string.Empty), Loc.T("tui.commands.groupSession"), new[] { "worktrees", "worktree" }, controllers.Processes.HandleWorktreesArgument));
+            catalog.Add(new CommandDescriptor("mux.processes", Loc.T("tui.commands.processes"), null, () => controllers.Processes.HandleProcessesArgument(string.Empty), Loc.T("tui.commands.groupSession"), new[] { "processes", "ps", "procs" }, controllers.Processes.HandleProcessesArgument));
+            catalog.Add(new CommandDescriptor("mux.loops", Loc.T("tui.commands.loops"), null, () => controllers.Loops.HandleLoopsArgument(string.Empty), Loc.T("tui.commands.groupSession"), new[] { "loops" }, controllers.Loops.HandleLoopsArgument));
+            catalog.Add(new CommandDescriptor("mux.sessions", Loc.T("tui.commands.sessions"), null, controllers.SessionBrowser.OpenSessionBrowser, Loc.T("tui.commands.groupSession"), new[] { "sessions" }));
+            catalog.Add(new CommandDescriptor("mux.rename", Loc.T("tui.commands.rename"), null, () => controllers.SessionMetadata.HandleRenameArgument(string.Empty), Loc.T("tui.commands.groupSession"), new[] { "rename", "title" }, controllers.SessionMetadata.HandleRenameArgument));
+            catalog.Add(new CommandDescriptor("mux.cwd", Loc.T("tui.commands.cwd"), null, controllers.SessionMetadata.ShowWorkingDirectory, Loc.T("tui.commands.groupSession"), new[] { "cwd", "cd", "chdir" }, controllers.SessionMetadata.ChangeWorkingDirectory));
+            catalog.Add(new CommandDescriptor("mux.label", Loc.T("tui.commands.label"), null, controllers.SessionMetadata.ShowSessionLabels, Loc.T("tui.commands.groupSession"), new[] { "label", "labels" }, controllers.SessionMetadata.HandleLabelArgument));
+            catalog.Add(new CommandDescriptor("mux.tag", Loc.T("tui.commands.tag"), null, controllers.SessionMetadata.ShowSessionTags, Loc.T("tui.commands.groupSession"), new[] { "tag", "tags" }, controllers.SessionMetadata.HandleTagArgument));
+            catalog.Add(new CommandDescriptor("mux.tasks", Loc.T("tui.commands.tasks"), null, controllers.Turns.OpenTasksModal, Loc.T("tui.commands.groupView"), new[] { "tasks", "task", "todo" }));
+            catalog.Add(new CommandDescriptor("mux.usage", Loc.T("tui.commands.usage"), null, controllers.Usage.OpenUsageView, Loc.T("tui.commands.groupView"), new[] { "usage", "stats", "spend" }, controllers.Usage.OpenUsageViewFiltered));
+            catalog.Add(new CommandDescriptor("mux.effort", Loc.T("tui.commands.effort"), null, controllers.ModelSettings.OpenEffortSelector, Loc.T("tui.commands.groupModel"), new[] { "effort", "reasoning", "reasoning-effort" }));
+            catalog.Add(new CommandDescriptor("mux.compact", Loc.T("tui.commands.compact"), null, controllers.Session.CompactConversation, Loc.T("tui.commands.groupSession"), new[] { "compact", "compress", "summarize" }));
+            catalog.Add(new CommandDescriptor("mux.settings", Loc.T("tui.commands.settings"), null, controllers.ModelSettings.OpenSettingsModal, Loc.T("tui.commands.groupModel"), new[] { "settings", "config", "preferences", "prefs" }));
+            catalog.Add(new CommandDescriptor("mux.setup", Loc.T("tui.commands.setup"), null, controllers.Wizard.OpenSetupWizard, Loc.T("tui.commands.groupModel"), new[] { "setup", "wizard", "onboarding", "getting-started" }));
+            catalog.Add(new CommandDescriptor("mux.theme", Loc.T("tui.commands.theme"), null, controllers.Theme.OpenThemeSelector, Loc.T("tui.commands.groupView"), new[] { "theme" }));
+            catalog.Add(new CommandDescriptor("mux.theme.dark", Loc.T("tui.commands.themeDark"), null, () => controllers.Theme.ApplyThemeByName("dark", persist: true), Loc.T("tui.commands.groupView"), new[] { "dark" }));
+            catalog.Add(new CommandDescriptor("mux.theme.light", Loc.T("tui.commands.themeLight"), null, () => controllers.Theme.ApplyThemeByName("light", persist: true), Loc.T("tui.commands.groupView"), new[] { "light" }));
+            catalog.Add(new CommandDescriptor("mux.palette", Loc.T("tui.commands.palette"), null, controllers.Theme.OpenThemeSelector, Loc.T("tui.commands.groupView"), new[] { "palette", "palettes", "colors" }));
+            catalog.Add(new CommandDescriptor("mux.mouse", Loc.T("tui.commands.mouse"), "f12", controllers.Theme.ToggleMouseCapture, Loc.T("tui.commands.groupView"), new[] { "mouse" }));
+            catalog.Add(new CommandDescriptor("mux.borders", Loc.T("tui.commands.borders"), null, controllers.Theme.ToggleBoundaries, Loc.T("tui.commands.groupView"), new[] { "borders", "boundaries", "boundary", "lines" }));
+            catalog.Add(new CommandDescriptor("mux.thinking", Loc.T("tui.commands.thinking"), null, controllers.ModelSettings.ToggleThinking, Loc.T("tui.commands.groupView"), new[] { "thinking", "think", "reasoning-display" }));
+            catalog.Add(new CommandDescriptor("mux.menu", Loc.T("tui.commands.menu"), "f1", shell.OpenCommandMenu, Loc.T("tui.commands.groupHelp"), new[] { "menu" }));
+            catalog.Add(new CommandDescriptor("mux.help", Loc.T("tui.commands.help"), null, shell.OpenCommandMenu, Loc.T("tui.commands.groupHelp"), new[] { "help", "?" }));
 
             // Register user-authored custom commands (~/.mux/hooks.json) as slash commands on the same
             // catalog, so /<name> runs the external command out-of-process and surfaces its output.
@@ -83,7 +84,7 @@ namespace Mux.Cli.App
                         commandTitle,
                         null,
                         () => controllers.Hooks.RunCustomCommand(captured),
-                        "Plugin",
+                        Loc.T("tui.commands.groupPlugin"),
                         new[] { captured.Name }));
                 }
             }

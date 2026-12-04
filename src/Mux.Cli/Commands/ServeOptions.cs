@@ -6,6 +6,7 @@ namespace Mux.Cli.Commands
     using Mux.Core.Models;
     using Mux.Core.Security;
     using Mux.Core.Settings;
+    using Mux.Localization;
 
     /// <summary>
     /// Parsed <c>mux serve</c> options and the API key resolution. The key comes from, in order: <c>--api-key-file</c>,
@@ -71,14 +72,14 @@ namespace Mux.Cli.Commands
                         break;
                     case "--api-key":
                         if (hasValue) options.ApiKey = list[++i];
-                        options.Warnings.Add("--api-key is deprecated and will be removed in 4.0: the key shows in process lists and shell history. Use --api-key-file, MUX_REST_APIKEY, or rest.apiKey in settings.json.");
+                        options.Warnings.Add(Loc.T("cli.serve.apiKeyDeprecated"));
                         break;
                     case "--api-key-file":
                         if (hasValue) options.ApiKeyFile = list[++i];
-                        else options.Error = "--api-key-file needs a path.";
+                        else options.Error = Loc.T("cli.serve.apiKeyFileNeedsPath");
                         break;
                     case "--no-auth":
-                        options.Error = "--no-auth was removed in mux 3.0: the local server always requires its API key. The dashboard signs in for you when opened from the tray, the desktop app, or mux serve --open.";
+                        options.Error = Loc.T("cli.serve.noAuthRemoved");
                         break;
                     case "--allow-tools":
                         options.AllowTools = true;
@@ -93,7 +94,7 @@ namespace Mux.Cli.Commands
 
             if (options.Error == null && options.ApiKeyFile != null && options.ApiKey != null)
             {
-                options.Error = "Pass either --api-key-file or --api-key, not both.";
+                options.Error = Loc.T("cli.serve.apiKeyConflict");
             }
 
             return options;
@@ -116,10 +117,10 @@ namespace Mux.Cli.Commands
                 }
                 catch (Exception e) when (e is UnauthorizedAccessException || e is ArgumentException || e is NotSupportedException)
                 {
-                    throw new IOException("Cannot read the API key file " + ApiKeyFile + ": " + e.Message, e);
+                    throw new IOException(Loc.T("cli.serve.apiKeyFileUnreadable", ApiKeyFile, e.Message), e);
                 }
 
-                if (key.Length == 0) throw new IOException("The API key file " + ApiKeyFile + " is empty.");
+                if (key.Length == 0) throw new IOException(Loc.T("cli.serve.apiKeyFileEmpty", ApiKeyFile));
                 return key;
             }
 

@@ -9,6 +9,7 @@ namespace Mux.Desktop.Views
     using Avalonia.Layout;
     using Avalonia.Media;
     using Mux.Core.Interaction;
+    using Mux.Desktop.I18n;
 
     /// <summary>
     /// A dialog for the model's <c>ask_user</c> tool: the question, 2 to 4 options (radio buttons, or check boxes when
@@ -29,7 +30,7 @@ namespace Mux.Desktop.Views
         {
             ArgumentNullException.ThrowIfNull(request);
 
-            Title = "The agent has a question";
+            Title = Localizer.T("askUser.title");
             Icon = IconResources.LoadWindowIcon();
             Width = 520;
             SizeToContent = SizeToContent.Height;
@@ -57,14 +58,14 @@ namespace Mux.Desktop.Views
                 panel.Children.Add(toggle);
             }
 
-            TextBox other = new TextBox { PlaceholderText = "Other: type your own answer (optional)", AcceptsReturn = false };
+            TextBox other = new TextBox { PlaceholderText = Localizer.T("askUser.other"), AcceptsReturn = false };
             panel.Children.Add(other);
 
             StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 8 };
-            Button skip = new Button { Content = "Skip" };
+            Button skip = new Button { Content = Localizer.T("askUser.skip") };
             skip.Click += (sender, args) => Close(AskUserResponse.Dismiss());
             buttons.Children.Add(skip);
-            Button answer = new Button { Content = "Answer", Background = AppTheme.Current.AccentButton, Foreground = AppTheme.Current.AccentText };
+            Button answer = new Button { Content = Localizer.T("askUser.answer"), Background = AppTheme.Current.AccentButton, Foreground = AppTheme.Current.AccentText };
             answer.Click += (sender, args) =>
             {
                 AskUserResponse response = new AskUserResponse { OtherText = string.IsNullOrWhiteSpace(other.Text) ? null : other.Text!.Trim() };
@@ -90,7 +91,7 @@ namespace Mux.Desktop.Views
         // A yes/no question: Yes and No answer at once (with any typed note); the wire labels are never localized.
         private void BuildConfirm(StackPanel panel)
         {
-            TextBox other = new TextBox { PlaceholderText = "Other: type your own answer and press Enter (optional)", AcceptsReturn = false };
+            TextBox other = new TextBox { PlaceholderText = Localizer.T("askUser.confirmOther"), AcceptsReturn = false };
             other.KeyDown += (sender, args) =>
             {
                 if (args.Key == Key.Enter && !string.IsNullOrWhiteSpace(other.Text))
@@ -101,11 +102,11 @@ namespace Mux.Desktop.Views
             };
             panel.Children.Add(other);
             StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 8 };
-            Button skip = new Button { Content = "Skip" };
+            Button skip = new Button { Content = Localizer.T("askUser.skip") };
             skip.Click += (sender, args) => Close(AskUserResponse.Dismiss());
-            Button no = new Button { Content = "No" };
+            Button no = new Button { Content = Localizer.T("askUser.no") };
             no.Click += (sender, args) => Close(Answer(AskUserRequest.NoLabel, other.Text));
-            Button yes = new Button { Content = "Yes", Background = AppTheme.Current.AccentButton, Foreground = AppTheme.Current.AccentText };
+            Button yes = new Button { Content = Localizer.T("askUser.yes"), Background = AppTheme.Current.AccentButton, Foreground = AppTheme.Current.AccentText };
             yes.Click += (sender, args) => Close(Answer(AskUserRequest.YesLabel, other.Text));
             buttons.Children.Add(skip);
             buttons.Children.Add(no);

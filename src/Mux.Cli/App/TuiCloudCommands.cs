@@ -4,6 +4,7 @@ namespace Mux.Cli.App
     using System.Threading.Tasks;
     using Mux.Core.Models;
     using Mux.Core.Settings;
+    using Mux.Localization;
 
     /// <summary>
     /// The <c>/cloud</c> command of the interactive shell.
@@ -58,7 +59,7 @@ namespace Mux.Cli.App
                     string value = parts.Length > 1 ? parts[1].ToLowerInvariant() : string.Empty;
                     if (value != "on" && value != "off")
                     {
-                        _Shell.WriteNotice("Usage: /cloud remote-approval on|off");
+                        _Shell.WriteNotice(Loc.T("tui.cloud.remoteApprovalUsage"));
                         return;
                     }
 
@@ -66,11 +67,11 @@ namespace Mux.Cli.App
                     settings.Cloud.AllowRemoteToolApproval = value == "on";
                     SettingsLoader.SaveSettings(settings);
                     _Shell.WriteNotice(value == "on"
-                        ? "✓ Remote tool approval is on: users signed in to Mux Cloud can approve tools on this machine."
-                        : "✓ Remote tool approval is off: runs started through Mux Cloud deny tools that would edit files or run commands.");
+                        ? Loc.T("tui.cloud.remoteApprovalOn")
+                        : Loc.T("tui.cloud.remoteApprovalOff"));
                     return;
                 default:
-                    _Shell.WriteNotice("Usage: /cloud [status | login | logout | remote-approval on|off]");
+                    _Shell.WriteNotice(Loc.T("tui.cloud.usage"));
                     return;
             }
         }
@@ -93,7 +94,7 @@ namespace Mux.Cli.App
 
         private async Task CloudLogoutAsync()
         {
-            _Shell.WriteNotice("Signing this machine out of Mux Cloud…");
+            _Shell.WriteNotice(Loc.T("tui.cloud.signingOut"));
             try
             {
                 bool confirmed = await Mux.Core.Cloud.CloudAccountService.LogoutAsync(_Shell.ShutdownToken).ConfigureAwait(false);
@@ -112,11 +113,11 @@ namespace Mux.Cli.App
                 return;
             }
 
-            _Shell.WriteNotice("Signing in to Mux Cloud…");
+            _Shell.WriteNotice(Loc.T("tui.cloud.signingIn"));
             try
             {
                 CloudSettings saved = await Mux.Core.Cloud.CloudAccountService.LoginAsync(input.Email, input.Password, string.IsNullOrWhiteSpace(input.ServerUrl) ? null : input.ServerUrl, string.IsNullOrWhiteSpace(input.MachineName) ? null : input.MachineName, _Shell.ShutdownToken).ConfigureAwait(false);
-                _Shell.WriteNotice("✓ Signed in as " + saved.AccountEmail + ". This machine is \"" + saved.MachineName + "\".");
+                _Shell.WriteNotice(Loc.T("tui.cloud.signedIn", saved.AccountEmail, saved.MachineName));
                 Mux.Core.Startup.AgentLauncher.EnsureRunning();
                 await Task.Delay(1500, _Shell.ShutdownToken).ConfigureAwait(false);
                 await ShowCloudStatusAsync().ConfigureAwait(false);

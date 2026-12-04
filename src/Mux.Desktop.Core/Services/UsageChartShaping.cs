@@ -200,7 +200,7 @@ namespace Mux.Desktop.Services
             }
             else if (others.Count > 1)
             {
-                result.Add((new UsageSeries { Key = "Other", IsOther = true, Buckets = UsageMerge.MergeBuckets(others.Select(o => o.Buckets)) }, -1));
+                result.Add((new UsageSeries { Key = "Other", IsOther = true, Buckets = UsageMerge.MergeBuckets(others.Select(o => o.Buckets)) }, -1)); // i18n: ignore
             }
 
             return result;

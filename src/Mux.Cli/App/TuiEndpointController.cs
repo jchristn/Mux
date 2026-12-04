@@ -9,6 +9,7 @@ namespace Mux.Cli.App
     using Mux.Core.Models;
     using Mux.Core.Settings;
     using Mux.Core.Utility;
+    using Mux.Localization;
     using TUIKit.Modals;
 
     /// <summary>
@@ -74,26 +75,26 @@ namespace Mux.Cli.App
                 actions.Add(EndpointMenuAction.None);
             }
 
-            options.Add("+ Add endpoint…");
+            options.Add(Loc.T("tui.endpoints.menuAdd"));
             actions.Add(EndpointMenuAction.Add);
             if (endpoints.Count > 0)
             {
-                options.Add("✎ Edit endpoint…");
+                options.Add(Loc.T("tui.endpoints.menuEdit"));
                 actions.Add(EndpointMenuAction.Edit);
-                options.Add("- Remove endpoint…");
+                options.Add(Loc.T("tui.endpoints.menuRemove"));
                 actions.Add(EndpointMenuAction.Remove);
             }
 
             if (endpoints.Count > 0)
             {
-                options.Add("⬇ Import models from an endpoint…");
+                options.Add(Loc.T("tui.endpoints.menuImportModels"));
                 actions.Add(EndpointMenuAction.ImportModels);
             }
 
-            options.Add("⬇ Import from Ollama…");
+            options.Add(Loc.T("tui.endpoints.menuImportOllama"));
             actions.Add(EndpointMenuAction.Import);
 
-            EndpointSelectModal modal = new EndpointSelectModal("Endpoints / models", options, endpoints.Count);
+            EndpointSelectModal modal = new EndpointSelectModal(Loc.T("tui.endpoints.pickerTitle"), options, endpoints.Count);
             _Shell.App.Modals.Push(modal);
             _ = ResolveEndpointModalAsync(modal, endpoints, actions);
         }
@@ -112,7 +113,7 @@ namespace Mux.Cli.App
                 _Context.EndpointName = endpoint.Name;
                 _Context.Model = endpoint.Model;
                 _Context.EffortLabel = TuiPresentation.EffortLabelFor(endpoint);
-                _Context.ThinkingLabel = endpoint.ShowThinking ? "on" : "off";
+                _Context.ThinkingLabel = endpoint.ShowThinking ? Loc.T("tui.model.thinkingOn") : Loc.T("tui.model.thinkingOff");
             }
 
             if (changed)
@@ -166,12 +167,12 @@ namespace Mux.Cli.App
             try
             {
                 EndpointChangeSet changes = Mutations().Add(endpoint);
-                _Shell.WriteNotice($"Saved endpoint {endpoint.Name}.");
+                _Shell.WriteNotice(Loc.T("tui.endpoints.saved", endpoint.Name));
                 return changes.Endpoints.Find(e => changes.EndpointIds.Contains(e.Id ?? string.Empty)) ?? endpoint;
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("Save failed: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.endpoints.saveFailed", ex.Message));
                 return null;
             }
         }
@@ -191,12 +192,12 @@ namespace Mux.Cli.App
                 string id = original.Id ?? mutations.Store.Load().Find(e => string.Equals(e.Name, original.Name, StringComparison.OrdinalIgnoreCase))?.Id ?? string.Empty;
                 EndpointPatch patch = EndpointPatch.FromDifference(original, edited);
                 List<EndpointConfig> saved = patch.Count == 0 ? mutations.Store.Load() : mutations.Patch(id, patch).Endpoints;
-                _Shell.WriteNotice($"Updated endpoint {edited.Name}.");
+                _Shell.WriteNotice(Loc.T("tui.endpoints.updated", edited.Name));
                 return saved.Find(e => string.Equals(e.Id, id, StringComparison.Ordinal)) ?? edited;
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("Save failed: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.endpoints.saveFailed", ex.Message));
                 return null;
             }
         }
@@ -212,17 +213,17 @@ namespace Mux.Cli.App
             {
                 Mutations().Delete(endpoint.Id ?? string.Empty);
                 Active.NoteRemoved(endpoint);
-                _Shell.WriteNotice($"Removed endpoint {endpoint.Name}.");
+                _Shell.WriteNotice(Loc.T("tui.endpoints.removed", endpoint.Name));
                 return true;
             }
             catch (EndpointNotFoundException)
             {
-                _Shell.WriteNotice($"Endpoint {endpoint.Name} was already removed.");
+                _Shell.WriteNotice(Loc.T("tui.endpoints.alreadyRemoved", endpoint.Name));
                 return true;
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("Remove failed: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.endpoints.removeFailed", ex.Message));
                 return false;
             }
         }
@@ -332,12 +333,12 @@ namespace Mux.Cli.App
         {
             if (_Context.OnValidateModel == null)
             {
-                _Shell.App.Modals.Push(new MuxBoxModal("Endpoint validation", new List<string> { "Model validation is not available." }));
+                _Shell.App.Modals.Push(new MuxBoxModal(Loc.T("tui.endpoints.validationTitle"), new List<string> { Loc.T("tui.endpoints.validationUnavailable") }));
                 return;
             }
 
             string label = string.IsNullOrWhiteSpace(endpoint.Model) ? endpoint.Name : endpoint.Model;
-            _Shell.WriteNotice($"Validating endpoint {endpoint.Name} ({label})…");
+            _Shell.WriteNotice(Loc.T("tui.endpoints.validating", endpoint.Name, label));
 
             ModelLoadResult result;
             try
@@ -353,7 +354,7 @@ namespace Mux.Cli.App
                 result = ModelLoadResult.Fail(ex.Message);
             }
 
-            _Shell.App.Modals.Push(new MuxBoxModal($"Validate: {endpoint.Name}", TuiPresentation.BuildValidationLines(endpoint, result)));
+            _Shell.App.Modals.Push(new MuxBoxModal(Loc.T("tui.endpoints.validateTitle", endpoint.Name), TuiPresentation.BuildValidationLines(endpoint, result)));
         }
 
         // After an endpoint switch, load/validate the newly selected model in the background, for lazily
@@ -367,7 +368,7 @@ namespace Mux.Cli.App
             }
 
             string label = string.IsNullOrWhiteSpace(endpoint.Model) ? endpoint.Name : endpoint.Model;
-            _Shell.WriteNotice($"Loading model {label} on endpoint {endpoint.Name}");
+            _Shell.WriteNotice(Loc.T("tui.endpoints.loadingModel", label, endpoint.Name));
 
             _ = Task.Run(async () =>
             {
@@ -376,11 +377,11 @@ namespace Mux.Cli.App
                     ModelLoadResult result = await _Context.OnValidateModel(endpoint, _Shell.ShutdownToken).ConfigureAwait(false);
                     if (result.Success)
                     {
-                        _Shell.PostNotice($"Model {label} loaded successfully on endpoint {endpoint.Name}");
+                        _Shell.PostNotice(Loc.T("tui.endpoints.modelLoaded", label, endpoint.Name));
                     }
                     else
                     {
-                        _Shell.PostNotice($"Unable to load model {label} on endpoint {endpoint.Name}: {result.Error}");
+                        _Shell.PostNotice(Loc.T("tui.endpoints.modelLoadFailed", label, endpoint.Name, result.Error));
                     }
                 }
                 catch (OperationCanceledException)
@@ -388,14 +389,14 @@ namespace Mux.Cli.App
                 }
                 catch (Exception ex)
                 {
-                    _Shell.PostNotice($"Unable to load model {label} on endpoint {endpoint.Name}: {ex.Message}");
+                    _Shell.PostNotice(Loc.T("tui.endpoints.modelLoadFailed", label, endpoint.Name, ex.Message));
                 }
             });
         }
 
         private async Task AddEndpointFormAsync()
         {
-            EndpointFormModal modal = new EndpointFormModal("Add endpoint");
+            EndpointFormModal modal = new EndpointFormModal(Loc.T("tui.endpoints.addTitle"));
             _Shell.App.Modals.Push(modal);
             object? result = await modal.Completion.ConfigureAwait(false);
             if (result is EndpointConfig endpoint)
@@ -415,7 +416,7 @@ namespace Mux.Cli.App
                 names.Add(endpoint.Name);
             }
 
-            WideSelectModal pick = WideSelectModal.Fit("Edit which endpoint?", names);
+            WideSelectModal pick = WideSelectModal.Fit(Loc.T("tui.endpoints.editWhich"), names);
             _Shell.App.Modals.Push(pick);
             object? pickResult = await pick.Completion.ConfigureAwait(false);
             int pickIndex = pickResult is int p ? p : -1;
@@ -429,7 +430,7 @@ namespace Mux.Cli.App
 
         private async Task EditEndpointAsync(EndpointConfig original)
         {
-            EndpointFormModal modal = new EndpointFormModal($"Edit {original.Name}", original);
+            EndpointFormModal modal = new EndpointFormModal(Loc.T("tui.endpoints.editTitle", original.Name), original);
             _Shell.App.Modals.Push(modal);
             object? result = await modal.Completion.ConfigureAwait(false);
             if (result is EndpointConfig form)
@@ -459,7 +460,7 @@ namespace Mux.Cli.App
                 names.Add(endpoint.Name);
             }
 
-            WideSelectModal pick = WideSelectModal.Fit("Remove which endpoint?", names);
+            WideSelectModal pick = WideSelectModal.Fit(Loc.T("tui.endpoints.removeWhich"), names);
             _Shell.App.Modals.Push(pick);
             object? pickResult = await pick.Completion.ConfigureAwait(false);
             int pickIndex = pickResult is int p ? p : -1;
@@ -474,7 +475,7 @@ namespace Mux.Cli.App
         private async Task RemoveEndpointConfirmAsync(EndpointConfig endpoint)
         {
             string name = endpoint.Name;
-            MessageModal confirm = new MessageModal("Remove endpoint", $"Remove '{name}'?", new List<string> { "Remove", "Cancel" });
+            MessageModal confirm = new MessageModal(Loc.T("tui.endpoints.removeTitle"), Loc.T("tui.endpoints.removeConfirm", name), new List<string> { Loc.T("tui.endpoints.remove"), Loc.T("tui.endpoints.cancel") });
             _Shell.App.Modals.Push(confirm);
             object? confirmResult = await confirm.Completion.ConfigureAwait(false);
             if (!(confirmResult is int c) || c != 0)
@@ -488,7 +489,7 @@ namespace Mux.Cli.App
         private async Task ImportFromOllamaAsync()
         {
             // Ask for the Ollama base URL to import completion models from.
-            PromptModal urlPrompt = new PromptModal("Import from Ollama: base URL", "http://127.0.0.1:11434");
+            PromptModal urlPrompt = new PromptModal(Loc.T("tui.endpoints.ollamaUrlPrompt"), "http://127.0.0.1:11434");
             _Shell.App.Modals.Push(urlPrompt);
             object? urlResult = await urlPrompt.Completion.ConfigureAwait(false);
             string entered = (urlResult as string ?? string.Empty).Trim();
@@ -500,7 +501,7 @@ namespace Mux.Cli.App
             string normalized = OllamaModelLister.NormalizeBaseUrl(entered);
 
             // Pull the installed models from the endpoint.
-            _Shell.WriteNotice($"Querying Ollama at {normalized}…");
+            _Shell.WriteNotice(Loc.T("tui.endpoints.queryingOllama", normalized));
             List<string> models;
             try
             {
@@ -510,13 +511,13 @@ namespace Mux.Cli.App
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice($"Ollama import failed: {ex.Message}");
+                _Shell.WriteNotice(Loc.T("tui.endpoints.ollamaImportFailed", ex.Message));
                 return;
             }
 
             if (models.Count == 0)
             {
-                _Shell.WriteNotice($"No models found at {normalized}.");
+                _Shell.WriteNotice(Loc.T("tui.endpoints.noModelsFound", normalized));
                 return;
             }
 
@@ -544,16 +545,16 @@ namespace Mux.Cli.App
             int skipped = models.Count - candidates.Count;
             if (candidates.Count == 0)
             {
-                _Shell.WriteNotice($"All {models.Count} model(s) at {normalized} are already imported.");
+                _Shell.WriteNotice(Loc.Plural("tui.endpoints.allAlreadyImported", models.Count, normalized));
                 return;
             }
 
             string title = skipped > 0
-                ? $"Import from {normalized} ({skipped} already imported)"
-                : $"Import from {normalized}";
+                ? Loc.Plural("tui.endpoints.importFromSkipped", skipped, normalized)
+                : Loc.T("tui.endpoints.importFrom", normalized);
             MultiSelectModal<string> picker = new MultiSelectModal<string>(title, candidates)
             {
-                FooterHint = "⚠ COMPLETION models only · Space toggle · a all · Enter import · Esc cancel"
+                FooterHint = Loc.T("tui.endpoints.ollamaImportHint")
             };
             _Shell.App.Modals.Push(picker);
             object? pickResult = await picker.Completion.ConfigureAwait(false);
@@ -604,18 +605,18 @@ namespace Mux.Cli.App
 
             if (added == 0)
             {
-                _Shell.WriteNotice("Nothing to import: the selected models are already configured.");
+                _Shell.WriteNotice(Loc.T("tui.endpoints.nothingToImport"));
                 return;
             }
 
             try
             {
                 Mutations().Import(created);
-                _Shell.WriteNotice($"Imported {added} model(s) from {normalized}.");
+                _Shell.WriteNotice(Loc.Plural("tui.endpoints.imported", added, normalized));
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("Import save failed: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.endpoints.importSaveFailed", ex.Message));
             }
         }
 
@@ -630,7 +631,7 @@ namespace Mux.Cli.App
             }
 
             List<string> labels = endpoints.ConvertAll(e => $"{e.Name}  ({AdapterTypeEnumExtensions.ToKebab(e.AdapterType)} · {e.Model})");
-            WideSelectModal sourcePicker = WideSelectModal.Fit("Import models from which endpoint?", labels);
+            WideSelectModal sourcePicker = WideSelectModal.Fit(Loc.T("tui.endpoints.importWhich"), labels);
             _Shell.App.Modals.Push(sourcePicker);
             object? sourceResult = await sourcePicker.Completion.ConfigureAwait(false);
             if (!(sourceResult is int sourceIndex) || sourceIndex < 0 || sourceIndex >= endpoints.Count)
@@ -639,7 +640,7 @@ namespace Mux.Cli.App
             }
 
             EndpointConfig source = endpoints[sourceIndex];
-            _Shell.WriteNotice($"Asking {source.Name} for its models…");
+            _Shell.WriteNotice(Loc.T("tui.endpoints.askingForModels", source.Name));
             EndpointModelListResult listing;
             try
             {
@@ -647,13 +648,13 @@ namespace Mux.Cli.App
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("Model listing failed: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.endpoints.modelListingFailed", ex.Message));
                 return;
             }
 
             if (!listing.Success)
             {
-                _Shell.WriteNotice($"⚠ {source.Name} did not list its models: {listing.ErrorMessage}");
+                _Shell.WriteNotice(Loc.T("tui.endpoints.modelListingRefused", source.Name, listing.ErrorMessage));
                 return;
             }
 
@@ -661,13 +662,13 @@ namespace Mux.Cli.App
             List<string> candidates = listing.Models.FindAll(m => !EndpointModelImport.IsConfigured(source, m, existing));
             if (candidates.Count == 0)
             {
-                _Shell.WriteNotice($"All {listing.Models.Count} model(s) on {source.Name} are already configured.");
+                _Shell.WriteNotice(Loc.Plural("tui.endpoints.allAlreadyConfigured", listing.Models.Count, source.Name));
                 return;
             }
 
-            MultiSelectModal<string> picker = new MultiSelectModal<string>($"Import from {source.Name} ({candidates.Count} new)", candidates)
+            MultiSelectModal<string> picker = new MultiSelectModal<string>(Loc.Plural("tui.endpoints.importFromNew", candidates.Count, source.Name), candidates)
             {
-                FooterHint = "Space toggle · a all · Enter import · Esc cancel"
+                FooterHint = Loc.T("tui.endpoints.importHint")
             };
             _Shell.App.Modals.Push(picker);
             object? pickResult = await picker.Completion.ConfigureAwait(false);
@@ -687,11 +688,11 @@ namespace Mux.Cli.App
                 EndpointMutations mutations = Mutations();
                 List<EndpointConfig> created = EndpointModelImport.CreateEndpoints(source, models, mutations.Store.Load());
                 mutations.Import(created);
-                _Shell.WriteNotice($"Added {created.Count} endpoint(s) from {source.Name}.");
+                _Shell.WriteNotice(Loc.Plural("tui.endpoints.added", created.Count, source.Name));
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("Import save failed: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.endpoints.importSaveFailed", ex.Message));
             }
         }
 

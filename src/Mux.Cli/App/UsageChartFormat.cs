@@ -2,9 +2,11 @@ namespace Mux.Cli.App
 {
     using System;
     using System.Globalization;
+    using Mux.Localization;
 
     /// <summary>
-    /// Compact, culture-invariant number and time formats shared by the usage chart views.
+    /// Compact number and time formats shared by the usage chart views: numbers are culture-invariant, and the interval
+    /// unit words come from the string catalog.
     /// </summary>
     public static class UsageChartFormat
     {
@@ -66,10 +68,10 @@ namespace Mux.Cli.App
         public static string Interval(long ms)
         {
             long minutes = Math.Max(1, ms / MinuteMs);
-            if (minutes < 60) return minutes + " min";
-            if (minutes < 1440) return (minutes / 60) + " hour";
-            if (minutes % 10080 == 0) return (minutes / 10080) + " week";
-            return (minutes / 1440) + " day";
+            if (minutes < 60) return Loc.Plural("tui.usage.intervalMinutes", minutes);
+            if (minutes < 1440) return Loc.Plural("tui.usage.intervalHours", minutes / 60);
+            if (minutes % 10080 == 0) return Loc.Plural("tui.usage.intervalWeeks", minutes / 10080);
+            return Loc.Plural("tui.usage.intervalDays", minutes / 1440);
         }
 
         /// <summary>Formats an offset from a row start: "+0", "+5m", "+1h30", "+2d", "+3w".</summary>

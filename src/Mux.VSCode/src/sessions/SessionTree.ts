@@ -22,7 +22,7 @@ export class SessionNode extends vscode.TreeItem {
         this.description = meta.length > 0
             ? `${session.model} · ${meta} · ${formatRelativeTime(locale, session.updatedUtc, nowMs)}`
             : `${session.model} · ${formatRelativeTime(locale, session.updatedUtc, nowMs)}`;
-        this.tooltip = vscode.l10n.t('{0} — {1} messages', session.title || session.id, String(session.messageCount));
+        this.tooltip = vscode.l10n.t('{0} · {1} messages', session.title || session.id, String(session.messageCount));
         this.contextValue = 'muxSession';
         this.iconPath = new vscode.ThemeIcon('comment-discussion');
         this.command = { command: 'mux.sessions.resume', title: vscode.l10n.t('Resume'), arguments: [this] };

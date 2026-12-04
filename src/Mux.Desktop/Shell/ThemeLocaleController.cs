@@ -11,6 +11,7 @@ namespace Mux.Desktop.Shell
     using Mux.Desktop.I18n;
     using Mux.Desktop.Services;
     using Mux.Desktop.Views;
+    using Mux.Localization;
 
     /// <summary>
     /// Theme, palette, and locale: applying a palette or the system theme, following OS theme changes, switching

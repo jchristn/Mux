@@ -15,6 +15,7 @@ namespace Mux.Desktop.Shell
     using Mux.Desktop.I18n;
     using Mux.Desktop.Services;
     using Mux.Desktop.Views;
+    using Mux.Localization;
 
     /// <summary>
     /// Builds the main window layout: the sidebar (navigation, conversation list, Manage drawer), the header (title,
@@ -492,7 +493,7 @@ namespace Mux.Desktop.Shell
             right.Children.Add(ModelPicker);
 
             ComboBox languagePicker = new ComboBox { MinWidth = 120, BorderBrush = _Shell.ActiveTheme.Border, VerticalAlignment = VerticalAlignment.Center };
-            languagePicker.Tip(_Shell.L(StringKeys.LangLabel) + ": change the interface language.");
+            languagePicker.Tip(Loc.T("main.language.tip", _Shell.L(StringKeys.LangLabel)));
             languagePicker.ItemsSource = _Shell.Localization.SupportedLocales;
             languagePicker.ItemTemplate = new FuncDataTemplate<LocaleInfo>(
                 (item, scope) => new TextBlock { Text = item != null ? item.NativeName : string.Empty },

@@ -18,7 +18,7 @@ namespace Mux.Cli.Commands
     public static class CommandRuntimeResolver
     {
         private const string InteractiveModeOnlyMcpMessage =
-            "`--no-mcp` applies to interactive mode. `mux print` loads MCP only when `--mcp-config` is supplied, and `mux probe` never loads MCP, so `--no-mcp` has no effect here — remove it.";
+            "`--no-mcp` applies to interactive mode. `mux print` loads MCP only when `--mcp-config` is supplied, and `mux probe` never loads MCP, so `--no-mcp` has no effect here: remove it."; // i18n: ignore
 
         /// <summary>
         /// Parses a user-provided output format string.

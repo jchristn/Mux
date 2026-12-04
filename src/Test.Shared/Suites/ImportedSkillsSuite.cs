@@ -520,11 +520,11 @@ namespace Test.Shared.Suites
                 MuxAssert.Contains("demo", list.StdOut, "pack listed");
                 MuxAssert.Contains("0/2", list.StdOut, "installed count");
                 CliInvocationResult install = Capture(() => SkillPackCommand.Run(new[] { "pack", "install", "demo", "--skill", "demo-two", "--config-dir", config }, catalog));
-                MuxAssert.Contains("Installed 1 skill(s) from the demo pack: demo-two", install.StdOut, "install one");
+                MuxAssert.Contains("Installed 1 skill from the demo pack: demo-two", install.StdOut, "install one");
                 CliInvocationResult show = Capture(() => SkillPackCommand.Run(new[] { "pack", "show", "demo", "--config-dir", config, "--output-format", "json" }, catalog));
                 MuxAssert.Contains("\"installed\": true", show.StdOut.Replace("\"installed\":true", "\"installed\": true"), "json shows installed: " + show.StdOut);
                 CliInvocationResult remove = Capture(() => SkillPackCommand.Run(new[] { "pack", "remove", "demo", "--config-dir", config }, catalog));
-                MuxAssert.Contains("Removed 1 skill(s) from the demo pack: demo-two", remove.StdOut, "remove");
+                MuxAssert.Contains("Removed 1 skill from the demo pack: demo-two", remove.StdOut, "remove");
                 MuxAssert.IsFalse(Directory.Exists(Path.Combine(skills, "demo-two")), "folder gone");
                 MuxAssert.AreEqual(1, Capture(() => SkillPackCommand.Run(new[] { "pack", "install", "nope", "--config-dir", config }, catalog)).ExitCode, "unknown pack");
                 MuxAssert.AreEqual(1, Capture(() => SkillPackCommand.Run(new[] { "pack", "install", "--config-dir", config }, catalog)).ExitCode, "missing pack");
@@ -662,10 +662,10 @@ namespace Test.Shared.Suites
                         MuxAssert.Contains("Skill packs (installed/total):", transcript, "list");
                         MuxAssert.Contains("demo  0/2  Demo", transcript, "pack line");
                         MuxAssert.Contains("[ ] demo-one: First demo skill.", transcript, "show");
-                        MuxAssert.Contains("Installed 1 skill(s) from the demo pack: demo-one", transcript, "install");
+                        MuxAssert.Contains("Installed 1 skill from the demo pack: demo-one", transcript, "install");
                         MuxAssert.Contains("[x] demo-one", transcript, "/skills pack delegates");
                         MuxAssert.Contains("No skill pack named 'nope'", transcript, "unknown pack");
-                        MuxAssert.Contains("Removed 1 skill(s) from the demo pack: demo-one", transcript, "remove");
+                        MuxAssert.Contains("Removed 1 skill from the demo pack: demo-one", transcript, "remove");
                         MuxAssert.Contains("Usage: /packs", transcript, "usage");
                         MuxAssert.IsFalse(Directory.Exists(Path.Combine(skills, "demo-one")), "removed from disk");
                     }

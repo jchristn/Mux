@@ -12,6 +12,7 @@ namespace Mux.Cli.Commands
     using Mux.Core.Settings;
     using Mux.Core.Skills;
     using Mux.Core.Skills.Evaluation;
+    using Mux.Localization;
     using SkillCommandModel = Mux.Core.Models.SkillCommand;
 
     /// <summary>
@@ -162,13 +163,13 @@ namespace Mux.Cli.Commands
                     case "eval":
                         return await HandleEvalAsync(skillsDirectory, settings, muxSettings, json, cancellationToken).ConfigureAwait(false);
                     default:
-                        Console.Error.WriteLine("Usage: mux skill list [--category <c>]|show <name>|validate [name]|run <name> <command>|new <name>|add <path>|category <name> [<category>|--clear]|categories|eval [case-id] [--top n] [--cases file] [--live [--endpoint name]]|trust [all|playbooks|ignore|reset] [--cwd dir]");
+                        Console.Error.WriteLine(Loc.T("cli.skill.usage"));
                         return 1;
                 }
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine("skill error: " + ex.Message);
+                Console.Error.WriteLine(Loc.T("cli.skill.error", ex.Message));
                 return 1;
             }
         }
@@ -193,7 +194,7 @@ namespace Mux.Cli.Commands
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Text.Json.JsonException || ex is ArgumentException)
             {
-                Console.Error.WriteLine("Could not read the evaluation cases: " + ex.Message);
+                Console.Error.WriteLine(Loc.T("cli.skill.evalCasesUnreadable", ex.Message));
                 return 1;
             }
 
@@ -202,7 +203,7 @@ namespace Mux.Cli.Commands
                 cases = cases.Where(c => string.Equals(c.Id, caseId, StringComparison.OrdinalIgnoreCase)).ToList();
                 if (cases.Count == 0)
                 {
-                    Console.Error.WriteLine($"No evaluation case has the id '{caseId}'.");
+                    Console.Error.WriteLine(Loc.T("cli.skill.evalCaseNotFound", caseId));
                     return 1;
                 }
             }
@@ -215,7 +216,7 @@ namespace Mux.Cli.Commands
             {
                 if (top.HasValue)
                 {
-                    Console.Error.WriteLine("--top does not apply to --live: the model picks one skill per case.");
+                    Console.Error.WriteLine(Loc.T("cli.skill.evalTopWithLive"));
                     return 1;
                 }
 
@@ -239,7 +240,7 @@ namespace Mux.Cli.Commands
                     report = await evaluator.EvaluateAsync(cases, async (SkillEvalCase evalCase, IReadOnlyList<Skill> listed, CancellationToken token) =>
                     {
                         index++;
-                        if (!json) Console.Error.Write($"\rAsking {endpoint.Name}: case {index} of {cases.Count}   ");
+                        if (!json) Console.Error.Write("\r" + Loc.Plural("cli.skill.evalAsking", cases.Count, endpoint.Name, index));
                         try
                         {
                             return await chooser.ChooseAsync(evalCase, listed, token).ConfigureAwait(false);
@@ -247,7 +248,7 @@ namespace Mux.Cli.Commands
                         catch (Exception ex) when (ex is System.Net.Http.HttpRequestException || ex is InvalidOperationException || ex is TimeoutException || (ex is OperationCanceledException && !token.IsCancellationRequested))
                         {
                             Console.Error.WriteLine();
-                            Console.Error.WriteLine($"{evalCase.Id}: the model call failed: {ex.Message}");
+                            Console.Error.WriteLine(Loc.T("cli.skill.evalModelFailed", evalCase.Id, ex.Message));
                             return new List<string>();
                         }
                     }, cancellationToken).ConfigureAwait(false);
@@ -296,26 +297,26 @@ namespace Mux.Cli.Commands
             {
                 if (result.Passed && !single) continue;
 
-                Console.WriteLine($"{(result.Passed ? "PASS" : "FAIL")}  {result.Case.Id}: \"{result.Case.Prompt}\"");
+                Console.WriteLine(Loc.T(result.Passed ? "cli.skill.evalPass" : "cli.skill.evalFail", result.Case.Id, result.Case.Prompt));
                 if (!string.IsNullOrEmpty(result.Error))
                 {
-                    Console.WriteLine("      error: " + result.Error);
+                    Console.WriteLine(Loc.T("cli.skill.evalError", result.Error));
                     continue;
                 }
 
-                Console.WriteLine($"      expected {string.Join(" or ", result.Case.Expect)}; rank {(result.Rank == 0 ? "none" : result.Rank.ToString(System.Globalization.CultureInfo.InvariantCulture))} of {result.ListedCount} listed");
-                if (result.NotListed.Count > 0) Console.WriteLine("      not listed for this project: " + string.Join(", ", result.NotListed));
-                if (result.WronglyListed.Count > 0) Console.WriteLine("      listed but should not be: " + string.Join(", ", result.WronglyListed));
-                Console.WriteLine("      top: " + string.Join(", ", result.Top));
+                Console.WriteLine(Loc.Plural("cli.skill.evalExpected", result.ListedCount, string.Join(Loc.T("cli.skill.evalOr"), result.Case.Expect), result.Rank == 0 ? Loc.T("cli.skill.evalRankNone") : result.Rank.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+                if (result.NotListed.Count > 0) Console.WriteLine(Loc.T("cli.skill.evalNotListed", string.Join(", ", result.NotListed)));
+                if (result.WronglyListed.Count > 0) Console.WriteLine(Loc.T("cli.skill.evalWronglyListed", string.Join(", ", result.WronglyListed)));
+                Console.WriteLine(Loc.T("cli.skill.evalTop", string.Join(", ", result.Top)));
             }
 
             Console.WriteLine();
             Console.WriteLine(settings.Live
-                ? $"{report.Passed} of {report.Results.Count} cases passed. The model ({mode.Substring(5)}) chose an expected skill {Percent(report.Top1Rate)} of the time, {report.GatingFailures.Count} gating failures."
-                : $"{report.Passed} of {report.Results.Count} cases passed. Top-1 {Percent(report.Top1Rate)}, top-{report.TopN} {Percent(report.TopNRate)}, {report.GatingFailures.Count} gating failures.");
+                ? Loc.Plural("cli.skill.evalSummaryLive", report.Results.Count, report.Passed, mode.Substring(5), Percent(report.Top1Rate), report.GatingFailures.Count)
+                : Loc.Plural("cli.skill.evalSummary", report.Results.Count, report.Passed, Percent(report.Top1Rate), report.TopN, Percent(report.TopNRate), report.GatingFailures.Count));
             if (collisions.Count > 0)
             {
-                Console.WriteLine("Similar descriptions (the model may confuse these):");
+                Console.WriteLine(Loc.T("cli.skill.evalSimilar"));
                 foreach (SkillCollision collision in collisions)
                 {
                     Console.WriteLine($"  {collision.First} ~ {collision.Second}  {collision.Similarity:0.00}");
@@ -335,7 +336,7 @@ namespace Mux.Cli.Commands
             {
                 if (!ProjectTrustStore.TryParseLevel(level, out Mux.Core.Enums.ProjectTrustLevelEnum parsed))
                 {
-                    Console.Error.WriteLine($"Unknown trust level '{level}'. Use all, playbooks, ignore, or reset.");
+                    Console.Error.WriteLine(Loc.T("cli.skill.unknownTrustLevel", level));
                     return 1;
                 }
 
@@ -359,20 +360,20 @@ namespace Mux.Cli.Commands
         {
             if (string.IsNullOrWhiteSpace(name))
             {
-                Console.Error.WriteLine("Usage: mux skill category <name> [<category>|--clear]");
+                Console.Error.WriteLine(Loc.T("cli.skill.categoryUsage"));
                 return 1;
             }
 
             if (clear && !string.IsNullOrWhiteSpace(category))
             {
-                Console.Error.WriteLine("Pass a category or --clear, not both.");
+                Console.Error.WriteLine(Loc.T("cli.skill.categoryConflict"));
                 return 1;
             }
 
             string path = Path.Combine(skillsDirectory, name);
             if (!SkillManager.IsValidId(name) || !File.Exists(Path.Combine(path, "SKILL.md")))
             {
-                Console.Error.WriteLine($"No skill named '{name}' in {skillsDirectory}.");
+                Console.Error.WriteLine(Loc.T("cli.skill.notFound", name, skillsDirectory));
                 return 1;
             }
 
@@ -403,7 +404,9 @@ namespace Mux.Cli.Commands
             }
             else
             {
-                Console.WriteLine($"{skill.Manifest.Name}: {skill.Category}" + (skill.CategoryOverride != null ? " (override; SKILL.md says " + (skill.Manifest.Category.Length > 0 ? skill.Manifest.Category : "nothing") + ")" : string.Empty));
+                Console.WriteLine(skill.CategoryOverride != null
+                    ? Loc.T("cli.skill.categoryOverridden", skill.Manifest.Name, skill.Category, skill.Manifest.Category.Length > 0 ? skill.Manifest.Category : Loc.T("cli.skill.categoryNothing"))
+                    : $"{skill.Manifest.Name}: {skill.Category}");
             }
 
             return 0;
@@ -428,7 +431,7 @@ namespace Mux.Cli.Commands
 
             if (counts.Count == 0)
             {
-                Console.WriteLine("No skills in " + skillsDirectory);
+                Console.WriteLine(Loc.T("cli.skill.noSkills", skillsDirectory));
                 return 0;
             }
 
@@ -474,14 +477,14 @@ namespace Mux.Cli.Commands
 
             if (skills.Count == 0)
             {
-                Console.WriteLine("No skills in " + skillsDirectory);
+                Console.WriteLine(Loc.T("cli.skill.noSkills", skillsDirectory));
                 return 0;
             }
 
             foreach (Skill skill in skills)
             {
-                string state = !skill.IsValid ? "invalid" : (IsEnabled(enabled, skill) ? "enabled" : "disabled");
-                Console.WriteLine($"{skill.Manifest.Name}\t{state}\t{skill.Category}\t{skill.Manifest.Commands.Count} cmd\t{skill.Manifest.Description}");
+                string state = Loc.T(!skill.IsValid ? "cli.skill.stateInvalid" : (IsEnabled(enabled, skill) ? "cli.skill.stateEnabled" : "cli.skill.stateDisabled"));
+                Console.WriteLine(Loc.Plural("cli.skill.listRow", skill.Manifest.Commands.Count, skill.Manifest.Name, state, skill.Category, skill.Manifest.Description));
             }
 
             return 0;
@@ -491,7 +494,7 @@ namespace Mux.Cli.Commands
         {
             if (string.IsNullOrWhiteSpace(name))
             {
-                Console.Error.WriteLine("Usage: mux skill show <name>");
+                Console.Error.WriteLine(Loc.T("cli.skill.showUsage"));
                 return 1;
             }
 
@@ -528,20 +531,20 @@ namespace Mux.Cli.Commands
                 return skill.IsValid ? 0 : 1;
             }
 
-            Console.WriteLine($"Name:        {skill.Manifest.Name}");
-            Console.WriteLine($"Title:       {skill.Manifest.Title}");
-            Console.WriteLine($"Description: {skill.Manifest.Description}");
-            Console.WriteLine($"Version:     {skill.Manifest.Version}");
-            Console.WriteLine($"Category:    {skill.Category}" + (skill.CategoryOverride != null ? " (override)" : string.Empty));
-            Console.WriteLine($"Mutating:    {skill.Manifest.Mutating}");
-            if (skill.Manifest.Source.Length > 0) Console.WriteLine($"Source:      {skill.Manifest.Source}");
-            if (skill.Manifest.License.Length > 0) Console.WriteLine($"License:     {skill.Manifest.License}");
-            Console.WriteLine($"Valid:       {skill.IsValid}");
-            Console.WriteLine($"Directory:   {SkillPathResolver.NormalizeFolder(skill.DirectoryPath)}");
+            Console.WriteLine(Loc.T("cli.skill.showName", skill.Manifest.Name));
+            Console.WriteLine(Loc.T("cli.skill.showTitle", skill.Manifest.Title));
+            Console.WriteLine(Loc.T("cli.skill.showDescription", skill.Manifest.Description));
+            Console.WriteLine(Loc.T("cli.skill.showVersion", skill.Manifest.Version));
+            Console.WriteLine(Loc.T(skill.CategoryOverride != null ? "cli.skill.showCategoryOverridden" : "cli.skill.showCategory", skill.Category));
+            Console.WriteLine(Loc.T("cli.skill.showMutating", skill.Manifest.Mutating));
+            if (skill.Manifest.Source.Length > 0) Console.WriteLine(Loc.T("cli.skill.showSource", skill.Manifest.Source));
+            if (skill.Manifest.License.Length > 0) Console.WriteLine(Loc.T("cli.skill.showLicense", skill.Manifest.License));
+            Console.WriteLine(Loc.T("cli.skill.showValid", skill.IsValid));
+            Console.WriteLine(Loc.T("cli.skill.showDirectory", SkillPathResolver.NormalizeFolder(skill.DirectoryPath)));
             List<string> bundledFiles = SkillPathResolver.ListFiles(skill.DirectoryPath, out bool filesTruncated);
             if (bundledFiles.Count > 0)
             {
-                Console.WriteLine("Files:       " + string.Join(", ", bundledFiles) + (filesTruncated ? ", ..." : string.Empty));
+                Console.WriteLine(Loc.T("cli.skill.showFiles", string.Join(", ", bundledFiles) + (filesTruncated ? ", ..." : string.Empty)));
             }
 
             if (!skill.IsValid)
@@ -552,10 +555,10 @@ namespace Mux.Cli.Commands
                 }
             }
 
-            Console.WriteLine("Commands:");
+            Console.WriteLine(Loc.T("cli.skill.showCommands"));
             foreach (SkillCommandModel command in skill.Manifest.Commands)
             {
-                Console.WriteLine($"  {command.Name} ({command.Interpreter}) — {command.Description}");
+                Console.WriteLine(Loc.T("cli.skill.showCommand", command.Name, command.Interpreter, command.Description));
             }
 
             string shownBody = SkillPathResolver.Substitute(skill.Body, skill.DirectoryPath).Trim();
@@ -592,7 +595,7 @@ namespace Mux.Cli.Commands
                 results.Add(new { name = skill.Manifest.Name, valid = skill.IsValid, errors = skill.Validation.Errors });
                 if (!json)
                 {
-                    Console.WriteLine($"{(skill.IsValid ? "OK" : "INVALID")}\t{skill.Manifest.Name}");
+                    Console.WriteLine(Loc.T(skill.IsValid ? "cli.skill.validateOk" : "cli.skill.validateInvalid", skill.Manifest.Name));
                     foreach (string error in skill.Validation.Errors)
                     {
                         Console.WriteLine("  - " + error);
@@ -612,13 +615,13 @@ namespace Mux.Cli.Commands
         {
             if (string.IsNullOrWhiteSpace(name))
             {
-                Console.Error.WriteLine("Usage: mux skill new <name>");
+                Console.Error.WriteLine(Loc.T("cli.skill.newUsage"));
                 return 1;
             }
 
             SkillScaffold scaffold = new SkillScaffold { Id = name, Title = name, Description = string.Empty, Mutating = true, Interpreter = "pwsh" };
             string dir = new SkillManager(skillsDirectory).Create(scaffold);
-            Console.WriteLine("Created skill at " + Path.Combine(dir, "SKILL.md"));
+            Console.WriteLine(Loc.T("cli.skill.created", Path.Combine(dir, "SKILL.md")));
             return 0;
         }
 
@@ -626,12 +629,12 @@ namespace Mux.Cli.Commands
         {
             if (string.IsNullOrWhiteSpace(path))
             {
-                Console.Error.WriteLine("Usage: mux skill add <path>");
+                Console.Error.WriteLine(Loc.T("cli.skill.addUsage"));
                 return 1;
             }
 
             string id = new SkillManager(skillsDirectory).Import(path, null);
-            Console.WriteLine("Imported skill " + id);
+            Console.WriteLine(Loc.T("cli.skill.imported", id));
             return 0;
         }
 
@@ -639,21 +642,21 @@ namespace Mux.Cli.Commands
         {
             if (string.IsNullOrWhiteSpace(settings.Name) || string.IsNullOrWhiteSpace(settings.Command))
             {
-                Console.Error.WriteLine("Usage: mux skill run <name> <command> [--arg value ...] [--cwd dir]");
+                Console.Error.WriteLine(Loc.T("cli.skill.runUsage"));
                 return 1;
             }
 
             Skill skill = new SkillLoader(skillsDirectory).Load(Path.Combine(skillsDirectory, settings.Name));
             if (!skill.IsValid)
             {
-                Console.Error.WriteLine($"Skill '{settings.Name}' is invalid: {string.Join("; ", skill.Validation.Errors)}");
+                Console.Error.WriteLine(Loc.T("cli.skill.invalid", settings.Name, string.Join("; ", skill.Validation.Errors)));
                 return 1;
             }
 
             SkillCommandModel? command = FindCommand(skill, settings.Command!);
             if (command == null)
             {
-                Console.Error.WriteLine($"Skill '{settings.Name}' has no command '{settings.Command}'.");
+                Console.Error.WriteLine(Loc.T("cli.skill.noCommand", settings.Name, settings.Command));
                 return 1;
             }
 

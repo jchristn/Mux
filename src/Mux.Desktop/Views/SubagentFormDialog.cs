@@ -19,7 +19,7 @@ namespace Mux.Desktop.Views
     /// </summary>
     public sealed class SubagentFormDialog : Window
     {
-        private const string InheritLabel = "(inherit default endpoint)";
+        private readonly string _InheritLabel = Localizer.T("subagent.form.inheritEndpoint");
 
         private readonly SubagentDefinition _Definition;
         private readonly TextBox _Name = new TextBox();
@@ -52,14 +52,14 @@ namespace Mux.Desktop.Views
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             Background = AppTheme.Current.Surface;
 
-            List<string> endpointOptions = new List<string> { InheritLabel };
+            List<string> endpointOptions = new List<string> { _InheritLabel };
             foreach (EndpointConfig endpoint in SettingsLoader.LoadEndpoints())
             {
                 endpointOptions.Add(endpoint.Name);
             }
 
             _Endpoint.ItemsSource = endpointOptions;
-            _Endpoint.SelectedItem = string.IsNullOrEmpty(definition.EndpointName) ? InheritLabel : definition.EndpointName;
+            _Endpoint.SelectedItem = string.IsNullOrEmpty(definition.EndpointName) ? _InheritLabel : definition.EndpointName;
             if (_Endpoint.SelectedItem == null)
             {
                 _Endpoint.SelectedIndex = 0;
@@ -141,8 +141,8 @@ namespace Mux.Desktop.Views
 
             _Definition.Name = name;
             _Definition.Description = (_Description.Text ?? string.Empty).Trim();
-            string endpoint = _Endpoint.SelectedItem as string ?? InheritLabel;
-            _Definition.EndpointName = endpoint == InheritLabel ? null : endpoint;
+            string endpoint = _Endpoint.SelectedItem as string ?? _InheritLabel;
+            _Definition.EndpointName = endpoint == _InheritLabel ? null : endpoint;
             _Definition.SystemPrompt = _SystemPrompt.Text ?? string.Empty;
             _Definition.AllowedTools = ParseLines(_AllowedTools.Text);
             _Definition.MaxIterations = maxIterations;
