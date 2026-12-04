@@ -63,7 +63,7 @@ in [MCP_API.md](MCP_API.md).
 
 ### Added
 
-- The tray agent's menu opens with its version (`mux agent 3.0.0`), like the Armada Harbor tray.
+- The tray agent's menu opens with its version (`Mux 3.0.0`), like the Armada Harbor tray.
 - **`ask_user` yes/no questions.** The tool gains `kind`: `choice` (the default, 2 to 4 options) or `confirm` (a yes/no
   question with the options `Yes` and `No`, never multi-select; `confirm` with options or `multi_select` is
   `invalid_arguments`). The result of a `confirm` question adds `confirmed: true|false`. The `ask_user` WebSocket frame

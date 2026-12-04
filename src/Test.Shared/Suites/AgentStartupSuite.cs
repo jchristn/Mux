@@ -126,9 +126,9 @@ namespace Test.Shared.Suites
 
                     new TestCaseDescriptor(SuiteId, "TrayVersionLine", "The tray menu's first line names the agent and its running version", (CancellationToken ct) =>
                     {
-                        MuxAssert.AreEqual("mux agent " + Mux.Core.Settings.Defaults.ProductVersion, AgentMenu.VersionLine(), "running version");
-                        MuxAssert.AreEqual("mux agent 3.0.0", AgentMenu.VersionLine(" 3.0.0 "), "trimmed");
-                        MuxAssert.AreEqual("mux agent", AgentMenu.VersionLine(null), "no version");
+                        MuxAssert.AreEqual("Mux " + Mux.Core.Settings.Defaults.ProductVersion, AgentMenu.VersionLine(), "running version");
+                        MuxAssert.AreEqual("Mux 3.0.0", AgentMenu.VersionLine(" 3.0.0 "), "trimmed");
+                        MuxAssert.AreEqual("Mux", AgentMenu.VersionLine(null), "no version");
                         MuxAssert.IsFalse(String.IsNullOrWhiteSpace(Mux.Core.Settings.Defaults.ProductVersion), "a version is known");
                         return Task.CompletedTask;
                     }),

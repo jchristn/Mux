@@ -12,7 +12,7 @@ namespace Mux.Core.Startup
         #region Public-Members
 
         /// <summary>The product name at the start of the tray's version line.</summary>
-        public const string ProductName = "mux agent";
+        public const string ProductName = "Mux";
 
         #endregion
 
@@ -20,7 +20,7 @@ namespace Mux.Core.Startup
 
         /// <summary>
         /// The tray menu's first, disabled line: the product name and the running version, for example
-        /// <c>mux agent 3.0.0</c>.
+        /// <c>Mux 3.0.0</c>.
         /// </summary>
         /// <returns>The version line. Never null.</returns>
         public static string VersionLine()
