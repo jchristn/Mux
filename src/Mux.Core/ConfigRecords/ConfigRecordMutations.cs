@@ -159,6 +159,79 @@ namespace Mux.Core.ConfigRecords
         }
 
         /// <summary>
+        /// Save an edit made to a copy of one record: only the fields that differ between <paramref name="before"/> and
+        /// <paramref name="after"/> are written onto the record as it is now, so a field changed elsewhere since the copy
+        /// was taken keeps its new value. Nothing is written when no field differs.
+        /// </summary>
+        /// <param name="id">The record id.</param>
+        /// <param name="before">The record as the caller read it; not changed.</param>
+        /// <param name="after">The record as the caller edited it; not changed. Its id is ignored.</param>
+        /// <param name="ifMatch">The revision the caller last saw, or null to skip the check.</param>
+        /// <returns>The change set.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="before"/> or <paramref name="after"/> is null.</exception>
+        /// <exception cref="ArgumentException">The name is blank and the type's names are unique, or a value does not fit.</exception>
+        /// <exception cref="ConfigRecordNotFoundException">No record has <paramref name="id"/>.</exception>
+        /// <exception cref="ConfigRecordConflictException">Another record has the new name.</exception>
+        /// <exception cref="ConfigRecordPreconditionFailedException"><paramref name="ifMatch"/> is stale.</exception>
+        public ConfigChangeSet<List<TRecord>> Patch(string id, TRecord before, TRecord after, string? ifMatch = null)
+        {
+            List<string> fields = FieldsToPatch(before, after);
+            return Run(ConfigChangeKindEnum.Replace, (document, list) => PatchIn(list, IndexOf(list, id, ifMatch), after, fields));
+        }
+
+        /// <summary>Save an edit made to a copy of one record (see <see cref="Patch"/>).</summary>
+        /// <param name="id">The record id.</param>
+        /// <param name="before">The record as the caller read it; not changed.</param>
+        /// <param name="after">The record as the caller edited it; not changed.</param>
+        /// <param name="ifMatch">The revision the caller last saw, or null.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The change set.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="before"/> or <paramref name="after"/> is null.</exception>
+        /// <exception cref="ConfigRecordNotFoundException">No record has <paramref name="id"/>.</exception>
+        /// <exception cref="ConfigRecordConflictException">Another record has the new name.</exception>
+        /// <exception cref="ConfigRecordPreconditionFailedException"><paramref name="ifMatch"/> is stale.</exception>
+        public Task<ConfigChangeSet<List<TRecord>>> PatchAsync(string id, TRecord before, TRecord after, string? ifMatch, CancellationToken token)
+        {
+            List<string> fields = FieldsToPatch(before, after);
+            return RunAsync(ConfigChangeKindEnum.Replace, (document, list) => PatchIn(list, IndexOf(list, id, ifMatch), after, fields), token);
+        }
+
+        /// <summary>
+        /// Save the edits a caller made to a copy of the whole list (an editor that adds, edits, and removes several
+        /// records before one save) as one locked change against the file as it is now: a record of
+        /// <paramref name="before"/> missing from <paramref name="after"/> is deleted; a record in both is patched with
+        /// only the fields that differ (see <see cref="Patch"/>), and skipped when it was deleted elsewhere; a record
+        /// of <paramref name="after"/> with no id, or an id not in <paramref name="before"/>, is added. Records neither
+        /// list names (added elsewhere) are kept.
+        /// </summary>
+        /// <param name="before">The records as the caller read them; not changed.</param>
+        /// <param name="after">The records as the caller edited them; not changed.</param>
+        /// <returns>The change set.</returns>
+        /// <exception cref="ArgumentNullException">An argument is null.</exception>
+        /// <exception cref="ArgumentException">A name is blank and the type's names are unique.</exception>
+        /// <exception cref="ConfigRecordConflictException">A name is taken.</exception>
+        public ConfigChangeSet<List<TRecord>> ApplyEdits(IEnumerable<TRecord> before, IEnumerable<TRecord> after)
+        {
+            List<TRecord> original = CopyAll(before, nameof(before));
+            List<TRecord> edited = CopyAll(after, nameof(after));
+            return Run(ConfigChangeKindEnum.Replace, (document, list) => ApplyEditsIn(list, original, edited));
+        }
+
+        /// <summary>Save the edits made to a copy of the whole list (see <see cref="ApplyEdits"/>).</summary>
+        /// <param name="before">The records as the caller read them; not changed.</param>
+        /// <param name="after">The records as the caller edited them; not changed.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>The change set.</returns>
+        /// <exception cref="ArgumentNullException">An argument is null.</exception>
+        /// <exception cref="ConfigRecordConflictException">A name is taken.</exception>
+        public Task<ConfigChangeSet<List<TRecord>>> ApplyEditsAsync(IEnumerable<TRecord> before, IEnumerable<TRecord> after, CancellationToken token)
+        {
+            List<TRecord> original = CopyAll(before, nameof(before));
+            List<TRecord> edited = CopyAll(after, nameof(after));
+            return RunAsync(ConfigChangeKindEnum.Replace, (document, list) => ApplyEditsIn(list, original, edited), token);
+        }
+
+        /// <summary>
         /// Replace the whole list with one built from the records on disk now, under the lock, so a builder that
         /// merges (for example keeping a stored secret the caller left blank) sees the current values. A record the
         /// builder returns without an id keeps the id its name has on disk. Names are not checked here: the
@@ -250,6 +323,17 @@ namespace Mux.Core.ConfigRecords
             return index;
         }
 
+        /// <summary>
+        /// Called under the lock after an add, replace, or patch stored the record at <paramref name="index"/>, so a
+        /// type with a flag only one record may carry (the active prompt profile, the default search provider) can
+        /// clear it on the others. Default: nothing.
+        /// </summary>
+        /// <param name="list">The records, changed in place.</param>
+        /// <param name="index">The index of the record just stored.</param>
+        protected virtual void OnRecordWritten(List<TRecord> list, int index)
+        {
+        }
+
         #endregion
 
         #region Private-Methods
@@ -302,6 +386,7 @@ namespace Mux.Core.ConfigRecords
             }
 
             list.Add(copy);
+            OnRecordWritten(list, list.Count - 1);
         }
 
         private void ReplaceIn(List<TRecord> list, string id, TRecord record, string? ifMatch)
@@ -311,6 +396,55 @@ namespace Mux.Core.ConfigRecords
             copy.Id = id;
             CheckName(list, copy.Name, id);
             list[index] = copy;
+            OnRecordWritten(list, index);
+        }
+
+        private void PatchIn(List<TRecord> list, int index, TRecord after, List<string> fields)
+        {
+            if (fields.Count == 0) return;
+            string id = list[index].Id!;
+            TRecord merged = ConfigRecordFields.Merge(list[index], after, fields);
+            merged.Id = id;
+            CheckName(list, merged.Name, id);
+            list[index] = merged;
+            OnRecordWritten(list, index);
+        }
+
+        private void ApplyEditsIn(List<TRecord> list, List<TRecord> before, List<TRecord> after)
+        {
+            Dictionary<string, TRecord> originals = new Dictionary<string, TRecord>(StringComparer.Ordinal);
+            foreach (TRecord record in before)
+            {
+                if (!string.IsNullOrEmpty(record.Id) && !originals.ContainsKey(record.Id!)) originals[record.Id!] = record;
+            }
+
+            HashSet<string> kept = new HashSet<string>(after.Where(r => !string.IsNullOrEmpty(r.Id)).Select(r => r.Id!), StringComparer.Ordinal);
+            list.RemoveAll(r => !string.IsNullOrEmpty(r.Id) && originals.ContainsKey(r.Id!) && !kept.Contains(r.Id!));
+            foreach (TRecord record in after)
+            {
+                if (!string.IsNullOrEmpty(record.Id) && originals.TryGetValue(record.Id!, out TRecord? original))
+                {
+                    int index = list.FindIndex(r => string.Equals(r.Id, record.Id, StringComparison.Ordinal));
+                    if (index >= 0) PatchIn(list, index, record, ConfigRecordFields.Differences(original, record));
+                }
+                else
+                {
+                    AddTo(list, record);
+                }
+            }
+        }
+
+        private static List<string> FieldsToPatch(TRecord before, TRecord after)
+        {
+            if (before == null) throw new ArgumentNullException(nameof(before));
+            if (after == null) throw new ArgumentNullException(nameof(after));
+            return ConfigRecordFields.Differences(before, after);
+        }
+
+        private List<TRecord> CopyAll(IEnumerable<TRecord> records, string name)
+        {
+            if (records == null) throw new ArgumentNullException(name);
+            return records.Where(r => r != null).Select(Store.CloneRecord).ToList();
         }
 
         private void ReplaceAllIn(List<TRecord> list, Func<List<TRecord>, List<TRecord>> build)

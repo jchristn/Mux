@@ -80,6 +80,12 @@ namespace Test.Shared.Support
         /// <summary>Status code the enrollment route returns. Default 200.</summary>
         public int EnrollStatus { get; set; } = 200;
 
+        /// <summary>
+        /// When true, error bodies use the shape of a Mux Cloud before 3.0 (<c>{ error, message }</c>); otherwise the
+        /// current <c>ErrorResponse</c> shape (<c>{ code, message, requestId }</c>). Default false.
+        /// </summary>
+        public bool LegacyErrorBodies { get; set; }
+
         /// <summary>Number of sign-out requests that carried a valid sign-out proof for <see cref="MachineId"/>.</summary>
         public int ValidSignOuts => Volatile.Read(ref _ValidSignOuts);
 
@@ -273,6 +279,14 @@ namespace Test.Shared.Support
             }
         }
 
+        // An error body in the shape the configured server version sends.
+        private string ErrorBody(string code, string legacyError, string message)
+        {
+            return LegacyErrorBodies
+                ? "{\"error\":\"" + legacyError + "\",\"message\":\"" + message + "\"}"
+                : "{\"code\":\"" + code + "\",\"message\":\"" + message + "\",\"requestId\":\"req_fake\"}";
+        }
+
         private async Task DefaultRouteAsync(HttpContextBase ctx)
         {
             if (ctx.Request.Method == WatsonWebserver.Core.HttpMethod.POST && (ctx.Request.Url.RawWithoutQuery ?? string.Empty) == TunnelProtocol.EnrollPath)
@@ -286,7 +300,7 @@ namespace Test.Shared.Support
                 }
                 else
                 {
-                    await ctx.Response.Send("{\"error\":\"Unauthorized\",\"message\":\"bad credentials\"}").ConfigureAwait(false);
+                    await ctx.Response.Send(ErrorBody("InvalidCredentials", "Unauthorized", "bad credentials")).ConfigureAwait(false);
                 }
 
                 return;
@@ -309,7 +323,7 @@ namespace Test.Shared.Support
 
                 if (valid) Interlocked.Increment(ref _ValidSignOuts);
                 ctx.Response.StatusCode = valid ? 204 : 401;
-                await ctx.Response.Send(valid ? string.Empty : "{\"error\":\"Unauthorized\",\"message\":\"bad proof\"}").ConfigureAwait(false);
+                await ctx.Response.Send(valid ? string.Empty : ErrorBody("Unauthorized", "Unauthorized", "bad proof")).ConfigureAwait(false);
                 return;
             }
 

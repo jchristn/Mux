@@ -126,6 +126,30 @@ namespace Mux.Cli.App
             _ = ResolveMcpModalAsync(modal, servers, actions);
         }
 
+        /// <summary>
+        /// Adds a server, or saves an edit made in the server form: only the fields the form changed are written onto
+        /// the server as it is now in <c>mcp-servers.json</c>, so servers and fields changed elsewhere are kept.
+        /// </summary>
+        /// <param name="original">The server as the form opened it (as loaded, with its id), or null to add.</param>
+        /// <param name="server">The server as the form saved it.</param>
+        internal void SaveMcpServer(McpServerConfig? original, McpServerConfig server)
+        {
+            try
+            {
+                McpServerMutations mutations = Mutations();
+                if (original == null) mutations.Add(server);
+                else mutations.Patch(original.Id ?? string.Empty, original, server);
+                RefreshMcpRuntime();
+                _Shell.WriteNotice(original == null
+                    ? $"Saved MCP server {server.Name}. Connecting…"
+                    : $"Updated MCP server {server.Name}. Reconnecting…");
+            }
+            catch (Exception ex)
+            {
+                _Shell.WriteNotice("Save failed: " + ex.Message);
+            }
+        }
+
         #endregion
 
         #region Private-Methods
@@ -193,7 +217,7 @@ namespace Mux.Cli.App
             object? result = await modal.Completion.ConfigureAwait(false);
             if (result is McpServerConfig server)
             {
-                SaveMcpServer(server, previousName: null);
+                SaveMcpServer(null, server);
             }
         }
 
@@ -204,31 +228,7 @@ namespace Mux.Cli.App
             object? result = await modal.Completion.ConfigureAwait(false);
             if (result is McpServerConfig edited)
             {
-                SaveMcpServer(edited, previousName: original.Name);
-            }
-        }
-
-        private void SaveMcpServer(McpServerConfig server, string? previousName)
-        {
-            List<McpServerConfig> servers = LoadMcpServersSafe();
-            servers.RemoveAll(s => string.Equals(s.Name, server.Name, StringComparison.OrdinalIgnoreCase));
-            if (!string.IsNullOrEmpty(previousName) && !string.Equals(previousName, server.Name, StringComparison.OrdinalIgnoreCase))
-            {
-                servers.RemoveAll(s => string.Equals(s.Name, previousName, StringComparison.OrdinalIgnoreCase));
-            }
-
-            servers.Add(server);
-            try
-            {
-                SettingsLoader.SaveMcpServers(servers);
-                RefreshMcpRuntime();
-                _Shell.WriteNotice(string.IsNullOrEmpty(previousName)
-                    ? $"Saved MCP server {server.Name}. Connecting…"
-                    : $"Updated MCP server {server.Name}. Reconnecting…");
-            }
-            catch (Exception ex)
-            {
-                _Shell.WriteNotice("Save failed: " + ex.Message);
+                SaveMcpServer(original, edited);
             }
         }
 
@@ -236,6 +236,7 @@ namespace Mux.Cli.App
         {
             // Apply the new configuration to the live session: reconnect servers and rediscover tools so the
             // change takes effect on the next turn without a restart. Null when MCP is not wired (e.g. tests).
+            _Context.McpServersSnapshot = TuiConfigWatch.McpServersSnapshot();
             _Context.McpRuntime?.RequestRefresh();
         }
 
@@ -256,7 +257,8 @@ namespace Mux.Cli.App
                 return;
             }
 
-            string name = servers[pickIndex].Name;
+            McpServerConfig chosen = servers[pickIndex];
+            string name = chosen.Name;
             MessageModal confirm = new MessageModal("Remove MCP server", $"Remove '{name}'?", new List<string> { "Remove", "Cancel" });
             _Shell.App.Modals.Push(confirm);
             object? confirmResult = await confirm.Completion.ConfigureAwait(false);
@@ -265,11 +267,9 @@ namespace Mux.Cli.App
                 return;
             }
 
-            List<McpServerConfig> current = LoadMcpServersSafe();
-            current.RemoveAll(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
             try
             {
-                SettingsLoader.SaveMcpServers(current);
+                Mutations().Delete(chosen.Id ?? string.Empty);
                 RefreshMcpRuntime();
                 _Shell.WriteNotice($"Removed MCP server {name}. Reconnecting…");
             }
@@ -279,6 +279,12 @@ namespace Mux.Cli.App
             }
         }
 
+        private static McpServerMutations Mutations()
+        {
+            return new McpServerMutations(SettingsLoader.GetConfigDirectory(), EndpointChangeOriginEnum.Local);
+        }
+
+        // For display only: never save a list read here.
         private static List<McpServerConfig> LoadMcpServersSafe()
         {
             try

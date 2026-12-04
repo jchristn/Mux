@@ -6,19 +6,25 @@ namespace Mux.Desktop.Views
     using Avalonia.Controls;
     using Avalonia.Layout;
     using Avalonia.Media;
+    using Mux.Core.ConfigRecords;
+    using Mux.Core.Enums;
     using Mux.Core.Models;
     using Mux.Core.Settings;
     using Mux.Desktop.I18n;
     using Mux.Desktop.Prompting;
+    using Mux.Desktop.Services;
 
     /// <summary>
     /// A manager for prompt profiles (parity with the TUI's <c>/prompt</c>): a sortable table with per-row
-    /// actions (edit, set-active, delete) and a green <c>active</c> badge on the active profile. Persists
-    /// through <see cref="SettingsLoader.SavePrompts"/>.
+    /// actions (edit, set-active, delete) and a green <c>active</c> badge on the active profile. Each action is one
+    /// <see cref="PromptProfileMutations"/> change against <c>prompts.json</c> as it is now, so profiles changed
+    /// elsewhere while the window is open are never overwritten.
     /// </summary>
     public sealed class PromptsWindow : Window
     {
-        private readonly List<PromptProfile> _Prompts;
+        private readonly List<PromptProfile> _Prompts = new List<PromptProfile>();
+        private readonly PromptProfileMutations _Mutations;
+        private readonly ConfigRecordEditor<PromptsFile, PromptProfile> _Editor;
         private readonly DataTableView<PromptProfile> _Table;
         private readonly PromptCatalogViewModel _Catalog = new PromptCatalogViewModel();
         private readonly DataTableView<PromptCatalogRow> _CatalogTable;
@@ -30,7 +36,9 @@ namespace Mux.Desktop.Views
         public PromptsWindow(Action? onChanged)
         {
             _ = onChanged;
-            _Prompts = SettingsLoader.LoadPrompts();
+            _Mutations = new PromptProfileMutations(SettingsLoader.GetConfigDirectory(), EndpointChangeOriginEnum.Local);
+            _Editor = new ConfigRecordEditor<PromptsFile, PromptProfile>(_Mutations);
+            DesktopConfigEdit.Show(_Prompts, DesktopConfigEdit.Reload(_Editor.Load));
 
             AppTheme theme = AppTheme.Current;
 
@@ -130,6 +138,16 @@ namespace Mux.Desktop.Views
             return root;
         }
 
+        /// <summary>
+        /// Reload the profiles from <c>prompts.json</c>, after a change made elsewhere. A file that does not parse
+        /// leaves the list as shown.
+        /// </summary>
+        public void ReloadFromDisk()
+        {
+            DesktopConfigEdit.Show(_Prompts, DesktopConfigEdit.Reload(_Editor.Load));
+            Refresh();
+        }
+
         private void Refresh()
         {
             _Table.SetRows(_Prompts);
@@ -196,18 +214,16 @@ namespace Mux.Desktop.Views
             PromptProfile prompt = new PromptProfile();
             if (await new PromptProfileFormDialog(prompt, isNew: true).ShowDialog<bool>(this))
             {
-                _Prompts.Add(prompt);
-                Normalize(prompt);
-                Persist();
+                Persist(() => _Editor.Add(prompt));
             }
         }
 
         private async void OnEdit(PromptProfile prompt)
         {
+            PromptProfile before = _Editor.Snapshot(prompt);
             if (await new PromptProfileFormDialog(prompt, isNew: false).ShowDialog<bool>(this))
             {
-                Normalize(prompt);
-                Persist();
+                Persist(() => _Editor.Edit(before, prompt));
             }
         }
 
@@ -216,48 +232,19 @@ namespace Mux.Desktop.Views
             bool confirmed = await new ConfirmDialog(Localizer.T("prompt.delete.title"), string.Format(Localizer.T("prompt.delete.confirm"), prompt.Name), Localizer.T("act.delete"), destructive: true).ShowDialog<bool>(this);
             if (confirmed)
             {
-                _Prompts.Remove(prompt);
-                Persist();
+                Persist(() => _Editor.Delete(prompt.Id));
             }
         }
 
         private void OnSetActive(PromptProfile prompt)
         {
-            foreach (PromptProfile other in _Prompts)
-            {
-                other.IsActive = ReferenceEquals(other, prompt);
-            }
-
-            Persist();
+            Persist(() => _Mutations.SetActive(prompt.Id ?? string.Empty).Saved ?? new List<PromptProfile>());
         }
 
-        private void Normalize(PromptProfile justEdited)
+        // Runs one mutation and redisplays the profiles as saved (or as stored, when it failed).
+        private void Persist(Func<List<PromptProfile>> mutation)
         {
-            if (!justEdited.IsActive)
-            {
-                return;
-            }
-
-            foreach (PromptProfile other in _Prompts)
-            {
-                if (!ReferenceEquals(other, justEdited))
-                {
-                    other.IsActive = false;
-                }
-            }
-        }
-
-        private void Persist()
-        {
-            try
-            {
-                SettingsLoader.SavePrompts(_Prompts);
-            }
-            catch (Exception)
-            {
-                // Best-effort.
-            }
-
+            DesktopConfigEdit.Show(_Prompts, DesktopConfigEdit.Apply(mutation, _Editor.Load));
             Refresh();
         }
     }

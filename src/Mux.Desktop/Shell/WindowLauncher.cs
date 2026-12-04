@@ -179,12 +179,16 @@ namespace Mux.Desktop.Shell
 
         internal void OpenMcpServersWindow()
         {
-            _ = new McpServersWindow(null).ShowDialog(_Shell);
+            McpServersWindow window = new McpServersWindow(null);
+            _Shell.ConfigWatch.Track(window, "mcpServers", window.ReloadFromDisk);
+            _ = window.ShowDialog(_Shell);
         }
 
         internal void OpenPromptsWindow()
         {
-            _ = new PromptsWindow(null).ShowDialog(_Shell);
+            PromptsWindow window = new PromptsWindow(null);
+            _Shell.ConfigWatch.Track(window, "prompts", window.ReloadFromDisk);
+            _ = window.ShowDialog(_Shell);
         }
 
         internal void OpenLocalServerWindow()
@@ -204,27 +208,37 @@ namespace Mux.Desktop.Shell
 
         internal void OpenSubagentsWindow()
         {
-            _ = new SubagentsWindow().ShowDialog(_Shell);
+            SubagentsWindow window = new SubagentsWindow();
+            _Shell.ConfigWatch.Track(window, "subagents", window.ReloadFromDisk);
+            _ = window.ShowDialog(_Shell);
         }
 
         internal void OpenPricingWindow()
         {
-            _ = new PricingWindow().ShowDialog(_Shell);
+            PricingWindow window = new PricingWindow();
+            _Shell.ConfigWatch.Track(window, "pricing", window.ReloadFromDisk);
+            _ = window.ShowDialog(_Shell);
         }
 
         internal void OpenSearchProvidersWindow()
         {
-            _ = new SearchProvidersWindow().ShowDialog(_Shell);
+            SearchProvidersWindow window = new SearchProvidersWindow();
+            _Shell.ConfigWatch.Track(window, "settings", window.ReloadFromDisk);
+            _ = window.ShowDialog(_Shell);
         }
 
         internal void OpenPluginsWindow()
         {
-            _ = new PluginsWindow().ShowDialog(_Shell);
+            PluginsWindow window = new PluginsWindow();
+            _Shell.ConfigWatch.Track(window, "hooks", window.ReloadFromDisk);
+            _ = window.ShowDialog(_Shell);
         }
 
         internal async void OpenKeybindingsWindow()
         {
-            await new KeybindingsWindow().ShowDialog(_Shell);
+            KeybindingsWindow window = new KeybindingsWindow();
+            _Shell.ConfigWatch.Track(window, "keybindings", window.ReloadFromDisk);
+            await window.ShowDialog(_Shell);
 
             // Pick up any rebinds the editor persisted so new chords dispatch without a restart.
             _Shell.ReloadKeybindings();

@@ -97,7 +97,9 @@ namespace Mux.Core.Cloud
                         using JsonDocument doc = JsonDocument.Parse(text);
                         if (doc.RootElement.ValueKind == JsonValueKind.Object)
                         {
-                            if (doc.RootElement.TryGetProperty("error", out JsonElement e) && e.ValueKind == JsonValueKind.String) code = e.GetString() ?? string.Empty;
+                            // Mux Cloud 3 sends { code, message, requestId }; an older server sent { error, message }.
+                            if (doc.RootElement.TryGetProperty("code", out JsonElement c) && c.ValueKind == JsonValueKind.String) code = c.GetString() ?? string.Empty;
+                            else if (doc.RootElement.TryGetProperty("error", out JsonElement e) && e.ValueKind == JsonValueKind.String) code = e.GetString() ?? string.Empty;
                             if (doc.RootElement.TryGetProperty("message", out JsonElement m) && m.ValueKind == JsonValueKind.String) detail = m.GetString() ?? string.Empty;
                         }
                     }

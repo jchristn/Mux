@@ -584,6 +584,9 @@ namespace Mux.Cli.App
             _App.RenderOnce();
         }
 
+        /// <summary>The shell's collaborators, for tests.</summary>
+        internal TuiControllers Controllers => _Controllers;
+
         /// <summary>
         /// A copy of the last composed frame (after the palette and caret pass), for tests.
         /// </summary>
@@ -625,8 +628,10 @@ namespace Mux.Cli.App
                     // flush on the first rendered frame, exactly as a typed prompt would.
                     _Controllers.Turns.SubmitInitialPrompt();
 
-                    // Mirror the current conversation so runs on other surfaces sync in automatically.
+                    // Mirror the current conversation so runs on other surfaces sync in automatically, and follow
+                    // configuration changes made anywhere (endpoints, prompts, MCP servers).
                     _Controllers.Session.StartSessionMirror(_Context.JobManager.SessionId);
+                    _Controllers.ConfigWatch.Start();
 
                     // The splash closes by itself after a short moment; any key still closes it sooner.
                     if (_Context.SplashModal != null)
@@ -1038,6 +1043,7 @@ namespace Mux.Cli.App
             }
 
             try { _StoreWatcher?.Dispose(); } catch (Exception) { }
+            _Controllers.ConfigWatch.Dispose();
             try { _LoopTimer?.Dispose(); } catch (Exception) { }
             _App.KeyFilter = null;
             _App.Stop();
@@ -1112,6 +1118,7 @@ namespace Mux.Cli.App
             _Controllers.Cloud = new TuiCloudCommands(this);
             _Controllers.Processes = new TuiProcessesController(this, _Context);
             _Controllers.Usage = new TuiUsageView(this, _Context);
+            _Controllers.ConfigWatch = new TuiConfigWatch(this, _Context, _Controllers);
         }
 
         private void BuildLayouts(int composerHeight, int queueHeight)

@@ -94,6 +94,39 @@ namespace Mux.Core.Settings
             });
         }
 
+        /// <summary>
+        /// Change one or both search switches, leaving a switch passed as null and the providers as stored.
+        /// </summary>
+        /// <param name="enabled">True to enable web search, false to disable it, or null to leave it.</param>
+        /// <param name="allowFallback">True to try the next provider when one fails, false not to, or null to leave it.</param>
+        /// <returns>The change set (no ids; <see cref="ConfigChangeSet{TSaved}.Changed"/> tells whether the file changed).</returns>
+        public ConfigChangeSet<List<ExternalSearchProviderConfig>> UpdateOptions(bool? enabled, bool? allowFallback)
+        {
+            return Run(ConfigChangeKindEnum.SetOptions, (document, list) =>
+            {
+                if (enabled.HasValue) document.ExternalSearch.Enabled = enabled.Value;
+                if (allowFallback.HasValue) document.ExternalSearch.AllowFallback = allowFallback.Value;
+            });
+        }
+
+        #endregion
+
+        #region Protected-Methods
+
+        /// <summary>
+        /// When the record just stored is the default, the others lose the flag.
+        /// </summary>
+        /// <param name="list">The records, changed in place.</param>
+        /// <param name="index">The index of the record just stored.</param>
+        protected override void OnRecordWritten(List<ExternalSearchProviderConfig> list, int index)
+        {
+            if (list == null || index < 0 || index >= list.Count || !list[index].IsDefault) return;
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (i != index) list[i].IsDefault = false;
+            }
+        }
+
         #endregion
     }
 }

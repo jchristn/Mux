@@ -342,7 +342,19 @@ namespace Test.Shared.Suites
                     catch (CloudEnrollmentException e)
                     {
                         MuxAssert.AreEqual(401, e.StatusCode, "status");
+                        MuxAssert.AreEqual("InvalidCredentials", e.ErrorCode, "the code comes from the ErrorResponse 'code' key");
                         MuxAssert.Contains("not correct", e.Message, "user-facing message");
+                    }
+
+                    cloud.LegacyErrorBodies = true;
+                    try
+                    {
+                        await enroll.EnrollAsync(cloud.Url, request, false, ct).ConfigureAwait(false);
+                        MuxAssert.Fail("a 401 must throw");
+                    }
+                    catch (CloudEnrollmentException e)
+                    {
+                        MuxAssert.AreEqual("Unauthorized", e.ErrorCode, "an older server's 'error' key is still read");
                     }
 
                     try

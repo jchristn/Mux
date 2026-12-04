@@ -95,6 +95,9 @@ namespace Mux.Cli.App
         /// <summary>Invoked when the user changes the working directory, or null.</summary>
         internal Action<string>? OnWorkingDirectoryChanged { get; set; }
 
+        /// <summary>The MCP server configuration the runtime was last refreshed for, or null when not known.</summary>
+        internal string? McpServersSnapshot { get; set; }
+
         /// <summary>The MCP runtime, or null when live MCP status is disabled.</summary>
         internal McpRuntime? McpRuntime { get; set; }
 
@@ -159,6 +162,9 @@ namespace Mux.Cli.App
 
         /// <summary>The active endpoint name.</summary>
         internal string EndpointName { get; set; } = string.Empty;
+
+        /// <summary>The id of the active endpoint in <c>endpoints.json</c>, or null until it is known.</summary>
+        internal string? EndpointId { get; set; }
 
         /// <summary>The active model.</summary>
         internal string Model { get; set; } = string.Empty;
