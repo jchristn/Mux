@@ -27,6 +27,14 @@ released goes under `## [Unreleased]`.
 - **`POST /v3.0/api/cloud/login` accepts only direct loopback callers**, never relayed ones, since it takes the Mux
   Cloud password.
 
+### Added
+
+- **Configuration changes reach every surface live.** `EndpointsFileWatcher` and `ConfigFileWatcher` (native file
+  events, a one-second poll fallback, a 150 ms debounce) notice any change to `endpoints.json` and the other
+  configuration files, including hand edits and other processes. The local server sends `endpoints_changed` and
+  `config_changed` to WebSocket clients subscribed with `all: true` (ids, section, and change kind only, never values
+  or secrets); the dashboard, the VS Code extension, and the desktop model picker and Endpoints window reload on them.
+
 ### Removed
 
 - **`mux serve --no-auth`.** The local server always requires its key; a server started without one generates a key

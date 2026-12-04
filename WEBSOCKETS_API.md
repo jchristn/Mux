@@ -88,6 +88,43 @@ that session. Reload with `GET /v3.0/api/sessions/detail?id=`.
 | --- | --- | --- |
 | `sessionId` | string | The session |
 
+### `endpoints_changed`
+
+The endpoint list in `endpoints.json` changed on disk, whoever changed it: a REST call, the terminal or desktop app,
+another process, or a hand edit. Sent to sockets that subscribed with `all: true`. The server watches the file
+(native file events with a one-second poll fallback, debounced by 150 ms), so a burst of writes yields one frame, and
+a write that leaves the list as it was yields none. Reload with `GET /v3.0/api/endpoints`. The frame never carries
+endpoint values or secrets.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `change` | string | `changed`, `removed` (the file was deleted), or `invalid` (the file no longer parses; the server keeps serving the last good list until it is fixed) |
+| `origin` | string | Always `file` for now: the watcher cannot tell writers apart |
+| `endpointIds` | string[] | Ids of the endpoints added, changed, or removed since the previous frame. Empty for `invalid`. Endpoints a hand edit left without an id are not listed; the next read assigns one and a second frame follows |
+
+```json
+{ "eventType": "endpoints_changed", "change": "changed", "origin": "file", "endpointIds": ["ep_01J..."] }
+```
+
+### `config_changed`
+
+Another configuration file changed on disk. Sent to sockets that subscribed with `all: true`, once per file, with the
+same watching and debounce as `endpoints_changed`. The server does not parse the file, so a write that leaves its
+content as it was can still produce a frame; reloading is safe. Reload the matching resource.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `change` | string | `changed` or `removed` |
+| `section` | string | `settings`, `mcpServers`, `prompts`, `subagents`, `hooks` (hooks and commands), `keybindings`, `pricing`, or `skills` |
+| `file` | string | The file name: `settings.json`, `mcp-servers.json`, `prompts.json`, `system-prompt.md`, `subagents.json`, `hooks.json`, `keybindings.json`, `pricing.json`, or `skills.json` |
+
+```json
+{ "eventType": "config_changed", "change": "changed", "section": "mcpServers", "file": "mcp-servers.json" }
+```
+
+Both frames are provisional until the `/v3.0` WebSocket contract is formalized (ENDPOINT_SYNC_PLAN.md P3.2); later
+versions may add fields (for example item ids for the other configuration types).
+
 ### `error`
 
 | Field | Type | Description |
@@ -156,8 +193,8 @@ Only one run or session subscription is allowed per socket.
 { "action": "subscribe", "all": true }
 ```
 
-Receive `sessions_changed` for every conversation-list change. It combines with one run or session
-subscription on the same socket.
+Receive `sessions_changed` for every conversation-list change, and `endpoints_changed` and `config_changed` for
+every configuration change. It combines with one run or session subscription on the same socket.
 
 ### `approve`
 
