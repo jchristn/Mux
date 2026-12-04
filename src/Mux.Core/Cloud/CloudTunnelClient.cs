@@ -2,6 +2,7 @@ namespace Mux.Core.Cloud
 {
     using System;
     using System.Collections.Concurrent;
+    using System.Collections.Generic;
     using System.Diagnostics;
     using System.IO;
     using System.Net.WebSockets;
@@ -31,6 +32,7 @@ namespace Mux.Core.Cloud
         private readonly ConcurrentDictionary<string, CancellationTokenSource> _Streams = new ConcurrentDictionary<string, CancellationTokenSource>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, CloudWsChannel> _Channels = new ConcurrentDictionary<string, CloudWsChannel>(StringComparer.Ordinal);
         private CloudStatus _Status = new CloudStatus();
+        private IReadOnlyList<string> _Negotiated = Array.Empty<string>();
         private CancellationTokenSource? _Stop;
         private Task? _Loop;
         private WebSocketTunnelSender? _Sender;
@@ -61,6 +63,15 @@ namespace Mux.Core.Cloud
 
         /// <summary>Number of relayed streams and channels in flight.</summary>
         public int ActiveStreams => Volatile.Read(ref _ActiveStreams);
+
+        /// <summary>
+        /// Capabilities negotiated for the current connection: the welcome's <c>capabilities</c>. Empty while not connected.
+        /// Never null.
+        /// </summary>
+        public IReadOnlyList<string> NegotiatedCapabilities
+        {
+            get { lock (_Sync) { return _Negotiated; } }
+        }
 
         /// <summary>Whether the tunnel is currently connected (welcomed).</summary>
         public bool IsConnected
@@ -143,7 +154,17 @@ namespace Mux.Core.Cloud
             UpdateStatus(s => { s.State = CloudStateEnum.Disabled; s.Reason = string.Empty; s.ReasonCode = CloudReasonCodes.TurnedOff; s.ConnectionId = string.Empty; s.ConnectedUtc = null; s.RetryInSeconds = null; });
         }
 
-        /// <summary>Send a <c>machine.status</c> push when connected.</summary>
+        /// <summary>
+        /// Whether a capability was negotiated for the current connection (both sides advertised it).
+        /// </summary>
+        /// <param name="capability">Capability name (ordinal comparison); null or empty returns false.</param>
+        /// <returns>True when negotiated; false while not connected.</returns>
+        public bool Supports(string? capability)
+        {
+            return CloudTunnelCapabilities.Contains(NegotiatedCapabilities, capability);
+        }
+
+        /// <summary>Send a <c>machine.status</c> push when connected and <c>machine.status</c> was negotiated.</summary>
         /// <param name="status">Status payload.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>True when sent.</returns>
@@ -151,7 +172,7 @@ namespace Mux.Core.Cloud
         {
             if (status == null) return false;
             WebSocketTunnelSender? sender;
-            lock (_Sync) { sender = _Status.State == CloudStateEnum.Connected ? _Sender : null; }
+            lock (_Sync) { sender = _Status.State == CloudStateEnum.Connected && CloudTunnelCapabilities.Contains(_Negotiated, TunnelCapabilities.MachineStatus) ? _Sender : null; }
             if (sender == null) return false;
             return await sender.SendAsync(TunnelProtocol.CreateMachineStatus(status), token).ConfigureAwait(false);
         }
@@ -259,7 +280,7 @@ namespace Mux.Core.Cloud
                 MachineName = _Options.MachineName,
                 Hostname = CloudMachineInfo.Hostname(),
                 Os = CloudMachineInfo.Os(),
-                Capabilities = new System.Collections.Generic.List<string>(TunnelCapabilities.All),
+                Capabilities = CloudTunnelCapabilities.Build(_Options.EndpointSyncEnabled),
                 TimestampUtc = timestamp,
                 Nonce = nonce,
                 Proof = TunnelProof.ComputeProof(_Options.MachineSecret, _Options.MachineId, timestamp, nonce)
@@ -305,7 +326,12 @@ namespace Mux.Core.Cloud
             outcome.Welcomed = true;
             _MaxStreams = Math.Max(1, welcome.MaxConcurrentStreams);
             Interlocked.Exchange(ref _MissedPongs, 0);
-            lock (_Sync) { _Sender = sender; }
+            lock (_Sync)
+            {
+                _Sender = sender;
+                _Negotiated = new List<string>(welcome.Capabilities);
+            }
+
             UpdateStatus(s =>
             {
                 s.State = CloudStateEnum.Connected;
@@ -326,7 +352,12 @@ namespace Mux.Core.Cloud
             }
             finally
             {
-                lock (_Sync) { _Sender = null; }
+                lock (_Sync)
+                {
+                    _Sender = null;
+                    _Negotiated = Array.Empty<string>();
+                }
+
                 connection.Cancel();
                 foreach (CancellationTokenSource stream in _Streams.Values)
                 {

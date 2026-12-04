@@ -95,6 +95,7 @@ namespace Test.Shared
                     MuxServerRouteSuite.Create(),
                     CloudGroundworkSuite.Create(),
                     CloudTunnelSuite.Create(),
+                    CapabilityAdvertisementSuite.Create(),
                     CloudHostSuite.Create(),
                     ChatAutoApproveSuite.Create(),
                     MobileParityRoutesSuite.Create(),

@@ -403,6 +403,9 @@ headers the remote browser sent before adding its own.
 
 ## Conformance
 
+The AUTHENTICATION.md applicability record (what applies to a single-user local server, what does not, and why)
+is in [CONFORMANCE.md](CONFORMANCE.md).
+
 Conforms to the Watson 7 hosting rules in `agents/requirements/BACKEND_ARCHITECTURE.md`: `WebserverSettings`
 + `Webserver`, per-feature route registrar classes, required `Preflight` + `PostRouting` (CORS + logging),
 `127.0.0.1` pinned, versioned `/v3.0/api` paths, explicit status codes, typed DTOs, thin entry point with an
