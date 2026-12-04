@@ -403,5 +403,11 @@
   "vscode.hexColorSuchAs1e293bBlank": "十六进制颜色，例如 #1e293b；留空则继承基础调色板。",
   "vscode.deleteThisPaletteInsteadOfSaving": "删除此调色板而不保存",
   "vscode.editColorPalette": "编辑调色板",
-  "vscode.newColorPalette": "新建调色板"
+  "vscode.newColorPalette": "新建调色板",
+  "vscode.chooseOneOrMoreAnswers": "选择一个或多个回答",
+  "vscode.chooseAnAnswer": "选择一个回答",
+  "vscode.yes": "是",
+  "vscode.no": "否",
+  "vscode.otherAnswer": "其他...",
+  "vscode.typeYourAnswer": "输入你的回答"
 }

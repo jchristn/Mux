@@ -1,0 +1,137 @@
+/* Styles for the workspace page group (sessions, memory, worktrees, processes, skills). */
+
+.ws-filter-narrow {
+  min-width: 120px;
+  max-width: 180px;
+}
+
+.ws-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.ws-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 48ch;
+}
+
+.ws-grow {
+  flex: 1;
+}
+
+.ws-tabpanel {
+  margin-top: var(--space-3);
+}
+
+.ws-settings {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+  min-width: 0;
+}
+
+.ws-pre {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.ws-output {
+  max-height: 55vh;
+  overflow: auto;
+}
+
+.ws-output-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* Session transcript. */
+.ws-transcript {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-height: 60vh;
+  overflow: auto;
+}
+.ws-message {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  min-width: 0;
+}
+.ws-message-user {
+  border-inline-start: 3px solid var(--color-accent);
+}
+.ws-message-tool {
+  background: var(--color-surface-alt);
+}
+.ws-message-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ws-reasoning summary,
+.ws-toolcall summary {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Skill packs. */
+.ws-pack-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 55vh;
+  overflow: auto;
+}
+.ws-pack-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+  min-width: 0;
+}
+.ws-errors {
+  margin: 0;
+  padding-inline-start: 18px;
+}
+
+@media (max-width: 479px) {
+  .ws-pack-list li {
+    flex-wrap: wrap;
+  }
+  .ws-filter-narrow {
+    max-width: none;
+  }
+}

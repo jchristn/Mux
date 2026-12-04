@@ -85,6 +85,13 @@ namespace Mux.Server.Documentation
                 ["ignoreCertErrors"] = Pbool("Ignore TLS certificate errors."),
                 ["showBoundaryLines"] = Pbool("Show interactive boundary lines."),
                 ["defaultEnqueueBehavior"] = Pstr("Default enqueue behavior."),
+                ["setupCompleted"] = Pbool("Whether the first-run setup wizard has been completed or dismissed on this machine."),
+                ["largeFileMode"] = Pstr("Large-file mode: `map`, `summarize`, or `truncate`."),
+                ["inlineThresholdBytes"] = Pint("Inline size gate in bytes (fallback when the endpoint's context window is unknown)."),
+                ["inlineContextWindowFraction"] = Pnum("Fraction of the endpoint's context window a file may occupy before it is mapped or summarized."),
+                ["summaryChunkLines"] = Pint("Lines per summarizer chunk."),
+                ["summaryCacheEnabled"] = Pbool("Whether summarized large-file context is cached."),
+                ["summaryCacheRetentionDays"] = Pint("Summary-cache retention in days."),
                 ["systemPromptPath"] = PstrNullable("Custom system prompt file, or null for the built-in prompt."),
                 ["maxTokenBudget"] = PintNullable("Per-run token budget, or null for none."),
                 ["contextWindowSafetyMarginPercent"] = Pint("Percent of the context window kept free (5 to 50)."),
@@ -105,6 +112,8 @@ namespace Mux.Server.Documentation
 
             s["SearchProviderDto"] = Obj(new Dictionary<string, M>
             {
+                ["id"] = PstrNullable("The stable record id (prefixed PrettyId); null on a create body."),
+                ["revision"] = PstrNullable("The record's revision, for `If-Match` (read-only)."),
                 ["name"] = Pstr("Unique provider name."),
                 ["providerType"] = Pstr("`tavily` or `you`."),
                 ["endpoint"] = Pstr("Optional API base URL override."),

@@ -52,26 +52,26 @@ export class CloudStatusBar implements vscode.Disposable {
 
     private render(status: CloudStatus): void {
         this.last = status;
-        const enrolled = !!status.MachineId;
-        if (!enrolled && status.StateName === 'Disabled') {
+        const enrolled = !!status.machineId;
+        if (!enrolled && status.stateName === 'Disabled') {
             this.item.hide();
             return;
         }
 
-        this.item.text = `${stateIcon(status.StateName)} ${vscode.l10n.t('Mux Cloud')}`;
+        this.item.text = `${stateIcon(status.stateName)} ${vscode.l10n.t('Mux Cloud')}`;
         this.item.tooltip = new vscode.MarkdownString(
             [
                 `**${vscode.l10n.t('Mux Cloud: {0}', stateLabel(status))}**`,
                 '',
                 describeStatus(status),
                 '',
-                status.AllowRemoteToolApproval
+                status.allowRemoteToolApproval
                     ? vscode.l10n.t('Remote tool approval is on.')
                     : vscode.l10n.t('Remote tool approval is off.'),
             ].join('\n'),
         );
         this.item.backgroundColor =
-            status.StateName === 'SignedOut' || status.StateName === 'Revoked' ? new vscode.ThemeColor('statusBarItem.warningBackground') : undefined;
+            status.stateName === 'SignedOut' || status.stateName === 'Revoked' ? new vscode.ThemeColor('statusBarItem.warningBackground') : undefined;
         this.item.show();
     }
 

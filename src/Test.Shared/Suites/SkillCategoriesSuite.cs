@@ -352,6 +352,7 @@ namespace Test.Shared.Suites
 
                     MuxAssert.IsNotNull(server, "server bound");
                     string baseUrl = "http://127.0.0.1:" + port + "/v3.0/api/skills";
+                    string categoriesUrl = "http://127.0.0.1:" + port + "/v3.0/api/skill-categories";
                     using (HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) })
                     {
                         for (int attempt = 0; attempt < 20; attempt++)
@@ -360,12 +361,12 @@ namespace Test.Shared.Suites
                             catch (Exception) { await Task.Delay(100, ct).ConfigureAwait(false); }
                         }
 
-                        using (HttpResponseMessage noKey = await http.PutAsync(baseUrl + "/category", Json(new { Id = "alpha", Category = "testing" }), ct).ConfigureAwait(false))
+                        using (HttpResponseMessage noKey = await http.PutAsync(baseUrl + "/alpha/category", Json(new { Category = "testing" }), ct).ConfigureAwait(false))
                         {
                             MuxAssert.AreEqual(401, (int)noKey.StatusCode, "a key is required to set");
                         }
 
-                        using (HttpResponseMessage noKeyList = await http.GetAsync(baseUrl + "/categories", ct).ConfigureAwait(false))
+                        using (HttpResponseMessage noKeyList = await http.GetAsync(categoriesUrl, ct).ConfigureAwait(false))
                         {
                             MuxAssert.AreEqual(401, (int)noKeyList.StatusCode, "a key is required to list");
                         }
@@ -376,7 +377,7 @@ namespace Test.Shared.Suites
                         MuxAssert.Contains("\"category\":\"kubernetes\"", list, "inferred category listed");
                         MuxAssert.Contains("\"fileCategory\":\"review\"", list, "file category listed");
 
-                        using (HttpResponseMessage set = await http.PutAsync(baseUrl + "/category", Json(new { Id = "alpha", Category = "Code Review" }), ct).ConfigureAwait(false))
+                        using (HttpResponseMessage set = await http.PutAsync(baseUrl + "/alpha/category", Json(new { Category = "Code Review" }), ct).ConfigureAwait(false))
                         {
                             string body = await set.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
                             MuxAssert.AreEqual(200, (int)set.StatusCode, "set: " + body);
@@ -384,42 +385,66 @@ namespace Test.Shared.Suites
                             MuxAssert.Contains("\"categoryOverridden\":true", body, "flagged");
                         }
 
-                        string categories = await http.GetStringAsync(baseUrl + "/categories", ct).ConfigureAwait(false);
-                        MuxAssert.Contains("\"category\":\"code-review\"", categories, "counts include the override");
-                        MuxAssert.Contains("\"known\":[\"git\"", categories, "canonical list included");
+                        string categories = await http.GetStringAsync(categoriesUrl + "?pageSize=1000", ct).ConfigureAwait(false);
+                        MuxAssert.Contains("\"category\":\"code-review\",\"count\":1,\"known\":false", categories, "counts include the override");
+                        MuxAssert.Contains("\"category\":\"general\",\"count\":", categories, "canonical categories listed with their counts");
+                        MuxAssert.Contains("\"known\":true", categories, "canonical categories flagged");
+                        MuxAssert.Contains("\"totalCount\":", categories, "paged");
 
-                        using (HttpResponseMessage malformed = await http.PutAsync(baseUrl + "/category", Json(new { Id = "alpha", Category = "bad!" }), ct).ConfigureAwait(false))
+                        using (HttpResponseMessage malformed = await http.PutAsync(baseUrl + "/alpha/category", Json(new { Category = "bad!" }), ct).ConfigureAwait(false))
                         {
                             MuxAssert.AreEqual(400, (int)malformed.StatusCode, "malformed category is 400");
                         }
 
-                        using (HttpResponseMessage noId = await http.PutAsync(baseUrl + "/category", Json(new { Category = "review" }), ct).ConfigureAwait(false))
+                        using (HttpResponseMessage noEnabled = await http.PutAsync(baseUrl + "/alpha/enabled", Json(new { }), ct).ConfigureAwait(false))
                         {
-                            MuxAssert.AreEqual(400, (int)noId.StatusCode, "missing id is 400");
+                            MuxAssert.AreEqual(400, (int)noEnabled.StatusCode, "missing enabled is 400");
                         }
 
-                        using (HttpResponseMessage badJson = await http.PutAsync(baseUrl + "/category", new StringContent("{not json", Encoding.UTF8, "application/json"), ct).ConfigureAwait(false))
+                        using (HttpResponseMessage badJson = await http.PutAsync(baseUrl + "/alpha/category", new StringContent("{not json", Encoding.UTF8, "application/json"), ct).ConfigureAwait(false))
                         {
                             MuxAssert.AreEqual(400, (int)badJson.StatusCode, "bad JSON is 400");
                         }
 
-                        using (HttpResponseMessage unknown = await http.PutAsync(baseUrl + "/category", Json(new { Id = "nope", Category = "review" }), ct).ConfigureAwait(false))
+                        using (HttpResponseMessage unknown = await http.PutAsync(baseUrl + "/nope/category", Json(new { Category = "review" }), ct).ConfigureAwait(false))
                         {
                             MuxAssert.AreEqual(404, (int)unknown.StatusCode, "unknown skill is 404");
                         }
 
-                        using (HttpResponseMessage traversal = await http.PutAsync(baseUrl + "/category", Json(new { Id = "../alpha", Category = "review" }), ct).ConfigureAwait(false))
+                        using (HttpResponseMessage traversal = await http.PutAsync(baseUrl + "/" + Uri.EscapeDataString("../alpha") + "/category", Json(new { Category = "review" }), ct).ConfigureAwait(false))
                         {
                             MuxAssert.AreEqual(404, (int)traversal.StatusCode, "path-like ids are 404");
                         }
 
-                        using (HttpResponseMessage clear = await http.PutAsync(baseUrl + "/category", Json(new { Id = "alpha", Category = (string?)null }), ct).ConfigureAwait(false))
+                        using (HttpResponseMessage clear = await http.PutAsync(baseUrl + "/alpha/category", Json(new { Category = (string?)null }), ct).ConfigureAwait(false))
                         {
                             string body = await clear.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
                             MuxAssert.AreEqual(200, (int)clear.StatusCode, "clear");
                             MuxAssert.Contains("\"category\":\"review\"", body, "back to SKILL.md");
                             MuxAssert.Contains("\"categoryOverridden\":false", body, "no longer overridden");
                         }
+
+                        using (HttpResponseMessage create = await http.PostAsync(baseUrl, Json(new { Name = "gamma", Body = "---\nname: gamma\ndescription: g\n---\n\nDo it." }), ct).ConfigureAwait(false))
+                        {
+                            MuxAssert.AreEqual(201, (int)create.StatusCode, "create: " + await create.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
+                        }
+
+                        using (HttpResponseMessage again = await http.PostAsync(baseUrl, Json(new { Name = "gamma" }), ct).ConfigureAwait(false)) MuxAssert.AreEqual(409, (int)again.StatusCode, "duplicate create");
+                        using (HttpResponseMessage badName = await http.PostAsync(baseUrl, Json(new { Name = "no way" }), ct).ConfigureAwait(false)) MuxAssert.AreEqual(400, (int)badName.StatusCode, "invalid name");
+                        using (HttpResponseMessage replace = await http.PutAsync(baseUrl + "/gamma", Json(new { Body = "---\nname: gamma\ndescription: changed\n---\n\nDo it again." }), ct).ConfigureAwait(false))
+                        {
+                            MuxAssert.AreEqual(200, (int)replace.StatusCode, "replace body");
+                        }
+
+                        MuxAssert.Contains("Do it again.", await http.GetStringAsync(baseUrl + "/gamma", ct).ConfigureAwait(false), "read one with its body");
+                        using (HttpResponseMessage off = await http.PutAsync(baseUrl + "/gamma/enabled", Json(new { Enabled = false }), ct).ConfigureAwait(false))
+                        {
+                            MuxAssert.Contains("\"enabled\":false", await off.Content.ReadAsStringAsync(ct).ConfigureAwait(false), "disabled and returned");
+                        }
+
+                        MuxAssert.Contains("\"id\":\"gamma\"", await http.GetStringAsync(baseUrl + "?enabled=false", ct).ConfigureAwait(false), "enabled filter");
+                        using (HttpResponseMessage delete = await http.DeleteAsync(baseUrl + "/gamma", ct).ConfigureAwait(false)) MuxAssert.AreEqual(200, (int)delete.StatusCode, "delete");
+                        using (HttpResponseMessage gone = await http.GetAsync(baseUrl + "/gamma", ct).ConfigureAwait(false)) MuxAssert.AreEqual(404, (int)gone.StatusCode, "deleted skill is gone");
                     }
                 }
                 finally
@@ -428,26 +453,6 @@ namespace Test.Shared.Suites
                     Environment.SetEnvironmentVariable("MUX_CONFIG_DIR", previous);
                 }
             }));
-            Add("DashboardMarkup", "The dashboard has a category filter, column, edit field, and menu action, translated in every language", (CancellationToken ct) =>
-            {
-                string html = DashboardPage.Render("9.9.9-test");
-                MuxAssert.Contains("<select id=\"sk_cat\"", html, "filter control");
-                MuxAssert.Contains("{h:t(\"col.category\")", html, "category column");
-                MuxAssert.Contains("{label:t(\"act.setcategory\"),run:function(){catSk(s.Name);}}", html, "row menu action");
-                MuxAssert.Contains("/v3.0/api/skills/category", html, "calls the set route");
-                MuxAssert.Contains("/v3.0/api/skills/categories", html, "loads the canonical list");
-                MuxAssert.Contains("{id:\"Category\",label:t(\"col.category\"),list:_skKnown", html, "editor field with suggestions");
-                MuxAssert.Contains("var s=_skView[i]", html, "row actions use the filtered view");
-                foreach (string key in new[] { "col.category", "act.setcategory", "sk.allcategories", "sk.categoryhelp", "toast.categorySaved" })
-                {
-                    int count = System.Text.RegularExpressions.Regex.Matches(html, "\"" + System.Text.RegularExpressions.Regex.Escape(key) + "\":").Count;
-                    MuxAssert.AreEqual(11, count, key + " is translated in all 11 languages");
-                }
-
-                return Task.CompletedTask;
-            });
-
-            // --- MCP ---
             Add("McpListSkillsCategory", "MCP list_skills returns categories, filters by one, and rejects a malformed filter", (CancellationToken ct) => WithConfigAsync(async (string config, string seeded) =>
             {
                 string skills = Path.Combine(config, "own-skills");

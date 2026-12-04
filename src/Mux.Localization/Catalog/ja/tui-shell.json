@@ -129,5 +129,7 @@
   "tui.clipboard.failed": "コピーに失敗しました: {0}",
   "tui.dialog.scrollHint": "↑↓ PgUp PgDn スクロール · {0}/{1} · Enter / Esc で閉じる",
   "tui.dialog.closeHint": "Enter / Esc で閉じる",
-  "tui.shell.splashTagline": "ローカルおよびリモート LLM 向けの AI エージェント  ·  v{0}"
+  "tui.shell.splashTagline": "ローカルおよびリモート LLM 向けの AI エージェント  ·  v{0}",
+  "tui.turn.askYes": "はい",
+  "tui.turn.askNo": "いいえ"
 }

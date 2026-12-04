@@ -115,6 +115,17 @@ namespace Test.Shared.Support
         }
 
         /// <summary>
+        /// The sum of matching measurement values (a counter's increase, or an up/down counter's net change).
+        /// </summary>
+        /// <param name="name">The instrument name.</param>
+        /// <param name="tagPairs">Required tag pairs.</param>
+        /// <returns>The sum; 0 when nothing matches.</returns>
+        public double Sum(string name, params string[] tagPairs)
+        {
+            return Measurements(name, tagPairs).Sum((CapturedMeasurement m) => m.Value);
+        }
+
+        /// <summary>
         /// Whether any measurement matches.
         /// </summary>
         /// <param name="name">The instrument name.</param>

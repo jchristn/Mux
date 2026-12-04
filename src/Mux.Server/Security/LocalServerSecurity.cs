@@ -204,6 +204,7 @@ namespace Mux.Server.Security
             if (!String.IsNullOrEmpty(state.RequestId)) RequestIdScope.Current = state.RequestId;
             state.AuthenticationResolved = true;
             Task? refused = Authenticate(ctx, state, ctx.Request.Headers["Host"], ctx.Request.Headers["Origin"]);
+            AuthTelemetry.RecordAuthentication(ctx, state, Port);
             if (refused != null) return refused;
             if (state.Authenticated || IsWebSocketUpgrade(ctx)) return Task.CompletedTask;
             if (postAuthentication == null || !MatchesRoute(postAuthentication, ctx)) return Task.CompletedTask;
@@ -222,7 +223,13 @@ namespace Mux.Server.Security
             ctx.Response.Headers.Add(RequestIdHeader, requestId);
             if (!Hosts.IsAllowed(ctx.Request.Headers["Host"])) return SendErrorAsync(ctx, 400, ErrorCodes.InvalidHost, "The Host header does not name this server.");
             string? origin = ctx.Request.Headers["Origin"];
-            if (!Origins.IsListed(origin)) return SendErrorAsync(ctx, 403, ErrorCodes.OriginNotAllowed, "This origin is not allowed. List it in rest.allowedOrigins to allow cross-origin calls.");
+            if (!Origins.IsListed(origin))
+            {
+                if (ctx.Metadata == null) ctx.Metadata = new RequestContext { RequestId = requestId, SourceAddress = SourceOf(ctx) };
+                AuthTelemetry.SetDenialReason(ctx, Mux.Core.Observability.MuxAuthTelemetry.ReasonOriginNotAllowed);
+                return SendErrorAsync(ctx, 403, ErrorCodes.OriginNotAllowed, "This origin is not allowed. List it in rest.allowedOrigins to allow cross-origin calls.");
+            }
+
             ApplyCors(ctx, origin);
             ctx.Response.StatusCode = 204;
             return ctx.Response.Send();

@@ -27,6 +27,7 @@ namespace Mux.Server.Documentation
             "List project instruction files",
             "Returns the project instruction files (`MUX.md`, `AGENTS.md`, or `CLAUDE.md` at each directory level up to the repository root, plus the user-level `MUX.md`) that a run in `workingDirectory` loads into its system prompt, in prompt order, with the combined text. Files beyond `projectInstructionsMaxBytes` are listed in `DroppedSources`. Query: `workingDirectory` (optional; defaults to the server's current directory).",
             operationId: "getProjectInstructions"))
+            .WithParameter(Query("workingDirectory", "The run's working directory; defaults to the server's current directory.", false))
             .WithResponse(200, Ok("ProjectInstructionsDto"))
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
@@ -36,6 +37,9 @@ namespace Mux.Server.Documentation
             "Complete @ file mentions",
             "Returns project paths that match `prefix` (the text typed after `@`), best first: exact path, file names that start with it, paths that start with it, names and paths that contain it, then fuzzy matches. Paths are relative to `workingDirectory` with forward slashes, and directories end with `/`. Dependency and build folders (`node_modules`, `.git`, `bin`, `obj`, and similar) are never offered. Query: `prefix` (optional; empty lists top-level entries), `workingDirectory` (optional; defaults to the server's current directory), `max` (1 to 100, default 20). Chat routes resolve `@path` mentions server-side, so a client only needs this for completion.",
             operationId: "completeFileMentions"))
+            .WithParameter(Query("prefix", "The text typed after `@`; empty lists top-level entries.", false))
+            .WithParameter(Query("workingDirectory", "The project directory; defaults to the server's current directory.", false))
+            .WithParameter(Query("max", "Most paths to return, 1 to 100 (default 20).", false, M.Integer()))
             .WithResponse(200, Ok("FileCompletionDto"))
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());

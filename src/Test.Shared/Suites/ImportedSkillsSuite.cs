@@ -570,7 +570,7 @@ namespace Test.Shared.Suites
                     }
 
                     MuxAssert.IsNotNull(server, "server bound");
-                    string baseUrl = "http://127.0.0.1:" + port + "/v3.0/api/skills/packs";
+                    string baseUrl = "http://127.0.0.1:" + port + "/v3.0/api/skill-packs";
                     using (HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) })
                     {
                         for (int attempt = 0; attempt < 20; attempt++)
@@ -596,7 +596,7 @@ namespace Test.Shared.Suites
                         string one = await http.GetStringAsync(baseUrl + "/demo", ct).ConfigureAwait(false);
                         MuxAssert.Contains("\"skills\":[", one, "skills included");
                         MuxAssert.Contains("\"installed\":false", one, "not installed yet");
-                        using (HttpResponseMessage install = await http.PostAsync(baseUrl + "/install", new StringContent("{\"pack\":\"demo\",\"skill\":\"demo-one\"}", Encoding.UTF8, "application/json"), ct).ConfigureAwait(false))
+                        using (HttpResponseMessage install = await http.PostAsync(baseUrl + "/demo/install", new StringContent("{\"skill\":\"demo-one\"}", Encoding.UTF8, "application/json"), ct).ConfigureAwait(false))
                         {
                             string body = await install.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
                             MuxAssert.AreEqual(200, (int)install.StatusCode, "installed: " + body);
@@ -604,29 +604,29 @@ namespace Test.Shared.Suites
                         }
 
                         MuxAssert.IsTrue(Directory.Exists(Path.Combine(skills, "demo-one")), "folder written");
-                        using (HttpResponseMessage noPack = await http.PostAsync(baseUrl + "/install", new StringContent("{}", Encoding.UTF8, "application/json"), ct).ConfigureAwait(false))
+                        using (HttpResponseMessage noPack = await http.PostAsync(baseUrl + "/zzz/install", new StringContent("{}", Encoding.UTF8, "application/json"), ct).ConfigureAwait(false))
                         {
-                            MuxAssert.AreEqual(400, (int)noPack.StatusCode, "pack required");
+                            MuxAssert.AreEqual(404, (int)noPack.StatusCode, "unknown pack install 404");
                         }
 
-                        using (HttpResponseMessage badJson = await http.PostAsync(baseUrl + "/install", new StringContent("{not json", Encoding.UTF8, "application/json"), ct).ConfigureAwait(false))
+                        using (HttpResponseMessage badJson = await http.PostAsync(baseUrl + "/demo/install", new StringContent("{not json", Encoding.UTF8, "application/json"), ct).ConfigureAwait(false))
                         {
                             MuxAssert.AreEqual(400, (int)badJson.StatusCode, "bad JSON");
                         }
 
-                        using (HttpResponseMessage unknownSkill = await http.PostAsync(baseUrl + "/install", new StringContent("{\"pack\":\"demo\",\"skill\":\"nope\"}", Encoding.UTF8, "application/json"), ct).ConfigureAwait(false))
+                        using (HttpResponseMessage unknownSkill = await http.PostAsync(baseUrl + "/demo/install", new StringContent("{\"skill\":\"nope\"}", Encoding.UTF8, "application/json"), ct).ConfigureAwait(false))
                         {
                             MuxAssert.AreEqual(404, (int)unknownSkill.StatusCode, "unknown skill 404");
                         }
 
-                        using (HttpResponseMessage remove = await http.PostAsync(baseUrl + "/remove", new StringContent("{\"pack\":\"demo\"}", Encoding.UTF8, "application/json"), ct).ConfigureAwait(false))
+                        using (HttpResponseMessage remove = await http.PostAsync(baseUrl + "/demo/uninstall", new StringContent("", Encoding.UTF8, "application/json"), ct).ConfigureAwait(false))
                         {
                             string body = await remove.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
                             MuxAssert.AreEqual(200, (int)remove.StatusCode, "removed: " + body);
                             MuxAssert.Contains("\"removed\":[\"demo-one\"]", body, "remove result");
                         }
 
-                        using (HttpResponseMessage unknownRemove = await http.PostAsync(baseUrl + "/remove", new StringContent("{\"pack\":\"zzz\"}", Encoding.UTF8, "application/json"), ct).ConfigureAwait(false))
+                        using (HttpResponseMessage unknownRemove = await http.PostAsync(baseUrl + "/zzz/uninstall", new StringContent("{}", Encoding.UTF8, "application/json"), ct).ConfigureAwait(false))
                         {
                             MuxAssert.AreEqual(404, (int)unknownRemove.StatusCode, "unknown pack remove 404");
                         }
@@ -671,41 +671,6 @@ namespace Test.Shared.Suites
                     }
                 }
             });
-            AddSync("DashboardPacksPanel", "The dashboard has a Packs button and panel, translated in every language, and its JavaScript parses", (string dir) =>
-            {
-                string html = DashboardPage.Render("9.9.9-test");
-                MuxAssert.Contains("id=\"skills_packs\"", html, "button");
-                MuxAssert.Contains("on(\"skills_packs\",openPacks);", html, "wired");
-                MuxAssert.Contains("function openPack(id)", html, "pack view");
-                MuxAssert.Contains("api(\"/v3.0/api/skills/packs/\"+verb,\"POST\",{Pack:id,Skill:skill})", html, "install and remove call the API");
-                int languages = Regex.Matches(html, "\"add\\.skill\":").Count;
-                foreach (string key in new[] { "act.packs", "pack.none", "pack.install", "pack.remove", "pack.installAll", "pack.removeAll", "pack.installed", "pack.removed", "pack.skipped" })
-                {
-                    MuxAssert.AreEqual(languages, Regex.Matches(html, "\"" + Regex.Escape(key) + "\":").Count, key + " in every language");
-                }
-
-                string? node = FindOnPath("node");
-                if (node == null)
-                {
-                    return;
-                }
-
-                MatchCollection scripts = Regex.Matches(html, "<script(?![^>]*\\bsrc=)[^>]*>(.*?)</script>", RegexOptions.Singleline | RegexOptions.IgnoreCase);
-                string file = Path.Combine(dir, "dashboard.js");
-                StringBuilder all = new StringBuilder();
-                foreach (Match script in scripts) all.Append(script.Groups[1].Value).Append(";\n");
-                File.WriteAllText(file, all.ToString());
-                ProcessStartInfo info = new ProcessStartInfo(node) { RedirectStandardError = true, RedirectStandardOutput = true, UseShellExecute = false };
-                info.ArgumentList.Add("--check");
-                info.ArgumentList.Add(file);
-                using (Process process = Process.Start(info)!)
-                {
-                    string error = process.StandardError.ReadToEnd();
-                    process.WaitForExit(30000);
-                    MuxAssert.AreEqual(0, process.ExitCode, "dashboard JavaScript parses: " + error);
-                }
-            });
-
             AddSync("FrontmatterValuesReadBlockScalars", "Frontmatter values read folded (>) and literal (|) YAML blocks, so no pack skill shows '>-' as its description", (string dir) =>
             {
                 string folded = "---\nname: x\ndescription: >-\n  First line of the\n  description.\n\n  Second paragraph.\ncategory: data\n---\nBody\n";

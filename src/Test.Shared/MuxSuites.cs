@@ -77,6 +77,9 @@ namespace Test.Shared
                     // OpenTelemetry instrumentation (Mux meter/activity source, Watson wiring, export host).
                     TelemetryCoreSuite.Create(),
                     TelemetryHostSuite.Create(),
+                    TelemetryCloudSuite.Create(),
+                    TelemetryAccessSuite.Create(),
+                    TelemetryLabelsSuite.Create(),
 
                     // Settings + non-interactive CLI command unit suites (ported from Test.Xunit).
                     EndpointConfigSuite.Create(),
@@ -95,12 +98,14 @@ namespace Test.Shared
                     // REST server (v0.9.0): settings + live route behavior.
                     RestServerSettingsSuite.Create(),
                     LocalServerSecuritySuite.Create(),
+                    DashboardAssetsSuite.Create(),
                     RequestHistorySuite.Create(),
                     AuditSuite.Create(),
                     SettingsAdminSuite.Create(),
                     WebSocketV3Suite.Create(),
                     MuxServerRouteSuite.Create(),
                     RestV3ContractSuite.Create(),
+                    RestRecordRoutesSuite.Create(),
                     V1UpgradeRequiredSuite.Create(),
                     EndpointRoutesSuite.Create(),
                     RouteOperationMapSuite.Create(),
@@ -283,6 +288,7 @@ namespace Test.Shared
                     McpServerSuite.Create(),
                     PlanModeSuite.Create(),
                     AskUserSuite.Create(),
+                    AskUserConfirmSuite.Create(),
                     WorktreeIsolationSuite.Create(),
                     MemorySuite.Create(),
                     RenameSuite.Create(),

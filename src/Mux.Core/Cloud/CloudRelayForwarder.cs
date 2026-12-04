@@ -2,6 +2,7 @@ namespace Mux.Core.Cloud
 {
     using System;
     using System.Collections.Generic;
+    using System.Diagnostics;
     using System.IO;
     using System.Linq;
     using System.Net.Http;
@@ -10,6 +11,7 @@ namespace Mux.Core.Cloud
     using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
+    using Mux.Core.Observability;
     using MuxCloud.Protocol;
 
     /// <summary>
@@ -28,6 +30,8 @@ namespace Mux.Core.Cloud
             "Authorization", "Cookie", "X-Api-Key", TunnelProtocol.RelayHeader, TunnelProtocol.BasePathHeader, "X-Forwarded-For"
         };
 
+        private const string _TraceParentHeader = "traceparent";
+        private const string _TraceStateHeader = "tracestate";
         private readonly Func<CloudLocalEndpoint> _Endpoint;
         private readonly HttpClient _Http;
         private int _ChunkBytes = TunnelProtocol.MaxChunkBytes;
@@ -95,10 +99,14 @@ namespace Mux.Core.Cloud
             if (sender == null) throw new ArgumentNullException(nameof(sender));
             CloudLocalEndpoint endpoint = _Endpoint();
             bool started = false;
+            long startedAt = Stopwatch.GetTimestamp();
+            string outcome = MuxTelemetryNames.OutcomeCancelled;
+            Activity? span = MuxCloudTelemetry.StartRelaySpan(MuxCloudTelemetry.KindHttp, request.Method, HeaderOf(request.Headers, _TraceParentHeader), HeaderOf(request.Headers, _TraceStateHeader));
             try
             {
-                using HttpRequestMessage message = BuildRequest(endpoint, request);
+                using HttpRequestMessage message = BuildRequest(endpoint, request, span);
                 using HttpResponseMessage response = await _Http.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+                MuxTelemetry.SetTag(span, MuxTelemetryNames.AttrHttpStatusCode, (int)response.StatusCode);
 
                 HttpResponseStartPayload start = new HttpResponseStartPayload
                 {
@@ -119,7 +127,7 @@ namespace Mux.Core.Cloud
                     if (!await sender.SendAsync(TunnelProtocol.CreateHttpChunk(streamId, buffer, 0, read), token).ConfigureAwait(false)) return;
                 }
 
-                await sender.SendAsync(TunnelProtocol.CreateHttpResponseEnd(streamId), token).ConfigureAwait(false);
+                if (await sender.SendAsync(TunnelProtocol.CreateHttpResponseEnd(streamId), token).ConfigureAwait(false)) outcome = MuxTelemetryNames.OutcomeSuccess;
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
@@ -127,14 +135,25 @@ namespace Mux.Core.Cloud
             }
             catch (FormatException e)
             {
+                outcome = MuxTelemetryNames.OutcomeError;
+                MuxTelemetry.RecordException(span, e);
                 await TrySendErrorAsync(sender, streamId, TunnelErrorCodes.BadRequest, "The relayed request body is not valid base64: " + e.Message, 400).ConfigureAwait(false);
             }
             catch (Exception e) when (e is HttpRequestException || e is IOException || e is InvalidOperationException || e is OperationCanceledException || e is UriFormatException)
             {
+                outcome = MuxTelemetryNames.OutcomeError;
+                MuxTelemetry.RecordException(span, e);
                 string message = started
                     ? "The local mux response ended early: " + e.Message
                     : "Could not reach the local mux API at " + endpoint.BaseUrl + ": " + e.Message;
                 await TrySendErrorAsync(sender, streamId, TunnelErrorCodes.LoopbackFailed, message, 502).ConfigureAwait(false);
+            }
+            finally
+            {
+                if (outcome == MuxTelemetryNames.OutcomeSuccess) MuxTelemetry.SetOk(span);
+                else if (outcome == MuxTelemetryNames.OutcomeCancelled) MuxTelemetry.SetError(span, MuxTelemetryNames.OutcomeCancelled);
+                MuxCloudTelemetry.RecordRelay(MuxCloudTelemetry.KindHttp, outcome, MuxTelemetry.SecondsSince(startedAt));
+                MuxTelemetry.Stop(span);
             }
         }
 
@@ -153,7 +172,10 @@ namespace Mux.Core.Cloud
             if (open == null) throw new ArgumentNullException(nameof(open));
             if (sender == null) throw new ArgumentNullException(nameof(sender));
             CloudLocalEndpoint endpoint = _Endpoint();
+            long startedAt = Stopwatch.GetTimestamp();
+            Activity? span = MuxCloudTelemetry.StartRelaySpan(MuxCloudTelemetry.KindWebSocket, "GET", null, null);
             using ClientWebSocket local = new ClientWebSocket();
+            if (span != null) local.Options.SetRequestHeader(_TraceParentHeader, span.Id);
             if (!string.IsNullOrEmpty(endpoint.ApiKey)) local.Options.SetRequestHeader("Authorization", "Bearer " + endpoint.ApiKey);
             local.Options.SetRequestHeader(TunnelProtocol.RelayHeader, TunnelProtocol.RelayHeaderValue);
             if (!string.IsNullOrEmpty(endpoint.BasePath)) local.Options.SetRequestHeader(TunnelProtocol.BasePathHeader, endpoint.BasePath);
@@ -168,6 +190,10 @@ namespace Mux.Core.Cloud
             }
             catch (Exception e) when (e is WebSocketException || e is OperationCanceledException || e is UriFormatException || e is ArgumentException)
             {
+                string failed = token.IsCancellationRequested ? MuxTelemetryNames.OutcomeCancelled : MuxTelemetryNames.OutcomeError;
+                MuxTelemetry.RecordException(span, e);
+                MuxTelemetry.Stop(span);
+                MuxCloudTelemetry.RecordRelay(MuxCloudTelemetry.KindWebSocket, failed, MuxTelemetry.SecondsSince(startedAt));
                 if (!token.IsCancellationRequested)
                 {
                     await TrySendErrorAsync(sender, channel.Id, TunnelErrorCodes.LoopbackFailed, "Could not open the local mux WebSocket at " + endpoint.BaseUrl + open.Path + ": " + e.Message, 502).ConfigureAwait(false);
@@ -176,6 +202,35 @@ namespace Mux.Core.Cloud
                 return;
             }
 
+            MuxTelemetry.SetOk(span);
+            MuxTelemetry.Stop(span);
+            MuxCloudTelemetry.AddWsChannel(1);
+            try
+            {
+                await RunChannelAsync(local, channel, sender, token).ConfigureAwait(false);
+            }
+            finally
+            {
+                MuxCloudTelemetry.AddWsChannel(-1);
+                MuxCloudTelemetry.RecordRelay(MuxCloudTelemetry.KindWebSocket, token.IsCancellationRequested ? MuxTelemetryNames.OutcomeCancelled : MuxTelemetryNames.OutcomeSuccess, MuxTelemetry.SecondsSince(startedAt));
+            }
+        }
+
+        /// <summary>Release the HTTP client.</summary>
+        public void Dispose()
+        {
+            if (_Disposed) return;
+            _Disposed = true;
+            _Http.Dispose();
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        // Pumps an opened channel both ways until either side closes, then closes the other side.
+        private static async Task RunChannelAsync(ClientWebSocket local, CloudWsChannel channel, ICloudTunnelSender sender, CancellationToken token)
+        {
             if (!await sender.SendAsync(TunnelProtocol.CreateWsOpened(channel.Id), token).ConfigureAwait(false)) return;
 
             using CancellationTokenSource both = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -198,19 +253,9 @@ namespace Mux.Core.Cloud
             }
         }
 
-        /// <summary>Release the HTTP client.</summary>
-        public void Dispose()
-        {
-            if (_Disposed) return;
-            _Disposed = true;
-            _Http.Dispose();
-        }
-
-        #endregion
-
-        #region Private-Methods
-
-        private static HttpRequestMessage BuildRequest(CloudLocalEndpoint endpoint, HttpRequestPayload request)
+        // With a relay span, the relayed trace headers are dropped so HttpClient propagates the span instead: the local
+        // API's request span then nests under it, and the span itself continues the caller's trace.
+        private static HttpRequestMessage BuildRequest(CloudLocalEndpoint endpoint, HttpRequestPayload request, Activity? span)
         {
             HttpRequestMessage message = new HttpRequestMessage(new HttpMethod(request.Method), endpoint.HttpUri(request.Path, request.Query));
             byte[] body = string.IsNullOrEmpty(request.BodyBase64) ? Array.Empty<byte>() : Convert.FromBase64String(request.BodyBase64);
@@ -226,6 +271,7 @@ namespace Mux.Core.Cloud
             foreach (KeyValuePair<string, string> header in TunnelHeaders.Filter(request.Headers, _DropRequestHeaders))
             {
                 if (header.Key.Equals("Content-Type", StringComparison.OrdinalIgnoreCase)) continue;
+                if (span != null && (header.Key.Equals(_TraceParentHeader, StringComparison.OrdinalIgnoreCase) || header.Key.Equals(_TraceStateHeader, StringComparison.OrdinalIgnoreCase))) continue;
                 if (!message.Headers.TryAddWithoutValidation(header.Key, header.Value) && message.Content != null)
                 {
                     message.Content.Headers.TryAddWithoutValidation(header.Key, header.Value);
@@ -237,6 +283,17 @@ namespace Mux.Core.Cloud
             if (!string.IsNullOrEmpty(endpoint.BasePath)) message.Headers.TryAddWithoutValidation(TunnelProtocol.BasePathHeader, endpoint.BasePath);
             if (!string.IsNullOrWhiteSpace(request.RequesterIp)) message.Headers.TryAddWithoutValidation("X-Forwarded-For", request.RequesterIp);
             return message;
+        }
+
+        private static string? HeaderOf(Dictionary<string, string>? headers, string name)
+        {
+            if (headers == null) return null;
+            foreach (KeyValuePair<string, string> header in headers)
+            {
+                if (header.Key.Equals(name, StringComparison.OrdinalIgnoreCase)) return header.Value;
+            }
+
+            return null;
         }
 
         private static IEnumerable<KeyValuePair<string, string>> Flatten(HttpResponseHeaders headers, HttpContentHeaders content)

@@ -325,7 +325,8 @@ namespace Mux.Cli.App
         }
 
         /// <summary>
-        /// Shows an <c>ask_user</c> question: the options, plus "Other" for a typed answer. Escape dismisses it.
+        /// Shows an <c>ask_user</c> question: the options, plus "Other" for a typed answer. A yes/no question also
+        /// takes the keys y, n, and o. Escape dismisses it.
         /// </summary>
         /// <param name="request">The question. Must not be null.</param>
         /// <param name="cancellationToken">Closes the question when cancelled.</param>
@@ -368,7 +369,9 @@ namespace Mux.Cli.App
             }
             else
             {
-                WideSelectModal modal = WideSelectModal.Fit(request.Question, labels);
+                WideSelectModal modal = request.Kind == Mux.Core.Interaction.AskUserKindEnum.Confirm
+                    ? AskUserConfirmPrompt.Create(request.Question, Loc.T("tui.turn.askYes"), Loc.T("tui.turn.askNo"), otherLabel)
+                    : WideSelectModal.Fit(request.Question, labels);
                 _Shell.App.Modals.Push(modal);
                 object? result;
                 using (CancellationTokenRegistration registration = Link(cancellationToken, () => modal.RequestClose(-1)))

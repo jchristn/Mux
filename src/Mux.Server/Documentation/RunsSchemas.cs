@@ -22,6 +22,26 @@ namespace Mux.Server.Documentation
                 ["status"] = Pstr("Task status: `pending`, `in_progress`, `completed`, `failed`, `skipped`, or `blocked`.")
             }, new Dictionary<string, object?> { ["id"] = "t1", ["title"] = "Add the interface", ["status"] = "in_progress" });
 
+            s["RunQuestionOptionDto"] = Obj(new Dictionary<string, M>
+            {
+                ["label"] = Pstr("The option label, sent back verbatim as the answer (`Yes` or `No` for a `confirm` question; never localized)."),
+                ["description"] = Pstr("What choosing the option means, or empty.")
+            }, new Dictionary<string, object?> { ["label"] = "Yes", ["description"] = "" });
+
+            s["RunQuestionDto"] = Obj(new Dictionary<string, M>
+            {
+                ["questionId"] = Pstr("The question id for `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer`."),
+                ["question"] = Pstr("The question text."),
+                ["kind"] = Pstr("`choice` (2 to 4 options, optionally multi-select) or `confirm` (a yes/no question whose options are always `Yes` and `No`)."),
+                ["options"] = Parr(Ref("RunQuestionOptionDto"), "The options, in order."),
+                ["multiSelect"] = Pbool("Whether several options may be chosen (always false for `confirm`).")
+            }, new Dictionary<string, object?>
+            {
+                ["questionId"] = "q_3c1…", ["question"] = "Delete the build cache?", ["kind"] = "confirm",
+                ["options"] = new List<object?> { new Dictionary<string, object?> { ["label"] = "Yes", ["description"] = "" }, new Dictionary<string, object?> { ["label"] = "No", ["description"] = "" } },
+                ["multiSelect"] = false
+            });
+
             s["RunSummaryDto"] = Obj(new Dictionary<string, M>
             {
                 ["runId"] = Pstr("The run correlation id."),
@@ -33,14 +53,15 @@ namespace Mux.Server.Documentation
                 ["startedUtc"] = Pstr("When the run started (UTC).", "date-time"),
                 ["completedUtc"] = new M { Type = "string", Format = "date-time", Nullable = true, Description = "When the run finished (UTC), or null while running." },
                 ["pendingApprovalCount"] = Pint("Tool approvals waiting for a decision."),
-                ["pendingQuestionCount"] = Pint("ask_user questions waiting for an answer.")
+                ["pendingQuestionCount"] = Pint("ask_user questions waiting for an answer."),
+                ["pendingQuestions"] = Parr(Ref("RunQuestionDto"), "The pending ask_user questions, oldest first, each with its kind and options.")
             }, new Dictionary<string, object?>
             {
                 ["runId"] = "8b2f…", ["sessionId"] = "9f1c…", ["endpointName"] = "openai-gpt4o", ["model"] = "gpt-4o",
                 ["status"] = "running", ["isTerminal"] = false, ["startedUtc"] = "2026-09-15T12:00:00Z"
             });
 
-            s["BackgroundProcessInfo"] = Obj(new Dictionary<string, M>
+            s["ProcessDto"] = Obj(new Dictionary<string, M>
             {
                 ["id"] = Pstr("Process id (mux's, not the OS pid)."),
                 ["name"] = Pstr("Display name."),
@@ -65,14 +86,10 @@ namespace Mux.Server.Documentation
                 ["exitCode"] = PintNullable("Exit code once exited.")
             }, new Dictionary<string, object?> { ["id"] = "p1", ["command"] = "npm run dev", ["text"] = "ready on http://127.0.0.1:5173", ["running"] = true });
 
-            s["BackgroundProcessOutput"] = Obj(new Dictionary<string, M>
+            s["ProcessStopAllResponse"] = Obj(new Dictionary<string, M>
             {
-                ["id"] = Pstr("Process id."),
-                ["text"] = Pstr("Output read."),
-                ["droppedChars"] = Pint("Characters dropped because the buffer overflowed.", "int64"),
-                ["running"] = Pbool("Whether it is running."),
-                ["exitCode"] = PintNullable("Exit code once exited.")
-            }, new Dictionary<string, object?> { ["id"] = "p1", ["running"] = false, ["exitCode"] = 0 });
+                ["stoppedCount"] = Pint("How many running processes were stopped.")
+            }, new Dictionary<string, object?> { ["stoppedCount"] = 2 });
 
             s["RunStateReply"] = Obj(new Dictionary<string, M>
             {
@@ -97,7 +114,8 @@ namespace Mux.Server.Documentation
                 ["completedTaskCount"] = Pint("Completed tasks in the current task-plan snapshot."),
                 ["tasks"] = Parr(Ref("RunTaskDto"), "The current task-plan checklist (empty when the run has no plan)."),
                 ["pendingApprovalCount"] = Pint("Tool approvals waiting for a decision."),
-                ["pendingQuestionCount"] = Pint("ask_user questions waiting for an answer.")
+                ["pendingQuestionCount"] = Pint("ask_user questions waiting for an answer."),
+                ["pendingQuestions"] = Parr(Ref("RunQuestionDto"), "The pending ask_user questions, oldest first, each with its kind and options.")
             }, new Dictionary<string, object?>
             {
                 ["runId"] = "8b2f…", ["sessionId"] = "9f1c…", ["endpointName"] = "openai-gpt4o", ["model"] = "gpt-4o",

@@ -148,5 +148,8 @@
   "subagent.form.inheritEndpoint": "（沿用默认端点）",
   "turn.info.summary_other": "ⓘ  {1} · 已处理 {0} 个令牌",
   "turn.info.modelCalls_other": "{0} 次模型调用",
-  "localServer.portInUse": "{1} 上的端口 {0} 已被占用：可能已有另一个 mux 服务器（或托盘代理）在运行。请在设置中更改 REST 端口，或停止另一个服务器。"
+  "localServer.portInUse": "{1} 上的端口 {0} 已被占用：可能已有另一个 mux 服务器（或托盘代理）在运行。请在设置中更改 REST 端口，或停止另一个服务器。",
+  "askUser.yes": "是",
+  "askUser.no": "否",
+  "askUser.confirmOther": "其他：输入你自己的回答并按 Enter（可选）"
 }

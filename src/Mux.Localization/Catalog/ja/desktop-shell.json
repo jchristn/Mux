@@ -148,5 +148,8 @@
   "subagent.form.inheritEndpoint": "(既定のエンドポイントを継承)",
   "turn.info.summary_other": "ⓘ  {1} · {0} トークンを処理",
   "turn.info.modelCalls_other": "モデル呼び出し {0} 回",
-  "localServer.portInUse": "{1} のポート {0} は既に使用されています: 別の mux サーバー (またはトレイエージェント) が既に実行中の可能性があります。設定で REST ポートを変更するか、もう一方のサーバーを停止してください。"
+  "localServer.portInUse": "{1} のポート {0} は既に使用されています: 別の mux サーバー (またはトレイエージェント) が既に実行中の可能性があります。設定で REST ポートを変更するか、もう一方のサーバーを停止してください。",
+  "askUser.yes": "はい",
+  "askUser.no": "いいえ",
+  "askUser.confirmOther": "その他: 自分の回答を入力して Enter を押してください (任意)"
 }

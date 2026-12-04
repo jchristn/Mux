@@ -1,7 +1,7 @@
 namespace Mux.Server.Models
 {
     /// <summary>
-    /// Body of <c>POST /v3.0/api/memory</c>: a memory to create or update (matched by name).
+    /// Body of <c>POST /v3.0/api/memories</c>: a memory to create. A name already used in the scope answers 409.
     /// </summary>
     public sealed class MemorySaveRequestDto
     {

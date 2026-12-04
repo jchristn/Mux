@@ -69,42 +69,42 @@ function loadPanel(panel: FakePanel): any {
 
 const t0 = Date.UTC(2026, 0, 1);
 const HOUR = 3_600_000;
-const dist = { Min: 1, Avg: 2, P95: 3, P99: 4, Max: 5, Count: 1 };
+const dist = { min: 1, avg: 2, p95: 3, p99: 4, max: 5, count: 1 };
 function metrics(calls: number, errors: number, tokens: number) {
     return {
-        Calls: calls, Errors: errors, ErrorRate: calls ? errors / calls : 0, InputTokens: tokens, CachedTokens: 0, OutputTokens: 0, TotalTokens: tokens,
-        CostUsd: 0.5, AvgTtftMs: 10, AvgTotalMs: 20, AvgStreamMs: 5, AvgTokensPerSec: 50, TotalMsDist: dist, TtftMsDist: dist, StreamMsDist: dist, ThroughputDist: dist,
+        calls: calls, errors: errors, errorRate: calls ? errors / calls : 0, inputTokens: tokens, cachedTokens: 0, outputTokens: 0, totalTokens: tokens,
+        costUsd: 0.5, avgTtftMs: 10, avgTotalMs: 20, avgStreamMs: 5, avgTokensPerSec: 50, totalMsDist: dist, ttftMsDist: dist, streamMsDist: dist, throughputDist: dist,
     };
 }
 
 function fakeClient(calls: string[]) {
     return {
-        getUsageSummary: async (range: string) => { calls.push('summary:' + range); return { FromUnixMs: 0, ToUnixMs: 0, Metrics: metrics(8, 2, 300) }; },
-        getUsageTimeseries: async () => [0, 1, 2].map((i) => ({ BucketStartUnixMs: t0 + i * 6 * HOUR, Metrics: metrics(4, i === 1 ? 2 : 0, 100 * i) })),
-        getUsageFilters: async () => ({ Enabled: true, Endpoints: ['e1'], Models: ['m1'] }),
-        getUsageErrors: async () => [{ ErrorCode: '', Count: 2 }],
+        getUsageSummary: async (range: string) => { calls.push('summary:' + range); return { fromUnixMs: 0, toUnixMs: 0, metrics: metrics(8, 2, 300) }; },
+        getUsageTimeseries: async () => [0, 1, 2].map((i) => ({ bucketStartUnixMs: t0 + i * 6 * HOUR, metrics: metrics(4, i === 1 ? 2 : 0, 100 * i) })),
+        getUsageFilters: async () => ({ enabled: true, endpoints: ['e1'], models: ['m1'] }),
+        getUsageErrors: async () => [{ errorCode: '', count: 2 }],
         getUsageSplit: async (_r: string, dimension: string) => {
             calls.push('split:' + dimension);
-            return [{ Key: 'm1', IsOther: false, Buckets: [0, 1, 2].map((i) => ({ BucketStartUnixMs: t0 + i * 6 * HOUR, Metrics: metrics(1, 0, 10) })) }];
+            return [{ key: 'm1', isOther: false, buckets: [0, 1, 2].map((i) => ({ bucketStartUnixMs: t0 + i * 6 * HOUR, metrics: metrics(1, 0, 10) })) }];
         },
         getUsageBreakdown: async () => { throw new Error('400'); },
         getUsageHeatmap: async (range: string, tz: number) => {
             calls.push('heatmap:' + range + ':' + tz);
-            // A day of four 6-hour cells in one column, as Mux.Core lays out all time: rows are steps down the column.
+            // A day of four 6-hour cells in one column, as Mux.core lays out all time: rows are steps down the column.
             return {
-                Layout: {
-                    Range: range, NowUnixMs: t0 + 17 * HOUR, UtcOffsetMinutes: 0, FromUnixMs: t0, WindowFromUnixMs: t0, ToUnixMs: t0 + 24 * HOUR, BucketMs: 6 * HOUR,
-                    Rows: 4, Columns: 1, ColumnGroup: 1, CellCount: 4, ColumnKind: 'weekdate', RowKind: 'clock', ColumnUnit: 'period',
-                    ColumnTimesUnixMs: [t0], RowTimesUnixMs: [0, 1, 2, 3].map((r) => t0 + r * 6 * HOUR), ColumnLabels: ['Thu 1/1'], RowLabels: ['00:00', '06:00', '12:00', '18:00'],
-                    ColumnLabelAnchors: [0], CellStartsUnixMs: [0, 1, 2, 3].map((r) => t0 + r * 6 * HOUR), OutsideWindow: [false, false, false, true],
-                    Caption: 'Columns: period starting · Rows: time of day',
+                layout: {
+                    range: range, nowUnixMs: t0 + 17 * HOUR, utcOffsetMinutes: 0, fromUnixMs: t0, windowFromUnixMs: t0, toUnixMs: t0 + 24 * HOUR, bucketMs: 6 * HOUR,
+                    rows: 4, columns: 1, columnGroup: 1, cellCount: 4, columnKind: 'weekdate', rowKind: 'clock', columnUnit: 'period',
+                    columnTimesUnixMs: [t0], rowTimesUnixMs: [0, 1, 2, 3].map((r) => t0 + r * 6 * HOUR), columnLabels: ['Thu 1/1'], rowLabels: ['00:00', '06:00', '12:00', '18:00'],
+                    columnLabelAnchors: [0], cellStartsUnixMs: [0, 1, 2, 3].map((r) => t0 + r * 6 * HOUR), outsideWindow: [false, false, false, true],
+                    caption: 'Columns: period starting · Rows: time of day',
                 },
-                TotalTokens: [0, 100, 200, 0], Calls: [0, 1, 2, 0],
+                totalTokens: [0, 100, 200, 0], calls: [0, 1, 2, 0],
             };
         },
         getUsageEvents: async (query: string) => {
             calls.push('events:' + query);
-            return { Items: [{ Id: 1, TimestampUnixMs: t0, CallKind: 'Primary', EndpointName: 'e1', Model: 'm1', InputTokens: 1, CachedTokens: 0, OutputTokens: 1, TotalTokens: 2, TotalMs: 1234, Success: false, ErrorCode: 'timeout', CostUsd: 0 }], TotalCount: 75, PageNumber: 1, PageSize: 50 };
+            return { items: [{ id: 1, timestampUnixMs: t0, callKind: 'Primary', endpointName: 'e1', model: 'm1', inputTokens: 1, cachedTokens: 0, outputTokens: 1, totalTokens: 2, totalMs: 1234, success: false, errorCode: 'timeout', costUsd: 0 }], totalCount: 75, pageNumber: 1, pageSize: 50 };
         },
     };
 }
@@ -162,7 +162,7 @@ test('usage panel drill-down lists the bucket calls with the current filters', a
     panel.handler!({ type: 'drill', from: 1000, to: 1999, seq: 7 });
     await settle();
 
-    assert.ok(calls.includes('events:from=1000&to=1999&page=1&pageSize=50&endpoint=e1'));
+    assert.ok(calls.includes('events:fromUtc=1970-01-01T00:00:01.000Z&toUtc=1970-01-01T00:00:02.000Z&pageNumber=1&pageSize=50&endpoint=e1'));
     const drill = panel.posted[panel.posted.length - 1];
     assert.equal(drill.type, 'drill');
     assert.equal(drill.seq, 7);
@@ -215,8 +215,8 @@ test('usage panel posts every metric of the split and breakdown and remembers th
     const UsagePanel = loadPanel(panel);
     const calls: string[] = [];
     UsagePanel.show({ getClient: async () => ({ ...fakeClient(calls), getUsageBreakdown: async () => [
-        { Dimension: 'model', Value: 'cheap', Metrics: metrics(9, 0, 5000) },
-        { Dimension: 'model', Value: 'pricey', Metrics: { ...metrics(1, 0, 10), CostUsd: 3 } },
+        { dimension: 'model', value: 'cheap', metrics: metrics(9, 0, 5000) },
+        { dimension: 'model', value: 'pricey', metrics: { ...metrics(1, 0, 10), costUsd: 3 } },
     ] }) });
     await settle();
     let payload = panel.posted[panel.posted.length - 1];

@@ -403,5 +403,11 @@
   "vscode.hexColorSuchAs1e293bBlank": "Cor hexadecimal como #1e293b; em branco herda da paleta base.",
   "vscode.deleteThisPaletteInsteadOfSaving": "Excluir esta paleta em vez de salvar",
   "vscode.editColorPalette": "Editar paleta de cores",
-  "vscode.newColorPalette": "Nova paleta de cores"
+  "vscode.newColorPalette": "Nova paleta de cores",
+  "vscode.chooseOneOrMoreAnswers": "Escolha uma ou mais respostas",
+  "vscode.chooseAnAnswer": "Escolha uma resposta",
+  "vscode.yes": "Sim",
+  "vscode.no": "Não",
+  "vscode.otherAnswer": "Outra...",
+  "vscode.typeYourAnswer": "Digite sua resposta"
 }

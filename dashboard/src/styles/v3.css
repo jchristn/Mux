@@ -1,0 +1,181 @@
+/* Mux 3.0.0 dashboard additions: tenancy, security, and accessibility (kept out of index.css, which is over size). */
+
+/* Tenant switcher and environment chip in the topbar. */
+.tenant-switcher .btn {
+  max-width: 260px;
+  gap: var(--space-2);
+}
+.tenant-switcher .tenant-name {
+  max-width: 140px;
+}
+.tenant-switcher .tenant-role {
+  font-size: var(--text-xs);
+}
+.env-chip {
+  max-width: 200px;
+}
+@media (max-width: 767px) {
+  .tenant-switcher .tenant-role {
+    display: none;
+  }
+  .tenant-switcher .tenant-name {
+    max-width: 96px;
+  }
+}
+
+/* Sign-in steps: the tenant picker. */
+.choice-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.choice {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-align: start;
+  cursor: pointer;
+  min-height: 44px;
+}
+.choice:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+.choice:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.choice-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.choice-title {
+  font-weight: 600;
+}
+.choice-sub {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Phone cards with selection. */
+.row-card-select {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin-inline-end: var(--space-2);
+}
+
+/* Shown-once secrets (credential secret key, MFA secret, recovery codes). */
+.secret-box {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px dashed var(--color-warning);
+  border-radius: var(--radius);
+  background: var(--color-warning-soft);
+  font-family: var(--font-mono);
+  word-break: break-all;
+}
+.secret-box code {
+  flex: 1;
+}
+.recovery-codes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-3);
+  margin: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-alt);
+}
+
+/* Permission chips on the Roles page. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.chip {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+}
+
+/* A panel's own error with retry, beside panels that loaded. */
+.panel-error {
+  padding: var(--space-3);
+}
+
+/* Danger zone on settings pages. */
+.danger-zone {
+  border-color: var(--color-danger);
+}
+.danger-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+}
+.danger-row:first-of-type {
+  border-top: 0;
+}
+@media (max-width: 767px) {
+  .danger-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* API Explorer streaming output. */
+.stream-log {
+  max-height: 360px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+/* Banner dismiss button. */
+.banner-dismiss {
+  margin-inline-start: auto;
+  align-self: flex-start;
+}
+
+/* Reduced motion: no spins, slides, or smooth scrolling for users who ask the system for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* A fieldset that only groups controls (to disable them together for View). */
+.plain-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: contents;
+}

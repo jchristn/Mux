@@ -167,8 +167,8 @@ export class MuxServerLifecycle implements vscode.Disposable {
                 this.setState({
                     connected: true,
                     baseUrl,
-                    productVersion: health.Version,
-                    contractVersion: String(health.ApiVersion ?? ''),
+                    productVersion: health.version,
+                    contractVersion: String(health.apiVersion ?? ''),
                     ownedByExtension: false,
                     detail: 'Connected to the mux agent',
                 });
@@ -197,8 +197,8 @@ export class MuxServerLifecycle implements vscode.Disposable {
         this.setState({
             connected: true,
             baseUrl,
-            productVersion: health.Version,
-            contractVersion: String(health.ApiVersion ?? ''),
+            productVersion: health.version,
+            contractVersion: String(health.apiVersion ?? ''),
             ownedByExtension: true,
             detail: 'Started by the extension',
         });
@@ -231,19 +231,19 @@ export class MuxServerLifecycle implements vscode.Disposable {
         const client = new ApiClient({ baseUrl, apiKey: key });
         try {
             const health = await client.getHealth(this.abortAfter(token, 2000));
-            const contract = checkContract(String(health.ApiVersion ?? ''));
+            const contract = checkContract(String(health.apiVersion ?? ''));
             if (!contract.compatible) {
                 throw new Error(contract.reason);
             }
 
             // Confirm the stored key actually authenticates against this server before reusing it.
             await client.getEndpoints(this.abortAfter(token, 2000));
-            log(`Reusing mux server at ${baseUrl} (contract ${String(health.ApiVersion ?? '')}).`);
+            log(`Reusing mux server at ${baseUrl} (contract ${String(health.apiVersion ?? '')}).`);
             this.setState({
                 connected: true,
                 baseUrl,
-                productVersion: health.Version,
-                contractVersion: String(health.ApiVersion ?? ''),
+                productVersion: health.version,
+                contractVersion: String(health.apiVersion ?? ''),
                 ownedByExtension: false,
                 detail: 'Reusing a running server',
             });
@@ -352,12 +352,12 @@ export class MuxServerLifecycle implements vscode.Disposable {
 
             try {
                 const health = await client.getHealth(this.abortAfter(token, 1500));
-                const contract = checkContract(String(health.ApiVersion ?? ''));
+                const contract = checkContract(String(health.apiVersion ?? ''));
                 if (!contract.compatible) {
                     throw new Error(contract.reason);
                 }
 
-                log(`mux server ready (contract ${String(health.ApiVersion ?? '')}).`);
+                log(`mux server ready (contract ${String(health.apiVersion ?? '')}).`);
                 return health;
             } catch (error) {
                 if (Date.now() > deadline) {

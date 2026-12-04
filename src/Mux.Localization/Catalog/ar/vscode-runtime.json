@@ -403,5 +403,11 @@
   "vscode.hexColorSuchAs1e293bBlank": "لون سداسي عشري مثل #1e293b؛ الفارغ يرث من لوحة الألوان الأساسية.",
   "vscode.deleteThisPaletteInsteadOfSaving": "حذف لوحة الألوان هذه بدلًا من الحفظ",
   "vscode.editColorPalette": "تعديل لوحة الألوان",
-  "vscode.newColorPalette": "لوحة ألوان جديدة"
+  "vscode.newColorPalette": "لوحة ألوان جديدة",
+  "vscode.chooseOneOrMoreAnswers": "اختر إجابة واحدة أو أكثر",
+  "vscode.chooseAnAnswer": "اختر إجابة",
+  "vscode.yes": "نعم",
+  "vscode.no": "لا",
+  "vscode.otherAnswer": "أخرى...",
+  "vscode.typeYourAnswer": "اكتب إجابتك"
 }

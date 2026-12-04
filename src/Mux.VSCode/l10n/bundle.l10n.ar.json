@@ -403,5 +403,11 @@
   "Hex color such as #1e293b; blank inherits from the base palette.": "لون سداسي عشري مثل #1e293b؛ الفارغ يرث من لوحة الألوان الأساسية.",
   "Delete this palette instead of saving": "حذف لوحة الألوان هذه بدلًا من الحفظ",
   "Edit color palette": "تعديل لوحة الألوان",
-  "New color palette": "لوحة ألوان جديدة"
+  "New color palette": "لوحة ألوان جديدة",
+  "Choose one or more answers": "اختر إجابة واحدة أو أكثر",
+  "Choose an answer": "اختر إجابة",
+  "Yes": "نعم",
+  "No": "لا",
+  "Other...": "أخرى...",
+  "Type your answer": "اكتب إجابتك"
 }

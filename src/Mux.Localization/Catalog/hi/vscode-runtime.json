@@ -403,5 +403,11 @@
   "vscode.hexColorSuchAs1e293bBlank": "हेक्स रंग जैसे #1e293b; खाली होने पर बेस पैलेट से लिया जाता है।",
   "vscode.deleteThisPaletteInsteadOfSaving": "सहेजने के बजाय यह पैलेट हटाएँ",
   "vscode.editColorPalette": "रंग पैलेट संपादित करें",
-  "vscode.newColorPalette": "नया रंग पैलेट"
+  "vscode.newColorPalette": "नया रंग पैलेट",
+  "vscode.chooseOneOrMoreAnswers": "एक या अधिक उत्तर चुनें",
+  "vscode.chooseAnAnswer": "एक उत्तर चुनें",
+  "vscode.yes": "हाँ",
+  "vscode.no": "नहीं",
+  "vscode.otherAnswer": "अन्य...",
+  "vscode.typeYourAnswer": "अपना उत्तर लिखें"
 }

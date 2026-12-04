@@ -53,12 +53,55 @@ namespace Test.Shared.Suites
                         MuxAssert.AreEqual(1, result.Questions.Count, "one question");
                         JsonElement question = result.Questions[0];
                         MuxAssert.AreEqual("Which database?", question.GetProperty("question").GetString(), "question text");
+                        MuxAssert.AreEqual("choice", question.GetProperty("kind").GetString(), "choice kind");
                         MuxAssert.AreEqual(2, question.GetProperty("options").GetArrayLength(), "two options");
                         MuxAssert.AreEqual("Postgres", question.GetProperty("options")[0].GetProperty("label").GetString(), "option label");
                         MuxAssert.IsTrue(question.GetProperty("allowOther").GetBoolean() && question.GetProperty("allowSkip").GetBoolean(), "other and skip allowed");
                         MuxAssert.AreEqual(900, question.GetProperty("timeoutSeconds").GetInt32(), "timeout");
                         MuxAssert.Contains("TOOL_RESULT", result.Text, "the run continued");
                         MuxAssert.Contains("Postgres", result.Text, "the model received the answer");
+                    }).ConfigureAwait(false);
+                }),
+                new TestCaseDescriptor(Suite, "AskUserConfirmAnswered", "A confirm question streams with kind confirm and the Yes/No options, and a REST No answer gives the model confirmed false", async (CancellationToken ct) =>
+                {
+                    using ParityScriptedLlm llm = ParityScriptedLlm.Start();
+                    await WithHubAsync(llm, async (MuxServer server, int port, string workDir) =>
+                    {
+                        using HttpClient http = Client();
+                        ParityStreamResult result = await StreamAsync(http, port, workDir, "Please ASK_CONFIRM now", false, new ParityAnswer { Labels = new List<string> { "No" } }, ct).ConfigureAwait(false);
+                        MuxAssert.AreEqual(1, result.Questions.Count, "one question");
+                        JsonElement question = result.Questions[0];
+                        MuxAssert.AreEqual("confirm", question.GetProperty("kind").GetString(), "confirm kind");
+                        MuxAssert.AreEqual("Yes", question.GetProperty("options")[0].GetProperty("label").GetString(), "Yes option");
+                        MuxAssert.AreEqual("No", question.GetProperty("options")[1].GetProperty("label").GetString(), "No option");
+                        MuxAssert.IsFalse(question.GetProperty("multiSelect").GetBoolean(), "single select");
+                        MuxAssert.Contains("\"confirmed\":false", result.Text, "the model received confirmed false");
+                    }).ConfigureAwait(false);
+                }),
+                new TestCaseDescriptor(Suite, "RunRoutesListPendingQuestions", "The run list and run state carry pending questions with their kind and options", async (CancellationToken ct) =>
+                {
+                    using ParityScriptedLlm llm = ParityScriptedLlm.Start();
+                    await WithHubAsync(llm, async (MuxServer server, int port, string workDir) =>
+                    {
+                        RunHandle handle = server.Runs.GetOrCreate("pq-run", "pq-sess", "ep", "m");
+                        handle.RegisterQuestion("q_pq", AskUserRequest.Confirm("Delete?"), 900);
+                        using HttpClient http = Client();
+                        using (JsonDocument state = JsonDocument.Parse(await http.GetStringAsync("http://127.0.0.1:" + port + "/v3.0/api/runs/pq-run", ct).ConfigureAwait(false)))
+                        {
+                            JsonElement pending = state.RootElement.GetProperty("pendingQuestions");
+                            MuxAssert.AreEqual(1, pending.GetArrayLength(), "one pending question in the state");
+                            MuxAssert.AreEqual("q_pq", pending[0].GetProperty("questionId").GetString(), "question id");
+                            MuxAssert.AreEqual("confirm", pending[0].GetProperty("kind").GetString(), "kind");
+                            MuxAssert.AreEqual("No", pending[0].GetProperty("options")[1].GetProperty("label").GetString(), "options");
+                        }
+
+                        string list = await http.GetStringAsync("http://127.0.0.1:" + port + "/v3.0/api/runs", ct).ConfigureAwait(false);
+                        MuxAssert.Contains("\"kind\":\"confirm\"", list, "the run list carries the kind");
+                        MuxAssert.IsTrue(handle.ResolveQuestion("q_pq", AskUserResponse.Choose("Yes")), "answered");
+                        using (JsonDocument after = JsonDocument.Parse(await http.GetStringAsync("http://127.0.0.1:" + port + "/v3.0/api/runs/pq-run", ct).ConfigureAwait(false)))
+                        {
+                            MuxAssert.AreEqual(0, after.RootElement.GetProperty("pendingQuestions").GetArrayLength(), "cleared once answered");
+                        }
                     }).ConfigureAwait(false);
                 }),
                 new TestCaseDescriptor(Suite, "AskUserSkippedRelayed", "A relayed caller with remote approval off can still skip a question", async (CancellationToken ct) =>
@@ -162,7 +205,7 @@ namespace Test.Shared.Suites
                         for (int i = 0; i < 50 && title != ParityScriptedLlm.Title; i++)
                         {
                             await Task.Delay(100, ct).ConfigureAwait(false);
-                            using JsonDocument detail = JsonDocument.Parse(await http.GetStringAsync("http://127.0.0.1:" + port + "/v3.0/api/sessions/detail?id=" + sessionId, ct).ConfigureAwait(false));
+                            using JsonDocument detail = JsonDocument.Parse(await http.GetStringAsync("http://127.0.0.1:" + port + "/v3.0/api/sessions/" + sessionId, ct).ConfigureAwait(false));
                             title = detail.RootElement.GetProperty("title").GetString() ?? string.Empty;
                         }
 
@@ -254,7 +297,7 @@ namespace Test.Shared.Suites
                         using HttpRequestMessage clear = new HttpRequestMessage(HttpMethod.Delete, "http://127.0.0.1:" + port + "/v3.0/api/processes");
                         using HttpResponseMessage cleared = await http.SendAsync(clear, ct).ConfigureAwait(false);
                         using JsonDocument clearedDoc = JsonDocument.Parse(await cleared.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
-                        MuxAssert.AreEqual(2, clearedDoc.RootElement.GetProperty("removed").GetInt32(), "both exited processes cleared");
+                        MuxAssert.AreEqual(2, clearedDoc.RootElement.GetProperty("deletedCount").GetInt32(), "both exited processes cleared");
                         using HttpResponseMessage gone = await http.GetAsync("http://127.0.0.1:" + port + "/v3.0/api/processes/" + quick.Id + "/output", ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(404, (int)gone.StatusCode, "cleared process is gone");
                     }).ConfigureAwait(false);
@@ -369,7 +412,7 @@ namespace Test.Shared.Suites
                             "/v3.0/api/context/instructions?workingDirectory=" + wd,
                             "/v3.0/api/files/complete?workingDirectory=" + wd + "&prefix=rea",
                             "/v3.0/api/usage/timeseries/split?dimension=model&range=day",
-                            "/v3.0/api/memory?workingDirectory=" + wd,
+                            "/v3.0/api/memories?workingDirectory=" + wd,
                             "/v3.0/api/checkpoints?workingDirectory=" + wd,
                             "/v3.0/api/runs"
                         };
@@ -391,7 +434,7 @@ namespace Test.Shared.Suites
 
                         using HttpResponseMessage file = await PostJsonAsync(http, port, "/v3.0/api/context/file", "{\"path\":\"readme.txt\",\"content\":\"hello\"}", ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(200, (int)file.StatusCode, "relayed context/file");
-                        using HttpResponseMessage remember = await PostJsonAsync(http, port, "/v3.0/api/memory", JsonSerializer.Serialize(new Dictionary<string, string> { ["Name"] = "parity-note", ["Description"] = "d", ["Content"] = "remember this", ["WorkingDirectory"] = workDir }), ct).ConfigureAwait(false);
+                        using HttpResponseMessage remember = await PostJsonAsync(http, port, "/v3.0/api/memories", JsonSerializer.Serialize(new Dictionary<string, string> { ["Name"] = "parity-note", ["Description"] = "d", ["Content"] = "remember this", ["WorkingDirectory"] = workDir }), ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(201, (int)remember.StatusCode, "relayed memory save (created): " + await remember.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
                         using HttpResponseMessage undo = await PostJsonAsync(http, port, "/v3.0/api/checkpoints/undo", JsonSerializer.Serialize(new Dictionary<string, string> { ["WorkingDirectory"] = workDir }), ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(200, (int)undo.StatusCode, "relayed undo (not a repository: nothing restored)");

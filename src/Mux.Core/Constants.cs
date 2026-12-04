@@ -34,6 +34,10 @@ namespace Mux.Core
         /// <summary>Prefix of local server audit record identifiers (<c>requests.db</c>).</summary>
         public const string AuditRecordIdPrefix = "aud_";
 
+        /// <summary>Prefix of session identifiers minted by the local server (<c>POST /v3.0/api/sessions</c>). Sessions
+        /// created by older versions and by other surfaces keep their GUID ids, which stay valid.</summary>
+        public const string SessionIdPrefix = "ses_";
+
         #endregion
     }
 }

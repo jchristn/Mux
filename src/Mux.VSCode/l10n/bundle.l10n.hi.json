@@ -403,5 +403,11 @@
   "Hex color such as #1e293b; blank inherits from the base palette.": "हेक्स रंग जैसे #1e293b; खाली होने पर बेस पैलेट से लिया जाता है।",
   "Delete this palette instead of saving": "सहेजने के बजाय यह पैलेट हटाएँ",
   "Edit color palette": "रंग पैलेट संपादित करें",
-  "New color palette": "नया रंग पैलेट"
+  "New color palette": "नया रंग पैलेट",
+  "Choose one or more answers": "एक या अधिक उत्तर चुनें",
+  "Choose an answer": "एक उत्तर चुनें",
+  "Yes": "हाँ",
+  "No": "नहीं",
+  "Other...": "अन्य...",
+  "Type your answer": "अपना उत्तर लिखें"
 }

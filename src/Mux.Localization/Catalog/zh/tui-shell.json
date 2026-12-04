@@ -129,5 +129,7 @@
   "tui.clipboard.failed": "复制失败：{0}",
   "tui.dialog.scrollHint": "↑↓ PgUp PgDn 滚动 · {0}/{1} · Enter / Esc 关闭",
   "tui.dialog.closeHint": "Enter / Esc 关闭",
-  "tui.shell.splashTagline": "适用于本地和远程 LLM 的 AI 代理  ·  v{0}"
+  "tui.shell.splashTagline": "适用于本地和远程 LLM 的 AI 代理  ·  v{0}",
+  "tui.turn.askYes": "是",
+  "tui.turn.askNo": "否"
 }

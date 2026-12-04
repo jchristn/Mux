@@ -7,6 +7,9 @@ name: CI
 # - docker-integration: the DockerServices suite (real databases and audit tools in throwaway containers) on
 #   ubuntu-latest. Its cases need --docker, so the console runner above skips them; this job runs them on every
 #   push and pull request. The --suite option here only splits the work: the full set of cases runs on every commit.
+# - dashboard: the React dashboard under dashboard/ (i18n gate, Vitest, build, lint, Playwright). The test and
+#   adapters jobs also install its dependencies, because Mux.Server embeds its build (MuxRequireDashboard=true makes a
+#   missing build an error rather than the explanatory fallback page).
 # - python-sdk, typescript-sdk: the SDK test harnesses under sdk/.
 # - serve-smoke: scripts/smoke-serve.sh starts `mux serve` on 127.0.0.1 and polls /v3.0/api/health.
 # - guardrails: scripts/check-source.sh (size budget, em-dashes, loopback by name).
@@ -68,6 +71,18 @@ jobs:
         with:
           python-version: "3.12"
 
+      # Mux.Server embeds the React dashboard (dashboard/); the build runs its npm build when node_modules exists.
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+
+      - name: Install dashboard dependencies
+        run: npm ci
+        working-directory: dashboard
+
       - name: Cache NuGet packages
         uses: actions/cache@v6
         with:
@@ -79,7 +94,7 @@ jobs:
         run: dotnet restore src/Mux.sln
 
       - name: Build
-        run: dotnet build src/Mux.sln --configuration Release --no-restore
+        run: dotnet build src/Mux.sln --configuration Release --no-restore -p:MuxRequireDashboard=true
 
       - name: Console runner (${{ matrix.tfm }})
         run: dotnet run --project src/Test.Automated/Test.Automated.csproj --configuration Release --framework ${{ matrix.tfm }} --no-build -- --results results-${{ matrix.tfm }}.json
@@ -164,8 +179,20 @@ jobs:
         with:
           python-version: "3.12"
 
+      # Mux.Server embeds the React dashboard (dashboard/); the build runs its npm build when node_modules exists.
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+
+      - name: Install dashboard dependencies
+        run: npm ci
+        working-directory: dashboard
+
       - name: Build
-        run: dotnet build src/Mux.sln --configuration Release
+        run: dotnet build src/Mux.sln --configuration Release -p:MuxRequireDashboard=true
 
       - name: xUnit v3 adapter
         run: dotnet test src/Test.Xunit3/Test.Xunit3.csproj --configuration Release --no-build --logger trx --results-directory adapter-results/xunit3 --blame-hang-timeout 10m --blame-hang-dump-type none
@@ -220,6 +247,55 @@ jobs:
         with:
           name: touchstone-results-docker
           path: results-docker.json
+          if-no-files-found: ignore
+
+  dashboard:
+    name: Dashboard (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    defaults:
+      run:
+        working-directory: dashboard
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: i18n gate and unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      # Screenshot baselines are macOS only; on Linux the visual comparison is skipped and the functional checks run.
+      - name: End-to-end tests (1280, 768, 390 px; light and dark)
+        run: npm run test:e2e
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dashboard-playwright-${{ matrix.os }}
+          path: dashboard/playwright-report
           if-no-files-found: ignore
 
   python-sdk:

@@ -1,0 +1,184 @@
+/* Styles for the observe page group: Request history, Audit, Pricing, Usage, Runs. */
+
+/* Chart series colors; each step stays readable on the panel in both themes. */
+:root {
+  --series-1: #2563eb;
+  --series-2: #16a34a;
+  --series-3: #d97706;
+  --series-4: #7c3aed;
+  --series-5: #0891b2;
+  --series-6: #db2777;
+  --series-other: #9ca3af;
+  --heat-0: var(--color-surface-alt);
+  --heat-1: #c7e6d8;
+  --heat-2: #7cc4a4;
+  --heat-3: #2f9a6f;
+  --heat-4: #146c4c;
+}
+:root[data-theme='dark'] {
+  --series-1: #60a5fa;
+  --series-2: #4ade80;
+  --series-3: #fbbf24;
+  --series-4: #a78bfa;
+  --series-5: #22d3ee;
+  --series-6: #f472b6;
+  --series-other: #6b7280;
+  --heat-1: #173a2f;
+  --heat-2: #1f6049;
+  --heat-3: #2f8f69;
+  --heat-4: #4cc38a;
+}
+
+.filter-field .input,
+.filter-field .select {
+  min-width: 0;
+  width: 100%;
+}
+.table-filters .filter-field {
+  min-width: 120px;
+  flex: 0 1 160px;
+}
+.table-filters .filter-clear {
+  align-self: flex-end;
+}
+.warning-text {
+  color: var(--color-warning);
+}
+.break-anywhere {
+  overflow-wrap: anywhere;
+}
+.chart-empty {
+  padding: var(--space-5) 0;
+  text-align: center;
+}
+
+/* Usage. */
+.usage-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.usage-page .section {
+  margin: 0;
+}
+.usage-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.usage-filters {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.usage-filters .filter-field {
+  min-width: 140px;
+}
+.usage-toolbar .segmented {
+  flex-wrap: wrap;
+}
+.usage-tabs {
+  overflow-x: auto;
+  margin-bottom: var(--space-3);
+  scrollbar-width: thin;
+}
+.usage-tabs button {
+  white-space: nowrap;
+}
+.usage-chart svg:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.usage-failures {
+  margin-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-3);
+}
+.usage-failures .failure-list {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+.usage-failures .failure-list li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+/* Usage heatmap: a CSS grid, row labels then one column per time slice. */
+.usage-heatmap-wrap {
+  overflow-x: auto;
+}
+.usage-heatmap {
+  display: grid;
+  gap: 3px;
+  align-items: center;
+  min-width: max-content;
+  font-size: var(--text-xs);
+}
+.usage-heatmap .hm-x {
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: visible;
+  height: 16px;
+}
+.usage-heatmap .hm-y {
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  padding-inline-end: var(--space-2);
+  text-align: end;
+}
+.usage-heatmap .hm-cell {
+  min-width: 10px;
+  height: 18px;
+  border: 0;
+  border-radius: 2px;
+  padding: 0;
+}
+.usage-heatmap button.hm-cell:not(:disabled) {
+  cursor: pointer;
+}
+.usage-heatmap button.hm-cell:focus-visible {
+  outline: 2px solid var(--color-focus);
+}
+.usage-heatmap .hm-future {
+  background: transparent;
+  border: 1px dashed var(--color-border);
+}
+.hm-0 {
+  background: var(--heat-0);
+}
+.hm-1 {
+  background: var(--heat-1);
+}
+.hm-2 {
+  background: var(--heat-2);
+}
+.hm-3 {
+  background: var(--heat-3);
+}
+.hm-4 {
+  background: var(--heat-4);
+}
+.chart-legend .swatch.hm-0,
+.chart-legend .swatch.hm-1,
+.chart-legend .swatch.hm-2,
+.chart-legend .swatch.hm-3,
+.chart-legend .swatch.hm-4 {
+  border: 1px solid var(--color-border);
+}
+
+@media (max-width: 767px) {
+  .usage-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .usage-filters .filter-field {
+    flex: 1 1 140px;
+  }
+}

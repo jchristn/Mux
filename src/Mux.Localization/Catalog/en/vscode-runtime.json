@@ -403,5 +403,11 @@
   "vscode.hexColorSuchAs1e293bBlank": "Hex color such as #1e293b; blank inherits from the base palette.",
   "vscode.deleteThisPaletteInsteadOfSaving": "Delete this palette instead of saving",
   "vscode.editColorPalette": "Edit color palette",
-  "vscode.newColorPalette": "New color palette"
+  "vscode.newColorPalette": "New color palette",
+  "vscode.chooseOneOrMoreAnswers": "Choose one or more answers",
+  "vscode.chooseAnAnswer": "Choose an answer",
+  "vscode.yes": "Yes",
+  "vscode.no": "No",
+  "vscode.otherAnswer": "Other...",
+  "vscode.typeYourAnswer": "Type your answer"
 }

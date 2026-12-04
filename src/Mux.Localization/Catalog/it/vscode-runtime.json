@@ -403,5 +403,11 @@
   "vscode.hexColorSuchAs1e293bBlank": "Colore esadecimale come #1e293b; vuoto eredita dalla tavolozza di base.",
   "vscode.deleteThisPaletteInsteadOfSaving": "Elimina questa tavolozza invece di salvarla",
   "vscode.editColorPalette": "Modifica tavolozza colori",
-  "vscode.newColorPalette": "Nuova tavolozza colori"
+  "vscode.newColorPalette": "Nuova tavolozza colori",
+  "vscode.chooseOneOrMoreAnswers": "Scegli una o più risposte",
+  "vscode.chooseAnAnswer": "Scegli una risposta",
+  "vscode.yes": "Sì",
+  "vscode.no": "No",
+  "vscode.otherAnswer": "Altro...",
+  "vscode.typeYourAnswer": "Scrivi la tua risposta"
 }

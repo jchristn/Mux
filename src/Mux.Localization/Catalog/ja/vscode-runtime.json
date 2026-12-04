@@ -403,5 +403,11 @@
   "vscode.hexColorSuchAs1e293bBlank": "#1e293b のような 16 進カラー。空欄の場合はベース パレットから継承します。",
   "vscode.deleteThisPaletteInsteadOfSaving": "保存せずにこのパレットを削除",
   "vscode.editColorPalette": "カラー パレットを編集",
-  "vscode.newColorPalette": "新しいカラー パレット"
+  "vscode.newColorPalette": "新しいカラー パレット",
+  "vscode.chooseOneOrMoreAnswers": "1 つ以上の回答を選択",
+  "vscode.chooseAnAnswer": "回答を選択",
+  "vscode.yes": "はい",
+  "vscode.no": "いいえ",
+  "vscode.otherAnswer": "その他...",
+  "vscode.typeYourAnswer": "回答を入力"
 }

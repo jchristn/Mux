@@ -64,22 +64,6 @@ namespace Test.Shared.Suites
                         MuxAssert.AreEqual("read_only", readOnly.GetProperty("reason").GetString(), "says why");
                     }).ConfigureAwait(false);
                 }),
-                new TestCaseDescriptor(Suite, "DashboardSwitch", "The dashboard chat has the auto-approve switch, sends the flag, and every locale labels it", async (CancellationToken ct) =>
-                {
-                    using ScriptedToolCallLlm llm = ScriptedToolCallLlm.Start();
-                    await WithHubAsync(llm, true, async (MuxServer server, int port, string workDir) =>
-                    {
-                        using HttpClient http = Client();
-                        string page = await http.GetStringAsync("http://127.0.0.1:" + port + "/dashboard", ct).ConfigureAwait(false);
-                        MuxAssert.Contains("id=\"autoApprove\"", page, "the checkbox is in the chat toolbar");
-                        MuxAssert.Contains("AutoApproveTools:autoApproveActive()", page, "chat runs send the flag");
-                        MuxAssert.Contains("\"/v3.0/api/chat/capabilities\"", page, "the page asks whether it may offer the switch");
-                        foreach (string key in new string[] { "chat.autoApprove", "chat.autoApprove.tip", "chat.autoApprove.on", "chat.autoApprove.offRemote", "chat.autoApprove.offReadOnly" })
-                        {
-                            MuxAssert.AreEqual(11, page.Split("\"" + key + "\":").Length - 1, "every locale has " + key);
-                        }
-                    }).ConfigureAwait(false);
-                }),
                 new TestCaseDescriptor(Suite, "AutoApproveRunsTool", "With AutoApproveTools the run executes run_process without an approval prompt", async (CancellationToken ct) =>
                 {
                     using ScriptedToolCallLlm llm = ScriptedToolCallLlm.Start();

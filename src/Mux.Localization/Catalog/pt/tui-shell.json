@@ -145,5 +145,7 @@
   "tui.clipboard.failed": "Falha ao copiar: {0}",
   "tui.dialog.scrollHint": "↑↓ PgUp PgDn rolar · {0}/{1} · Enter / Esc para fechar",
   "tui.dialog.closeHint": "Enter / Esc para fechar",
-  "tui.shell.splashTagline": "Agente de IA para LLMs locais e remotos  ·  v{0}"
+  "tui.shell.splashTagline": "Agente de IA para LLMs locais e remotos  ·  v{0}",
+  "tui.turn.askYes": "Sim",
+  "tui.turn.askNo": "Não"
 }

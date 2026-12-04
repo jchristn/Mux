@@ -153,5 +153,7 @@
   "tui.clipboard.failed": "Не удалось скопировать: {0}",
   "tui.dialog.scrollHint": "↑↓ PgUp PgDn прокрутка · {0}/{1} · Enter / Esc закрыть",
   "tui.dialog.closeHint": "Enter / Esc закрыть",
-  "tui.shell.splashTagline": "ИИ-агент для локальных и удалённых LLM  ·  v{0}"
+  "tui.shell.splashTagline": "ИИ-агент для локальных и удалённых LLM  ·  v{0}",
+  "tui.turn.askYes": "Да",
+  "tui.turn.askNo": "Нет"
 }

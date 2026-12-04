@@ -108,6 +108,12 @@ namespace Mux.Server.Security
         /// </summary>
         public RouteOperationEnum? Operation { get; set; }
 
+        /// <summary>
+        /// The reason a step refusing this request named for the <c>mux.authz.denials</c> metric (a
+        /// <see cref="Mux.Core.Observability.MuxAuthTelemetry"/> <c>Reason</c> value), or null to use the status.
+        /// </summary>
+        public string? DenialReason { get; set; }
+
         #endregion
 
         #region Private-Members

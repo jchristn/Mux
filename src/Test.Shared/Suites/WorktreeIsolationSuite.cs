@@ -439,17 +439,17 @@ namespace Test.Shared.Suites
                             MuxAssert.AreEqual(400, (int)missingDir.StatusCode, "missing directory is 400");
                         }
 
-                        using (System.Net.Http.HttpResponseMessage noName = await http.DeleteAsync(baseUrl + dir, ct).ConfigureAwait(false))
+                        using (System.Net.Http.HttpResponseMessage one = await http.GetAsync(baseUrl + "/job-work" + dir, ct).ConfigureAwait(false))
                         {
-                            MuxAssert.AreEqual(400, (int)noName.StatusCode, "a name is required");
+                            MuxAssert.Contains("\"name\":\"job-work\"", await one.Content.ReadAsStringAsync(ct).ConfigureAwait(false), "read one");
                         }
 
-                        using (System.Net.Http.HttpResponseMessage unknown = await http.DeleteAsync(baseUrl + dir + "&name=nope", ct).ConfigureAwait(false))
+                        using (System.Net.Http.HttpResponseMessage unknown = await http.DeleteAsync(baseUrl + "/nope" + dir, ct).ConfigureAwait(false))
                         {
                             MuxAssert.AreEqual(404, (int)unknown.StatusCode, "unknown worktree is 404");
                         }
 
-                        using (System.Net.Http.HttpResponseMessage conflict = await http.DeleteAsync(baseUrl + dir + "&name=job-work", ct).ConfigureAwait(false))
+                        using (System.Net.Http.HttpResponseMessage conflict = await http.DeleteAsync(baseUrl + "/job-work" + dir, ct).ConfigureAwait(false))
                         {
                             string body = await conflict.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
                             MuxAssert.AreEqual(409, (int)conflict.StatusCode, "work is protected: " + body);
@@ -464,7 +464,7 @@ namespace Test.Shared.Suites
                             MuxAssert.DoesNotContain("job-work", body, "work was kept");
                         }
 
-                        using (System.Net.Http.HttpResponseMessage kept = await http.DeleteAsync(baseUrl + dir + "&name=job-work&keepBranch=true", ct).ConfigureAwait(false))
+                        using (System.Net.Http.HttpResponseMessage kept = await http.DeleteAsync(baseUrl + "/job-work" + dir + "&keepBranch=true", ct).ConfigureAwait(false))
                         {
                             MuxAssert.AreEqual(200, (int)kept.StatusCode, "removed with keepBranch");
                         }

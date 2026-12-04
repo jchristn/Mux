@@ -1,17 +1,16 @@
 namespace Mux.Server.Models
 {
     /// <summary>
-    /// The body of <c>POST /v3.0/api/skills/packs/install</c> and <c>/remove</c>.
+    /// Body of <c>POST /v3.0/api/skill-packs/{id}/install</c> and <c>/uninstall</c>. Optional: an empty body acts on
+    /// the whole pack.
     /// </summary>
     public sealed class SkillPackRequestDto
     {
-        /// <summary>The pack id (required).</summary>
-        public string? Pack { get; set; }
+        /// <summary>One skill of the pack to act on, or null for every skill in it.</summary>
+        public string? Skill { get; set; } = null;
 
-        /// <summary>One skill to install or remove, or null for the whole pack.</summary>
-        public string? Skill { get; set; }
-
-        /// <summary>Reinstall this pack's copies, or remove edited ones.</summary>
-        public bool Force { get; set; }
+        /// <summary>Install: overwrite skills that are already installed. Uninstall: remove skills that were changed
+        /// since they were installed. Default false.</summary>
+        public bool Force { get; set; } = false;
     }
 }

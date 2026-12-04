@@ -148,5 +148,8 @@
   "subagent.form.inheritEndpoint": "(warisi titik akhir lalai)",
   "turn.info.summary_other": "ⓘ  {1} · {0} token diproses",
   "turn.info.modelCalls_other": "{0} panggilan model",
-  "localServer.portInUse": "Port {0} pada {1} sudah digunakan: pelayan mux lain (atau ejen dulang) mungkin sudah berjalan. Tukar port REST dalam Tetapan atau hentikan pelayan lain itu."
+  "localServer.portInUse": "Port {0} pada {1} sudah digunakan: pelayan mux lain (atau ejen dulang) mungkin sudah berjalan. Tukar port REST dalam Tetapan atau hentikan pelayan lain itu.",
+  "askUser.yes": "Ya",
+  "askUser.no": "Tidak",
+  "askUser.confirmOther": "Lain: taip jawapan anda sendiri dan tekan Enter (pilihan)"
 }

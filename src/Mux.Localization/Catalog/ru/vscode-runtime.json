@@ -403,5 +403,11 @@
   "vscode.hexColorSuchAs1e293bBlank": "Шестнадцатеричный цвет, например #1e293b; пустое значение наследуется от базовой палитры.",
   "vscode.deleteThisPaletteInsteadOfSaving": "Удалить эту палитру вместо сохранения",
   "vscode.editColorPalette": "Изменить цветовую палитру",
-  "vscode.newColorPalette": "Новая цветовая палитра"
+  "vscode.newColorPalette": "Новая цветовая палитра",
+  "vscode.chooseOneOrMoreAnswers": "Выберите один или несколько ответов",
+  "vscode.chooseAnAnswer": "Выберите ответ",
+  "vscode.yes": "Да",
+  "vscode.no": "Нет",
+  "vscode.otherAnswer": "Другое...",
+  "vscode.typeYourAnswer": "Введите ответ"
 }

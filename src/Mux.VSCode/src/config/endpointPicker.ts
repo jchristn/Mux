@@ -42,7 +42,7 @@ export class EndpointPicker implements vscode.Disposable {
             }
 
             const picked = await vscode.window.showQuickPick(
-                endpoints.map((e) => ({ label: e.Name, description: `${e.AdapterType} · ${e.Model}${e.IsDefault ? ' · default' : ''}` })),
+                endpoints.map((e) => ({ label: e.name, description: `${e.adapterType} · ${e.model}${e.isDefault ? ' · default' : ''}` })),
                 { placeHolder: vscode.l10n.t('Select the endpoint for mux runs') },
             );
             if (!picked) {
@@ -50,9 +50,9 @@ export class EndpointPicker implements vscode.Disposable {
             }
 
             const previous = vscode.workspace.getConfiguration('mux').get<string>('defaultEndpoint', '')
-                || endpoints.find(e => e.IsDefault)?.Name || endpoints[0].Name;
+                || endpoints.find(e => e.isDefault)?.name || endpoints[0].name;
             await vscode.workspace.getConfiguration('mux').update('defaultEndpoint', picked.label, vscode.ConfigurationTarget.Workspace);
-            if (previous !== picked.label) await this.onSelected?.(picked.label, endpoints.find(e => e.Name === picked.label)!.Model);
+            if (previous !== picked.label) await this.onSelected?.(picked.label, endpoints.find(e => e.name === picked.label)!.model);
             this.refresh();
         } catch (error) {
             logError('Failed to pick an endpoint.', error);

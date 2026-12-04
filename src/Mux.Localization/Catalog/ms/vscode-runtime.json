@@ -403,5 +403,11 @@
   "vscode.hexColorSuchAs1e293bBlank": "Warna heks seperti #1e293b; kosong mewarisi daripada palet asas.",
   "vscode.deleteThisPaletteInsteadOfSaving": "Padam palet ini dan bukannya menyimpan",
   "vscode.editColorPalette": "Edit palet warna",
-  "vscode.newColorPalette": "Palet warna baharu"
+  "vscode.newColorPalette": "Palet warna baharu",
+  "vscode.chooseOneOrMoreAnswers": "Pilih satu atau lebih jawapan",
+  "vscode.chooseAnAnswer": "Pilih satu jawapan",
+  "vscode.yes": "Ya",
+  "vscode.no": "Tidak",
+  "vscode.otherAnswer": "Lain-lain...",
+  "vscode.typeYourAnswer": "Taip jawapan anda"
 }

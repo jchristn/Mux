@@ -29,7 +29,11 @@ namespace Mux.Server.Documentation
                 ["content"] = Pstr("Message content."),
                 ["reasoning"] = PstrNullable("The assistant's reasoning (\"thinking\") for this message, or null. Persisted with the conversation so every surface can show it; never sent back to the model."),
                 ["toolCalls"] = new M { Type = "array", Items = Ref("ChatToolCallDto"), Nullable = true, Description = "Tool calls requested by the assistant, or null." },
-                ["toolCallId"] = PstrNullable("The id of the tool call this message answers, or null.")
+                ["toolCallId"] = PstrNullable("The id of the tool call this message answers, or null."),
+                ["providerState"] = new M { Type = "object", Nullable = true, Description = "Opaque provider continuation state, retained for resumed tool conversations; send it back unchanged." },
+                ["displayOnly"] = Pbool("A transcript-only notice, never included in model context."),
+                ["model"] = PstrNullable("The model that produced this message, when known."),
+                ["stats"] = Ref("ChatStats")
             }, new Dictionary<string, object?> { ["role"] = "user", ["content"] = "Explain this function." },
                new List<string> { "role", "content" }, "A single chat message. Tool-call structure is preserved across surfaces.");
 
@@ -113,7 +117,7 @@ namespace Mux.Server.Documentation
             {
                 ["runId"] = Pstr("The run id from the `ask_user` event."),
                 ["questionId"] = Pstr("The question id from the `ask_user` event."),
-                ["answers"] = Parr(Pstr("A choice label."), "The selected choice labels."),
+                ["answers"] = Parr(Pstr("A choice label."), "The selected choice labels, verbatim from the question's options (`Yes` or `No` for a `confirm` question; never localized)."),
                 ["other"] = PstrNullable("A free-text answer."),
                 ["skip"] = Pbool("True to skip the question.")
             }, new Dictionary<string, object?> { ["runId"] = "run_7", ["questionId"] = "q_1", ["answers"] = new List<string> { "postgres" } },

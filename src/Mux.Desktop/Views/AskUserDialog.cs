@@ -5,6 +5,7 @@ namespace Mux.Desktop.Views
     using Avalonia;
     using Avalonia.Controls;
     using Avalonia.Controls.Primitives;
+    using Avalonia.Input;
     using Avalonia.Layout;
     using Avalonia.Media;
     using Mux.Core.Interaction;
@@ -13,7 +14,8 @@ namespace Mux.Desktop.Views
     /// <summary>
     /// A dialog for the model's <c>ask_user</c> tool: the question, 2 to 4 options (radio buttons, or check boxes when
     /// several may be chosen), and an "Other" box for a typed answer. Returns an <see cref="AskUserResponse"/> through
-    /// <c>ShowDialog&lt;AskUserResponse&gt;</c>; closing the dialog without answering dismisses the question.
+    /// <c>ShowDialog&lt;AskUserResponse&gt;</c>; closing the dialog without answering dismisses the question. A yes/no
+    /// (<c>confirm</c>) question shows Yes and No buttons instead of options.
     /// </summary>
     public sealed class AskUserDialog : Window
     {
@@ -37,6 +39,13 @@ namespace Mux.Desktop.Views
 
             StackPanel panel = new StackPanel { Margin = new Thickness(20), Spacing = 10 };
             panel.Children.Add(new TextBlock { Text = request.Question, TextWrapping = TextWrapping.Wrap, FontWeight = FontWeight.SemiBold, FontSize = 15 });
+
+            if (request.Kind == AskUserKindEnum.Confirm)
+            {
+                BuildConfirm(panel);
+                Content = panel;
+                return;
+            }
 
             List<ToggleButton> toggles = new List<ToggleButton>();
             foreach (AskUserOption option in request.Options)
@@ -73,6 +82,43 @@ namespace Mux.Desktop.Views
             buttons.Children.Add(answer);
             panel.Children.Add(buttons);
             Content = panel;
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        // A yes/no question: Yes and No answer at once (with any typed note); the wire labels are never localized.
+        private void BuildConfirm(StackPanel panel)
+        {
+            TextBox other = new TextBox { PlaceholderText = Localizer.T("askUser.confirmOther"), AcceptsReturn = false };
+            other.KeyDown += (sender, args) =>
+            {
+                if (args.Key == Key.Enter && !string.IsNullOrWhiteSpace(other.Text))
+                {
+                    args.Handled = true;
+                    Close(AskUserResponse.Other(other.Text.Trim()));
+                }
+            };
+            panel.Children.Add(other);
+            StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 8 };
+            Button skip = new Button { Content = Localizer.T("askUser.skip") };
+            skip.Click += (sender, args) => Close(AskUserResponse.Dismiss());
+            Button no = new Button { Content = Localizer.T("askUser.no") };
+            no.Click += (sender, args) => Close(Answer(AskUserRequest.NoLabel, other.Text));
+            Button yes = new Button { Content = Localizer.T("askUser.yes"), Background = AppTheme.Current.AccentButton, Foreground = AppTheme.Current.AccentText };
+            yes.Click += (sender, args) => Close(Answer(AskUserRequest.YesLabel, other.Text));
+            buttons.Children.Add(skip);
+            buttons.Children.Add(no);
+            buttons.Children.Add(yes);
+            panel.Children.Add(buttons);
+        }
+
+        private static AskUserResponse Answer(string label, string? note)
+        {
+            AskUserResponse response = AskUserResponse.Choose(label);
+            response.OtherText = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+            return response;
         }
 
         #endregion

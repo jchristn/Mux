@@ -84,6 +84,7 @@ namespace Mux.Server.Http
         {
             if (ctx == null) throw new ArgumentNullException(nameof(ctx));
             if (exception == null) throw new ArgumentNullException(nameof(exception));
+            if (exception is AccessDeniedException denied) AuthTelemetry.SetDenialReason(ctx, AuthTelemetry.ReasonFor(denied));
             if (exception.RetryAfterSeconds.HasValue && !ctx.Response.ResponseStarted)
             {
                 ctx.Response.Headers.Add("Retry-After", exception.RetryAfterSeconds.Value.ToString(CultureInfo.InvariantCulture));
@@ -129,6 +130,27 @@ namespace Mux.Server.Http
             if (ctx == null) throw new ArgumentNullException(nameof(ctx));
             string? value = ctx.Request.Query?.Elements?[name];
             return String.IsNullOrEmpty(value) ? null : value;
+        }
+
+        /// <summary>
+        /// A query-string value with any percent-encoding left by the transport decoded once (paths, labels, and tags
+        /// may arrive still encoded), or null when absent or empty.
+        /// </summary>
+        /// <param name="ctx">The request.</param>
+        /// <param name="name">Parameter name.</param>
+        /// <returns>The decoded value or null.</returns>
+        public static string? DecodedQuery(HttpContextBase ctx, string name)
+        {
+            string? value = Query(ctx, name);
+            if (value == null || value.IndexOf('%', StringComparison.Ordinal) < 0) return value;
+            try
+            {
+                return Uri.UnescapeDataString(value);
+            }
+            catch (UriFormatException)
+            {
+                return value;
+            }
         }
 
         /// <summary>

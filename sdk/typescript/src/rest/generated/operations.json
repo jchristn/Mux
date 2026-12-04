@@ -1,0 +1,1266 @@
+[
+  {
+    "operationId": "deleteAuditRecord",
+    "method": "DELETE",
+    "path": "/v3.0/api/audit/{id}",
+    "group": "audit",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getAuditRecord",
+    "method": "GET",
+    "path": "/v3.0/api/audit/{id}",
+    "group": "audit",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "deleteAudit",
+    "method": "DELETE",
+    "path": "/v3.0/api/audit",
+    "group": "audit",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "listAudit",
+    "method": "GET",
+    "path": "/v3.0/api/audit",
+    "group": "audit",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "getAuthContext",
+    "method": "GET",
+    "path": "/v3.0/api/auth/context",
+    "group": "authentication",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "createBootstrapCode",
+    "method": "POST",
+    "path": "/v3.0/api/bootstrap-codes",
+    "group": "authentication",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getChatCapabilities",
+    "method": "GET",
+    "path": "/v3.0/api/chat/capabilities",
+    "group": "chat",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "chatStream",
+    "method": "POST",
+    "path": "/v3.0/api/chat/stream",
+    "group": "client",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "chat",
+    "method": "POST",
+    "path": "/v3.0/api/chat",
+    "group": "chat",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "redoCheckpoint",
+    "method": "POST",
+    "path": "/v3.0/api/checkpoints/redo",
+    "group": "checkpoints",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "undoCheckpoint",
+    "method": "POST",
+    "path": "/v3.0/api/checkpoints/undo",
+    "group": "checkpoints",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getCheckpointStatus",
+    "method": "GET",
+    "path": "/v3.0/api/checkpoints",
+    "group": "checkpoints",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "cloudLogin",
+    "method": "POST",
+    "path": "/v3.0/api/cloud/login",
+    "group": "settings",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "cloudLogout",
+    "method": "POST",
+    "path": "/v3.0/api/cloud/logout",
+    "group": "settings",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getCloudStatus",
+    "method": "GET",
+    "path": "/v3.0/api/cloud/status",
+    "group": "settings",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "deleteCustomCommand",
+    "method": "DELETE",
+    "path": "/v3.0/api/commands/{id}",
+    "group": "plugins",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getCustomCommand",
+    "method": "GET",
+    "path": "/v3.0/api/commands/{id}",
+    "group": "plugins",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "replaceCustomCommand",
+    "method": "PUT",
+    "path": "/v3.0/api/commands/{id}",
+    "group": "plugins",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "listCustomCommands",
+    "method": "GET",
+    "path": "/v3.0/api/commands",
+    "group": "plugins",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "createCustomCommand",
+    "method": "POST",
+    "path": "/v3.0/api/commands",
+    "group": "plugins",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "buildFileContext",
+    "method": "POST",
+    "path": "/v3.0/api/context/file",
+    "group": "context",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getProjectInstructions",
+    "method": "GET",
+    "path": "/v3.0/api/context/instructions",
+    "group": "context",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "setDefaultEndpoint",
+    "method": "POST",
+    "path": "/v3.0/api/endpoints/{id}/default",
+    "group": "endpoints",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "duplicateEndpoint",
+    "method": "POST",
+    "path": "/v3.0/api/endpoints/{id}/duplicate",
+    "group": "endpoints",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "loadEndpointModel",
+    "method": "POST",
+    "path": "/v3.0/api/endpoints/{id}/load",
+    "group": "endpoints",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "listEndpointModels",
+    "method": "GET",
+    "path": "/v3.0/api/endpoints/{id}/models",
+    "group": "endpoints",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "renameEndpoint",
+    "method": "POST",
+    "path": "/v3.0/api/endpoints/{id}/rename",
+    "group": "endpoints",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "deleteEndpoint",
+    "method": "DELETE",
+    "path": "/v3.0/api/endpoints/{id}",
+    "group": "endpoints",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "getEndpoint",
+    "method": "GET",
+    "path": "/v3.0/api/endpoints/{id}",
+    "group": "endpoints",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "patchEndpoint",
+    "method": "PATCH",
+    "path": "/v3.0/api/endpoints/{id}",
+    "group": "endpoints",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "exportEndpointsUnmasked",
+    "method": "POST",
+    "path": "/v3.0/api/endpoints/export/unmasked",
+    "group": "endpoints",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "exportEndpoints",
+    "method": "GET",
+    "path": "/v3.0/api/endpoints/export",
+    "group": "endpoints",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "importEndpointModels",
+    "method": "POST",
+    "path": "/v3.0/api/endpoints/import",
+    "group": "endpoints",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "listEndpoints",
+    "method": "GET",
+    "path": "/v3.0/api/endpoints",
+    "group": "endpoints",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "createEndpoint",
+    "method": "POST",
+    "path": "/v3.0/api/endpoints",
+    "group": "endpoints",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "completeFileMentions",
+    "method": "GET",
+    "path": "/v3.0/api/files/complete",
+    "group": "context",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "getHealth",
+    "method": "GET",
+    "path": "/v3.0/api/health",
+    "group": "health",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "deleteHook",
+    "method": "DELETE",
+    "path": "/v3.0/api/hooks/{id}",
+    "group": "plugins",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getHook",
+    "method": "GET",
+    "path": "/v3.0/api/hooks/{id}",
+    "group": "plugins",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "replaceHook",
+    "method": "PUT",
+    "path": "/v3.0/api/hooks/{id}",
+    "group": "plugins",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "listHooks",
+    "method": "GET",
+    "path": "/v3.0/api/hooks",
+    "group": "plugins",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "createHook",
+    "method": "POST",
+    "path": "/v3.0/api/hooks",
+    "group": "plugins",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "resetKeybinding",
+    "method": "DELETE",
+    "path": "/v3.0/api/keybindings/{commandId}",
+    "group": "keybindings",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "setKeybinding",
+    "method": "PUT",
+    "path": "/v3.0/api/keybindings/{commandId}",
+    "group": "keybindings",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "listKeybindingCommands",
+    "method": "GET",
+    "path": "/v3.0/api/keybindings/commands",
+    "group": "keybindings",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "listKeybindings",
+    "method": "GET",
+    "path": "/v3.0/api/keybindings",
+    "group": "keybindings",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "validateSavedMcpServer",
+    "method": "POST",
+    "path": "/v3.0/api/mcp-servers/{id}/validate",
+    "group": "mcpServers",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "deleteMcpServer",
+    "method": "DELETE",
+    "path": "/v3.0/api/mcp-servers/{id}",
+    "group": "mcpServers",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getMcpServer",
+    "method": "GET",
+    "path": "/v3.0/api/mcp-servers/{id}",
+    "group": "mcpServers",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "replaceMcpServer",
+    "method": "PUT",
+    "path": "/v3.0/api/mcp-servers/{id}",
+    "group": "mcpServers",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "validateMcpServer",
+    "method": "POST",
+    "path": "/v3.0/api/mcp-servers/validate",
+    "group": "mcpServers",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "listMcpServers",
+    "method": "GET",
+    "path": "/v3.0/api/mcp-servers",
+    "group": "mcpServers",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "createMcpServer",
+    "method": "POST",
+    "path": "/v3.0/api/mcp-servers",
+    "group": "mcpServers",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "deleteMemory",
+    "method": "DELETE",
+    "path": "/v3.0/api/memories/{id}",
+    "group": "memory",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "getMemory",
+    "method": "GET",
+    "path": "/v3.0/api/memories/{id}",
+    "group": "memory",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "replaceMemory",
+    "method": "PUT",
+    "path": "/v3.0/api/memories/{id}",
+    "group": "memory",
+    "hasBody": true,
+    "hasQuery": true
+  },
+  {
+    "operationId": "getMemorySettings",
+    "method": "GET",
+    "path": "/v3.0/api/memories/settings",
+    "group": "memory",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "listMemories",
+    "method": "GET",
+    "path": "/v3.0/api/memories",
+    "group": "memory",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "createMemory",
+    "method": "POST",
+    "path": "/v3.0/api/memories",
+    "group": "memory",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getOverview",
+    "method": "GET",
+    "path": "/v3.0/api/overview",
+    "group": "overview",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "deletePalette",
+    "method": "DELETE",
+    "path": "/v3.0/api/palettes/{id}",
+    "group": "palettes",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getPalette",
+    "method": "GET",
+    "path": "/v3.0/api/palettes/{id}",
+    "group": "palettes",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "replacePalette",
+    "method": "PUT",
+    "path": "/v3.0/api/palettes/{id}",
+    "group": "palettes",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getActivePalette",
+    "method": "GET",
+    "path": "/v3.0/api/palettes/active",
+    "group": "palettes",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "setActivePalette",
+    "method": "PUT",
+    "path": "/v3.0/api/palettes/active",
+    "group": "palettes",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "listPalettes",
+    "method": "GET",
+    "path": "/v3.0/api/palettes",
+    "group": "palettes",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "createPalette",
+    "method": "POST",
+    "path": "/v3.0/api/palettes",
+    "group": "palettes",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "deleteModelPricing",
+    "method": "DELETE",
+    "path": "/v3.0/api/pricing/models/{modelId}",
+    "group": "usage",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getModelPricing",
+    "method": "GET",
+    "path": "/v3.0/api/pricing/models/{modelId}",
+    "group": "usage",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "setModelPricing",
+    "method": "PUT",
+    "path": "/v3.0/api/pricing/models/{modelId}",
+    "group": "usage",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "listModelPricing",
+    "method": "GET",
+    "path": "/v3.0/api/pricing/models",
+    "group": "usage",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "getProcessOutput",
+    "method": "GET",
+    "path": "/v3.0/api/processes/{id}/output",
+    "group": "runs",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "stopProcess",
+    "method": "POST",
+    "path": "/v3.0/api/processes/{id}/stop",
+    "group": "runs",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getProcess",
+    "method": "GET",
+    "path": "/v3.0/api/processes/{id}",
+    "group": "runs",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "stopAllProcesses",
+    "method": "POST",
+    "path": "/v3.0/api/processes/stop-all",
+    "group": "runs",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "clearProcesses",
+    "method": "DELETE",
+    "path": "/v3.0/api/processes",
+    "group": "runs",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "listProcesses",
+    "method": "GET",
+    "path": "/v3.0/api/processes",
+    "group": "runs",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "resetPromptOverride",
+    "method": "DELETE",
+    "path": "/v3.0/api/prompt-catalog/{key}",
+    "group": "prompts",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getPromptCatalogEntry",
+    "method": "GET",
+    "path": "/v3.0/api/prompt-catalog/{key}",
+    "group": "prompts",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "setPromptOverride",
+    "method": "PUT",
+    "path": "/v3.0/api/prompt-catalog/{key}",
+    "group": "prompts",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "listPromptCatalog",
+    "method": "GET",
+    "path": "/v3.0/api/prompt-catalog",
+    "group": "prompts",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "activatePromptProfile",
+    "method": "POST",
+    "path": "/v3.0/api/prompts/{id}/activate",
+    "group": "prompts",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "deletePromptProfile",
+    "method": "DELETE",
+    "path": "/v3.0/api/prompts/{id}",
+    "group": "prompts",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getPromptProfile",
+    "method": "GET",
+    "path": "/v3.0/api/prompts/{id}",
+    "group": "prompts",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "replacePromptProfile",
+    "method": "PUT",
+    "path": "/v3.0/api/prompts/{id}",
+    "group": "prompts",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "listPromptProfiles",
+    "method": "GET",
+    "path": "/v3.0/api/prompts",
+    "group": "prompts",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "createPromptProfile",
+    "method": "POST",
+    "path": "/v3.0/api/prompts",
+    "group": "prompts",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "deleteRequestHistoryEntry",
+    "method": "DELETE",
+    "path": "/v3.0/api/request-history/{id}",
+    "group": "requestHistory",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getRequestHistoryEntry",
+    "method": "GET",
+    "path": "/v3.0/api/request-history/{id}",
+    "group": "requestHistory",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "summarizeRequestHistory",
+    "method": "GET",
+    "path": "/v3.0/api/request-history/summary",
+    "group": "requestHistory",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "deleteRequestHistory",
+    "method": "DELETE",
+    "path": "/v3.0/api/request-history",
+    "group": "requestHistory",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "listRequestHistory",
+    "method": "GET",
+    "path": "/v3.0/api/request-history",
+    "group": "requestHistory",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "restartServer",
+    "method": "POST",
+    "path": "/v3.0/api/restart",
+    "group": "settings",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "decideRunApproval",
+    "method": "POST",
+    "path": "/v3.0/api/runs/{runId}/approvals/{toolCallId}",
+    "group": "chat",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "cancelRun",
+    "method": "POST",
+    "path": "/v3.0/api/runs/{runId}/cancel",
+    "group": "runs",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "answerRunQuestion",
+    "method": "POST",
+    "path": "/v3.0/api/runs/{runId}/questions/{questionId}/answer",
+    "group": "chat",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getRun",
+    "method": "GET",
+    "path": "/v3.0/api/runs/{runId}",
+    "group": "runs",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "listRuns",
+    "method": "GET",
+    "path": "/v3.0/api/runs",
+    "group": "runs",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "setDefaultSearchProvider",
+    "method": "POST",
+    "path": "/v3.0/api/search/providers/{id}/default",
+    "group": "settings",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "deleteSearchProvider",
+    "method": "DELETE",
+    "path": "/v3.0/api/search/providers/{id}",
+    "group": "settings",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getSearchProvider",
+    "method": "GET",
+    "path": "/v3.0/api/search/providers/{id}",
+    "group": "settings",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "replaceSearchProvider",
+    "method": "PUT",
+    "path": "/v3.0/api/search/providers/{id}",
+    "group": "settings",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "listSearchProviders",
+    "method": "GET",
+    "path": "/v3.0/api/search/providers",
+    "group": "settings",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "createSearchProvider",
+    "method": "POST",
+    "path": "/v3.0/api/search/providers",
+    "group": "settings",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getSearchSettings",
+    "method": "GET",
+    "path": "/v3.0/api/search/settings",
+    "group": "settings",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "putSearchSettings",
+    "method": "PUT",
+    "path": "/v3.0/api/search/settings",
+    "group": "settings",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "deleteAuthSession",
+    "method": "DELETE",
+    "path": "/v3.0/api/session",
+    "group": "authentication",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getAuthSession",
+    "method": "GET",
+    "path": "/v3.0/api/session",
+    "group": "authentication",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "createAuthSession",
+    "method": "POST",
+    "path": "/v3.0/api/session",
+    "group": "authentication",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "compactSession",
+    "method": "POST",
+    "path": "/v3.0/api/sessions/{id}/compact",
+    "group": "sessions",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "exportSession",
+    "method": "GET",
+    "path": "/v3.0/api/sessions/{id}/export",
+    "group": "sessions",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "updateSessionMetadata",
+    "method": "PUT",
+    "path": "/v3.0/api/sessions/{id}/metadata",
+    "group": "sessions",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "deleteSession",
+    "method": "DELETE",
+    "path": "/v3.0/api/sessions/{id}",
+    "group": "sessions",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getSession",
+    "method": "GET",
+    "path": "/v3.0/api/sessions/{id}",
+    "group": "sessions",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "replaceSession",
+    "method": "PUT",
+    "path": "/v3.0/api/sessions/{id}",
+    "group": "sessions",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "deleteSessions",
+    "method": "POST",
+    "path": "/v3.0/api/sessions/delete",
+    "group": "sessions",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "listSessions",
+    "method": "GET",
+    "path": "/v3.0/api/sessions",
+    "group": "sessions",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "createSession",
+    "method": "POST",
+    "path": "/v3.0/api/sessions",
+    "group": "sessions",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getSettingsFields",
+    "method": "GET",
+    "path": "/v3.0/api/settings/fields",
+    "group": "settings",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getSettings",
+    "method": "GET",
+    "path": "/v3.0/api/settings",
+    "group": "settings",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "patchSettings",
+    "method": "PATCH",
+    "path": "/v3.0/api/settings",
+    "group": "settings",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "putSettings",
+    "method": "PUT",
+    "path": "/v3.0/api/settings",
+    "group": "settings",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "listSkillCategories",
+    "method": "GET",
+    "path": "/v3.0/api/skill-categories",
+    "group": "skills",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "installSkillPack",
+    "method": "POST",
+    "path": "/v3.0/api/skill-packs/{id}/install",
+    "group": "skills",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "uninstallSkillPack",
+    "method": "POST",
+    "path": "/v3.0/api/skill-packs/{id}/uninstall",
+    "group": "skills",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getSkillPack",
+    "method": "GET",
+    "path": "/v3.0/api/skill-packs/{id}",
+    "group": "skills",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "listSkillPacks",
+    "method": "GET",
+    "path": "/v3.0/api/skill-packs",
+    "group": "skills",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "setSkillCategory",
+    "method": "PUT",
+    "path": "/v3.0/api/skills/{id}/category",
+    "group": "skills",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "setSkillEnabled",
+    "method": "PUT",
+    "path": "/v3.0/api/skills/{id}/enabled",
+    "group": "skills",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "deleteSkill",
+    "method": "DELETE",
+    "path": "/v3.0/api/skills/{id}",
+    "group": "skills",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getSkill",
+    "method": "GET",
+    "path": "/v3.0/api/skills/{id}",
+    "group": "skills",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "replaceSkill",
+    "method": "PUT",
+    "path": "/v3.0/api/skills/{id}",
+    "group": "skills",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "expandSkill",
+    "method": "POST",
+    "path": "/v3.0/api/skills/expand",
+    "group": "skills",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "listSkills",
+    "method": "GET",
+    "path": "/v3.0/api/skills",
+    "group": "skills",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "createSkill",
+    "method": "POST",
+    "path": "/v3.0/api/skills",
+    "group": "skills",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "deleteSubagent",
+    "method": "DELETE",
+    "path": "/v3.0/api/subagents/{id}",
+    "group": "subagents",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getSubagent",
+    "method": "GET",
+    "path": "/v3.0/api/subagents/{id}",
+    "group": "subagents",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "replaceSubagent",
+    "method": "PUT",
+    "path": "/v3.0/api/subagents/{id}",
+    "group": "subagents",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "listSubagents",
+    "method": "GET",
+    "path": "/v3.0/api/subagents",
+    "group": "subagents",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "createSubagent",
+    "method": "POST",
+    "path": "/v3.0/api/subagents",
+    "group": "subagents",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getTrust",
+    "method": "GET",
+    "path": "/v3.0/api/trust",
+    "group": "skills",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "setTrust",
+    "method": "PUT",
+    "path": "/v3.0/api/trust",
+    "group": "skills",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getUsageBreakdown",
+    "method": "GET",
+    "path": "/v3.0/api/usage/breakdown",
+    "group": "usage",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "getUsageErrors",
+    "method": "GET",
+    "path": "/v3.0/api/usage/errors",
+    "group": "usage",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "deleteUsageEvent",
+    "method": "DELETE",
+    "path": "/v3.0/api/usage/events/{id}",
+    "group": "usage",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "deleteUsageEvents",
+    "method": "DELETE",
+    "path": "/v3.0/api/usage/events",
+    "group": "usage",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "listUsageEvents",
+    "method": "GET",
+    "path": "/v3.0/api/usage/events",
+    "group": "usage",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "getUsageFilters",
+    "method": "GET",
+    "path": "/v3.0/api/usage/filters",
+    "group": "usage",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getUsageHeatmap",
+    "method": "GET",
+    "path": "/v3.0/api/usage/heatmap",
+    "group": "usage",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "getUsageSummary",
+    "method": "GET",
+    "path": "/v3.0/api/usage/summary",
+    "group": "usage",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "getUsageTimeseriesSplit",
+    "method": "GET",
+    "path": "/v3.0/api/usage/timeseries/split",
+    "group": "usage",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "getUsageTimeseries",
+    "method": "GET",
+    "path": "/v3.0/api/usage/timeseries",
+    "group": "usage",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "listWorkspaces",
+    "method": "GET",
+    "path": "/v3.0/api/workspaces",
+    "group": "sessions",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "removeWorktree",
+    "method": "DELETE",
+    "path": "/v3.0/api/worktrees/{name}",
+    "group": "worktrees",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "getWorktree",
+    "method": "GET",
+    "path": "/v3.0/api/worktrees/{name}",
+    "group": "worktrees",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "pruneWorktrees",
+    "method": "POST",
+    "path": "/v3.0/api/worktrees/prune",
+    "group": "worktrees",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "listWorktrees",
+    "method": "GET",
+    "path": "/v3.0/api/worktrees",
+    "group": "worktrees",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "createWebSocketTicket",
+    "method": "POST",
+    "path": "/v3.0/api/ws-tickets",
+    "group": "authentication",
+    "hasBody": false,
+    "hasQuery": false
+  }
+]

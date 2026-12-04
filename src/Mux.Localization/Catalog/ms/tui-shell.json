@@ -129,5 +129,7 @@
   "tui.clipboard.failed": "Salin gagal: {0}",
   "tui.dialog.scrollHint": "↑↓ PgUp PgDn tatal · {0}/{1} · Enter / Esc untuk tutup",
   "tui.dialog.closeHint": "Enter / Esc untuk tutup",
-  "tui.shell.splashTagline": "Ejen AI untuk LLM tempatan dan jauh  ·  v{0}"
+  "tui.shell.splashTagline": "Ejen AI untuk LLM tempatan dan jauh  ·  v{0}",
+  "tui.turn.askYes": "Ya",
+  "tui.turn.askNo": "Tidak"
 }

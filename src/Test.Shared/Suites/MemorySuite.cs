@@ -352,7 +352,7 @@ namespace Test.Shared.Suites
                 }
 
                 MuxAssert.IsNotNull(server, "server started");
-                string baseUrl = "http://127.0.0.1:" + port + "/v3.0/api/memory";
+                string baseUrl = "http://127.0.0.1:" + port + "/v3.0/api/memories";
                 string dirQuery = "workingDirectory=" + Uri.EscapeDataString(f.Project);
                 try
                 {
@@ -364,20 +364,24 @@ namespace Test.Shared.Suites
                         string body = JsonSerializer.Serialize(new { Name = "Port", Description = "API listens on 8080", Scope = "project", WorkingDirectory = f.Project });
                         HttpResponseMessage created = http.PostAsync(baseUrl, new StringContent(body, Encoding.UTF8, "application/json")).GetAwaiter().GetResult();
                         MuxAssert.AreEqual(201, (int)created.StatusCode, "created");
-                        HttpResponseMessage updated = http.PostAsync(baseUrl, new StringContent(body, Encoding.UTF8, "application/json")).GetAwaiter().GetResult();
-                        MuxAssert.AreEqual(200, (int)updated.StatusCode, "updated");
+                        MuxAssert.AreEqual(409, (int)http.PostAsync(baseUrl, new StringContent(body, Encoding.UTF8, "application/json")).GetAwaiter().GetResult().StatusCode, "a second create with the name conflicts");
+                        HttpResponseMessage updated = http.PutAsync(baseUrl + "/port?" + dirQuery, new StringContent("{\"content\":\"API listens on 9090\"}", Encoding.UTF8, "application/json")).GetAwaiter().GetResult();
+                        MuxAssert.AreEqual(200, (int)updated.StatusCode, "replaced");
+                        MuxAssert.Contains("9090", http.GetStringAsync(baseUrl + "/port?" + dirQuery).GetAwaiter().GetResult(), "read one");
                         string listed = http.GetStringAsync(baseUrl + "?" + dirQuery).GetAwaiter().GetResult();
-                        MuxAssert.Contains("\"name\":\"port\"", listed, "listed");
-                        MuxAssert.Contains("\"enabled\":true", listed, "enabled flag");
-                        MuxAssert.Contains("\"memories\":[]", http.GetStringAsync(baseUrl + "?" + dirQuery + "&query=nothing").GetAwaiter().GetResult(), "search miss");
-                        MuxAssert.AreEqual(404, (int)http.GetAsync(baseUrl + "?" + dirQuery + "&name=nope").GetAwaiter().GetResult().StatusCode, "name miss");
+                        MuxAssert.Contains("\"id\":\"port\"", listed, "listed");
+                        MuxAssert.Contains("\"totalCount\":1", listed, "paged");
+                        MuxAssert.Contains("\"enabled\":true", http.GetStringAsync(baseUrl + "/settings?" + dirQuery).GetAwaiter().GetResult(), "enabled flag");
+                        MuxAssert.Contains("\"items\":[]", http.GetStringAsync(baseUrl + "?" + dirQuery + "&q=nothing").GetAwaiter().GetResult(), "search miss");
+                        MuxAssert.Contains("\"items\":[]", http.GetStringAsync(baseUrl + "?" + dirQuery + "&scope=global").GetAwaiter().GetResult(), "scope filter");
+                        MuxAssert.AreEqual(404, (int)http.GetAsync(baseUrl + "/nope?" + dirQuery).GetAwaiter().GetResult().StatusCode, "id miss");
+                        MuxAssert.AreEqual(404, (int)http.PutAsync(baseUrl + "/nope?" + dirQuery, new StringContent("{\"content\":\"x\"}", Encoding.UTF8, "application/json")).GetAwaiter().GetResult().StatusCode, "replace miss");
                         MuxAssert.AreEqual(400, (int)http.PostAsync(baseUrl, new StringContent("{\"description\":\"x\"}", Encoding.UTF8, "application/json")).GetAwaiter().GetResult().StatusCode, "missing name");
                         MuxAssert.AreEqual(400, (int)http.PostAsync(baseUrl, new StringContent("{not json", Encoding.UTF8, "application/json")).GetAwaiter().GetResult().StatusCode, "bad json");
                         MuxAssert.AreEqual(400, (int)http.PostAsync(baseUrl, new StringContent(JsonSerializer.Serialize(new { Name = "x", Description = "y", Scope = "team" }), Encoding.UTF8, "application/json")).GetAwaiter().GetResult().StatusCode, "bad scope");
                         MuxAssert.AreEqual(400, (int)http.GetAsync(baseUrl + "?workingDirectory=" + Uri.EscapeDataString(Path.Combine(f.Root, "missing"))).GetAwaiter().GetResult().StatusCode, "missing directory");
-                        MuxAssert.AreEqual(400, (int)http.DeleteAsync(baseUrl).GetAwaiter().GetResult().StatusCode, "delete needs a name");
-                        MuxAssert.AreEqual(200, (int)http.DeleteAsync(baseUrl + "?name=port&" + dirQuery).GetAwaiter().GetResult().StatusCode, "deleted");
-                        MuxAssert.AreEqual(404, (int)http.DeleteAsync(baseUrl + "?name=port&" + dirQuery).GetAwaiter().GetResult().StatusCode, "already gone");
+                        MuxAssert.AreEqual(200, (int)http.DeleteAsync(baseUrl + "/port?" + dirQuery).GetAwaiter().GetResult().StatusCode, "deleted");
+                        MuxAssert.AreEqual(404, (int)http.DeleteAsync(baseUrl + "/port?" + dirQuery).GetAwaiter().GetResult().StatusCode, "already gone");
                     }
                 }
                 finally

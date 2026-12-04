@@ -2,15 +2,13 @@ namespace Mux.Server.Routes
 {
     using System;
     using System.Collections.Generic;
-    using System.IO;
-    using System.Text.Json;
     using System.Threading.Tasks;
     using Mux.Core.Models;
     using Mux.Core.Settings;
     using Mux.Core.Skills.Packaging;
+    using Mux.Server.Exceptions;
     using Mux.Server.Http;
     using Mux.Server.Models;
-    using WatsonWebserver;
     using WatsonWebserver.Core;
 
     /// <summary>
@@ -20,121 +18,89 @@ namespace Mux.Server.Routes
     /// </summary>
     public sealed class SkillPackRoutes
     {
-        #region Private-Members
-
-        private static readonly JsonSerializerOptions _JsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-        private readonly string? _ApiKey;
-
-        #endregion
-
-        #region Constructors-and-Factories
-
-        /// <summary>Instantiate.</summary>
-        /// <param name="apiKey">Configured API key, or null for no-auth.</param>
-        public SkillPackRoutes(string? apiKey)
-        {
-            _ApiKey = apiKey;
-        }
-
-        #endregion
-
         #region Public-Members
 
         /// <summary>
-        /// The catalog to serve instead of the packs embedded in mux, for embedding hosts and tests. Null (the default)
-        /// serves the embedded packs.
+        /// Test hook: the pack catalog to serve instead of the bundled one. Null (default) uses the bundled catalog.
         /// </summary>
         public static SkillPackCatalog? CatalogOverride { get; set; }
 
         /// <summary>
-        /// The skills directory to install into instead of the configured one, for tests. Null uses settings.
+        /// Test hook: the skills directory to install into instead of the configured one. Null (default) uses settings.
         /// </summary>
         public static string? SkillsDirectoryOverride { get; set; }
 
         #endregion
 
+        #region Private-Members
+
+        private const string Base = "/v3.0/api/skill-packs";
+
+        private readonly ListPager<SkillPackDto> _Pager = new ListPager<SkillPackDto>()
+            .Sort("id", p => p.Id).Sort("title", p => p.Title).Sort("category", p => p.Category)
+            .Search(p => p.Id).Search(p => p.Title).Search(p => p.Description);
+
+        #endregion
+
         #region Public-Methods
 
-        /// <summary>Register routes.</summary>
+        /// <summary>
+        /// Register routes.
+        /// </summary>
         /// <param name="routes">The route builder.</param>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="routes"/> is null.</exception>
+        /// <exception cref="ArgumentNullException">routes is null.</exception>
         public void Register(RouteBuilder routes)
         {
             if (routes == null) throw new ArgumentNullException(nameof(routes));
-
-            routes.Get("/v3.0/api/skills/packs", async (req) =>
-            {
-                SkillPackInstaller installer = NewInstaller();
-                List<SkillPackDto> packs = new List<SkillPackDto>();
-                foreach (SkillPack pack in installer.Catalog.Packs)
-                {
-                    packs.Add(ToDto(pack, installer, includeSkills: false));
-                }
-
-                req.Http.Response.StatusCode = 200;
-                return await Task.FromResult<object>(new ListResponse<SkillPackDto>(packs)).ConfigureAwait(false);
-            }, Documentation.SkillsApiDoc.SkillPacksList);
-
-            routes.Get("/v3.0/api/skills/packs/{id}", async (req) =>
-            {
-                string id = Uri.UnescapeDataString(req.Parameters?["id"] ?? string.Empty);
-                SkillPackInstaller installer = NewInstaller();
-                SkillPack? pack = installer.Catalog.Find(id);
-                if (pack == null)
-                {
-                    req.Http.Response.StatusCode = 404;
-                    return new ApiError("NotFound", "No skill pack named '" + id + "'.");
-                }
-
-                req.Http.Response.StatusCode = 200;
-                return await Task.FromResult<object>(ToDto(pack, installer, includeSkills: true)).ConfigureAwait(false);
-            }, Documentation.SkillsApiDoc.SkillPackGet);
-
-            routes.Post("/v3.0/api/skills/packs/install", async (req) => await ChangeAsync(req.Http, install: true).ConfigureAwait(false), Documentation.SkillsApiDoc.SkillPackInstall);
-            routes.Post("/v3.0/api/skills/packs/remove", async (req) => await ChangeAsync(req.Http, install: false).ConfigureAwait(false), Documentation.SkillsApiDoc.SkillPackRemove);
+            routes.Add(HttpMethod.GET, Base, RouteOperationEnum.Read, Documentation.SkillsApiDoc.SkillPacksList, ListAsync);
+            routes.Add(HttpMethod.GET, Base + "/{id}", RouteOperationEnum.Read, Documentation.SkillsApiDoc.SkillPackGet, GetAsync);
+            routes.Add(HttpMethod.POST, Base + "/{id}/install", RouteOperationEnum.Write, Documentation.SkillsApiDoc.SkillPackInstall, ctx => ChangeAsync(ctx, true));
+            routes.Add(HttpMethod.POST, Base + "/{id}/uninstall", RouteOperationEnum.Write, Documentation.SkillsApiDoc.SkillPackRemove, ctx => ChangeAsync(ctx, false));
         }
 
         #endregion
 
         #region Private-Methods
 
-        private async Task<object> ChangeAsync(HttpContextBase ctx, bool install)
+        private Task ListAsync(HttpContextBase ctx)
         {
-            SkillPackRequestDto? body;
+            SkillPackInstaller installer = NewInstaller();
+            List<SkillPackDto> packs = new List<SkillPackDto>();
+            foreach (SkillPack pack in installer.Catalog.Packs) packs.Add(ToDto(pack, installer, false));
+            return Api.OkAsync(ctx, _Pager.Page(ctx, packs));
+        }
+
+        private Task GetAsync(HttpContextBase ctx)
+        {
+            string id = Api.Path(ctx, "id");
+            SkillPackInstaller installer = NewInstaller();
+            SkillPack? pack = installer.Catalog.Find(id);
+            if (pack == null) throw new ResourceNotFoundException("No skill pack has id '" + id + "'.");
+            return Api.OkAsync(ctx, ToDto(pack, installer, true));
+        }
+
+        private static Task ChangeAsync(HttpContextBase ctx, bool install)
+        {
+            string id = Api.Path(ctx, "id");
+            SkillPackRequestDto body = Api.ReadJson<SkillPackRequestDto>(ctx);
+            SkillPackInstaller installer = NewInstaller();
+            if (installer.Catalog.Find(id) == null) throw new ResourceNotFoundException("No skill pack has id '" + id + "'.");
+            string? skill = String.IsNullOrWhiteSpace(body.Skill) ? null : body.Skill.Trim();
+            SkillPackResult result;
             try
             {
-                string raw = ctx.Request.DataAsString ?? string.Empty;
-                body = raw.Trim().Length == 0 ? null : JsonSerializer.Deserialize<SkillPackRequestDto>(raw, _JsonOptions);
-            }
-            catch (JsonException)
-            {
-                ctx.Response.StatusCode = 400;
-                return new ApiError("BadRequest", "Request body is not valid JSON.");
-            }
-
-            if (body == null || string.IsNullOrWhiteSpace(body.Pack))
-            {
-                ctx.Response.StatusCode = 400;
-                return new ApiError("BadRequest", "A 'Pack' is required.");
-            }
-
-            try
-            {
-                SkillPackInstaller installer = NewInstaller();
-                SkillPackResult result = install ? installer.Install(body.Pack!, body.Skill, body.Force) : installer.Remove(body.Pack!, body.Skill, body.Force);
-                ctx.Response.StatusCode = 200;
-                return await Task.FromResult<object>(new SkillPackResultDto { Pack = result.Pack, Installed = result.Installed, Removed = result.Removed, Skipped = result.Skipped }).ConfigureAwait(false);
+                result = install ? installer.Install(id, skill, body.Force) : installer.Remove(id, skill, body.Force);
             }
             catch (KeyNotFoundException ex)
             {
-                ctx.Response.StatusCode = 404;
-                return new ApiError("NotFound", ex.Message);
+                throw new ResourceNotFoundException(ex.Message);
             }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException)
+            catch (InvalidOperationException ex)
             {
-                ctx.Response.StatusCode = 500;
-                return new ApiError("PackFailed", ex.Message);
+                throw new ConflictException(ErrorCodes.Conflict, ex.Message);
             }
+
+            return Api.OkAsync(ctx, new SkillPackResultDto { Pack = result.Pack, Installed = result.Installed, Removed = result.Removed, Skipped = result.Skipped });
         }
 
         private static SkillPackInstaller NewInstaller()
@@ -179,12 +145,6 @@ namespace Mux.Server.Routes
         private static MuxSettings LoadSettingsSafe()
         {
             try { return SettingsLoader.LoadSettings(); } catch (Exception) { return new MuxSettings(); }
-        }
-
-        private static object Unauthorized(HttpContextBase ctx)
-        {
-            ctx.Response.StatusCode = 401;
-            return new ApiError("Unauthorized", "Authentication required.");
         }
 
         #endregion

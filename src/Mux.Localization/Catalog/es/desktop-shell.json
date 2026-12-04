@@ -164,5 +164,8 @@
   "turn.info.modelCalls_one": "{0} llamada al modelo",
   "turn.info.modelCalls_many": "{0} llamadas al modelo",
   "turn.info.modelCalls_other": "{0} llamadas al modelo",
-  "localServer.portInUse": "El puerto {0} en {1} ya está en uso: puede que ya se esté ejecutando otro servidor mux (o el agente de la bandeja). Cambia el puerto REST en Ajustes o detén el otro servidor."
+  "localServer.portInUse": "El puerto {0} en {1} ya está en uso: puede que ya se esté ejecutando otro servidor mux (o el agente de la bandeja). Cambia el puerto REST en Ajustes o detén el otro servidor.",
+  "askUser.yes": "Sí",
+  "askUser.no": "No",
+  "askUser.confirmOther": "Otra: escribe tu propia respuesta y pulsa Enter (opcional)"
 }

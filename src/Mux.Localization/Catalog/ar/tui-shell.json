@@ -169,5 +169,7 @@
   "tui.clipboard.failed": "فشل النسخ: {0}",
   "tui.dialog.scrollHint": "↑↓ PgUp PgDn تمرير · {0}/{1} · Enter / Esc للإغلاق",
   "tui.dialog.closeHint": "Enter / Esc للإغلاق",
-  "tui.shell.splashTagline": "وكيل ذكاء اصطناعي لنماذج LLM المحلية والبعيدة  ·  v{0}"
+  "tui.shell.splashTagline": "وكيل ذكاء اصطناعي لنماذج LLM المحلية والبعيدة  ·  v{0}",
+  "tui.turn.askYes": "نعم",
+  "tui.turn.askNo": "لا"
 }

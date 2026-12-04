@@ -137,5 +137,7 @@
   "tui.clipboard.failed": "कॉपी विफल: {0}",
   "tui.dialog.scrollHint": "↑↓ PgUp PgDn स्क्रॉल · {0}/{1} · बंद करने के लिए Enter / Esc",
   "tui.dialog.closeHint": "बंद करने के लिए Enter / Esc",
-  "tui.shell.splashTagline": "लोकल और रिमोट LLM के लिए AI एजेंट  ·  v{0}"
+  "tui.shell.splashTagline": "लोकल और रिमोट LLM के लिए AI एजेंट  ·  v{0}",
+  "tui.turn.askYes": "हाँ",
+  "tui.turn.askNo": "नहीं"
 }

@@ -137,5 +137,7 @@
   "tui.clipboard.failed": "Kopieren fehlgeschlagen: {0}",
   "tui.dialog.scrollHint": "↑↓ PgUp PgDn scrollen · {0}/{1} · Enter / Esc zum Schließen",
   "tui.dialog.closeHint": "Enter / Esc zum Schließen",
-  "tui.shell.splashTagline": "KI-Agent für lokale und entfernte LLMs  ·  v{0}"
+  "tui.shell.splashTagline": "KI-Agent für lokale und entfernte LLMs  ·  v{0}",
+  "tui.turn.askYes": "Ja",
+  "tui.turn.askNo": "Nein"
 }

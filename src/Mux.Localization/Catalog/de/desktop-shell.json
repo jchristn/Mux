@@ -156,5 +156,8 @@
   "turn.info.summary_other": "ⓘ  {1} · {0} Tokens verarbeitet",
   "turn.info.modelCalls_one": "{0} Modellaufruf",
   "turn.info.modelCalls_other": "{0} Modellaufrufe",
-  "localServer.portInUse": "Port {0} auf {1} wird bereits verwendet: möglicherweise läuft schon ein anderer mux-Server (oder der Tray-Agent). Ändere den REST-Port in den Einstellungen oder stoppe den anderen Server."
+  "localServer.portInUse": "Port {0} auf {1} wird bereits verwendet: möglicherweise läuft schon ein anderer mux-Server (oder der Tray-Agent). Ändere den REST-Port in den Einstellungen oder stoppe den anderen Server.",
+  "askUser.yes": "Ja",
+  "askUser.no": "Nein",
+  "askUser.confirmOther": "Andere: gib deine eigene Antwort ein und drücke Enter (optional)"
 }

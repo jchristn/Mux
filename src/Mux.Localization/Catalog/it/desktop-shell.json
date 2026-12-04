@@ -164,5 +164,8 @@
   "turn.info.modelCalls_one": "{0} chiamata al modello",
   "turn.info.modelCalls_many": "{0} chiamate al modello",
   "turn.info.modelCalls_other": "{0} chiamate al modello",
-  "localServer.portInUse": "La porta {0} su {1} è già in uso: potrebbe essere già in esecuzione un altro server mux (o l'agente nell'area di notifica). Cambia la porta REST nelle Impostazioni o arresta l'altro server."
+  "localServer.portInUse": "La porta {0} su {1} è già in uso: potrebbe essere già in esecuzione un altro server mux (o l'agente nell'area di notifica). Cambia la porta REST nelle Impostazioni o arresta l'altro server.",
+  "askUser.yes": "Sì",
+  "askUser.no": "No",
+  "askUser.confirmOther": "Altro: scrivi la tua risposta e premi Invio (facoltativo)"
 }

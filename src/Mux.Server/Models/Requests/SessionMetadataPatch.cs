@@ -3,7 +3,7 @@ namespace Mux.Server.Models
     using System.Collections.Generic;
 
     /// <summary>
-    /// Request body for <c>PATCH /v3.0/api/sessions/{id}/metadata</c>: incremental label/tag edits applied to
+    /// Request body for <c>PUT /v3.0/api/sessions/{id}/metadata</c>: incremental label/tag edits applied to
     /// an existing session. All fields are optional; each is applied in order (adds/sets before removals).
     /// </summary>
     public class SessionMetadataPatch

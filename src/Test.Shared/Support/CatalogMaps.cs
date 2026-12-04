@@ -25,19 +25,6 @@ namespace Test.Shared.Support
             }
         }
 
-        /// <summary>
-        /// The locales the retired dashboard page ships packs for: the product locales without Japanese.
-        /// </summary>
-        public static IReadOnlyList<string> DashboardPageLocales
-        {
-            get
-            {
-                List<string> codes = new List<string>(Locales);
-                codes.Remove("ja");
-                return codes;
-            }
-        }
-
         #endregion
 
         #region Public-Methods

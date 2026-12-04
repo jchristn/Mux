@@ -9,6 +9,7 @@ namespace Mux.Server
     using Mux.Core.Runs;
     using Mux.Core.Sessions;
     using Mux.Server.Administration;
+    using Mux.Server.Dashboard;
     using Mux.Server.Models;
     using Mux.Server.Routes;
     using Mux.Server.Runs;
@@ -323,6 +324,7 @@ namespace Mux.Server
             app.Routes.PostRouting = async (HttpContextBase ctx) =>
             {
                 ctx.Timestamp.End = DateTime.UtcNow;
+                AuthTelemetry.RecordResponse(ctx);
                 if (_Logger != null)
                 {
                     // Watson has already stopped the request span here, and a stopped activity cannot be made
@@ -378,12 +380,12 @@ namespace Mux.Server
             new HealthRoutes(_Version, _StartUtc).Register(routes);
             new AuthRoutes(_Security, _CloudPolicy).Register(routes);
             new EndpointRoutes(_EndpointsProvider, _Logger, _Admin).Register(routes);
-            new SessionRoutes(apiKey, _SessionStore, _Runs).Register(routes);
+            new SessionRoutes(_SessionStore, _Runs).Register(routes);
             new WorkspaceRoutes(apiKey, _SessionStore).Register(routes);
             ChatRoutes chat = new ChatRoutes(apiKey, _EndpointsProvider, _UsageRecorder, _SessionStore, _AllowInteractiveTools, _Checkpoints, _Runs, _Processes, _CloudPolicy);
             chat.Register(routes);
             new SessionCompactRoutes(apiKey, _SessionStore, _Runs, _EndpointsProvider).Register(routes);
-            new ProcessRoutes(apiKey, _Processes).Register(routes);
+            new ProcessRoutes(_Processes).Register(routes);
             new TrustRoutes(apiKey, () => chat.SkillsRuntime).Register(routes);
             new SearchProviderRoutes().Register(routes);
             new CloudRoutes(apiKey, this).Register(routes);
@@ -392,14 +394,15 @@ namespace Mux.Server
             new PaletteRoutes().Register(routes);
             new McpRoutes().Register(routes);
             new ConfigRoutes().Register(routes);
-            new PromptCatalogRoutes(apiKey).Register(routes);
+            new PromptCatalogRoutes().Register(routes);
             new ContextRoutes(apiKey, _EndpointsProvider).Register(routes);
-            new MemoryRoutes(apiKey).Register(routes);
-            new WorktreeRoutes(apiKey).Register(routes);
-            new SkillPackRoutes(apiKey).Register(routes);
-            new SkillRoutes(apiKey).Register(routes);
+            new MemoryRoutes().Register(routes);
+            new WorktreeRoutes().Register(routes);
+            new SkillPackRoutes().Register(routes);
+            new SkillRoutes().Register(routes);
             new OverviewRoutes(apiKey, _EndpointsProvider, _SessionStore, _Version, _StartUtc).Register(routes);
-            new UsageRoutes(apiKey, _UsageQuery).Register(routes);
+            new UsageRoutes(_UsageQuery).Register(routes);
+            new UsageEventRoutes(_UsageQuery).Register(routes);
             new RunRoutes(apiKey, _Runs).Register(routes);
             new RequestHistoryRoutes(_Admin).Register(routes);
             new AuditRoutes(_Admin).Register(routes);
@@ -410,18 +413,36 @@ namespace Mux.Server
         {
             string path = ctx.Request.Url.RawWithoutQuery ?? string.Empty;
 
-            // Serve the self-contained single-page dashboard for /dashboard and its client-side routes. The page carries
-            // no secret: it signs in with a bootstrap code from the URL fragment or a typed API key, which it exchanges
-            // for a session cookie at POST /v3.0/api/session. Behind the Mux Cloud relay the forwarder's bearer key
-            // authenticates every call instead. This is a low-level (raw HTML) response, not a JSON route.
-            if (path == "/" || path == "/dashboard" || path == "/dashboard/" || path.StartsWith("/dashboard/", StringComparison.OrdinalIgnoreCase))
+            // The React dashboard (Dashboard/DashboardAssets.cs): files under /dashboard/, and the application page for
+            // /dashboard and its client-side routes. The page carries no secret: it signs in with a bootstrap code from
+            // the URL fragment or a typed API key, which it exchanges for a session cookie at POST /v3.0/api/session.
+            // Behind the Mux Cloud relay the forwarder's bearer key authenticates every call instead, and the page's
+            // URLs are built under /m/{machineId}. These are low-level (raw file) responses, not JSON routes.
+            if (path == "/")
             {
-                ctx.Response.StatusCode = 200;
-                ctx.Response.ContentType = "text/html; charset=utf-8";
+                string target = (RelayContext.IsRelayed(ctx) ? RelayContext.GetBasePath(ctx) : string.Empty) + "/dashboard/";
+                ctx.Response.StatusCode = 302;
+                ctx.Response.Headers.Add("Location", target);
                 ctx.Response.Headers.Add("Cache-Control", "no-store");
-                // Behind the Mux Cloud relay the page's URLs must route back through /m/{machineId}.
+                await ctx.Response.Send().ConfigureAwait(false);
+                return;
+            }
+
+            if (path.Equals("/dashboard", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/dashboard/", StringComparison.OrdinalIgnoreCase))
+            {
                 string basePath = RelayContext.IsRelayed(ctx) ? RelayContext.GetBasePath(ctx) : string.Empty;
-                await ctx.Response.Send(DashboardPage.Render(_Version, basePath)).ConfigureAwait(false);
+                DashboardAsset asset = DashboardAssets.Embedded.Resolve(path.Substring("/dashboard".Length), basePath);
+                if (asset.StatusCode == 404)
+                {
+                    await LocalServerSecurity.SendErrorAsync(ctx, 404, Exceptions.ErrorCodes.NotFound, "No dashboard file matches " + path + ".").ConfigureAwait(false);
+                    return;
+                }
+
+                ctx.Response.StatusCode = asset.StatusCode;
+                ctx.Response.ContentType = asset.ContentType;
+                ctx.Response.Headers.Add("Cache-Control", asset.CacheControl);
+                ctx.Response.Headers.Add("X-Content-Type-Options", "nosniff");
+                await ctx.Response.Send(asset.Content).ConfigureAwait(false);
                 return;
             }
 

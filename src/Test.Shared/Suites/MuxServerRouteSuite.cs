@@ -122,7 +122,7 @@ namespace Test.Shared.Suites
                             HttpResponseMessage dash = http.GetAsync(baseUrl + "/dashboard").GetAwaiter().GetResult();
                             string dashBody = dash.Content.ReadAsStringAsync().GetAwaiter().GetResult();
                             MuxAssert.AreEqual(200, (int)dash.StatusCode, "DashboardStatus");
-                            MuxAssert.Contains("mux dashboard", dashBody, "DashboardBody");
+                            MuxAssert.Contains("<meta name=\"mux-base-path\"", dashBody, "DashboardBody");
 
                             // Settings (authed) returns the masked DTO.
                             using HttpRequestMessage settingsReq = new HttpRequestMessage(HttpMethod.Get, baseUrl + "/v3.0/api/settings");
@@ -148,13 +148,13 @@ namespace Test.Shared.Suites
                                 "{\"role\":\"assistant\",\"content\":\"\",\"model\":\"original-model\",\"stats\":{\"ttftMs\":123,\"streamingMs\":456,\"totalMs\":579,\"inputTokens\":10,\"outputTokens\":20,\"totalTokens\":30},\"toolCalls\":[{\"id\":\"tc1\",\"name\":\"glob\",\"arguments\":\"{\\\"pattern\\\":\\\"*\\\"}\"}]}," +
                                 "{\"role\":\"tool\",\"content\":\"a.txt\",\"toolCallId\":\"tc1\"}," +
                                 "{\"role\":\"system\",\"content\":\"Switched to endpoint unit (gemma)\",\"displayOnly\":true}]}";
-                            using HttpRequestMessage putReq = new HttpRequestMessage(HttpMethod.Put, baseUrl + "/v3.0/api/sessions");
+                            using HttpRequestMessage putReq = new HttpRequestMessage(HttpMethod.Post, baseUrl + "/v3.0/api/sessions");
                             putReq.Headers.Add("Authorization", "Bearer testkey123");
                             putReq.Content = new StringContent(upsertBody, System.Text.Encoding.UTF8, "application/json");
                             HttpResponseMessage putRes = http.SendAsync(putReq).GetAwaiter().GetResult();
-                            MuxAssert.AreEqual(200, (int)putRes.StatusCode, "SessionUpsertStatus");
+                            MuxAssert.AreEqual(201, (int)putRes.StatusCode, "SessionCreateStatus");
 
-                            using HttpRequestMessage detailReq = new HttpRequestMessage(HttpMethod.Get, baseUrl + "/v3.0/api/sessions/detail?id=toolsess");
+                            using HttpRequestMessage detailReq = new HttpRequestMessage(HttpMethod.Get, baseUrl + "/v3.0/api/sessions/toolsess");
                             detailReq.Headers.Add("Authorization", "Bearer testkey123");
                             HttpResponseMessage detailRes = http.SendAsync(detailReq).GetAwaiter().GetResult();
                             string detailBody = detailRes.Content.ReadAsStringAsync().GetAwaiter().GetResult();
@@ -173,7 +173,7 @@ namespace Test.Shared.Suites
 
                             // Metadata endpoint: add a label + tag, verify they come back, and normalize the key.
                             string metaBody = "{\"addLabels\":[\"WIP\"],\"setTags\":[{\"key\":\"Env\",\"value\":\"prod\"}]}";
-                            using HttpRequestMessage metaReq = new HttpRequestMessage(HttpMethod.Post, baseUrl + "/v3.0/api/sessions/toolsess/metadata");
+                            using HttpRequestMessage metaReq = new HttpRequestMessage(HttpMethod.Put, baseUrl + "/v3.0/api/sessions/toolsess/metadata");
                             metaReq.Headers.Add("Authorization", "Bearer testkey123");
                             metaReq.Content = new StringContent(metaBody, System.Text.Encoding.UTF8, "application/json");
                             HttpResponseMessage metaRes = http.SendAsync(metaReq).GetAwaiter().GetResult();
@@ -184,14 +184,14 @@ namespace Test.Shared.Suites
                             MuxAssert.Contains("prod", metaResBody, "tag value echoed");
 
                             // Metadata on an unknown session id is a 404.
-                            using HttpRequestMessage metaMissing = new HttpRequestMessage(HttpMethod.Post, baseUrl + "/v3.0/api/sessions/no-such-session/metadata");
+                            using HttpRequestMessage metaMissing = new HttpRequestMessage(HttpMethod.Put, baseUrl + "/v3.0/api/sessions/no-such-session/metadata");
                             metaMissing.Headers.Add("Authorization", "Bearer testkey123");
                             metaMissing.Content = new StringContent("{\"addLabels\":[\"x\"]}", System.Text.Encoding.UTF8, "application/json");
                             HttpResponseMessage metaMissingRes = http.SendAsync(metaMissing).GetAwaiter().GetResult();
                             MuxAssert.AreEqual(404, (int)metaMissingRes.StatusCode, "SessionMetadataMissingStatus");
 
                             // A tag whose key normalizes to empty is a 400.
-                            using HttpRequestMessage metaBad = new HttpRequestMessage(HttpMethod.Post, baseUrl + "/v3.0/api/sessions/toolsess/metadata");
+                            using HttpRequestMessage metaBad = new HttpRequestMessage(HttpMethod.Put, baseUrl + "/v3.0/api/sessions/toolsess/metadata");
                             metaBad.Headers.Add("Authorization", "Bearer testkey123");
                             metaBad.Content = new StringContent("{\"setTags\":[{\"key\":\"!!!\",\"value\":\"x\"}]}", System.Text.Encoding.UTF8, "application/json");
                             HttpResponseMessage metaBadRes = http.SendAsync(metaBad).GetAwaiter().GetResult();
@@ -298,7 +298,7 @@ namespace Test.Shared.Suites
 
                             // Paths are documented (a representative sample across registrars).
                             System.Text.Json.JsonElement paths = root.GetProperty("paths");
-                            foreach (string p in new[] { "/v3.0/api/health", "/v3.0/api/endpoints", "/v3.0/api/chat", "/v3.0/api/sessions", "/v3.0/api/usage/summary", "/v3.0/api/runs", "/v3.0/api/prompts/catalog" })
+                            foreach (string p in new[] { "/v3.0/api/health", "/v3.0/api/endpoints", "/v3.0/api/chat", "/v3.0/api/sessions", "/v3.0/api/usage/summary", "/v3.0/api/runs", "/v3.0/api/prompt-catalog", "/v3.0/api/memories/{id}", "/v3.0/api/skill-packs/{id}/install", "/v3.0/api/usage/events/{id}" })
                             {
                                 MuxAssert.IsTrue(paths.TryGetProperty(p, out _), "path documented: " + p);
                             }
@@ -375,39 +375,39 @@ namespace Test.Shared.Suites
                             }
 
                             // Catalog GET without a key -> 401.
-                            HttpResponseMessage noKey = http.GetAsync(baseUrl + "/v3.0/api/prompts/catalog").GetAwaiter().GetResult();
+                            HttpResponseMessage noKey = http.GetAsync(baseUrl + "/v3.0/api/prompt-catalog").GetAwaiter().GetResult();
                             MuxAssert.AreEqual(401, (int)noKey.StatusCode, "CatalogNoKeyStatus");
 
                             // Catalog GET with the key -> 200 and lists representative entries.
-                            string listBody = GetAuthed(http, baseUrl + "/v3.0/api/prompts/catalog");
+                            string listBody = GetAuthed(http, baseUrl + "/v3.0/api/prompt-catalog");
                             MuxAssert.Contains("tool.read_file", listBody, "catalog lists a tool description");
                             MuxAssert.Contains("compaction.user", listBody, "catalog lists the compaction framing");
 
                             // Set a valid override -> 200, reported overridden, effective reflects it.
-                            string setResp = PutAuthed(http, baseUrl + "/v3.0/api/prompts/catalog", "{\"key\":\"compaction.user\",\"content\":\"Summarize the earlier turns below:\"}", out int setStatus);
+                            string setResp = PutAuthed(http, baseUrl + "/v3.0/api/prompt-catalog/compaction.user", "{\"content\":\"Summarize the earlier turns below:\"}", out int setStatus);
                             MuxAssert.AreEqual(200, setStatus, "SetOverrideStatus");
                             MuxAssert.Contains("\"overridden\":true", setResp, "override in effect");
                             MuxAssert.Contains("Summarize the earlier turns below:", setResp, "effective reflects the override");
 
                             // GET reflects the override.
-                            MuxAssert.Contains("Summarize the earlier turns below:", GetAuthed(http, baseUrl + "/v3.0/api/prompts/catalog"), "list reflects the override");
+                            MuxAssert.Contains("Summarize the earlier turns below:", GetAuthed(http, baseUrl + "/v3.0/api/prompt-catalog"), "list reflects the override");
 
-                            // Reset with blank content -> 200, no longer overridden.
-                            string resetResp = PutAuthed(http, baseUrl + "/v3.0/api/prompts/catalog", "{\"key\":\"compaction.user\",\"content\":\"\"}", out int resetStatus);
+                            // DELETE resets -> 200, no longer overridden; a blank PUT is refused.
+                            string resetResp = PutAuthed(http, baseUrl + "/v3.0/api/prompt-catalog/compaction.user", "", out int resetStatus, "DELETE");
                             MuxAssert.AreEqual(200, resetStatus, "ResetStatus");
                             MuxAssert.Contains("\"overridden\":false", resetResp, "override cleared");
 
                             // Dropping a required placeholder is rejected.
-                            PutAuthed(http, baseUrl + "/v3.0/api/prompts/catalog", "{\"key\":\"tool.run_process\",\"content\":\"no tokens here\"}", out int badPlaceholder);
+                            PutAuthed(http, baseUrl + "/v3.0/api/prompt-catalog/tool.run_process", "{\"content\":\"no tokens here\"}", out int badPlaceholder);
                             MuxAssert.AreEqual(400, badPlaceholder, "MissingPlaceholderRejected");
 
                             // A profile-scoped key has no operational override.
-                            PutAuthed(http, baseUrl + "/v3.0/api/prompts/catalog", "{\"key\":\"system\",\"content\":\"x\"}", out int profileScoped);
+                            PutAuthed(http, baseUrl + "/v3.0/api/prompt-catalog/system", "{\"content\":\"x\"}", out int profileScoped);
                             MuxAssert.AreEqual(400, profileScoped, "ProfileScopeRejected");
 
-                            // An unknown key is rejected.
-                            PutAuthed(http, baseUrl + "/v3.0/api/prompts/catalog", "{\"key\":\"no.such.key\",\"content\":\"x\"}", out int unknownKey);
-                            MuxAssert.AreEqual(400, unknownKey, "UnknownKeyRejected");
+                            // An unknown key is not found.
+                            PutAuthed(http, baseUrl + "/v3.0/api/prompt-catalog/no.such.key", "{\"content\":\"x\"}", out int unknownKey);
+                            MuxAssert.AreEqual(404, unknownKey, "UnknownKeyNotFound");
 
                             // Profile DTO gap fix: all three prompt fields round-trip through PUT and GET.
                             string profileBody = "{\"name\":\"Custom\",\"isActive\":true,\"systemPrompt\":\"S\",\"toolsDisabledPrompt\":\"TD\",\"compactionPrompt\":\"CP\"}";
@@ -761,7 +761,7 @@ namespace Test.Shared.Suites
                             await SendTextAsync(ws, "{\"action\":\"subscribe\",\"all\":true}", ct).ConfigureAwait(false);
                             await Task.Delay(200, ct).ConfigureAwait(false);
 
-                            using HttpRequestMessage put = new HttpRequestMessage(HttpMethod.Put, baseUrl + "/v3.0/api/sessions");
+                            using HttpRequestMessage put = new HttpRequestMessage(HttpMethod.Post, baseUrl + "/v3.0/api/sessions");
                             put.Headers.Add("Authorization", "Bearer testkey123");
                             put.Content = new StringContent("{\"id\":\"sc-1\",\"title\":\"T\",\"endpointName\":\"local\",\"model\":\"m\",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}", System.Text.Encoding.UTF8, "application/json");
                             http.SendAsync(put).GetAwaiter().GetResult();
@@ -814,7 +814,7 @@ namespace Test.Shared.Suites
                             await SendTextAsync(ws, "{\"action\":\"subscribe\",\"sessionId\":\"tc-1\"}", ct).ConfigureAwait(false);
                             await Task.Delay(200, ct).ConfigureAwait(false); // let the transcript listener register
 
-                            using HttpRequestMessage put = new HttpRequestMessage(HttpMethod.Put, baseUrl + "/v3.0/api/sessions");
+                            using HttpRequestMessage put = new HttpRequestMessage(HttpMethod.Post, baseUrl + "/v3.0/api/sessions");
                             put.Headers.Add("Authorization", "Bearer testkey123");
                             put.Content = new StringContent("{\"id\":\"tc-1\",\"title\":\"T\",\"endpointName\":\"local\",\"model\":\"m\",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}", System.Text.Encoding.UTF8, "application/json");
                             http.SendAsync(put).GetAwaiter().GetResult();

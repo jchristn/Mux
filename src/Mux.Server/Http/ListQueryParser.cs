@@ -113,7 +113,7 @@ namespace Mux.Server.Http
         /// <exception cref="InvalidInputException">The value is not an ISO 8601 timestamp.</exception>
         public static DateTime? Utc(HttpContextBase ctx, string name)
         {
-            string? value = Api.Query(ctx, name);
+            string? value = Api.DecodedQuery(ctx, name);
             if (value == null) return null;
             if (!DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out DateTime parsed))
             {

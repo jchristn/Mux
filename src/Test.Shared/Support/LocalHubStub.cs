@@ -149,6 +149,7 @@ namespace Test.Shared.Support
                         cookie = ctx.Request.Headers["Cookie"] ?? string.Empty,
                         forwardedFor = ctx.Request.Headers["X-Forwarded-For"] ?? string.Empty,
                         accept = ctx.Request.Headers["Accept"] ?? string.Empty,
+                        traceparent = ctx.Request.Headers["traceparent"] ?? string.Empty,
                         query = ctx.Request.Url.Full ?? string.Empty
                     })).ConfigureAwait(false);
                     return;

@@ -403,5 +403,11 @@
   "Hex color such as #1e293b; blank inherits from the base palette.": "Шестнадцатеричный цвет, например #1e293b; пустое значение наследуется от базовой палитры.",
   "Delete this palette instead of saving": "Удалить эту палитру вместо сохранения",
   "Edit color palette": "Изменить цветовую палитру",
-  "New color palette": "Новая цветовая палитра"
+  "New color palette": "Новая цветовая палитра",
+  "Choose one or more answers": "Выберите один или несколько ответов",
+  "Choose an answer": "Выберите ответ",
+  "Yes": "Да",
+  "No": "Нет",
+  "Other...": "Другое...",
+  "Type your answer": "Введите ответ"
 }

@@ -19,13 +19,16 @@ namespace Mux.Server.Documentation
             {
                 ["enabled"] = Pbool("Whether usage telemetry is enabled and queryable."),
                 ["endpoints"] = Parr(Pstr("An endpoint name."), "The distinct endpoint names seen in the store."),
-                ["models"] = Parr(Pstr("A model."), "The distinct models seen in the store.")
+                ["models"] = Parr(Pstr("A model."), "The distinct models seen in the store."),
+                ["labels"] = Parr(Pstr("A label."), "The distinct session labels available to filter by."),
+                ["tags"] = Parr(Ref("UsageTagDto"), "The distinct session tags available to filter by.")
             }, new Dictionary<string, object?> { ["enabled"] = true, ["endpoints"] = new object[] { "openai-gpt4o", "local-ollama" }, ["models"] = new object[] { "gpt-4o", "qwen2.5-coder:7b" } });
 
-            s["UsageDeleteResult"] = Obj(new Dictionary<string, M>
+            s["UsageTagDto"] = Obj(new Dictionary<string, M>
             {
-                ["deleted"] = Pint("The number of rows deleted (0 or 1 for a single-id delete).")
-            }, new Dictionary<string, object?> { ["deleted"] = 1 });
+                ["key"] = Pstr("The normalized tag key."),
+                ["value"] = Pstr("The tag value.")
+            }, new Dictionary<string, object?> { ["key"] = "ticket", ["value"] = "MUX-42" }, description: "A session tag usage can be filtered by.");
 
             s["UsageDistribution"] = Obj(new Dictionary<string, M>
             {
@@ -47,8 +50,15 @@ namespace Mux.Server.Documentation
                 ["outputTokens"] = Pint("Completion tokens.", "int64"),
                 ["totalTokens"] = Pint("Total tokens.", "int64"),
                 ["costUsd"] = Pnum("Estimated cost in USD."),
+                ["cacheHitRate"] = Pnum("Cache hit ratio, cached / (input + cached), 0 to 1 (0 when no input)."),
                 ["avgTtftMs"] = Pnum("Average time-to-first-token (ms)."),
+                ["p50TtftMs"] = Pnum("50th-percentile time-to-first-token (ms)."),
+                ["p95TtftMs"] = Pnum("95th-percentile time-to-first-token (ms)."),
+                ["p99TtftMs"] = Pnum("99th-percentile time-to-first-token (ms)."),
                 ["avgTotalMs"] = Pnum("Average total latency (ms)."),
+                ["p50TotalMs"] = Pnum("50th-percentile total latency (ms)."),
+                ["p95TotalMs"] = Pnum("95th-percentile total latency (ms)."),
+                ["p99TotalMs"] = Pnum("99th-percentile total latency (ms)."),
                 ["avgStreamMs"] = Pnum("Average streaming duration (ms)."),
                 ["avgTokensPerSec"] = Pnum("Average output throughput (tokens/second)."),
                 ["totalMsDist"] = Ref("UsageDistribution"),
@@ -134,29 +144,36 @@ namespace Mux.Server.Documentation
 
             s["UsageEvent"] = Obj(new Dictionary<string, M>
             {
-                ["id"] = Pint("Event id.", "int64"),
-                ["timestampUnixMs"] = Pint("When the call occurred (Unix ms).", "int64"),
-                ["endpoint"] = Pstr("Endpoint name."),
+                ["id"] = Pint("Event id (the path id of `DELETE /v3.0/api/usage/events/{id}`).", "int64"),
+                ["timestampUnixMs"] = Pint("When the call completed (Unix ms, UTC).", "int64"),
+                ["runId"] = PstrNullable("The run correlation id, or null."),
+                ["sessionId"] = PstrNullable("The session id, or null."),
+                ["callKind"] = Pstr("Call kind: primary, compaction, subagent, chat, or probe."),
+                ["command"] = PstrNullable("The command or mode, or null."),
+                ["endpointName"] = Pstr("Endpoint name."),
+                ["adapterType"] = Pstr("The provider or adapter family."),
                 ["model"] = Pstr("Model."),
-                ["callKind"] = Pstr("Call kind."),
-                ["success"] = Pbool("Whether the call succeeded."),
+                ["baseHost"] = PstrNullable("The endpoint base-URL host, or null."),
+                ["project"] = PstrNullable("The project label, or null."),
                 ["inputTokens"] = Pint("Prompt tokens."),
+                ["cachedTokens"] = Pint("Cached prompt tokens."),
                 ["outputTokens"] = Pint("Completion tokens."),
-                ["totalMs"] = Pint("Total latency (ms).", "int64"),
+                ["reasoningTokens"] = Pint("Reasoning tokens."),
+                ["totalTokens"] = Pint("Total tokens."),
+                ["timeToFirstTokenMs"] = PintNullable("Time-to-first-token (ms), or null.", "int64"),
+                ["streamingMs"] = PintNullable("Streaming duration (ms), or null.", "int64"),
+                ["totalMs"] = PintNullable("Total latency (ms), or null.", "int64"),
+                ["tokensPerSecond"] = new M { Type = "number", Nullable = true, Description = "Output tokens per second, or null." },
+                ["finishReason"] = PstrNullable("The provider finish reason, or null."),
+                ["appliedReasoningEffort"] = PstrNullable("The reasoning-effort value sent to the provider, or null."),
+                ["success"] = Pbool("Whether the call succeeded."),
+                ["errorCode"] = PstrNullable("The error code when the call failed, or null."),
                 ["costUsd"] = Pnum("Estimated cost in USD.")
             }, new Dictionary<string, object?>
             {
-                ["id"] = 1201, ["endpoint"] = "openai-gpt4o", ["model"] = "gpt-4o", ["callKind"] = "chat",
+                ["id"] = 1201, ["endpointName"] = "openai-gpt4o", ["model"] = "gpt-4o", ["callKind"] = "chat",
                 ["success"] = true, ["inputTokens"] = 1200, ["outputTokens"] = 320, ["totalMs"] = 812, ["costUsd"] = 0.006
             }, description: "One raw usage event.");
-
-            s["UsageEventPage"] = Obj(new Dictionary<string, M>
-            {
-                ["items"] = Parr(Ref("UsageEvent"), "The events on this page."),
-                ["page"] = Pint("1-based page number."),
-                ["pageSize"] = Pint("Rows per page."),
-                ["total"] = Pint("Total matching rows.", "int64")
-            }, new Dictionary<string, object?> { ["items"] = new object[0], ["page"] = 1, ["pageSize"] = 25, ["total"] = 0 }, description: "A page of usage events.");
 
             s["ModelPricingDto"] = Obj(new Dictionary<string, M>
             {

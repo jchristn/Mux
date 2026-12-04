@@ -29,6 +29,11 @@ released goes under `## [Unreleased]`.
 
 ### Added
 
+- **`ask_user` yes/no questions.** The tool gains `kind`: `choice` (the default, 2 to 4 options) or `confirm` (a yes/no
+  question with the options `Yes` and `No`, never multi-select; `confirm` with options or `multi_select` is
+  `invalid_arguments`). The result of a `confirm` question adds `confirmed: true|false`. The `ask_user` WebSocket frame
+  and SSE event carry `kind`, and `GET /v3.0/api/runs` and `GET /v3.0/api/runs/{runId}` list `PendingQuestions` with
+  their kind. The terminal answers a yes/no question with `y` or `n`; the desktop shows Yes and No buttons.
 - **Configuration changes reach every surface live.** `EndpointsFileWatcher` and `ConfigFileWatcher` (native file
   events, a one-second poll fallback, a 150 ms debounce) notice any change to `endpoints.json` and the other
   configuration files, including hand edits and other processes. The local server sends `endpoints_changed` and
@@ -47,6 +52,15 @@ released goes under `## [Unreleased]`.
   restarting their server.
 - **`config_changed` names records.** For `mcp-servers.json`, `prompts.json`, `subagents.json`, and `hooks.json` the
   frame carries `recordIds`.
+- **Telemetry for the cloud tunnel, auth, the MCP server, and configuration writes.** New `Mux` meter instruments:
+  `mux.cloud.tunnel.*` (state, connects, handshake time, disconnects, connection lifetime), `mux.cloud.relay.*` and
+  `mux.cloud.ws_channels.active`, `mux.auth.requests{scheme, result}` and `mux.authz.denials{reason}`,
+  `mux.mcp_server.calls` and `.call.duration`, and `mux.config.writes`, `.write.duration`, and `.file_changes`; spans
+  `cloud tunnel connect`, `cloud relay http` (continuing a relayed `traceparent` into the local API), `cloud relay
+  websocket`, `mux_cloud enroll`, `mcp_server tools/call`, and `config write`; enrollment counts as the `mux_cloud`
+  integration. New Grafana dashboard Mux / Cloud Tunnel (`assets/grafana/mux-cloud.json`), new rows on Mux / HTTP
+  (authentication), Mux / Integrations (inbound MCP), and Mux / Jobs & Background (configuration), and three alerts.
+  See TELEMETRY.md.
 
 ### Changed
 

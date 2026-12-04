@@ -403,5 +403,11 @@
   "Hex color such as #1e293b; blank inherits from the base palette.": "Colore esadecimale come #1e293b; vuoto eredita dalla tavolozza di base.",
   "Delete this palette instead of saving": "Elimina questa tavolozza invece di salvarla",
   "Edit color palette": "Modifica tavolozza colori",
-  "New color palette": "Nuova tavolozza colori"
+  "New color palette": "Nuova tavolozza colori",
+  "Choose one or more answers": "Scegli una o più risposte",
+  "Choose an answer": "Scegli una risposta",
+  "Yes": "Sì",
+  "No": "No",
+  "Other...": "Altro...",
+  "Type your answer": "Scrivi la tua risposta"
 }

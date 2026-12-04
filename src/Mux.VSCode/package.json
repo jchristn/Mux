@@ -649,9 +649,9 @@
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",
-    "compile": "tsc -p ./",
+    "compile": "node scripts/build-sdk.mjs && tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "lint": "tsc --noEmit -p ./",
+    "lint": "node scripts/build-sdk.mjs && tsc --noEmit -p ./",
     "i18n": "node scripts/i18n-check.mjs",
     "i18n:gen": "node ../../tools/i18n/gen.js",
     "test:unit": "npm run compile && node --test \"out/test/unit/**/*.test.js\"",
@@ -672,6 +672,7 @@
     "typescript": "^5.5.0"
   },
   "dependencies": {
+    "@mux/sdk": "file:../../sdk/typescript",
     "ws": "^8.21.3"
   }
 }

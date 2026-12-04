@@ -146,7 +146,7 @@ export function activate(context: vscode.ExtensionContext): void {
                 }
 
                 const pick = await vscode.window.showQuickPick(
-                    sessions.map((s) => ({ label: s.Title || s.Id, description: s.Id })),
+                    sessions.map((s) => ({ label: s.title || s.id, description: s.id })),
                     { placeHolder: vscode.l10n.t('Pick a session to mirror its live run') },
                 );
                 if (pick?.description) {
@@ -238,11 +238,11 @@ async function undoRedo(lifecycle: MuxServerLifecycle, action: 'undo' | 'redo'):
     try {
         const client = await lifecycle.getClient(new vscode.CancellationTokenSource().token);
         const result = action === 'undo' ? await client.undoCheckpoint(root) : await client.redoCheckpoint(root);
-        if (result.Restored) {
+        if (result.restored) {
             void vscode.window.showInformationMessage(
                 action === 'undo'
-                    ? vscode.l10n.t('Undid: {0}', result.Label ?? '')
-                    : vscode.l10n.t('Redid: {0}', result.Label ?? ''),
+                    ? vscode.l10n.t('Undid: {0}', result.label ?? '')
+                    : vscode.l10n.t('Redid: {0}', result.label ?? ''),
             );
         } else {
             void vscode.window.showInformationMessage(

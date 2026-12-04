@@ -164,5 +164,8 @@
   "turn.info.modelCalls_one": "{0} appel de modèle",
   "turn.info.modelCalls_many": "{0} appels de modèle",
   "turn.info.modelCalls_other": "{0} appels de modèle",
-  "localServer.portInUse": "Le port {0} sur {1} est déjà utilisé : un autre serveur mux (ou l'agent de la zone de notification) est peut-être déjà en cours d'exécution. Changez le port REST dans les Paramètres ou arrêtez l'autre serveur."
+  "localServer.portInUse": "Le port {0} sur {1} est déjà utilisé : un autre serveur mux (ou l'agent de la zone de notification) est peut-être déjà en cours d'exécution. Changez le port REST dans les Paramètres ou arrêtez l'autre serveur.",
+  "askUser.yes": "Oui",
+  "askUser.no": "Non",
+  "askUser.confirmOther": "Autre : saisissez votre propre réponse et appuyez sur Entrée (facultatif)"
 }

@@ -403,5 +403,11 @@
   "Hex color such as #1e293b; blank inherits from the base palette.": "[Ħḗẋ ƈǿŀǿř şŭƈħ ȧş #1ḗ293ƀ; ƀŀȧƞķ īƞħḗřīŧş ƒřǿḿ ŧħḗ ƀȧşḗ ƥȧŀḗŧŧḗ. ~~~~~~~~~~~~~~~~~~~~~~]",
   "Delete this palette instead of saving": "[Ḓḗŀḗŧḗ ŧħīş ƥȧŀḗŧŧḗ īƞşŧḗȧḓ ǿƒ şȧṽīƞɠ ~~~~~~~~~~~~~]",
   "Edit color palette": "[Ḗḓīŧ ƈǿŀǿř ƥȧŀḗŧŧḗ ~~~~~~]",
-  "New color palette": "[Ƞḗẇ ƈǿŀǿř ƥȧŀḗŧŧḗ ~~~~~~]"
+  "New color palette": "[Ƞḗẇ ƈǿŀǿř ƥȧŀḗŧŧḗ ~~~~~~]",
+  "Choose one or more answers": "[Ƈħǿǿşḗ ǿƞḗ ǿř ḿǿřḗ ȧƞşẇḗřş ~~~~~~~~~]",
+  "Choose an answer": "[Ƈħǿǿşḗ ȧƞ ȧƞşẇḗř ~~~~~~]",
+  "Yes": "[Ẏḗş ~]",
+  "No": "[Ƞǿ ~]",
+  "Other...": "[Ǿŧħḗř... ~~~]",
+  "Type your answer": "[Ŧẏƥḗ ẏǿŭř ȧƞşẇḗř ~~~~~~]"
 }

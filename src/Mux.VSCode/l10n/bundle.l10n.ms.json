@@ -403,5 +403,11 @@
   "Hex color such as #1e293b; blank inherits from the base palette.": "Warna heks seperti #1e293b; kosong mewarisi daripada palet asas.",
   "Delete this palette instead of saving": "Padam palet ini dan bukannya menyimpan",
   "Edit color palette": "Edit palet warna",
-  "New color palette": "Palet warna baharu"
+  "New color palette": "Palet warna baharu",
+  "Choose one or more answers": "Pilih satu atau lebih jawapan",
+  "Choose an answer": "Pilih satu jawapan",
+  "Yes": "Ya",
+  "No": "Tidak",
+  "Other...": "Lain-lain...",
+  "Type your answer": "Taip jawapan anda"
 }

@@ -156,5 +156,8 @@
   "turn.info.summary_other": "ⓘ  {1} · {0} tokens processed",
   "turn.info.modelCalls_one": "{0} model call",
   "turn.info.modelCalls_other": "{0} model calls",
-  "localServer.portInUse": "Port {0} on {1} is already in use: another mux server (or the tray agent) may already be running. Change the REST port in Settings or stop the other server."
+  "localServer.portInUse": "Port {0} on {1} is already in use: another mux server (or the tray agent) may already be running. Change the REST port in Settings or stop the other server.",
+  "askUser.yes": "Yes",
+  "askUser.no": "No",
+  "askUser.confirmOther": "Other: type your own answer and press Enter (optional)"
 }

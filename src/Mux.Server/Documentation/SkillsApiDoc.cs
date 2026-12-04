@@ -42,123 +42,132 @@ namespace Mux.Server.Documentation
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v3.0/api/skills/packs</c>.</summary>
-        public static readonly Action<OpenApiRouteMetadata> SkillPacksList = m => Sec(Init(m, ApiDocTags.Skills,
+        /// <summary>Metadata for <c>GET /v3.0/api/skill-packs</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> SkillPacksList = m => Paged(Sec(Init(m, ApiDocTags.Skills,
             "List skill packs",
-            "Returns the opt-in skill packs shipped with mux, each with its title, description, category, source, license, skill count, and how many of its skills are installed in the user's skills directory.",
-            operationId: "listSkillPacks"))
+            "Returns a page of the bundled skill packs with how many of each pack's skills are installed.",
+            operationId: "listSkillPacks")), "id, title, category")
             .WithResponse(200, OkList("SkillPackDto"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v3.0/api/skills/packs/{id}</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/skill-packs/{id}</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SkillPackGet = m => Sec(Init(m, ApiDocTags.Skills,
-            "Get a skill pack",
-            "Returns one pack with its skills: id, description, category, file count, and whether each is installed. 404 when no pack has the id.",
+            "Read a skill pack",
+            "Returns one pack with its skills and whether each is installed.",
             operationId: "getSkillPack"))
-            .WithParameter(OpenApiParameterMetadata.Path("id", "The pack id, for example engineering."))
+            .WithParameter(PathParam("id", "The pack id."))
             .WithResponse(200, Ok("SkillPackDto"))
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
 
-        /// <summary>Metadata for <c>POST /v3.0/api/skills/packs/install</c>.</summary>
+        /// <summary>Metadata for <c>POST /v3.0/api/skill-packs/{id}/install</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SkillPackInstall = m => Sec(Init(m, ApiDocTags.Skills,
             "Install a skill pack",
-            "Installs every skill in `Pack`, or just `Skill`, into the user's skills directory. Existing folders are skipped: a skill the user created is never replaced, and this pack's own copies are replaced only with `Force`. Returns what was installed and skipped. 400 without a pack, 404 for an unknown pack or skill.",
+            "Installs the pack's skills (or the one named by `skill`) into the skills directory. Skills already installed are skipped unless `force` is true. The body is optional.",
             operationId: "installSkillPack"))
-            .WithRequestBody(Body("SkillPackRequestDto", "The pack (and optionally one skill) to install."))
+            .WithParameter(PathParam("id", "The pack id."))
+            .WithRequestBody(Body("SkillPackRequestDto", "Optional: one skill and the force flag."))
             .WithResponse(200, Ok("SkillPackResultDto"))
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
 
-        /// <summary>Metadata for <c>POST /v3.0/api/skills/packs/remove</c>.</summary>
+        /// <summary>Metadata for <c>POST /v3.0/api/skill-packs/{id}/uninstall</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> SkillPackRemove = m => Sec(Init(m, ApiDocTags.Skills,
-            "Remove a skill pack",
-            "Removes the skills `Pack` installed (or just `Skill`). Only folders the pack installed are removed; one edited since install is kept unless `Force` is set. Returns what was removed and skipped.",
-            operationId: "removeSkillPack"))
-            .WithRequestBody(Body("SkillPackRequestDto", "The pack (and optionally one skill) to remove."))
+            "Uninstall a skill pack",
+            "Removes the pack's installed skills (or the one named by `skill`). Skills edited since they were installed stay unless `force` is true. The body is optional.",
+            operationId: "uninstallSkillPack"))
+            .WithParameter(PathParam("id", "The pack id."))
+            .WithRequestBody(Body("SkillPackRequestDto", "Optional: one skill and the force flag."))
             .WithResponse(200, Ok("SkillPackResultDto"))
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
 
         /// <summary>Metadata for <c>GET /v3.0/api/skills</c>.</summary>
-        public static readonly Action<OpenApiRouteMetadata> List = m => Sec(Init(m, ApiDocTags.Skills,
+        public static readonly Action<OpenApiRouteMetadata> List = m => Paged(Sec(Init(m, ApiDocTags.Skills,
             "List skills",
-            "Returns the discovered skills with their enabled/valid/mutating state and command counts. The SKILL.md body is omitted here.",
-            operationId: "listSkills"))
+            "Returns a page of the installed skills without their bodies. `category` and `enabled` filter; `q` searches the id, title, and description.",
+            operationId: "listSkills")), "id, title, category")
+            .WithParameter(Query("category", "Only skills in this category.", false))
+            .WithParameter(Query("enabled", "`true` or `false`.", false))
             .WithResponse(200, OkList("SkillDto"))
+            .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v3.0/api/skills/detail</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/skills/{id}</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> Detail = m => Sec(Init(m, ApiDocTags.Skills,
             "Read a skill",
-            "Returns a single skill including its SKILL.md `Body`, selected by the `name` query parameter.",
+            "Returns one skill with its SKILL.md body.",
             operationId: "getSkill"))
-            .WithParameter(Query("name", "The skill name to read.", true))
+            .WithParameter(PathParam("id", "The skill id (its folder name)."))
             .WithResponse(200, Ok("SkillDto"))
-            .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
-
-        /// <summary>Metadata for <c>PUT /v3.0/api/skills/enabled</c>.</summary>
-        public static readonly Action<OpenApiRouteMetadata> Enabled = m => Sec(Init(m, ApiDocTags.Skills,
-            "Enable or disable a skill",
-            "Sets the enabled state of the skill named by `Id`. Returns the refreshed skill list.",
-            operationId: "setSkillEnabled"))
-            .WithRequestBody(Body("SkillToggleRequest", "The skill id and desired enabled state."))
-            .WithResponse(200, OkList("SkillDto"))
-            .WithResponse(400, BadRequest())
-            .WithResponse(401, Unauthorized());
-
-        /// <summary>Metadata for <c>PUT /v3.0/api/skills/category</c>.</summary>
-        public static readonly Action<OpenApiRouteMetadata> Category = m => Sec(Init(m, ApiDocTags.Skills,
-            "Set or clear a skill's category",
-            "Stores a per-user category override for the skill named by `Id` in skills.json (SKILL.md is never rewritten). The value is normalized to kebab-case (`Code Review` becomes `code-review`); a null or blank `Category` clears the override so the skill uses its SKILL.md category again. Returns the updated skill. 400 for a malformed category, 404 for an unknown skill.",
-            operationId: "setSkillCategory"))
-            .WithRequestBody(Body("SkillCategoryRequest", "The skill id and its new category, or null to clear."))
-            .WithResponse(200, Ok("SkillDto"))
-            .WithResponse(400, BadRequest())
-            .WithResponse(401, Unauthorized())
-            .WithResponse(404, NotFound());
-
-        /// <summary>Metadata for <c>GET /v3.0/api/skills/categories</c>.</summary>
-        public static readonly Action<OpenApiRouteMetadata> Categories = m => Sec(Init(m, ApiDocTags.Skills,
-            "List skill categories",
-            "Returns the categories in use with their skill counts (canonical categories first, in canonical order) and `Known`, the canonical categories a client should offer when editing.",
-            operationId: "listSkillCategories"))
-            .WithResponse(200, Ok("SkillCategoriesDto"))
-            .WithResponse(401, Unauthorized());
 
         /// <summary>Metadata for <c>POST /v3.0/api/skills</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> Create = m => Sec(Init(m, ApiDocTags.Skills,
             "Create a skill",
-            "Creates a new skill from a `Name` and a SKILL.md `Body`. Returns the refreshed skill list.",
+            "Scaffolds a new skill folder named `name` and, when `body` is given, writes it as the SKILL.md. Returns the created skill.",
             operationId: "createSkill"))
-            .WithRequestBody(Body("SkillEditRequest", "The new skill's name and SKILL.md body."))
-            .WithResponse(200, OkList("SkillDto"))
+            .WithRequestBody(Body("SkillWriteRequest", "The skill id and optional SKILL.md text."))
+            .WithResponse(201, Created("SkillDto"))
             .WithResponse(400, BadRequest())
-            .WithResponse(401, Unauthorized());
+            .WithResponse(401, Unauthorized())
+            .WithResponse(409, Conflict());
 
-        /// <summary>Metadata for <c>PUT /v3.0/api/skills/body</c>.</summary>
+        /// <summary>Metadata for <c>PUT /v3.0/api/skills/{id}</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> BodyPut = m => Sec(Init(m, ApiDocTags.Skills,
-            "Edit a skill's body",
-            "Replaces the SKILL.md `Body` of the skill named by `Id` (or `Name`). Returns the refreshed skill list.",
-            operationId: "setSkillBody"))
-            .WithRequestBody(Body("SkillEditRequest", "The target skill and its new SKILL.md body."))
-            .WithResponse(200, OkList("SkillDto"))
-            .WithResponse(400, BadRequest())
-            .WithResponse(401, Unauthorized());
-
-        /// <summary>Metadata for <c>DELETE /v3.0/api/skills</c>.</summary>
-        public static readonly Action<OpenApiRouteMetadata> Delete = m => Sec(Init(m, ApiDocTags.Skills,
-            "Delete a skill",
-            "Deletes the skill named by the `name` query parameter. Returns the refreshed skill list.",
-            operationId: "deleteSkill"))
-            .WithParameter(Query("name", "The skill name to delete.", true))
-            .WithResponse(200, OkList("SkillDto"))
+            "Replace a skill's SKILL.md",
+            "Overwrites the skill's SKILL.md with `body` and returns the skill.",
+            operationId: "replaceSkill"))
+            .WithParameter(PathParam("id", "The skill id (its folder name)."))
+            .WithRequestBody(Body("SkillWriteRequest", "The SKILL.md text (`name` is ignored)."))
+            .WithResponse(200, Ok("SkillDto"))
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
+
+        /// <summary>Metadata for <c>PUT /v3.0/api/skills/{id}/enabled</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> Enabled = m => Sec(Init(m, ApiDocTags.Skills,
+            "Enable or disable a skill",
+            "Sets whether the skill is offered to the model and returns the skill.",
+            operationId: "setSkillEnabled"))
+            .WithParameter(PathParam("id", "The skill id (its folder name)."))
+            .WithRequestBody(Body("SkillEnabledRequest", "The desired state."))
+            .WithResponse(200, Ok("SkillDto"))
+            .WithResponse(400, BadRequest())
+            .WithResponse(401, Unauthorized())
+            .WithResponse(404, NotFound());
+
+        /// <summary>Metadata for <c>PUT /v3.0/api/skills/{id}/category</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> Category = m => Sec(Init(m, ApiDocTags.Skills,
+            "Set a skill's category",
+            "Sets or (with a null or blank `category`) clears the category override; SKILL.md is never rewritten. Returns the skill.",
+            operationId: "setSkillCategory"))
+            .WithParameter(PathParam("id", "The skill id (its folder name)."))
+            .WithRequestBody(Body("SkillCategoryRequestDto", "The category, or null to clear the override."))
+            .WithResponse(200, Ok("SkillDto"))
+            .WithResponse(400, BadRequest())
+            .WithResponse(401, Unauthorized())
+            .WithResponse(404, NotFound());
+
+        /// <summary>Metadata for <c>DELETE /v3.0/api/skills/{id}</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> Delete = m => Sec(Init(m, ApiDocTags.Skills,
+            "Delete a skill",
+            "Deletes the skill's folder and returns the skill as it was.",
+            operationId: "deleteSkill"))
+            .WithParameter(PathParam("id", "The skill id (its folder name)."))
+            .WithResponse(200, Ok("SkillDto"))
+            .WithResponse(401, Unauthorized())
+            .WithResponse(404, NotFound());
+
+        /// <summary>Metadata for <c>GET /v3.0/api/skill-categories</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> Categories = m => Paged(Sec(Init(m, ApiDocTags.Skills,
+            "List skill categories",
+            "Returns a page of the categories in use and the canonical categories (`known`), each with how many skills it holds. Canonical categories come first, in the order clients should offer them.",
+            operationId: "listSkillCategories")), "category, count")
+            .WithResponse(200, OkList("SkillCategoryCount"))
+            .WithResponse(401, Unauthorized());
     }
 }

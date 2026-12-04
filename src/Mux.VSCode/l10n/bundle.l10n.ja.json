@@ -403,5 +403,11 @@
   "Hex color such as #1e293b; blank inherits from the base palette.": "#1e293b のような 16 進カラー。空欄の場合はベース パレットから継承します。",
   "Delete this palette instead of saving": "保存せずにこのパレットを削除",
   "Edit color palette": "カラー パレットを編集",
-  "New color palette": "新しいカラー パレット"
+  "New color palette": "新しいカラー パレット",
+  "Choose one or more answers": "1 つ以上の回答を選択",
+  "Choose an answer": "回答を選択",
+  "Yes": "はい",
+  "No": "いいえ",
+  "Other...": "その他...",
+  "Type your answer": "回答を入力"
 }
