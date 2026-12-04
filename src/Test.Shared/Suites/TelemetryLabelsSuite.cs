@@ -9,10 +9,12 @@ namespace Test.Shared.Suites
     using System.Linq;
     using System.Reflection;
     using System.Runtime.CompilerServices;
+    using System.Text.Json;
     using System.Text.RegularExpressions;
     using System.Threading;
     using System.Threading.Tasks;
     using Mux.Core.Observability;
+    using Test.Shared.Support;
     using Touchstone.Core;
 
     /// <summary>
@@ -55,7 +57,8 @@ namespace Test.Shared.Suites
             return new TestSuiteDescriptor(Suite, "Every Mux instrument has allowlisted, bounded labels", new List<TestCaseDescriptor>
             {
                 new TestCaseDescriptor(Suite, "EveryInstrumentLabelAllowlisted", "Every instrument on the Mux meter is measured and uses only allowlisted, bounded tag keys and values", EveryInstrumentLabelAllowlistedAsync),
-                new TestCaseDescriptor(Suite, "HistogramsHaveBuckets", "Every Mux histogram is in exactly one bucket group and is measured in seconds", HistogramsHaveBucketsAsync)
+                new TestCaseDescriptor(Suite, "HistogramsHaveBuckets", "Every Mux histogram is in exactly one bucket group and is measured in seconds", HistogramsHaveBucketsAsync),
+                new TestCaseDescriptor(Suite, "DashboardsUseKnownMetrics", "Every mux_ series a Grafana dashboard queries is a Prometheus name of an instrument on the Mux meter", DashboardsUseKnownMetricsAsync)
             });
         }
 
@@ -141,9 +144,86 @@ namespace Test.Shared.Suites
             return Task.CompletedTask;
         }
 
+        private static Task DashboardsUseKnownMetricsAsync(CancellationToken ct)
+        {
+            foreach (Type type in _TelemetryTypes) RuntimeHelpers.RunClassConstructor(type.TypeHandle);
+            HashSet<string> known = new HashSet<string>(StringComparer.Ordinal);
+            using (MeterListener listener = new MeterListener())
+            {
+                listener.InstrumentPublished = (Instrument instrument, MeterListener l) =>
+                {
+                    if (instrument.Meter.Name != MuxTelemetryNames.MeterName) return;
+                    lock (known)
+                    {
+                        foreach (string name in PrometheusNames(instrument)) known.Add(name);
+                    }
+                };
+                listener.Start();
+            }
+
+            string folder = RepositoryRoot.Combine("assets/grafana");
+            List<string> files = Directory.GetFiles(folder, "mux-*.json").OrderBy((string f) => f, StringComparer.Ordinal).ToList();
+            MuxAssert.IsTrue(files.Any((string f) => Path.GetFileName(f) == "mux-cloud.json"), "mux-cloud.json is shipped");
+            List<string> unknown = new List<string>();
+            foreach (string file in files)
+            {
+                using (JsonDocument doc = JsonDocument.Parse(File.ReadAllText(file)))
+                {
+                    foreach (string expr in Expressions(doc.RootElement))
+                    {
+                        string unquoted = Regex.Replace(expr, "\"[^\"]*\"", "\"\"");
+                        foreach (Match match in Regex.Matches(unquoted, "\\bmux_[a-z0-9_]+"))
+                        {
+                            if (!known.Contains(match.Value)) unknown.Add(Path.GetFileName(file) + ": " + match.Value);
+                        }
+                    }
+                }
+            }
+
+            MuxAssert.IsTrue(unknown.Count == 0, "dashboard series with no instrument: " + string.Join(", ", unknown.Distinct(StringComparer.Ordinal)));
+            return Task.CompletedTask;
+        }
+
         #endregion
 
         #region Helpers
+
+        // The series a Prometheus exporter writes for an instrument: dots become underscores, "s" adds _seconds, counters
+        // add _total, histograms add _bucket, _count, and _sum. Bracketed units ({run}) add nothing.
+        private static IEnumerable<string> PrometheusNames(Instrument instrument)
+        {
+            string name = instrument.Name.Replace('.', '_');
+            if (instrument.Unit == "s") name += "_seconds";
+            Type type = instrument.GetType();
+            Type? definition = type.IsGenericType ? type.GetGenericTypeDefinition() : null;
+            if (definition == typeof(Counter<>) || definition == typeof(ObservableCounter<>)) return new string[] { name + "_total" };
+            if (definition == typeof(Histogram<>)) return new string[] { name + "_bucket", name + "_count", name + "_sum" };
+            return new string[] { name };
+        }
+
+        private static IEnumerable<string> Expressions(JsonElement element)
+        {
+            if (element.ValueKind == JsonValueKind.Object)
+            {
+                foreach (JsonProperty property in element.EnumerateObject())
+                {
+                    if ((property.Name == "expr" || property.Name == "query" || property.Name == "definition") && property.Value.ValueKind == JsonValueKind.String)
+                    {
+                        yield return property.Value.GetString() ?? string.Empty;
+                        continue;
+                    }
+
+                    foreach (string nested in Expressions(property.Value)) yield return nested;
+                }
+            }
+            else if (element.ValueKind == JsonValueKind.Array)
+            {
+                foreach (JsonElement item in element.EnumerateArray())
+                {
+                    foreach (string nested in Expressions(item)) yield return nested;
+                }
+            }
+        }
 
         private static void Observe(ConcurrentDictionary<string, ConcurrentBag<string>> seen, Instrument instrument, ReadOnlySpan<KeyValuePair<string, object?>> tags)
         {

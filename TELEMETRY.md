@@ -182,7 +182,7 @@ context error, or an unhandled exception), `max_iterations_reached`, `budget_exc
 
 | Instrument (Prometheus name) | Type | Unit | Labels | Description |
 |---|---|---|---|---|
-| `mux.integration.requests` (`mux_integration_requests_total`) | counter | `{request}` | `service`, `operation`, `outcome` | Every outbound call. `service`/`operation`: `llm` (`chat_stream`, `chat`, `model_load`), `mcp` (`connect`, `tools/list`, `tools/call`), `web_search` (`search`), `git` (the git subcommand: `add`, `write-tree`, `commit-tree`, `read-tree`, `ls-files`, `ls-tree`, `rev-parse`, `status`, ...), `hook` (the hook event: `sessionstart`, `userpromptsubmit`, `sessionend`). Outcome: `success`, `failure` (the call answered with a failure: MCP `isError`, git non-zero exit, hook non-zero exit), `error`, `timeout`, `cancelled`. |
+| `mux.integration.requests` (`mux_integration_requests_total`) | counter | `{request}` | `service`, `operation`, `outcome` | Every outbound call. `service`/`operation`: `llm` (`chat_stream`, `chat`, `model_load`), `mcp` (`connect`, `tools/list`, `tools/call`), `web_search` (`search`), `git` (the git subcommand: `add`, `write-tree`, `commit-tree`, `read-tree`, `ls-files`, `ls-tree`, `rev-parse`, `status`, ...), `hook` (the hook event: `sessionstart`, `userpromptsubmit`, `sessionend`), `mux_cloud` (`enroll`, `sign_out`). Outcome: `success`, `failure` (the call answered with a failure: MCP `isError`, git non-zero exit, hook non-zero exit), `error`, `timeout`, `cancelled`. |
 | `mux.integration.duration` (`mux_integration_duration_seconds`) | histogram | s | same | Outbound call latency. |
 
 Hosts also subscribe to the BCL `System.Net.Http` meter, so `http_client_request_duration_seconds` (labels
@@ -220,6 +220,63 @@ Hosts also subscribe to the BCL `System.Net.Http` meter, so `http_client_request
 | `mux.config.mcp_servers` (`mux_config_mcp_servers`) | gauge | none | Configured MCP servers (count only). |
 | `mux.config.max_concurrency` (`mux_config_max_concurrency`) | gauge | none | Configured job concurrency limit. |
 
+### Mux Cloud tunnel and relay
+
+The tunnel client (`CloudTunnelClient`) and relay forwarder (`CloudRelayForwarder`) on a machine enrolled in Mux Cloud.
+`reason` is a stable reason code: `credential_rejected`, `removed`, `upgrade_required`, `unreachable`,
+`connection_dropped`, `heartbeat_timeout`, `replaced`, `server_restarting`, `rate_limited`, `handshake_rejected`,
+`clock_skew`, `turned_off` (the client was stopped), `none`, or `other`. Close descriptions and machine ids never
+become labels.
+
+| Instrument (Prometheus name) | Type | Unit | Labels | Description |
+|---|---|---|---|---|
+| `mux.cloud.tunnel.state` (`mux_cloud_tunnel_state`) | gauge | `{tunnel}` | `state` | Running tunnel clients in each state: `disabled`, `connecting`, `connected`, `reconnecting`, `signed_out`, `revoked`. Every state is reported (0 when none). |
+| `mux.cloud.tunnel.connects` (`mux_cloud_tunnel_connects_total`) | counter | `{attempt}` | `outcome`, `reason` | Connection attempts: `connected` (reason `none`), `failed` (with the reason), `cancelled` (the client stopped mid-handshake). |
+| `mux.cloud.tunnel.handshake.duration` (`mux_cloud_tunnel_handshake_duration_seconds`) | histogram | s | `outcome` | Time from dialing Mux Cloud to the welcome or refusal. |
+| `mux.cloud.tunnel.disconnects` (`mux_cloud_tunnel_disconnects_total`) | counter | `{disconnect}` | `reason` | Established tunnels that ended. |
+| `mux.cloud.tunnel.connection.duration` (`mux_cloud_tunnel_connection_duration_seconds`) | histogram | s | `reason` | How long established tunnels stayed up. |
+| `mux.cloud.relay.requests` (`mux_cloud_relay_requests_total`) | counter | `{request}` | `kind`, `outcome` | Relayed traffic. `kind`: `http` or `websocket`. `outcome`: `success` (the response streamed to its end, whatever its status, or the channel closed normally), `rejected` (the stream cap was reached), `cancelled` (the cloud cancelled or the tunnel closed), `error` (the local API was unreachable or the request was malformed). |
+| `mux.cloud.relay.duration` (`mux_cloud_relay_duration_seconds`) | histogram | s | `kind`, `outcome` | Relayed request time on the machine, streaming included; for `websocket`, the channel's lifetime. |
+| `mux.cloud.ws_channels.active` (`mux_cloud_ws_channels_active`) | up/down counter | `{channel}` | none | Relayed WebSocket channels open now. |
+
+Enrollment (`mux cloud login`) and sign-out are outbound calls to Mux Cloud: they count under
+`mux.integration.requests` with `service="mux_cloud"` and `operation` `enroll` or `sign_out` (outcome `failure` when
+Mux Cloud refused, `error` when it could not be reached).
+
+### Authentication and authorization
+
+The local server (`mux serve`, the tray agent, the desktop app) counts every authentication decision and every
+refusal (audit row AUTH-12). Watson's `watson_auth_*` series also fill, since authentication runs in Watson's
+`AuthenticateRequest` hook.
+
+| Instrument (Prometheus name) | Type | Unit | Labels | Description |
+|---|---|---|---|---|
+| `mux.auth.requests` (`mux_auth_requests_total`) | counter | `{request}` | `scheme`, `result` | One per request that reaches the hook (every route except the anonymous ones such as health and the OpenAPI document). `scheme`: `bearer` (an API key, including relayed Mux Cloud requests), `ticket` (a WebSocket ticket), `session` (the dashboard cookie), `none`. `result`: `success`, `failure` (a credential was presented and refused, including a rate-limited source), `anonymous`. |
+| `mux.authz.denials` (`mux_authz_denials_total`) | counter | `{denial}` | `reason` | One per refused request: every 401, 403, and 429 answer, plus refusals sent as WebSocket error frames. `reason`: `unauthenticated` (401), `rate_limited` (429), `origin_not_allowed` (a foreign browser origin), `remote_tool_approval_disabled` (a relayed approval while `cloud.allowRemoteToolApproval` is off), `loopback_only` (Mux Cloud sign-in from anywhere but this machine), `forbidden` (any other 403), or `other`. |
+
+### MCP server (inbound)
+
+Tool calls into `mux mcp serve` from MCP clients. `tool` is one of the eight tools the server can register (`run`,
+`list_sessions`, `get_session`, `list_endpoints`, `list_skills`, `bash`, `powershell`, `run_skill`), else `other`.
+
+| Instrument (Prometheus name) | Type | Unit | Labels | Description |
+|---|---|---|---|---|
+| `mux.mcp_server.calls` (`mux_mcp_server_calls_total`) | counter | `{call}` | `tool`, `transport`, `outcome` | `transport`: `stdio` or `http`. `outcome`: `success`, `failure` (the tool refused the call, an MCP `isError` result), `error`, `cancelled`. |
+| `mux.mcp_server.call.duration` (`mux_mcp_server_call_duration_seconds`) | histogram | s | `tool`, `transport`, `outcome` | Call duration (`run` includes the whole agent turn). |
+
+### Configuration writes
+
+Locked write transactions of the configuration files: the per-record stores (MCP servers, prompts, subagents, hooks,
+keybindings, pricing, search providers), `endpoints.json`, and `settings.json`, whoever writes them (REST routes, the
+TUI, the desktop app, the CLI). `file` is a fixed name (`settings`, `endpoints`, `mcp_servers`, `prompts`,
+`system_prompt`, `subagents`, `hooks`, `keybindings`, `pricing`, `skills`) or `other`; never a path.
+
+| Instrument (Prometheus name) | Type | Unit | Labels | Description |
+|---|---|---|---|---|
+| `mux.config.writes` (`mux_config_writes_total`) | counter | `{write}` | `file`, `outcome` | `written`, `unchanged` (the change left the file as it was, so nothing was written), `rejected` (the change refused the edit: not found, name conflict, failed precondition, invalid value), `timeout` (the file lock stayed busy), `error` (the file could not be read, parsed, or written), `cancelled`. |
+| `mux.config.write.duration` (`mux_config_write_duration_seconds`) | histogram | s | `file`, `outcome` | Transaction time, lock wait included. |
+| `mux.config.file_changes` (`mux_config_file_changes_total`) | counter | `{change}` | `file` | File changes a configuration watcher reported, by any writer (this process, another mux process, or a hand edit). Counted per watcher. |
+
 ### From Watson and the runtime (not mux-defined)
 
 - **Watson** (`Mux.Server`): `http_server_request_duration_seconds` (labels `http_request_method`, `http_route` as the
@@ -250,6 +307,12 @@ recorded as an `exception` event (type and message, no stack trace).
 | `session save` / `session load` | internal | caller | `mux.session.id`, `mux.session.found` | `list` and `delete` are metrics only (a listing would otherwise emit one span per file). |
 | `checkpoint capture` / `checkpoint restore` | internal | caller | none | Children: `git <subcommand>` client spans (`process.executable.name`, `process.exit.code`). |
 | `usage write_batch` | internal | root (background) | `mux.usage.batch_size` | One per SQLite batch. |
+| `cloud tunnel connect` | client | root (never current, so nothing on the tunnel loop nests under it) | `server.address`, `mux.cloud.reason` on failure | One per dial of Mux Cloud, ending at the welcome (Ok) or the refusal (Error with `error.type` = the reason code). |
+| `cloud relay http` | server | the relayed request's `traceparent` when it carries one, else a root | `http.request.method`, `http.response.status_code` | One per relayed request. Its context is propagated to the local API, so Watson's request span (and the `agent run` under it) nests here. Error when the local API is unreachable. |
+| `cloud relay websocket` | server | root | `http.request.method` | Covers opening the local WebSocket for a relayed channel; the channel's lifetime is the `mux.cloud.relay.duration` metric. The local upgrade request carries the span's `traceparent`. |
+| `mux_cloud enroll` / `mux_cloud sign_out` | client | caller | `http.response.status_code` on a refusal | Calls to Mux Cloud from `mux cloud login` and sign-out. |
+| `mcp_server tools/call` | server | caller, or a root | `gen_ai.tool.name`, `mux.mcp.transport`, `rpc.method` | One per inbound `mux mcp serve` tool call. Error with `error.type` `tool_error` when the tool refuses the call. Arguments and results are never recorded. |
+| `config write` | internal | caller | `mux.config.file` (the fixed file name) | One per configuration write transaction. Error on `timeout` and `error` outcomes. |
 
 Watson adds one `{method} {route}` server span per HTTP request (activity source `Watson`) with `http.request.method`,
 `http.route`, `http.response.status_code`, `url.scheme`, and client detail. Hosts also subscribe to `System.Net.Http`, so
@@ -264,6 +327,11 @@ A typical `mux serve` chat trace: `POST /v3.0/api/chat` (Watson) > `agent run` >
   continues into mux.
 - **Outbound HTTP**: LLM providers, MCP-over-HTTP servers, and web-search providers receive a `traceparent` header
   from the active `llm`/`mcp` span (BCL `HttpClient` propagation; verified by test).
+- **Mux Cloud relay**: a relayed request that carries a `traceparent` (from the browser, phone, or Mux Cloud) continues
+  that trace in the `cloud relay http` span, and the machine forwards the relay span's own context to its local API in
+  place of the relayed header, so the local request span nests under it (verified by test). A request without one
+  starts a new trace at the relay span. A relayed WebSocket open has no headers in the tunnel protocol, so its span is a
+  root; the local upgrade carries that span's `traceparent`.
 - **Background hand-offs**: a job captures the trace context at submission and its worker parents the `job` span to it.
   Async-iterator boundaries (the agent loop and LLM stream) re-establish the run and LLM spans as current at every step,
   so nested work never attaches to the wrong parent. Background loops (usage writer, MCP refresh) start their own roots
@@ -309,11 +377,12 @@ Instance selectors and links to the others.
 | Dashboard | UID | Answers |
 |---|---|---|
 | Mux / Overview | `mux-overview` | Is mux up and healthy? Processes reporting, version, collector up, active runs and jobs, run/LLM/HTTP error ratios, run latency, where run time goes (p95 by stage), integration errors, recent failing traces. Start here. |
-| Mux / HTTP | `mux-http` | Which REST route is slow or failing? Rate by route and status, latency quantiles, top routes by p95, 5xx by route. |
+| Mux / HTTP | `mux-http` | Which REST route is slow or failing? Rate by route and status, latency quantiles, top routes by p95, 5xx by route, authentication by scheme and result, and denials by reason. |
 | Mux / Agent Workflow | `mux-agent` | Why is a run slow or failing? Runs by outcome and call kind, per-stage p95 and time share, stage failures, errors by type, tool calls and p95 by tool, approvals, compactions, subagents, slowest runs in Tempo. |
 | Mux / LLM Providers | `mux-llm` | Is a provider the cause? Requests and error ratio by provider, p95 by provider and operation, time to first token, tokens per second, retries, raw HTTP client timing per host. |
-| Mux / Integrations | `mux-integrations` | Is a downstream the cause? Calls, error ratio, and p95 by service and operation; MCP, web search, git, and hooks; failing client spans. |
-| Mux / Jobs & Background | `mux-jobs` | Are background jobs stuck? Jobs by outcome, queued vs run p95, slots, time since last success, write-lease waits, usage writer health, session store, run registry, checkpoints, runtime health, and mux logs from Loki. |
+| Mux / Integrations | `mux-integrations` | Is a downstream the cause? Calls, error ratio, and p95 by service and operation; MCP, web search, git, and hooks; failing client spans; inbound `mux mcp serve` tool calls and p95 by tool. |
+| Mux / Jobs & Background | `mux-jobs` | Are background jobs stuck? Jobs by outcome, queued vs run p95, slots, time since last success, write-lease waits, usage writer health, session store, run registry, checkpoints, runtime health, mux logs from Loki, and configuration writes and watcher changes by file. |
+| Mux / Cloud Tunnel | `mux-cloud` | Is this machine reachable through Mux Cloud? Tunnels by state, connection attempts and handshake p95, disconnects by reason, connection lifetime, relayed requests and WebSocket channels by outcome with p95, and enrollment calls. |
 
 ## Recommended alerts
 
@@ -331,6 +400,9 @@ Shipped in [`docker/prometheus-alerts.yaml`](docker/prometheus-alerts.yaml). Thr
 | `MuxWriteLeaseTimeouts` | `increase(mux_write_lease_wait_duration_seconds_count{outcome="timeout"}[15m]) > 0` | immediate |
 | `MuxUsageEventsLost` | `increase(mux_usage_events_total{outcome=~"dropped|write_failed"}[15m]) > 0` | immediate |
 | `MuxHttp5xxRatioHigh` | 5xx / all `http_server_request_duration_seconds_count` > 0.05 | 5m |
+| `MuxCloudTunnelSignedOut` | `mux_cloud_tunnel_state{state=~"signed_out\|revoked"}` > 0 | 5m |
+| `MuxCloudTunnelFlapping` | `increase(mux_cloud_tunnel_disconnects_total{reason!="turned_off"}[15m]) > 5` | immediate |
+| `MuxAuthDenialsHigh` | `increase(mux_authz_denials_total{reason=~"unauthenticated\|rate_limited"}[15m]) > 50` | immediate |
 
 ## Guarantees: cost, safety, cardinality
 
@@ -338,8 +410,11 @@ Shipped in [`docker/prometheus-alerts.yaml`](docker/prometheus-alerts.yaml). Thr
   An export host that fails to start leaves mux running without export.
 - **Near-zero cost when unobserved**: with no listener, `StartActivity` returns null and instruments are inert.
 - **Bounded labels**: label values come from fixed sets (stages, outcomes, adapter types, built-in tool names, git
-  subcommands, hook events); free-form codes are normalized to `[a-z0-9_./-]{1,48}` or `other`. MCP and skill tool
-  names, model names, endpoint names, session/run/job ids, and URLs appear only on spans.
+  subcommands, hook events, tunnel states and reason codes, auth schemes and denial reasons, the eight `mux mcp serve`
+  tools, configuration file names); free-form codes are normalized to `[a-z0-9_./-]{1,48}` or `other`. MCP and skill
+  tool names, model names, endpoint names, session/run/job/machine ids, paths, and URLs appear only on spans. The
+  `TelemetryLabels` suite enforces this: every instrument on the `Mux` meter must be exercised, use only allowlisted
+  tag keys, and report bounded values, and every series a dashboard queries must exist.
 - **No secrets or payloads**: prompts, completions, tool arguments and results, API keys, and query strings are never
   recorded. Exception messages are recorded on spans (they can contain a file path or provider error text).
 - **No in-process quantiles**: histograms carry raw buckets; Grafana derives p50/p95/p99.
@@ -350,6 +425,10 @@ Shipped in [`docker/prometheus-alerts.yaml`](docker/prometheus-alerts.yaml). Thr
   `mcp tools/call` client span still times the call).
 - Run frames **published** to a hub by another process over the WebSocket bridge (desktop or TUI mirroring) do not
   carry trace context across the socket.
+- `mux mcp serve` tool calls do not adopt a caller's `traceparent` (the Voltaic MCP host does not expose request
+  headers to tool handlers), so each `mcp_server tools/call` span starts its own trace.
+- A relayed WebSocket channel's span cannot continue the browser's trace: the tunnel's `ws.open` frame carries no
+  headers.
 - On .NET 8, `System.Net.Http` emits metrics but not activity-source spans; outbound HTTP timing is still covered by
   the `llm`/`mcp`/`web_search` client spans and `http_client_*` metrics.
 - The desktop app's in-process logs are not exported (its embedded server lives in `Mux.Desktop.Core`, a library);
