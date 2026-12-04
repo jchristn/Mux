@@ -766,7 +766,7 @@ namespace Test.Shared.Suites
                             put.Content = new StringContent("{\"id\":\"sc-1\",\"title\":\"T\",\"endpointName\":\"local\",\"model\":\"m\",\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}", System.Text.Encoding.UTF8, "application/json");
                             http.SendAsync(put).GetAwaiter().GetResult();
 
-                            string frame = await ReceiveTextAsync(ws, ct).ConfigureAwait(false);
+                            string frame = await ReceiveTextAsync(ws, ct).ConfigureAwait(false); for (int skip = 0; skip < 5 && frame.Contains("\"config_changed\"", StringComparison.Ordinal); skip++) frame = await ReceiveTextAsync(ws, ct).ConfigureAwait(false); // another suite's settings write
                             MuxAssert.Contains("sessions_changed", frame, "the all-subscriber is notified of the list change");
                         }
                         finally
