@@ -6,6 +6,7 @@ import { relayBase } from '../lib/basePath';
 import { ApiClient } from './client';
 
 export { ApiClient } from './client';
+export type { RawResult } from './client';
 export { ApiError, ClientErrorCodes } from './ApiError';
 export * from './pending';
 export type * from './types';

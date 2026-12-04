@@ -144,6 +144,14 @@ export function parseDraft(field: SettingsFieldInfo, draft: DraftValue): { value
       if (value < min || value > max) return { problem: { key: 'OutOfRange', values: { min, max } } };
       return { value };
     }
+    case 'number': {
+      const value = Number(text.trim());
+      if (!text.trim() || !Number.isFinite(value)) return { problem: { key: 'Number' } };
+      const min = field.minimum ?? -Number.MAX_VALUE;
+      const max = field.maximum ?? Number.MAX_VALUE;
+      if (value < min || value > max) return { problem: { key: 'OutOfRange', values: { min, max } } };
+      return { value };
+    }
     case 'enum':
       return (field.allowedValues ?? []).includes(text) ? { value: text } : { problem: { key: 'InvalidValue' } };
     case 'stringList': {
