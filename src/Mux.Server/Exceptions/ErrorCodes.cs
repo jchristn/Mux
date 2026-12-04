@@ -89,6 +89,16 @@ namespace Mux.Server.Exceptions
         /// </summary>
         public const string Unavailable = "Unavailable";
 
+        /// <summary>
+        /// No host can restart the server (<c>POST /v3.0/api/restart</c>, 409).
+        /// </summary>
+        public const string RestartUnavailable = "RestartUnavailable";
+
+        /// <summary>
+        /// <c>settings.json</c> could not be written (409).
+        /// </summary>
+        public const string SettingsNotWritable = "SettingsNotWritable";
+
         #endregion
     }
 }

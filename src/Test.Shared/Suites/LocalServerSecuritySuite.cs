@@ -302,18 +302,18 @@ namespace Test.Shared.Suites
         {
             using LocalServerFixture f = LocalServerFixture.Start(Key);
             string wsBase = "ws://127.0.0.1:" + f.Port + "/v3.0/ws";
-            MuxAssert.Contains("\"code\":\"unauthorized\"", await FirstFrameAsync(new ClientWebSocket(), wsBase + "?apiKey=" + Key, ct).ConfigureAwait(false), "the key in the URL is refused");
-            MuxAssert.Contains("server.connected", await FirstFrameAsync(TestWebSockets.Bearer(new ClientWebSocket(), Key), wsBase, ct).ConfigureAwait(false), "bearer header accepted");
+            MuxAssert.Contains("\"code\":\"Unauthorized\"", await FirstFrameAsync(new ClientWebSocket(), wsBase + "?apiKey=" + Key, ct).ConfigureAwait(false), "the key in the URL is refused");
+            MuxAssert.Contains("server_connected", await FirstFrameAsync(TestWebSockets.Bearer(new ClientWebSocket(), Key), wsBase, ct).ConfigureAwait(false), "bearer header accepted");
             string cookie = (await f.SignInAsync("{\"ApiKey\":\"" + Key + "\"}", ct).ConfigureAwait(false))!;
             using HttpResponseMessage issued = await f.SendAsync(HttpMethod.Post, "/v3.0/api/ws-tickets", null, null, new Dictionary<string, string> { ["Cookie"] = cookie, ["Origin"] = f.BaseUrl }, ct).ConfigureAwait(false);
             MuxAssert.AreEqual(201, (int)issued.StatusCode, "the signed-in dashboard gets a ticket");
             using JsonDocument doc = JsonDocument.Parse(await issued.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
             string ticket = doc.RootElement.GetProperty("ticket").GetString()!;
-            MuxAssert.Contains("server.connected", await FirstFrameAsync(new ClientWebSocket(), wsBase + "?ticket=" + ticket, ct).ConfigureAwait(false), "the ticket opens the socket");
-            MuxAssert.Contains("\"code\":\"unauthorized\"", await FirstFrameAsync(new ClientWebSocket(), wsBase + "?ticket=" + ticket, ct).ConfigureAwait(false), "a ticket works once");
+            MuxAssert.Contains("server_connected", await FirstFrameAsync(new ClientWebSocket(), wsBase + "?ticket=" + ticket, ct).ConfigureAwait(false), "the ticket opens the socket");
+            MuxAssert.Contains("\"code\":\"Unauthorized\"", await FirstFrameAsync(new ClientWebSocket(), wsBase + "?ticket=" + ticket, ct).ConfigureAwait(false), "a ticket works once");
             ClientWebSocket cookieOnly = new ClientWebSocket();
             cookieOnly.Options.SetRequestHeader("Cookie", cookie);
-            MuxAssert.Contains("\"code\":\"unauthorized\"", await FirstFrameAsync(cookieOnly, wsBase, ct).ConfigureAwait(false), "the cookie alone does not open a WebSocket");
+            MuxAssert.Contains("\"code\":\"Unauthorized\"", await FirstFrameAsync(cookieOnly, wsBase, ct).ConfigureAwait(false), "the cookie alone does not open a WebSocket");
         }
 
         private static async Task FailedAuthRateLimitedAsync(CancellationToken ct)

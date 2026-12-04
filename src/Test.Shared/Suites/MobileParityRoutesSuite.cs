@@ -52,11 +52,11 @@ namespace Test.Shared.Suites
                         ParityStreamResult result = await StreamAsync(http, port, workDir, "Please ASK_USER now", false, new ParityAnswer { Labels = new List<string> { "Postgres" } }, ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(1, result.Questions.Count, "one question");
                         JsonElement question = result.Questions[0];
-                        MuxAssert.AreEqual("Which database?", question.GetProperty("Question").GetString(), "question text");
-                        MuxAssert.AreEqual(2, question.GetProperty("Options").GetArrayLength(), "two options");
-                        MuxAssert.AreEqual("Postgres", question.GetProperty("Options")[0].GetProperty("Label").GetString(), "option label");
-                        MuxAssert.IsTrue(question.GetProperty("AllowOther").GetBoolean() && question.GetProperty("AllowSkip").GetBoolean(), "other and skip allowed");
-                        MuxAssert.AreEqual(900, question.GetProperty("TimeoutSeconds").GetInt32(), "timeout");
+                        MuxAssert.AreEqual("Which database?", question.GetProperty("question").GetString(), "question text");
+                        MuxAssert.AreEqual(2, question.GetProperty("options").GetArrayLength(), "two options");
+                        MuxAssert.AreEqual("Postgres", question.GetProperty("options")[0].GetProperty("label").GetString(), "option label");
+                        MuxAssert.IsTrue(question.GetProperty("allowOther").GetBoolean() && question.GetProperty("allowSkip").GetBoolean(), "other and skip allowed");
+                        MuxAssert.AreEqual(900, question.GetProperty("timeoutSeconds").GetInt32(), "timeout");
                         MuxAssert.Contains("TOOL_RESULT", result.Text, "the run continued");
                         MuxAssert.Contains("Postgres", result.Text, "the model received the answer");
                     }).ConfigureAwait(false);
@@ -137,16 +137,16 @@ namespace Test.Shared.Suites
                         File.WriteAllText(Path.Combine(workDir, "notes.txt"), "PARITY_FILE_CONTENT");
                         using HttpClient http = Client();
                         ParityStreamResult result = await StreamAsync(http, port, workDir, "READ_FILE:notes.txt see @notes.txt and @missing.txt", false, null, ct).ConfigureAwait(false);
-                        JsonElement running = result.Tools.Find(t => t.GetProperty("Status").GetString() == "running");
-                        JsonElement finished = result.Tools.Find(t => t.GetProperty("Status").GetString() == "ok");
-                        MuxAssert.Contains("notes.txt", running.GetProperty("Arguments").GetString() ?? string.Empty, "running event carries the arguments");
-                        MuxAssert.Contains("PARITY_FILE_CONTENT", finished.GetProperty("Result").GetString() ?? string.Empty, "finished event carries the result");
-                        MuxAssert.IsFalse(finished.GetProperty("ResultTruncated").GetBoolean(), "short result not truncated");
+                        JsonElement running = result.Tools.Find(t => t.GetProperty("eventType").GetString() == "tool_call_proposed");
+                        JsonElement finished = result.Tools.Find(t => t.GetProperty("eventType").GetString() == "tool_call_completed");
+                        MuxAssert.Contains("notes.txt", running.GetProperty("toolCall").GetRawText(), "the proposal carries the arguments");
+                        MuxAssert.IsTrue(finished.GetProperty("result").GetProperty("success").GetBoolean(), "the tool succeeded");
+                        MuxAssert.Contains("PARITY_FILE_CONTENT", finished.GetProperty("result").GetRawText(), "the completion carries the result");
                         MuxAssert.AreEqual(1, result.Attachments.Count, "one attachments event");
                         JsonElement attachments = result.Attachments[0];
-                        MuxAssert.AreEqual("notes.txt", attachments.GetProperty("Attached")[0].GetProperty("Path").GetString(), "attached file");
-                        MuxAssert.AreEqual("@missing.txt", attachments.GetProperty("Skipped")[0].GetProperty("Path").GetString(), "skipped mention");
-                        MuxAssert.Contains("not found", attachments.GetProperty("Skipped")[0].GetProperty("Reason").GetString() ?? string.Empty, "why it was skipped");
+                        MuxAssert.AreEqual("notes.txt", attachments.GetProperty("attached")[0].GetProperty("path").GetString(), "attached file");
+                        MuxAssert.AreEqual("@missing.txt", attachments.GetProperty("skipped")[0].GetProperty("path").GetString(), "skipped mention");
+                        MuxAssert.Contains("not found", attachments.GetProperty("skipped")[0].GetProperty("reason").GetString() ?? string.Empty, "why it was skipped");
                     }).ConfigureAwait(false);
                 }),
                 new TestCaseDescriptor(Suite, "AiTitle", "A REST conversation gets an AI title once it crosses the summary threshold", async (CancellationToken ct) =>
@@ -186,8 +186,8 @@ namespace Test.Shared.Suites
                         ParityStreamResult result = await StreamMessagesAsync(http, port, workDir, "small", messages, false, null, ct).ConfigureAwait(false);
                         MuxAssert.IsTrue(result.Compacted.Count >= 1, "a compacted event arrived");
                         JsonElement compacted = result.Compacted[0];
-                        MuxAssert.IsTrue(compacted.GetProperty("MessagesAfter").GetInt32() < compacted.GetProperty("MessagesBefore").GetInt32(), "fewer messages");
-                        MuxAssert.IsTrue(compacted.GetProperty("EstimatedTokensAfter").GetInt32() < compacted.GetProperty("EstimatedTokensBefore").GetInt32(), "fewer tokens");
+                        MuxAssert.IsTrue(compacted.GetProperty("messagesAfter").GetInt32() < compacted.GetProperty("messagesBefore").GetInt32(), "fewer messages");
+                        MuxAssert.IsTrue(compacted.GetProperty("estimatedTokensAfter").GetInt32() < compacted.GetProperty("estimatedTokensBefore").GetInt32(), "fewer tokens");
                     }).ConfigureAwait(false);
                 }),
                 new TestCaseDescriptor(Suite, "ManualCompaction", "POST /sessions/{id}/compact summarizes a saved conversation and reports the change", async (CancellationToken ct) =>
@@ -501,19 +501,20 @@ namespace Test.Shared.Suites
                 string data = line.Substring(5).Trim();
                 switch (currentEvent)
                 {
-                    case "token":
-                        text.Append(JsonSerializer.Deserialize<string>(data));
+                    case "assistant_text":
+                        using (JsonDocument delta = JsonDocument.Parse(data)) text.Append(delta.RootElement.GetProperty("text").GetString());
                         break;
-                    case "run":
-                        using (JsonDocument run = JsonDocument.Parse(data)) result.SessionId = run.RootElement.GetProperty("SessionId").GetString() ?? string.Empty;
+                    case "run_accepted":
+                        using (JsonDocument run = JsonDocument.Parse(data)) result.SessionId = run.RootElement.GetProperty("sessionId").GetString() ?? string.Empty;
                         break;
-                    case "tool":
+                    case "tool_call_proposed":
+                    case "tool_call_completed":
                         using (JsonDocument tool = JsonDocument.Parse(data)) result.Tools.Add(tool.RootElement.Clone());
                         break;
-                    case "attachments":
+                    case "attachments_resolved":
                         using (JsonDocument attached = JsonDocument.Parse(data)) result.Attachments.Add(attached.RootElement.Clone());
                         break;
-                    case "compacted":
+                    case "context_compacted":
                         using (JsonDocument compacted = JsonDocument.Parse(data)) result.Compacted.Add(compacted.RootElement.Clone());
                         break;
                     case "ask_user":
@@ -527,8 +528,8 @@ namespace Test.Shared.Suites
                                     ["answers"] = answer.Labels,
                                     ["skip"] = answer.Skip
                                 });
-                                string answerPath = "/v3.0/api/runs/" + Uri.EscapeDataString(question.RootElement.GetProperty("RunId").GetString() ?? string.Empty)
-                                    + "/questions/" + Uri.EscapeDataString(question.RootElement.GetProperty("QuestionId").GetString() ?? string.Empty) + "/answer";
+                                string answerPath = "/v3.0/api/runs/" + Uri.EscapeDataString(question.RootElement.GetProperty("runId").GetString() ?? string.Empty)
+                                    + "/questions/" + Uri.EscapeDataString(question.RootElement.GetProperty("questionId").GetString() ?? string.Empty) + "/answer";
                                 using HttpRequestMessage post = new HttpRequestMessage(HttpMethod.Post, "http://127.0.0.1:" + port + answerPath)
                                 {
                                     Content = new StringContent(body, Encoding.UTF8, "application/json")
@@ -540,7 +541,7 @@ namespace Test.Shared.Suites
                         }
 
                         break;
-                    case "done":
+                    case "turn_completed":
                     case "error":
                         text.Append(' ').Append(data);
                         break;

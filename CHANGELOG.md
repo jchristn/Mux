@@ -34,6 +34,32 @@ released goes under `## [Unreleased]`.
   configuration files, including hand edits and other processes. The local server sends `endpoints_changed` and
   `config_changed` to WebSocket clients subscribed with `all: true` (ids, section, and change kind only, never values
   or secrets); the dashboard, the VS Code extension, and the desktop model picker and Endpoints window reload on them.
+- **Request history.** Calls to the local API are recorded in `requests.db` (SQLite, schema migrations in
+  `schema_version`) with credentials redacted and no bodies for sign-in, sync, settings writes, or conversations.
+  `GET/DELETE /v3.0/api/request-history`, `GET/DELETE /v3.0/api/request-history/{id}`, and
+  `GET /v3.0/api/request-history/summary`; configure with `rest.requestHistory` (on by default, 7 days).
+- **Audit log.** Sign-in and sign-out, failed authentication, lockouts, denials, refused WebSockets, key and settings
+  changes, restarts, Mux Cloud sign-in and out, and endpoint sync unlock are recorded (90 days, no credentials or
+  values). `GET/DELETE /v3.0/api/audit` and `GET/DELETE /v3.0/api/audit/{id}`.
+- **Settings administration.** `GET /v3.0/api/settings/fields` (type, live or restart, limits, environment override,
+  masked secrets), `PATCH /v3.0/api/settings` (validated field by field, per-field errors, masks never overwrite
+  secrets, audited), and `POST /v3.0/api/restart`, which `mux serve`, the tray agent, and the desktop app honor by
+  restarting their server.
+- **`config_changed` names records.** For `mcp-servers.json`, `prompts.json`, `subagents.json`, and `hooks.json` the
+  frame carries `recordIds`.
+
+### Changed
+
+- **WebSocket `/v3.0/ws` contract.** A refused upgrade gets an `ErrorResponse` frame (`code` `Unauthorized`) and a
+  `1008` close, and is audited. Error frame codes are the REST codes (`Unauthorized`, `BadRequest`, `NotFound`,
+  `Forbidden`) with `requestId`; malformed frames and unknown actions get `BadRequest` instead of silence.
+  `server.connected` is now `server_connected` and the `notify-transcript` action is `notify_transcript`.
+- **Chat stream events match the WebSocket.** `POST /v3.0/api/chat/stream` sends the run envelopes under their
+  `eventType` (`assistant_text`, `tool_call_proposed`, `run_completed`, ...) byte for byte as `/v3.0/ws` does, and
+  camelCase chat events `run_accepted`, `attachments_resolved`, `approval_requested`, `ask_user`, `plan_proposed`,
+  `turn_completed`, `run_canceled`, and `error` (an `ErrorResponse`). The 2.x `run`, `token`, `thinking`, `tool`,
+  `compacted`, `approval`, `attachments`, `plan`, `done`, and `canceled` events are gone; the dashboard and the VS Code
+  extension are updated.
 
 ### Removed
 

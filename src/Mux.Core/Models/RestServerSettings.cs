@@ -19,6 +19,7 @@ namespace Mux.Core.Models
         private string? _ApiKey = null;
         private string _CorsAllowOrigin = string.Empty;
         private List<string> _AllowedOrigins = new List<string>();
+        private RequestHistorySettings _RequestHistory = new RequestHistorySettings();
 
         #endregion
 
@@ -102,6 +103,17 @@ namespace Mux.Core.Models
         {
             get => _CorsAllowOrigin;
             set => _CorsAllowOrigin = string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim();
+        }
+
+        /// <summary>
+        /// Request history recorded in <c>requests.db</c> (see <see cref="RequestHistorySettings"/>). Null becomes the
+        /// defaults.
+        /// </summary>
+        [JsonPropertyName("requestHistory")]
+        public RequestHistorySettings RequestHistory
+        {
+            get => _RequestHistory;
+            set => _RequestHistory = value ?? new RequestHistorySettings();
         }
 
         #endregion

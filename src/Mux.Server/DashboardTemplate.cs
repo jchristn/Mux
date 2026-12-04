@@ -1683,16 +1683,16 @@ function handleSse(block,typing){
   }
   if(!data)return;
   var parsed;try{parsed=JSON.parse(data);}catch(e){return;}
-  if(ev==="run"){if(parsed&&parsed.RunId){currentRunId=parsed.RunId;}}
-  else if(ev==="canceled"){typing.typing=false;dropIncompleteTurn(typing);endChat();toast("Stopped");}
-  else if(ev==="thinking"){typing.thinking=(typing.thinking||"")+parsed;renderMessages();}
-  else if(ev==="tool"){if(!typing.tools)typing.tools=[];var tc=null;for(var k=0;k<typing.tools.length;k++){if(typing.tools[k].id===parsed.Id){tc=typing.tools[k];break;}}if(tc){tc.status=parsed.Status;tc.ms=parsed.ElapsedMs;}else{typing.tools.push({id:parsed.Id,name:parsed.Name,status:parsed.Status,ms:parsed.ElapsedMs});}renderMessages();}
-  else if(ev==="token"){typing.typing=false;typing.content+=parsed;renderMessages();}
-  else if(ev==="approval"){handleApproval(parsed);}
+  if(ev==="run_accepted"){if(parsed&&parsed.runId){currentRunId=parsed.runId;}}
+  else if(ev==="run_canceled"){typing.typing=false;dropIncompleteTurn(typing);endChat();toast("Stopped");}
+  else if(ev==="assistant_thinking"){typing.thinking=(typing.thinking||"")+(parsed.text||"");renderMessages();}
+  else if(ev==="tool_call_proposed"||ev==="tool_call_completed"){if(!typing.tools)typing.tools=[];var call=parsed.toolCall||{},done=ev==="tool_call_completed",id=done?parsed.toolCallId:call.id,st=done?(parsed.result&&parsed.result.success?"ok":"fail"):"running",tc=null;for(var k=0;k<typing.tools.length;k++){if(typing.tools[k].id===id){tc=typing.tools[k];break;}}if(tc){tc.status=st;tc.ms=parsed.elapsedMs||0;}else{typing.tools.push({id:id||"",name:(done?parsed.toolName:call.name)||"",status:st,ms:parsed.elapsedMs||0});}renderMessages();}
+  else if(ev==="assistant_text"){typing.typing=false;typing.content+=(parsed.text||"");renderMessages();}
+  else if(ev==="approval_requested"){handleApproval(parsed);}
   // The server persists the turn itself (server-authored, full-fidelity), so adopt the id it assigned and
   // refresh the list rather than PUTting the browser's flattened copy back over it.
-  else if(ev==="done"){typing.typing=false;typing.content=(parsed&&parsed.Content)||typing.content;typing.model=(parsed&&parsed.Model)||"";typing.stats=(parsed&&parsed.Stats)||null;if(typing.model)currentModel=typing.model;if(parsed&&parsed.Id){currentSessionId=parsed.Id;var ce=el("cwdInput");if(ce)ce.disabled=true;}renderMessages();endChat();loadConvos();watchConvo(currentSessionId);}
-  else if(ev==="error"){typing.typing=false;typing.content="⚠️ "+parsed;renderMessages();toast(String(parsed),true);endChat();}
+  else if(ev==="turn_completed"){var s=parsed.stats;typing.typing=false;typing.content=parsed.content||typing.content;typing.model=parsed.model||"";typing.stats=s?{TtftMs:s.ttftMs,StreamingMs:s.streamingMs,TotalMs:s.totalMs,InputTokens:s.inputTokens,OutputTokens:s.outputTokens,TotalTokens:s.totalTokens}:null;if(typing.model)currentModel=typing.model;if(parsed.id){currentSessionId=parsed.id;var ce=el("cwdInput");if(ce)ce.disabled=true;}renderMessages();endChat();loadConvos();watchConvo(currentSessionId);}
+  else if(ev==="error"&&!parsed.contractVersion){var msg=parsed.message||String(parsed);typing.typing=false;typing.content="⚠️ "+msg;renderMessages();toast(msg,true);endChat();}
 }
 
 // Auto-approve tools: a per-browser choice, offered only when the hub says this caller may approve tools at all
@@ -1720,17 +1720,17 @@ function loadChatCapabilities(){
 // user to approve or deny and POST the decision back so the blocked run can continue.
 var pendingApproval=null;
 function handleApproval(req){
-  if(!req||!req.RunId){return;}
+  if(!req||!req.runId){return;}
   if(pendingApproval)pendingApproval("n");
   var dialog=document.createElement("dialog");
   dialog.style.cssText="max-width:640px;background:var(--bg);color:var(--text);border:1px solid #555;padding:24px";
-  var title=document.createElement("h3");title.textContent="Allow mux to run "+(req.Name||"a tool")+"?";dialog.appendChild(title);
-  var args=document.createElement("pre");args.textContent=req.Arguments||"";args.style.cssText="white-space:pre-wrap;max-height:40vh;overflow:auto";dialog.appendChild(args);
+  var title=document.createElement("h3");title.textContent="Allow mux to run "+(req.toolName||"a tool")+"?";dialog.appendChild(title);
+  var args=document.createElement("pre");args.textContent=req.arguments||"";args.style.cssText="white-space:pre-wrap;max-height:40vh;overflow:auto";dialog.appendChild(args);
   var label=document.createElement("p");dialog.appendChild(label);
-  var remaining=Math.max(0,req.ToolAutoApproveSeconds||0)*1000,last=performance.now(),timer=null,resolved=false;
+  var remaining=Math.max(0,req.toolAutoApproveSeconds||0)*1000,last=performance.now(),timer=null,resolved=false;
   function decide(value){
     if(resolved)return;resolved=true;clearInterval(timer);dialog.remove();if(pendingApproval===decide)pendingApproval=null;
-    api("/v3.0/api/chat/approve","POST",{RunId:req.RunId,ToolCallId:req.ToolCallId,Decision:value}).catch(function(){});
+    api("/v3.0/api/chat/approve","POST",{RunId:req.runId,ToolCallId:req.toolCallId,Decision:value}).catch(function(){});
   }
   [["Approve","y"],["Approve for session","always"],["Deny","n"]].forEach(function(item){var button=document.createElement("button");button.textContent=item[0];button.onclick=function(){decide(item[1]);};dialog.appendChild(button);});
   dialog.addEventListener("cancel",function(e){e.preventDefault();decide("n");});
@@ -1738,7 +1738,7 @@ function handleApproval(req){
   function tick(){
     var now=performance.now(),elapsed=now-last;last=now;
     if(!busy){decide("n");return;}
-    if(req.ToolAutoApproveSeconds>0){
+    if(req.toolAutoApproveSeconds>0){
       if(!document.hidden)remaining-=elapsed;
       label.textContent="Auto-approve in "+Math.ceil(Math.max(0,remaining)/1000)+"s";
       if(remaining<=0)decide("y");

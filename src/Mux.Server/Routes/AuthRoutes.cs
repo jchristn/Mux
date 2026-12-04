@@ -101,7 +101,16 @@ namespace Mux.Server.Routes
 
         private Task SignOutAsync(HttpContextBase ctx)
         {
-            _Security.Sessions.Revoke(SessionCookie.Read(ctx.Request.Headers["Cookie"], _Security.Port));
+            // Sign-out is anonymous (a stale cookie must still clear), so record the scheme here for the audit log.
+            string? session = SessionCookie.Read(ctx.Request.Headers["Cookie"], _Security.Port);
+            RequestContext? rc = LocalServerSecurity.StateOf(ctx);
+            if (rc != null && session != null && _Security.Sessions.IsValid(session))
+            {
+                rc.Authenticated = true;
+                rc.Scheme = AuthSchemeEnum.Session;
+                rc.Principal = rc.IsRelayed ? PrincipalKindEnum.CloudRelay : PrincipalKindEnum.LocalKey;
+            }
+            _Security.Sessions.Revoke(session);
             ctx.Response.Headers.Add("Set-Cookie", SessionCookie.Clear(_Security.Port, _Security.Ssl));
             return Api.OkAsync(ctx, new AuthSessionDto { Authenticated = false, Scheme = SchemeName(AuthSchemeEnum.None) });
         }

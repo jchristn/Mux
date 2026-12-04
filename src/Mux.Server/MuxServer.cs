@@ -8,6 +8,7 @@ namespace Mux.Server
     using Mux.Core.Models;
     using Mux.Core.Runs;
     using Mux.Core.Sessions;
+    using Mux.Server.Administration;
     using Mux.Server.Models;
     using Mux.Server.Routes;
     using Mux.Server.Runs;
@@ -52,6 +53,7 @@ namespace Mux.Server
         private Mux.Core.Settings.ConfigChangeSubscription? _ConfigWatch;
         private readonly LocalServerSecurity _Security;
         private readonly Http.RouteOperationMap _Operations = new Http.RouteOperationMap();
+        private readonly ServerAdministration _Admin;
 
         #endregion
 
@@ -89,6 +91,12 @@ namespace Mux.Server
         /// Every REST route this server registered, with its operation class (AUTH-10). Filled by <see cref="Start"/>.
         /// </summary>
         public Http.RouteOperationMap Operations => _Operations;
+
+        /// <summary>
+        /// Request history, the audit log, settings administration state, and the restart request (subscribe to
+        /// <see cref="ServerAdministration.RestartRequested"/> to honor <c>POST /v3.0/api/restart</c>).
+        /// </summary>
+        public ServerAdministration Admin => _Admin;
 
         /// <summary>
         /// The REST settings the server was started with (port, key, SSL). The key is always set: when the settings
@@ -161,6 +169,7 @@ namespace Mux.Server
             _Runs = runs ?? new RunRegistry();
             _OwnsRuns = runs == null;
             _Security = new LocalServerSecurity(_Settings, logger);
+            _Admin = new ServerAdministration(_Settings, logger);
         }
 
         #endregion
@@ -197,9 +206,10 @@ namespace Mux.Server
             _App = new Webserver(wsSettings, DefaultRouteAsync);
             if (_Logger != null) _App.Events.Logger = _Logger;
 
+            _Admin.Open(Mux.Core.Settings.SettingsLoader.GetConfigDirectory());
             ConfigureServer(_App);
             RegisterRoutes(_App);
-            WebSocketBridge bridge = new WebSocketBridge(_Runs, _Version, _CloudPolicy, _ConfigEvents);
+            WebSocketBridge bridge = new WebSocketBridge(_Runs, _Version, _CloudPolicy, _ConfigEvents, _Admin);
             // PostAuthentication, so the AuthenticateRequest hook resolves the ticket or bearer first; it never answers a
             // WebSocket upgrade itself, and the bridge closes an unauthenticated socket with an error frame.
             _App.WebSocket("/v3.0/ws", bridge.HandleAsync, true);
@@ -278,6 +288,7 @@ namespace Mux.Server
             try { _SummaryCacheTimer?.Dispose(); } catch (Exception) { }
             try { _StoreWatcher?.Dispose(); } catch (Exception) { }
             try { _ConfigWatch?.Dispose(); } catch (Exception) { }
+            try { _Admin.Dispose(); } catch (Exception) { }
             try { _App?.Dispose(); } catch (Exception) { }
             if (_OwnsRuns) { try { _Runs.Dispose(); } catch (Exception) { } }
             try { _TokenSource.Dispose(); } catch (Exception) { }
@@ -345,7 +356,7 @@ namespace Mux.Server
                     }
                 }
 
-                await Task.CompletedTask.ConfigureAwait(false);
+                await _Admin.CompleteRequestAsync(ctx, CancellationToken.None).ConfigureAwait(false);
             };
 
             app.Routes.AuthenticateRequest = (HttpContextBase ctx) => _Security.AuthenticateRequest(ctx, app.Routes.PostAuthentication);
@@ -366,7 +377,7 @@ namespace Mux.Server
             Http.RouteBuilder routes = new Http.RouteBuilder(app, _Operations, _Logger);
             new HealthRoutes(_Version, _StartUtc).Register(routes);
             new AuthRoutes(_Security, _CloudPolicy).Register(routes);
-            new EndpointRoutes(_EndpointsProvider, _Logger).Register(routes);
+            new EndpointRoutes(_EndpointsProvider, _Logger, _Admin).Register(routes);
             new SessionRoutes(apiKey, _SessionStore, _Runs).Register(routes);
             new WorkspaceRoutes(apiKey, _SessionStore).Register(routes);
             ChatRoutes chat = new ChatRoutes(apiKey, _EndpointsProvider, _UsageRecorder, _SessionStore, _AllowInteractiveTools, _Checkpoints, _Runs, _Processes, _CloudPolicy);
@@ -377,7 +388,7 @@ namespace Mux.Server
             new SearchProviderRoutes().Register(routes);
             new CloudRoutes(apiKey, this).Register(routes);
             new CheckpointRoutes(apiKey, _Checkpoints).Register(routes);
-            new SettingsRoutes(apiKey).Register(routes);
+            new SettingsRoutes(apiKey, _Admin).Register(routes);
             new PaletteRoutes().Register(routes);
             new McpRoutes().Register(routes);
             new ConfigRoutes().Register(routes);
@@ -390,6 +401,9 @@ namespace Mux.Server
             new OverviewRoutes(apiKey, _EndpointsProvider, _SessionStore, _Version, _StartUtc).Register(routes);
             new UsageRoutes(apiKey, _UsageQuery).Register(routes);
             new RunRoutes(apiKey, _Runs).Register(routes);
+            new RequestHistoryRoutes(_Admin).Register(routes);
+            new AuditRoutes(_Admin).Register(routes);
+            new SettingsAdminRoutes(_Admin).Register(routes);
         }
 
         private async Task DefaultRouteAsync(HttpContextBase ctx)

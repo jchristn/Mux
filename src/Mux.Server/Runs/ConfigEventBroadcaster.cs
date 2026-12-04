@@ -19,19 +19,29 @@ namespace Mux.Server.Runs
 
         private readonly object _Sync = new object();
         private readonly List<Action<string>> _Listeners = new List<Action<string>>();
+        private ConfigRecordTracker? _Records;
 
         #endregion
 
         #region Public-Methods
 
         /// <summary>
-        /// Register a listener that receives each frame as JSON text.
+        /// Register a listener that receives each frame as JSON text. The first listener also takes the snapshot of
+        /// configuration records that <c>config_changed</c> record ids are computed against.
         /// </summary>
         /// <param name="listener">The callback. Ignored when null.</param>
         public void AddListener(Action<string> listener)
         {
             if (listener == null) return;
-            lock (_Sync) { _Listeners.Add(listener); }
+            lock (_Sync)
+            {
+                _Listeners.Add(listener);
+                if (_Records == null)
+                {
+                    try { _Records = new ConfigRecordTracker(SettingsLoader.GetConfigDirectory()); }
+                    catch (Exception) { /* record ids are best-effort */ }
+                }
+            }
         }
 
         /// <summary>
@@ -61,7 +71,9 @@ namespace Mux.Server.Runs
         public void PublishConfigChanged(ConfigChangedEventArgs change)
         {
             if (change == null) return;
-            Publish(ConfigEventFrames.ConfigChanged(change));
+            ConfigRecordTracker? records;
+            lock (_Sync) { records = _Records; }
+            Publish(ConfigEventFrames.ConfigChanged(change, records?.Diff(change.FileName)));
         }
 
         #endregion

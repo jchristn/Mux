@@ -113,6 +113,19 @@ namespace Test.Shared.Suites
                     }
 
                     MuxAssert.AreEqual(429, status, "rate limited after five calls a minute");
+
+                    string audit = String.Empty;
+                    for (int attempt = 0; attempt < 50 && !audit.Contains("endpoints.export_unmasked", StringComparison.Ordinal); attempt++)
+                    {
+                        if (attempt > 0) await Task.Delay(100, ct).ConfigureAwait(false);
+                        audit = await hub.SendAsync(HttpMethod.Get, "/audit?eventType=endpoints.export_unmasked", null, ct).ConfigureAwait(false);
+                    }
+
+                    MuxAssert.Contains("\"eventType\":\"endpoints.export_unmasked\"", audit, "the unmasked export is audited");
+                    MuxAssert.DoesNotContain(Secret, audit, "the audit record never holds a secret");
+                    string history = await hub.SendAsync(HttpMethod.Get, "/request-history?pageSize=1000", null, ct).ConfigureAwait(false);
+                    MuxAssert.DoesNotContain(Secret, history, "request history never captures the exported secrets");
+                    MuxAssert.DoesNotContain(HeaderSecret, history, "nor the header values");
                 }),
 
                 Hub("RelayedCallsBehaveIdentically", "A call relayed through Mux Cloud gets the same status and body as a local call", async (EndpointTestHub hub, CancellationToken ct) =>

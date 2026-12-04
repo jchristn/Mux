@@ -75,7 +75,7 @@ namespace Test.Shared.Suites
             await cloud.SendAsync(TunnelProtocol.CreateWsOpen("chn_sec", new WsOpenPayload { Path = "/v3.0/ws", Query = "ticket=" + value })).ConfigureAwait(false);
             await cloud.NextAsync(e => e.Id == "chn_sec" && e.Type == TunnelMessageTypes.WsOpened, Wait).ConfigureAwait(false);
             TunnelEnvelope connected = await cloud.NextAsync(e => e.Id == "chn_sec" && e.Type == TunnelMessageTypes.WsFrame, Wait).ConfigureAwait(false);
-            MuxAssert.Contains("server.connected", connected.WsFrame!.Text, "the relayed WebSocket reaches the hub");
+            MuxAssert.Contains("server_connected", connected.WsFrame!.Text, "the relayed WebSocket reaches the hub");
 
             HttpRequestPayload login = new HttpRequestPayload { Method = "POST", Path = "/v3.0/api/cloud/login", ContentType = "application/json", BodyBase64 = Convert.ToBase64String(Encoding.UTF8.GetBytes("{\"Email\":\"a@example.test\",\"Password\":\"p\"}")) };
             List<KeyValuePair<DateTime, TunnelEnvelope>> refused = await RequestAsync(cloud, "str_login", login).ConfigureAwait(false);

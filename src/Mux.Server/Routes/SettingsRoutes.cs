@@ -24,14 +24,17 @@ namespace Mux.Server.Routes
         };
 
         private readonly string? _ApiKey;
+        private readonly Administration.ServerAdministration? _Admin;
 
         /// <summary>
         /// Instantiate.
         /// </summary>
         /// <param name="apiKey">Configured API key, or null for no-auth.</param>
-        public SettingsRoutes(string? apiKey)
+        /// <param name="admin">The server's administration state; a save is recorded in its audit log. Null records none.</param>
+        public SettingsRoutes(string? apiKey, Administration.ServerAdministration? admin = null)
         {
             _ApiKey = apiKey;
+            _Admin = admin;
         }
 
         /// <summary>
@@ -85,8 +88,14 @@ namespace Mux.Server.Routes
                         settings.Cloud.Enabled = SettingsLoader.UpdateCloud(c => c.Enabled = enabled).Enabled;
                     }
 
+                    if (_Admin?.Audit != null)
+                    {
+                        await _Admin.Audit.RecordAsync(Administration.AuditEventTypes.SettingsUpdated, Administration.AuditRecorder.Success, req.Http, "settings", "PUT /v3.0/api/settings", null, req.Http.Token).ConfigureAwait(false);
+                        if (!String.IsNullOrWhiteSpace(dto.Rest?.ApiKey)) await _Admin.Audit.RecordAsync(Administration.AuditEventTypes.KeyChanged, Administration.AuditRecorder.Success, req.Http, "rest.apiKey", null, null, req.Http.Token).ConfigureAwait(false);
+                    }
+
                     req.Http.Response.StatusCode = 200;
-                    return await Task.FromResult<object>(SettingsDto.FromSettings(settings)).ConfigureAwait(false);
+                    return SettingsDto.FromSettings(settings);
                 }
                 catch (Exception ex)
                 {

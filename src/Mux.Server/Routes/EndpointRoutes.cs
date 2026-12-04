@@ -31,6 +31,7 @@ namespace Mux.Server.Routes
         private const string Base = "/v3.0/api/endpoints";
         private readonly Func<List<EndpointConfig>> _EndpointsProvider;
         private readonly Action<string>? _Logger;
+        private readonly Administration.ServerAdministration? _Admin;
         private readonly FailedAuthLimiter _ExportLimiter = new FailedAuthLimiter(5, TimeSpan.FromMinutes(1));
         private readonly ListPager<EndpointDto> _Pager = new ListPager<EndpointDto>()
             .Sort("name", e => e.Name)
@@ -48,10 +49,12 @@ namespace Mux.Server.Routes
         /// Instantiate.
         /// </summary>
         /// <param name="endpointsProvider">Callback returning the configured endpoints.</param>
-        /// <param name="logger">Optional log sink; the unmasked export writes an audit line to it.</param>
+        /// <param name="logger">Optional log sink; the unmasked export writes a line to it.</param>
+        /// <param name="admin">The server's administration state; the unmasked export writes an audit record through it. Null records none.</param>
         /// <exception cref="ArgumentNullException">endpointsProvider is null.</exception>
-        public EndpointRoutes(Func<List<EndpointConfig>> endpointsProvider, Action<string>? logger = null)
+        public EndpointRoutes(Func<List<EndpointConfig>> endpointsProvider, Action<string>? logger = null, Administration.ServerAdministration? admin = null)
         {
+            _Admin = admin;
             _EndpointsProvider = endpointsProvider ?? throw new ArgumentNullException(nameof(endpointsProvider));
             _Logger = logger;
         }
@@ -244,6 +247,11 @@ namespace Mux.Server.Routes
             _ExportLimiter.RecordFailure(rc.SourceAddress);
             List<EndpointConfig> endpoints = await Store().LoadAsync(ctx.Token).ConfigureAwait(false);
             _Logger?.Invoke("[MuxServer] audit: endpoints exported unmasked (" + endpoints.Count + " endpoints) by " + rc.Principal + " from " + rc.SourceAddress + (rc.IsRelayed ? " through Mux Cloud" : string.Empty) + ", request " + rc.RequestId);
+            if (_Admin?.Audit != null)
+            {
+                await _Admin.Audit.RecordAsync(Administration.AuditEventTypes.EndpointsExportedUnmasked, Administration.AuditRecorder.Success, ctx, "endpoints", endpoints.Count + " endpoints", null, ctx.Token).ConfigureAwait(false);
+            }
+
             await SendFileAsync(ctx, EndpointDtoMapper.ToExport(endpoints, false)).ConfigureAwait(false);
         }
 

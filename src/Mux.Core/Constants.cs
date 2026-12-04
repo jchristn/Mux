@@ -28,6 +28,12 @@ namespace Mux.Core
         /// <summary>Prefix of web search provider identifiers (<see cref="Mux.Core.Models.ExternalSearchProviderConfig.Id"/>).</summary>
         public const string SearchProviderIdPrefix = "srp_";
 
+        /// <summary>Prefix of local server request history entry identifiers (<c>requests.db</c>).</summary>
+        public const string RequestHistoryIdPrefix = "rqh_";
+
+        /// <summary>Prefix of local server audit record identifiers (<c>requests.db</c>).</summary>
+        public const string AuditRecordIdPrefix = "aud_";
+
         #endregion
     }
 }

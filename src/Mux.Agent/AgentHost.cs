@@ -199,6 +199,13 @@ namespace Mux.Agent
             _Server.Start();
             BaseUrl = _Server.BaseUrl;
 
+            // POST /v3.0/api/restart: stop and start again with the saved settings (raised off the request thread).
+            _Server.Admin.RestartRequested += (sender, e) =>
+            {
+                Stop();
+                try { Start(); } catch (Exception) { }
+            };
+
             // The agent owns the hub port, so it runs this machine's Mux Cloud tunnel. The host watches settings.json,
             // so signing in or out from any surface takes effect without restarting the agent.
             try

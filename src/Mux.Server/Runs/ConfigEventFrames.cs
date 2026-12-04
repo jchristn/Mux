@@ -1,6 +1,7 @@
 namespace Mux.Server.Runs
 {
     using System;
+    using System.Collections.Generic;
     using System.Text.Json.Nodes;
     using Mux.Core.Endpoints;
     using Mux.Core.Enums;
@@ -53,6 +54,19 @@ namespace Mux.Server.Runs
         /// <exception cref="ArgumentNullException"><paramref name="change"/> is null.</exception>
         public static string ConfigChanged(ConfigChangedEventArgs change)
         {
+            return ConfigChanged(change, null);
+        }
+
+        /// <summary>
+        /// The <c>config_changed</c> frame: <c>{ eventType, change, section, file, recordIds? }</c>. <c>recordIds</c>
+        /// is present for files whose records carry ids (see <see cref="ConfigRecordTracker"/>).
+        /// </summary>
+        /// <param name="change">The change.</param>
+        /// <param name="recordIds">The ids of the records added, changed, or removed; null omits the field.</param>
+        /// <returns>The frame as JSON text.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="change"/> is null.</exception>
+        public static string ConfigChanged(ConfigChangedEventArgs change, IReadOnlyList<string>? recordIds)
+        {
             if (change == null) throw new ArgumentNullException(nameof(change));
             JsonObject frame = new JsonObject
             {
@@ -61,6 +75,13 @@ namespace Mux.Server.Runs
                 ["section"] = change.Section ?? string.Empty,
                 ["file"] = change.FileName ?? string.Empty
             };
+            if (recordIds != null)
+            {
+                JsonArray ids = new JsonArray();
+                foreach (string id in recordIds) ids.Add(id);
+                frame["recordIds"] = ids;
+            }
+
             return frame.ToJsonString();
         }
 

@@ -4,9 +4,11 @@ namespace Mux.Server.Runs
     using System.Collections.Generic;
     using System.Net.WebSockets;
     using System.Text.Json;
+    using System.Text.Json.Nodes;
     using System.Threading;
     using System.Threading.Tasks;
     using Mux.Core.Runs;
+    using Mux.Server.Exceptions;
     using WatsonWebserver.Core;
     using WatsonWebserver.Core.WebSockets;
 
@@ -20,7 +22,9 @@ namespace Mux.Server.Runs
     /// <para>The upgrade is authenticated before routing by <see cref="Security.LocalServerSecurity"/>: the API key as
     /// <c>Authorization: Bearer</c> (native clients, VS Code, the Mux Cloud forwarder) or a single-use
     /// <c>?ticket=</c> from <c>POST /v3.0/api/ws-tickets</c> (browsers, which cannot set the header). The key is never
-    /// accepted in the URL.</para>
+    /// accepted in the URL. A refused upgrade gets one <c>error</c> frame (<c>Unauthorized</c>), is recorded in the
+    /// audit log, and is closed with 1008 (policy violation). Error frames are <c>ErrorResponse</c> bodies with
+    /// <c>eventType: "error"</c>.</para>
     /// </summary>
     public sealed class WebSocketBridge
     {
@@ -35,6 +39,7 @@ namespace Mux.Server.Runs
         private readonly string _Version;
         private readonly Mux.Core.Cloud.CloudRoutePolicy? _Policy;
         private readonly ConfigEventBroadcaster? _ConfigEvents;
+        private readonly Administration.ServerAdministration? _Admin;
 
         #endregion
 
@@ -48,9 +53,11 @@ namespace Mux.Server.Runs
         /// <param name="policy">Mux Cloud remote-approval policy; null allows every approval.</param>
         /// <param name="configEvents">Configuration change frames (<c>endpoints_changed</c>, <c>config_changed</c>) for
         /// sockets subscribed with <c>all: true</c>; null sends none.</param>
+        /// <param name="admin">Administration state; refused upgrades are recorded in its audit log. Null records nothing.</param>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="runs"/> is null.</exception>
-        public WebSocketBridge(RunRegistry runs, string version, Mux.Core.Cloud.CloudRoutePolicy? policy = null, ConfigEventBroadcaster? configEvents = null)
+        public WebSocketBridge(RunRegistry runs, string version, Mux.Core.Cloud.CloudRoutePolicy? policy = null, ConfigEventBroadcaster? configEvents = null, Administration.ServerAdministration? admin = null)
         {
+            _Admin = admin;
             _Policy = policy;
             _ConfigEvents = configEvents;
             _Runs = runs ?? throw new ArgumentNullException(nameof(runs));
@@ -73,9 +80,14 @@ namespace Mux.Server.Runs
             SemaphoreSlim sendLock = new SemaphoreSlim(1, 1);
             bool relayed = RelayContext.IsRelayed(ctx);
 
+            string requestId = Security.LocalServerSecurity.StateOf(ctx)?.RequestId ?? string.Empty;
             if (!Authorized(ctx))
             {
-                await SafeSendAsync(session, sendLock, ErrorFrame("unauthorized", "Authentication required."), ctx.Token).ConfigureAwait(false);
+                // One ErrorResponse frame, then a policy-violation close (1008), recorded in the audit log.
+                await SafeSendAsync(session, sendLock, ErrorFrame(ErrorCodes.Unauthorized, "Authentication required.", requestId, null), ctx.Token).ConfigureAwait(false);
+                if (_Admin?.Audit != null) await _Admin.Audit.RecordWebSocketDenialAsync(ctx, DenialReason(ctx), ctx.Token).ConfigureAwait(false);
+                try { await session.CloseAsync(WebSocketCloseStatus.PolicyViolation, "Authentication required.", ctx.Token).ConfigureAwait(false); } catch (Exception) { }
+                sendLock.Dispose();
                 return;
             }
 
@@ -120,6 +132,7 @@ namespace Mux.Server.Runs
                     ClientFrame? frame = TryParse(message.Text);
                     if (frame == null)
                     {
+                        await SafeSendAsync(session, sendLock, ErrorFrame(ErrorCodes.BadRequest, "The frame is not a JSON object with an action.", requestId, null), ctx.Token).ConfigureAwait(false);
                         continue;
                     }
 
@@ -129,7 +142,7 @@ namespace Mux.Server.Runs
                         // A surface signalled an out-of-band conversation-list change (rename/duplicate/delete).
                         _Runs.NotifySessionsChanged(frame.SessionId ?? string.Empty);
                     }
-                    else if (action == "notify-transcript")
+                    else if (action == "notify_transcript")
                     {
                         // An in-process surface persisted a turn to a session without driving a run through this
                         // hub. Tell session-scoped viewers to reload the transcript, and refresh the list too
@@ -161,7 +174,7 @@ namespace Mux.Server.Runs
                             }
                             else
                             {
-                                await SafeSendAsync(session, sendLock, ErrorFrame("not_found", "No run matched the subscription."), ctx.Token).ConfigureAwait(false);
+                                await SafeSendAsync(session, sendLock, ErrorFrame(ErrorCodes.NotFound, "No run matched the subscription.", requestId, null), ctx.Token).ConfigureAwait(false);
                             }
                         }
                         else if (!string.IsNullOrWhiteSpace(frame.SessionId))
@@ -200,7 +213,7 @@ namespace Mux.Server.Runs
                     }
                     else if (action == "approve" && _Policy != null && !_Policy.AllowsApprovalDecision(relayed))
                     {
-                        await SafeSendAsync(session, sendLock, ErrorFrame("forbidden", "This machine does not accept tool approvals through Mux Cloud (cloud.allowRemoteToolApproval is false)."), ctx.Token).ConfigureAwait(false);
+                        await SafeSendAsync(session, sendLock, ErrorFrame(ErrorCodes.Forbidden, "This machine does not accept tool approvals through Mux Cloud (cloud.allowRemoteToolApproval is false).", requestId, "remote_approval_off"), ctx.Token).ConfigureAwait(false);
                     }
                     else if (action == "approve")
                     {
@@ -243,6 +256,10 @@ namespace Mux.Server.Runs
                         {
                             materialized.ApplyEnvelope(frame.Frame);
                         }
+                    }
+                    else if (action != "subscribe" && action != "approve" && action != "publish")
+                    {
+                        await SafeSendAsync(session, sendLock, ErrorFrame(ErrorCodes.BadRequest, "Unknown action '" + action + "'.", requestId, null), ctx.Token).ConfigureAwait(false);
                     }
                 }
             }
@@ -386,7 +403,7 @@ namespace Mux.Server.Runs
 
         private string ConnectedFrame()
         {
-            return "{\"eventType\":\"server.connected\",\"product\":\"mux\",\"version\":" + JsonSerializer.Serialize(_Version) + "}";
+            return "{\"eventType\":\"server_connected\",\"product\":\"mux\",\"version\":" + JsonSerializer.Serialize(_Version) + "}";
         }
 
         private static string SessionsChangedFrame(string sessionId)
@@ -399,9 +416,24 @@ namespace Mux.Server.Runs
             return "{\"eventType\":\"transcript_changed\",\"sessionId\":" + JsonSerializer.Serialize(sessionId ?? string.Empty) + "}";
         }
 
-        private static string ErrorFrame(string code, string message)
+        // An ErrorResponse with the error eventType: { eventType, code, message, requestId, reason? }.
+        private static string ErrorFrame(string code, string message, string requestId, string? reason)
         {
-            return "{\"eventType\":\"error\",\"code\":" + JsonSerializer.Serialize(code) + ",\"message\":" + JsonSerializer.Serialize(message) + "}";
+            JsonObject frame = new JsonObject
+            {
+                ["eventType"] = "error",
+                ["code"] = code,
+                ["message"] = message,
+                ["requestId"] = requestId
+            };
+            if (reason != null) frame["reason"] = reason;
+            return frame.ToJsonString();
+        }
+
+        private static string DenialReason(HttpContextBase ctx)
+        {
+            bool presented = !string.IsNullOrEmpty(ctx.Request.Headers?["Authorization"]) || !string.IsNullOrEmpty(ctx.Request.Query?.Elements?["ticket"]);
+            return presented ? "invalid_credential" : "missing_credential";
         }
 
         #endregion

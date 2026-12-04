@@ -174,19 +174,20 @@ namespace Test.Shared.Suites
 
                 if (!line.StartsWith("data:", StringComparison.Ordinal)) continue;
                 string data = line.Substring(5).Trim();
-                if (currentEvent == "token")
+                if (currentEvent == "assistant_text")
                 {
-                    text.Append(JsonSerializer.Deserialize<string>(data));
+                    using JsonDocument delta = JsonDocument.Parse(data);
+                    text.Append(delta.RootElement.GetProperty("text").GetString());
                 }
-                else if (currentEvent == "approval")
+                else if (currentEvent == "approval_requested")
                 {
                     result.Approvals++;
                     if (decision != null)
                     {
                         using JsonDocument prompt = JsonDocument.Parse(data);
                         string body = JsonSerializer.Serialize(new Dictionary<string, string> { ["decision"] = decision });
-                        string approvePath = "/v3.0/api/runs/" + Uri.EscapeDataString(prompt.RootElement.GetProperty("RunId").GetString() ?? string.Empty)
-                            + "/approvals/" + Uri.EscapeDataString(prompt.RootElement.GetProperty("ToolCallId").GetString() ?? string.Empty);
+                        string approvePath = "/v3.0/api/runs/" + Uri.EscapeDataString(prompt.RootElement.GetProperty("runId").GetString() ?? string.Empty)
+                            + "/approvals/" + Uri.EscapeDataString(prompt.RootElement.GetProperty("toolCallId").GetString() ?? string.Empty);
                         using HttpRequestMessage approve = new HttpRequestMessage(HttpMethod.Post, "http://127.0.0.1:" + port + approvePath)
                         {
                             Content = new StringContent(body, Encoding.UTF8, "application/json")
@@ -195,7 +196,7 @@ namespace Test.Shared.Suites
                         MuxAssert.AreEqual(200, (int)approved.StatusCode, "decision accepted");
                     }
                 }
-                else if (currentEvent == "done" || currentEvent == "error")
+                else if (currentEvent == "turn_completed" || currentEvent == "error")
                 {
                     text.Append(' ').Append(data);
                 }
