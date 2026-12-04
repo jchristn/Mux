@@ -94,6 +94,7 @@ namespace Test.Shared
                     // REST server (v0.9.0): settings + live route behavior.
                     RestServerSettingsSuite.Create(),
                     LocalServerSecuritySuite.Create(),
+                    DashboardAssetsSuite.Create(),
                     RequestHistorySuite.Create(),
                     AuditSuite.Create(),
                     SettingsAdminSuite.Create(),

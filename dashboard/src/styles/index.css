@@ -1,0 +1,7 @@
+/* mux dashboard styles, copied from the Mux Cloud dashboard (src/MuxCloud.Dashboard/src/index.css) and split by area
+   to keep each file small. Order matters: later files refine earlier ones. */
+@import './base.css';
+@import './shell.css';
+@import './tables.css';
+@import './pages.css';
+@import './responsive.css';

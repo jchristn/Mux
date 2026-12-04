@@ -1,0 +1,195 @@
+/* mux dashboard additions on top of the shared Mux Cloud styles (index.css, v3.css). */
+
+.pill-neutral {
+  background: var(--color-surface-alt);
+  color: var(--color-text-muted);
+}
+
+.context-chips {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.context-chips .env-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 260px;
+}
+
+/* Detail inspector: key/value grids. */
+.kv-grid {
+  display: grid;
+  grid-template-columns: minmax(140px, max-content) minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.kv-row {
+  display: contents;
+}
+.kv-row dt {
+  color: var(--color-text-muted);
+}
+.kv-row dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kv-row.kv-block dt,
+.kv-row.kv-block dd {
+  grid-column: 1 / -1;
+}
+.kv-row dd.copyable {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.detail-section + .detail-section {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-3);
+}
+
+/* Forms. */
+.form-section {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.form-section > legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+.form-section + .form-section {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-3);
+}
+.field-with-action {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.field-with-action > .field {
+  flex: 1;
+  min-width: 0;
+}
+.field-with-action > .btn {
+  margin-bottom: 22px;
+}
+.header-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+.check-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+  max-height: 50vh;
+  overflow: auto;
+}
+.steps {
+  margin: 0;
+  padding-inline-start: 20px;
+  line-height: 1.7;
+}
+
+/* Home. */
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.home .panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.home .section-title {
+  margin: 0;
+}
+.notice-list,
+.failure-list,
+.session-list,
+.service-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.notice-list li,
+.failure-list li,
+.session-list li,
+.service-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.failure-list .truncate,
+.session-list .truncate {
+  flex: 1;
+  min-width: 0;
+}
+.cta-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+.cta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
+}
+.cta:hover {
+  border-color: var(--color-accent);
+}
+.cta-title {
+  font-weight: 600;
+}
+
+@media (max-width: 1023px) {
+  .cta-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 767px) {
+  .home-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .context-chips .env-chip {
+    display: none;
+  }
+}
+@media (max-width: 479px) {
+  .cta-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kv-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .header-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}

@@ -39,4 +39,31 @@
     <ProjectReference Include="..\Mux.Core\Mux.Core.csproj" />
   </ItemGroup>
 
+  <!--
+    The React dashboard (dashboard/ at the repository root) is built by npm and embedded as resources named
+    Mux.Server.Dashboard/<path under dashboard/dist>, which DashboardAssets serves at /dashboard.
+    - When dashboard/node_modules exists (npm ci has run), the build runs scripts/embed-build.mjs, which rebuilds
+      dashboard/dist only when a source file is newer than dist/index.html (and takes a lock, because the target
+      frameworks build in parallel).
+    - Without node_modules the build embeds whatever dashboard/dist holds; with no dist either, /dashboard explains
+      that the dashboard was not built. Set MuxRequireDashboard=true (CI and release builds) to make that an error.
+    - MuxSkipDashboardBuild=true embeds dist as it is without running npm.
+  -->
+  <PropertyGroup>
+    <MuxDashboardDir>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..\..\dashboard'))</MuxDashboardDir>
+    <MuxDashboardDist>$(MuxDashboardDir)dist\</MuxDashboardDist>
+  </PropertyGroup>
+
+  <Target Name="MuxBuildDashboard" BeforeTargets="BeforeBuild" Condition="'$(MuxSkipDashboardBuild)' != 'true' And Exists('$(MuxDashboardDir)node_modules')">
+    <Exec Command="node scripts/embed-build.mjs" WorkingDirectory="$(MuxDashboardDir)" />
+  </Target>
+
+  <Target Name="MuxEmbedDashboard" DependsOnTargets="MuxBuildDashboard" BeforeTargets="BeforeBuild">
+    <Error Condition="'$(MuxRequireDashboard)' == 'true' And !Exists('$(MuxDashboardDist)index.html')" Text="The dashboard is not built: run npm ci in dashboard/ (MuxRequireDashboard is true)." />
+    <ItemGroup>
+      <MuxDashboardFile Include="$(MuxDashboardDist)**\*" />
+      <EmbeddedResource Include="@(MuxDashboardFile)" LogicalName="Mux.Server.Dashboard/$([System.String]::Copy('%(RecursiveDir)%(Filename)%(Extension)').Replace('\', '/'))" WithCulture="false" Type="Non-Resx" />
+    </ItemGroup>
+  </Target>
+
 </Project>

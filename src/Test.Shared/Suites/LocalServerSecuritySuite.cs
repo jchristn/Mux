@@ -14,6 +14,7 @@ namespace Test.Shared.Suites
     using Mux.Core.Models;
     using Mux.Core.Security;
     using Mux.Server;
+    using Mux.Server.Dashboard;
     using Mux.Server.Security;
     using Test.Shared.Support;
     using Touchstone.Core;
@@ -73,7 +74,7 @@ namespace Test.Shared.Suites
                 new Dictionary<string, string> { ["Cookie"] = cookie },
                 new Dictionary<string, string> { ["X-Mux-Relay"] = "cloud", ["X-Mux-Base-Path"] = "/m/mch_test" }
             };
-            foreach (string path in new string[] { "/", "/dashboard", "/dashboard/settings" })
+            foreach (string path in new string[] { "/dashboard", "/dashboard/", "/dashboard/settings" })
             {
                 foreach (Dictionary<string, string> headers in variants)
                 {
@@ -81,14 +82,16 @@ namespace Test.Shared.Suites
                     string html = await page.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
                     MuxAssert.AreEqual(200, (int)page.StatusCode, path + " served");
                     MuxAssert.DoesNotContain(Key, html, path + " carries no key");
-                    MuxAssert.DoesNotContain("__MUX_", html, "every placeholder replaced");
                     MuxAssert.DoesNotContain("apiKey=", html, "no key in any WebSocket URL");
-                    MuxAssert.Contains("/v3.0/api/session", html, "the page signs in through the session route");
-                    MuxAssert.Contains("/v3.0/api/ws-tickets", html, "WebSockets use tickets");
+                    MuxAssert.Contains("<meta name=\"mux-base-path\"", html, "the application page is served");
                 }
             }
 
-            MuxAssert.DoesNotContain(Key, DashboardPage.Render("1.0.0"), "rendering takes no key at all");
+            foreach (string asset in DashboardAssetsSuite.ReferencedAssets(DashboardAssets.Embedded))
+            {
+                DashboardAsset file = DashboardAssets.Embedded.Resolve(asset, string.Empty);
+                MuxAssert.DoesNotContain(Key, Encoding.UTF8.GetString(file.Content), asset + " carries no key");
+            }
         }
 
         private static async Task BootstrapCodeSingleUseAsync(CancellationToken ct)
