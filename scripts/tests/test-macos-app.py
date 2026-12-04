@@ -76,7 +76,7 @@ if name == 'dotnet' and args[0] == 'publish':
     for script, components in [('install-tool', ['desktop', 'agent']),
                                 ('reinstall-tool', ['desktop', 'agent']),
                                 ('run-desktop', ['desktop'])]:
-        for tfm, arch in [('net10.0', 'arm64'), ('net8.0', 'x86_64')]:
+        for tfm, arch in [('net10.0', 'arm64'), ('net10.0', 'x86_64')]:
             for leftover in system.iterdir():
                 shutil.rmtree(leftover)
             result, calls = run(script, tfm, TEST_ARCH=arch)
@@ -137,11 +137,11 @@ if name == 'dotnet' and args[0] == 'publish':
         shutil.rmtree(leftover)
     plist_path = temp / 'home/Library/LaunchAgents/ai.latticetech.mux.agent.plist'
     agent_bin = temp / 'home/Applications/Mux Agent.app/Contents/MacOS/Mux.Agent'
-    result, calls = run('run-at-startup', 'net8.0', SUDO_OK='1')
+    result, calls = run('run-at-startup', 'net10.0', SUDO_OK='1')
     assert result.returncode == 0, result.stderr
     publishes = [c for c in calls if c[:2] == ['dotnet', 'publish']]
     assert len(publishes) == 1 and publishes[0][2].endswith('Mux.Agent.csproj'), publishes
-    assert publishes[0][publishes[0].index('--framework') + 1] == 'net8.0', publishes
+    assert publishes[0][publishes[0].index('--framework') + 1] == 'net10.0', publishes
     assert not any(c[0] == 'sudo' for c in calls) and not any(system.iterdir()), calls
     with plist_path.open('rb') as f:
         plist = plistlib.load(f)
@@ -248,10 +248,10 @@ if name == 'dotnet' and args[0] == 'publish':
     started = f'Started the mux agent ({agent_app}).'
     # Nothing installed: installed per-user (for the chosen framework) and started.
     shutil.rmtree(agent_app)
-    result, publishes, opens, ran, calls = surface('run-agent', tfm='net8.0')
+    result, publishes, opens, ran, calls = surface('run-agent', tfm='net10.0')
     assert result.returncode == 0 and publishes == ['Mux.Agent'] and opens == [agent_open] and not ran, (result.stderr, calls)
     publish = next(c for c in calls if c[:2] == ['dotnet', 'publish'])
-    assert publish[publish.index('--framework') + 1] == 'net8.0', publish
+    assert publish[publish.index('--framework') + 1] == 'net10.0', publish
     assert calls.index(opens[0]) > calls.index(publish) and started in result.stdout, result.stdout
     assert plist_version() == agent_version and (temp / 'home/.mux/startup-registered').exists()
     # Installed and current: started with no rebuild.
@@ -289,4 +289,4 @@ if name == 'dotnet' and args[0] == 'publish':
     result, _ = run('run-agent', 'net9.0')
     assert result.returncode != 0
     assert not any(system.iterdir()), 'the run scripts never install system-wide'
-    print('macOS install/reinstall/run: both architectures and frameworks passed; per-user and system installs; sudo fallback and opt-out; run-at-startup per-user agent; failed publish preserves installed app; run-desktop, run-tui and run-agent install, refresh and start the tray agent.')
+    print('macOS install/reinstall/run: both architectures passed; per-user and system installs; sudo fallback and opt-out; run-at-startup per-user agent; failed publish preserves installed app; run-desktop, run-tui and run-agent install, refresh and start the tray agent.')

@@ -7,7 +7,7 @@ REM %LOCALAPPDATA%\Programs\Mux\{Desktop,Agent} and, from an elevated prompt, fo
 REM %ProgramFiles%\Mux\{Desktop,Agent}. Without elevation the all-users install is skipped with a
 REM warning; set MUX_SYSTEM_INSTALL=0 to skip it quietly. The work is done by mux-apps.ps1.
 REM The package is built under artifacts\tool-packages\<framework>.
-REM Usage: scripts\windows\install-tool.bat [net8.0^|net10.0]  (or --framework ^<tfm^>; MUX_TFM is also honored)
+REM Usage: scripts\windows\install-tool.bat [net10.0]  (or --framework ^<tfm^>; MUX_TFM is also honored)
 setlocal
 for %%i in ("%~dp0..\..") do set "ROOT_DIR=%%~fi\"
 where dotnet >nul 2>nul

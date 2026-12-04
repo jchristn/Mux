@@ -4,7 +4,7 @@
 # version differs from this checkout. Set MUX_REFRESH_AGENT=1 to rebuild it anyway (to test agent changes).
 # A running agent is never replaced: a current one is reported (and brought up), a stale one gets a note to quit
 # it first. This is an explicit request, so MUX_AGENT_AUTOSTART does not stop it.
-# Usage: ./scripts/macos/run-agent.sh [net8.0|net10.0]
+# Usage: ./scripts/macos/run-agent.sh [net10.0]
 set -euo pipefail
 
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"

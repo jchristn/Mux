@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Launch the mux desktop application (Avalonia) from source. First installs or refreshes the per-user
 # tray agent when it is missing or out of date, and starts it unless one is running.
-# Usage: ./scripts/wsl/run-desktop.sh [net8.0|net10.0]
+# Usage: ./scripts/wsl/run-desktop.sh [net10.0]
 # WSL 1 version: WSL 1 has no WSLg, so this needs an X server on Windows with DISPLAY set.
 set -euo pipefail
 

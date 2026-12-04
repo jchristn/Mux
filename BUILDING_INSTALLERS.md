@@ -53,7 +53,7 @@ The version defaults to `<Version>` in `src/Directory.Build.props`; pass one to 
 
 ## Prerequisites
 
-- **All platforms:** .NET SDK 8 and 10.
+- **All platforms:** .NET SDK 10.
 - **Windows:** [Inno Setup](https://jrsoftware.org/isdl.php) 6 (`iscc` on PATH; `choco install innosetup`). WiX only if
   you enable the `.msi` channel.
 - **macOS:** Xcode command-line tools (`xcode-select --install`), which provide `codesign`, `pkgbuild`,

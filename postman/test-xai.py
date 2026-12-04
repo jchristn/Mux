@@ -11,7 +11,7 @@ import time
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
-DLL = ROOT / 'src/Mux.Cli/bin/Debug/net8.0/Mux.Cli.dll'
+DLL = ROOT / 'src/Mux.Cli/bin/Debug/net10.0/Mux.Cli.dll'
 BASE = os.environ.get('MUX_TEST_XAI_URL', 'http://127.0.0.1:4912/xai')
 
 with tempfile.TemporaryDirectory(prefix='mux-xai-contract-') as directory:

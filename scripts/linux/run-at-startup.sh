@@ -5,7 +5,7 @@
 # Stops a systemd-managed agent, then builds and installs (or refreshes) the per-user agent in
 # ${XDG_DATA_HOME:-~/.local/share}/mux/apps/agent, the same copy install-tool.sh installs, and
 # registers that copy (quit any other running agent first). Never touches the system-wide copy.
-# Usage: ./scripts/linux/run-at-startup.sh [net8.0|net10.0]
+# Usage: ./scripts/linux/run-at-startup.sh [net10.0]
 set -euo pipefail
 
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"

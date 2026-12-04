@@ -5,6 +5,10 @@ released goes under `## [Unreleased]`.
 
 ## [Unreleased]
 
+### Breaking
+
+- .NET 8 is no longer a target; Mux and Mux Cloud build, test, and ship for .NET 10 only.
+
 ### Security
 
 - **The dashboard no longer carries the API key.** Any web page could fetch `/dashboard` and read the key from it. The

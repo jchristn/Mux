@@ -2,7 +2,7 @@
 REM Build mux from source and serve it as an MCP server (mux mcp serve), for MCP clients such as Claude Code,
 REM Codex, or mux itself. Remaining arguments are passed to `mux mcp serve`, so the defaults are stdio transport and the
 REM deny approval ceiling. The build runs quietly first because stdout is the MCP protocol stream over stdio.
-REM Prefix arguments with net8.0 or --framework net8.0; MUX_TFM is also supported.
+REM Prefix arguments with net10.0 or --framework net10.0; MUX_TFM is also supported.
 REM Nothing is written to stdout before the server starts; the build log goes to stderr.
 REM Usage: scripts\windows\run-mcp-server.bat [--http ^<port^>] [--host ^<name^>] [--api-key ^<key^>] [--allow-skills]
 REM        [--log-messages] [--approval-policy deny^|auto-safe^|auto] [--endpoint ^<name^>] [-w ^<dir^>]
