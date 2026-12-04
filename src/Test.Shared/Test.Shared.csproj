@@ -18,6 +18,7 @@
     <ProjectReference Include="..\Mux.Server\Mux.Server.csproj" />
     <ProjectReference Include="..\Mux.Desktop.Core\Mux.Desktop.Core.csproj" />
     <ProjectReference Include="..\Mux.Publisher\Mux.Publisher.csproj" />
+    <ProjectReference Include="..\Mux.Localization\Mux.Localization.csproj" />
   </ItemGroup>
 
 </Project>

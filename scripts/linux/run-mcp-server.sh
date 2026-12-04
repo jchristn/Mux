@@ -3,7 +3,7 @@
 # Claude Code, Codex or mux itself. Arguments after the optional framework go to `mux mcp serve`, so
 # the defaults are stdio transport and the deny approval ceiling. Nothing is written to stdout before
 # the server starts (stdout is the MCP stream over stdio); the build log goes to stderr.
-# Usage: ./scripts/linux/run-mcp-server.sh [net8.0|net10.0] [--http <port>] [--host <name>] [--api-key <key>] [--allow-skills]
+# Usage: ./scripts/linux/run-mcp-server.sh [net10.0] [--http <port>] [--host <name>] [--api-key <key>] [--allow-skills]
 #        [--log-messages] [--approval-policy deny|auto-safe|auto] [--endpoint <name>] [-w <dir>]
 # Register it with Claude Code: claude mcp add mux -- /path/to/mux/scripts/linux/run-mcp-server.sh
 set -euo pipefail

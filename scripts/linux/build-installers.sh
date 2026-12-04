@@ -6,7 +6,7 @@
 #
 # VERSION   defaults to the <Version> in src/Directory.Build.props.
 # --dry-run prints the plan (files + commands) without building or needing the packagers.
-# Usage: ./scripts/linux/build-installers.sh [VERSION] [--framework net8.0|net10.0] [--dry-run]
+# Usage: ./scripts/linux/build-installers.sh [VERSION] [--framework net10.0] [--dry-run]
 set -euo pipefail
 
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -38,7 +38,7 @@ while [ "$#" -gt 0 ]; do
             [ -n "${2:-}" ] || die "Missing framework value after $1."
             FRAMEWORK_SELECTION="$2"; shift 2 ;;
         net*) FRAMEWORK_SELECTION="$1"; shift ;;
-        -h|--help) echo "Usage: ./scripts/linux/build-installers.sh [VERSION] [--framework net8.0|net10.0] [--dry-run]"; exit 0 ;;
+        -h|--help) echo "Usage: ./scripts/linux/build-installers.sh [VERSION] [--framework net10.0] [--dry-run]"; exit 0 ;;
         -*) die "Unknown option: $1" ;;
         *) VERSION="$1"; shift ;;
     esac

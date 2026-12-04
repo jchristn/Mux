@@ -11,6 +11,7 @@ namespace Mux.Desktop.Shell
     using Mux.Desktop.I18n;
     using Mux.Desktop.Services;
     using Mux.Desktop.ViewModels;
+    using Mux.Localization;
 
     /// <summary>
     /// The composer: Enter, newline, and Escape handling, prompt-history recall, slash-command completion, the
@@ -227,8 +228,8 @@ namespace Mux.Desktop.Shell
         internal void UpdateModeIndicator()
         {
             _Shell.LayoutBuilder.Composer.PlaceholderText = _Shell.TurnController.PlanMode
-                ? "PLAN MODE (read-only): describe what to plan. /plan to leave."
-                : (_Shell.TurnController.AutoApprove ? "AUTO-APPROVE: " : string.Empty) + _Shell.L(StringKeys.ComposerPlaceholder);
+                ? _Shell.L("composer.planModePlaceholder")
+                : (_Shell.TurnController.AutoApprove ? Loc.T("composer.autoApprovePlaceholder", _Shell.L(StringKeys.ComposerPlaceholder)) : _Shell.L(StringKeys.ComposerPlaceholder));
         }
 
         internal void UpdateSendButton()

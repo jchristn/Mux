@@ -13,6 +13,7 @@ namespace Mux.Cli.Commands
     using Mux.Core.Sessions;
     using Mux.Core.Settings;
     using Mux.Core.Skills;
+    using Mux.Localization;
     using Voltaic.Mcp;
 
     /// <summary>
@@ -25,7 +26,10 @@ namespace Mux.Cli.Commands
         #region Public-Members
 
         /// <summary>The usage text.</summary>
-        public const string Usage = "Usage: mux mcp serve [--http <port>] [--host <name>] [--api-key <key>] [--allow-skills] [--allow-bash] [--bash-path <executable>] [--allow-powershell] [--powershell-path <executable>] [--log-messages] [--approval-policy deny|auto-safe|auto] [--yolo] [--endpoint <name>] [--working-directory <dir>]";
+        public static string Usage
+        {
+            get { return Loc.T("cli.mcp.usage"); }
+        }
 
         #endregion
 
@@ -66,7 +70,7 @@ namespace Mux.Cli.Commands
                         string? port = Next();
                         if (!int.TryParse(port, NumberStyles.None, CultureInfo.InvariantCulture, out int value) || value < 1 || value > 65535)
                         {
-                            error = "--http needs a port from 1 to 65535.";
+                            error = Loc.T("cli.mcp.httpNeedsPort");
                             return false;
                         }
 
@@ -74,25 +78,25 @@ namespace Mux.Cli.Commands
                         break;
                     case "--host":
                         result.Host = Next() ?? string.Empty;
-                        if (string.IsNullOrWhiteSpace(result.Host)) { error = "--host needs a host name."; return false; }
+                        if (string.IsNullOrWhiteSpace(result.Host)) { error = Loc.T("cli.mcp.hostNeedsName"); return false; }
                         break;
                     case "--api-key":
                         result.ApiKey = Next();
-                        if (string.IsNullOrWhiteSpace(result.ApiKey)) { error = "--api-key needs a value."; return false; }
+                        if (string.IsNullOrWhiteSpace(result.ApiKey)) { error = Loc.T("cli.mcp.apiKeyNeedsValue"); return false; }
                         break;
                     case "--allow-powershell":
                         result.AllowPowerShell = true;
                         break;
                     case "--powershell-path":
                         result.PowerShellPath = Next();
-                        if (string.IsNullOrWhiteSpace(result.PowerShellPath)) { error = "--powershell-path needs an executable path."; return false; }
+                        if (string.IsNullOrWhiteSpace(result.PowerShellPath)) { error = Loc.T("cli.mcp.powerShellPathNeedsPath"); return false; }
                         break;
                     case "--allow-bash":
                         result.AllowBash = true;
                         break;
                     case "--bash-path":
                         result.BashPath = Next();
-                        if (string.IsNullOrWhiteSpace(result.BashPath)) { error = "--bash-path needs an executable path."; return false; }
+                        if (string.IsNullOrWhiteSpace(result.BashPath)) { error = Loc.T("cli.mcp.bashPathNeedsPath"); return false; }
                         break;
                     case "--allow-skills":
                         result.AllowSkills = true;
@@ -102,7 +106,7 @@ namespace Mux.Cli.Commands
                         break;
                     case "--approval-policy":
                         policy = Next();
-                        if (string.IsNullOrWhiteSpace(policy)) { error = "--approval-policy needs deny, auto-safe, or auto."; return false; }
+                        if (string.IsNullOrWhiteSpace(policy)) { error = Loc.T("cli.mcp.approvalPolicyNeedsValue"); return false; }
                         break;
                     case "--yolo":
                         policy = "auto";
@@ -110,19 +114,19 @@ namespace Mux.Cli.Commands
                     case "-e":
                     case "--endpoint":
                         result.Endpoint = Next();
-                        if (string.IsNullOrWhiteSpace(result.Endpoint)) { error = "--endpoint needs a name."; return false; }
+                        if (string.IsNullOrWhiteSpace(result.Endpoint)) { error = Loc.T("cli.mcp.endpointNeedsName"); return false; }
                         break;
                     case "-w":
                     case "--working-directory":
                         string? directory = Next();
-                        if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory)) { error = "--working-directory needs an existing directory."; return false; }
+                        if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory)) { error = Loc.T("cli.mcp.workingDirectoryNeedsDirectory"); return false; }
                         result.WorkingDirectory = Path.GetFullPath(directory);
                         break;
                     case "--config-dir":
                         Next();
                         break;
                     default:
-                        error = "Unknown option '" + arg + "'. " + Usage;
+                        error = Loc.T("cli.mcp.unknownOption", arg, Usage);
                         return false;
                 }
             }
@@ -134,7 +138,7 @@ namespace Mux.Cli.Commands
             }
             catch (McpToolException ex)
             {
-                error = "--approval-policy: " + ex.Message;
+                error = Loc.T("cli.mcp.approvalPolicyInvalid", ex.Message);
                 return false;
             }
 
@@ -193,16 +197,17 @@ namespace Mux.Cli.Commands
                 MuxMcpTools tools = new MuxMcpTools(options, executor, () => SettingsLoader.LoadEndpoints(), new SessionStore(options.SessionsDirectory), skills);
                 MuxMcpServerHost server = new MuxMcpServerHost(tools, options);
 
-                Console.Error.WriteLine("mux MCP server: tools " + string.Join(", ", tools.ToolNames) + "; approval ceiling " + PolicyName(options.MaxApprovalPolicy) + ".");
+                Console.Error.WriteLine(Loc.T("cli.mcp.started", string.Join(", ", tools.ToolNames), PolicyName(options.MaxApprovalPolicy)));
                 if (parsed.HttpPort.HasValue)
                 {
                     string host = string.IsNullOrWhiteSpace(parsed.Host) ? "localhost" : parsed.Host;
                     if (!IsLoopback(host) && string.IsNullOrEmpty(apiKey))
                     {
-                        Console.Error.WriteLine("Warning: serving on '" + host + "' without --api-key; anyone who can reach this port can run mux.");
+                        Console.Error.WriteLine(Loc.T("cli.mcp.noApiKeyWarning", host));
                     }
 
-                    Console.Error.WriteLine("Listening on http://" + host + ":" + parsed.HttpPort.Value + MuxMcpServerHost.HttpPath + (string.IsNullOrEmpty(apiKey) ? string.Empty : " (bearer key required)") + ". Press Ctrl+C to stop.");
+                    string url = "http://" + host + ":" + parsed.HttpPort.Value + MuxMcpServerHost.HttpPath;
+                    Console.Error.WriteLine(string.IsNullOrEmpty(apiKey) ? Loc.T("cli.mcp.listening", url) : Loc.T("cli.mcp.listeningWithKey", url));
                     await server.RunHttpAsync(host, parsed.HttpPort.Value, apiKey, stop.Token).ConfigureAwait(false);
                 }
                 else
@@ -218,7 +223,7 @@ namespace Mux.Cli.Commands
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine("mux mcp serve failed: " + ex.Message);
+                Console.Error.WriteLine(Loc.T("cli.mcp.failed", ex.Message));
                 return 1;
             }
             finally

@@ -1,0 +1,8 @@
+{
+  "src/Mux.Cli/App/CloudLoginModal.cs": 2,
+  "src/Mux.Cli/App/TuiCloudCommands.cs": 2,
+  "src/Mux.Cli/App/TuiCommandCatalogBuilder.cs": 2,
+  "src/Mux.Cli/Program.cs": 1,
+  "src/Mux.Desktop.Core/Text/CodeTokenizer.cs": 3,
+  "src/Mux.Desktop/Program.cs": 3
+}

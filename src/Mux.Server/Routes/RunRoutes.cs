@@ -3,6 +3,7 @@ namespace Mux.Server.Routes
     using System;
     using System.Collections.Generic;
     using Mux.Core.Enums;
+    using Mux.Core.Interaction;
     using Mux.Core.Runs;
     using Mux.Core.Tasks;
     using Mux.Server.Http;
@@ -106,9 +107,33 @@ namespace Mux.Server.Routes
                 IsTerminal = handle.IsTerminal,
                 PendingApprovalCount = handle.PendingApprovalCount,
                 PendingQuestionCount = handle.PendingQuestionCount,
+                PendingQuestions = ToQuestions(handle),
                 StartedUtc = handle.StartedUtc,
                 CompletedUtc = handle.CompletedUtc
             };
+        }
+
+        private static List<RunQuestionDto> ToQuestions(RunHandle handle)
+        {
+            List<RunQuestionDto> questions = new List<RunQuestionDto>();
+            foreach (PendingQuestion pending in handle.PendingQuestions)
+            {
+                RunQuestionDto dto = new RunQuestionDto
+                {
+                    QuestionId = pending.QuestionId,
+                    Question = pending.Request.Question,
+                    Kind = pending.Request.KindName,
+                    MultiSelect = pending.Request.MultiSelect
+                };
+                foreach (AskUserOption option in pending.Request.Options)
+                {
+                    dto.Options.Add(new RunQuestionOptionDto { Label = option.Label, Description = option.Description });
+                }
+
+                questions.Add(dto);
+            }
+
+            return questions;
         }
 
         private static RunStateReply ToState(RunHandle handle)
@@ -129,6 +154,7 @@ namespace Mux.Server.Routes
                 IsTerminal = handle.IsTerminal,
                 PendingApprovalCount = handle.PendingApprovalCount,
                 PendingQuestionCount = handle.PendingQuestionCount,
+                PendingQuestions = ToQuestions(handle),
                 StartedUtc = handle.StartedUtc,
                 CompletedUtc = handle.CompletedUtc,
                 IterationsCompleted = handle.IterationsCompleted,

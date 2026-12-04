@@ -5,7 +5,7 @@ Builds the mux CLI, seeds a throwaway config directory, reads every default skil
 `mux skill list`, `mux skill pack list`, and `mux skill pack show`, and writes BUILTIN_SKILLS.md at the
 repository root. Run it whenever a skill is added, removed, renamed, or re-described.
 
-Usage: python3 scripts/common/generate-builtin-skills.py [net8.0|net10.0] [--framework TFM] [--check] [--no-build] [--configuration Debug|Release]
+Usage: python3 scripts/common/generate-builtin-skills.py [net10.0] [--framework TFM] [--check] [--no-build] [--configuration Debug|Release]
   --check          Do not write; exit 1 when BUILTIN_SKILLS.md differs from what would be generated.
   --no-build       Use the existing selected-framework build of Mux.Cli instead of building it first.
   --configuration  The build configuration to use (default Debug).
@@ -13,19 +13,16 @@ Usage: python3 scripts/common/generate-builtin-skills.py [net8.0|net10.0] [--fra
 import argparse, collections, json, os, re, shutil, subprocess, sys, tempfile
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('framework', nargs='?', choices=('net8', 'net8.0', 'net10', 'net10.0'))
-parser.add_argument('--framework', '-f', dest='named_framework', choices=('net8', 'net8.0', 'net10', 'net10.0'))
+parser.add_argument('framework', nargs='?', choices=('net10', 'net10.0'))
+parser.add_argument('--framework', '-f', dest='named_framework', choices=('net10', 'net10.0'))
 parser.add_argument('--configuration', choices=('Debug', 'Release'), default='Debug')
 parser.add_argument('--check', action='store_true')
 parser.add_argument('--no-build', action='store_true')
 options = parser.parse_args()
 framework = options.named_framework or options.framework or os.environ.get('MUX_TFM')
-if not framework:
-    sdks = subprocess.run(['dotnet', '--list-sdks'], capture_output=True, text=True, check=True).stdout
-    framework = 'net10.0' if any(line.startswith('10.') for line in sdks.splitlines()) else 'net8.0'
-framework = {'net8': 'net8.0', 'net10': 'net10.0'}.get(framework, framework)
-if framework not in ('net8.0', 'net10.0'):
-    parser.error('Supported frameworks: net8.0, net10.0.')
+framework = {'': 'net10.0', 'net10': 'net10.0'}.get(framework or '', framework)
+if framework != 'net10.0':
+    parser.error('Mux targets net10.0 only.')
 configuration = options.configuration
 check = options.check
 no_build = options.no_build

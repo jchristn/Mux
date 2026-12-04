@@ -160,7 +160,7 @@ namespace Mux.Publisher.Manifest
         [JsonPropertyName("artifacts")]
         public List<ArtifactInfo> Artifacts { get; set; } = new List<ArtifactInfo>();
 
-        /// <summary>Target frameworks (for example <c>net10.0</c>, <c>net8.0</c>). The first is the default.</summary>
+        /// <summary>Target frameworks (for example <c>net10.0</c>). The first is the default.</summary>
         [JsonPropertyName("frameworks")]
         public List<string> Frameworks { get; set; } = new List<string>();
 

@@ -17,6 +17,7 @@ namespace Mux.Desktop
     using Mux.Desktop.Shell;
     using Mux.Desktop.Styling;
     using Mux.Desktop.Views;
+    using Mux.Localization;
 
     /// <summary>
     /// The Avalonia application for mux desktop. Applies the Fluent theme (light variant), composes the
@@ -58,9 +59,9 @@ namespace Mux.Desktop
             if (OperatingSystem.IsMacOS())
             {
                 NativeMenu appMenu = new NativeMenu();
-                appMenu.Items.Add(NativeMenuFactory.Item("About mux", () => _Main?.ShowAboutWindow()));
+                appMenu.Items.Add(NativeMenuFactory.Item(Loc.T("menu.about"), () => _Main?.ShowAboutWindow()));
                 appMenu.Items.Add(new NativeMenuItemSeparator());
-                appMenu.Items.Add(NativeMenuFactory.Item("Settings…", () => _Main?.ShowSettingsWindow(), Avalonia.Input.Key.OemComma));
+                appMenu.Items.Add(NativeMenuFactory.Item(Loc.T("menu.settings"), () => _Main?.ShowSettingsWindow(), Avalonia.Input.Key.OemComma));
                 NativeMenu.SetMenu(this, appMenu);
             }
         }

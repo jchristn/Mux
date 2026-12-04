@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
-  <a href="https://dotnet.microsoft.com"><img src="https://img.shields.io/badge/.NET-8.0%20%7C%2010.0-purple.svg" alt=".NET 8 / 10"></a>
+  <a href="https://dotnet.microsoft.com"><img src="https://img.shields.io/badge/.NET-10.0-purple.svg" alt=".NET 10"></a>
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-3.0.0-blue.svg" alt="v3.0.0"></a>
   <a href="https://github.com/jchristn/Mux/actions/workflows/ci.yml"><img src="https://github.com/jchristn/Mux/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://www.nuget.org/packages/Mux.Core"><img src="https://img.shields.io/nuget/v/Mux.Core.svg" alt="NuGet Mux.Core"></a>
@@ -113,7 +113,7 @@ mobile app for iPhone, iPad, and Android.
 - Custom keybindings: rebind or unbind any command's key chord in `~/.mux/keybindings.json`
 - Undo/redo: in a git repository, mux snapshots the working tree before each turn so `/undo` and `/redo` roll a turn's file changes back and forward (git plumbing only — your branch, history, and stash are untouched)
 - Plugin system: out-of-process event hooks (`session-start`, `user-prompt-submit`, `session-end`, and the tool-level `pre-tool-use`, `post-tool-use`, and `stop`) and custom `/<name>` slash commands configured in `~/.mux/hooks.json`; inspect with `mux plugin list`. Tool hooks follow Claude Code's payload and exit-code contract (exit 2 blocks a call, appends feedback, or makes the model continue), take an optional tool-name `matcher`, and run on every surface
-- Interaction: `@path` mentions attach files to a prompt (with path completion in the terminal); persistent memory (`remember`, `recall`, `forget`, `#` quick-add, `/memory`, `mux memory`) carries facts across sessions per project and globally; plan mode (`/plan`, Shift+Tab, `mux print --plan`) explores read-only and then executes an approved plan; and the model can ask a multiple-choice question with `ask_user`
+- Interaction: `@path` mentions attach files to a prompt (with path completion in the terminal); persistent memory (`remember`, `recall`, `forget`, `#` quick-add, `/memory`, `mux memory`) carries facts across sessions per project and globally; plan mode (`/plan`, Shift+Tab, `mux print --plan`) explores read-only and then executes an approved plan; and the model can ask a multiple-choice or yes/no question with `ask_user`
 - MCP server: `mux mcp serve` exposes mux to Claude Code, Codex, or any MCP client over stdio or Streamable HTTP (`--http <port>`, optional bearer key), with a `run` tool for headless turns plus read-only session, endpoint, and skill tools; built on Voltaic. Runs are recorded in usage telemetry, and stdio logs show message summaries instead of prompts (`--log-messages` for the full log). `scripts/<os>/run-mcp-server.sh` serves a source checkout. See `archive/MCP_SERVER_PLAN.md` and USAGE.md
 - Worktree isolation: subagents with `"isolation": "worktree"` run in their own git worktree on a `mux/...` branch without the shared write lease; unchanged worktrees are removed and changed ones are kept on their branch with a summary. `mux worktree list|prune|remove`, `/worktrees` (terminal and desktop), the `/v3.0/api/worktrees` REST routes, and `scripts/<os>/worktrees.sh` manage them, and the desktop subagent editor has an Isolation choice. See `archive/WORKTREE_ISOLATION_PLAN.md`
 - Background processes: the model starts dev servers, watchers, and `docker compose up` with `process_start` (optionally waiting for a ready line), reads only new output with `process_output`, and stops them with `process_stop`; output is kept in a bounded buffer, the number of running processes is capped, and everything is killed when the session ends. `/processes` in the terminal and desktop lists, shows output, and stops them, and the sidebar shows each one. The `react-dev-server` skill starts a React dev server this way and reports its URL
@@ -177,7 +177,7 @@ To build from source instead, follow the steps below.
 
 ### Prerequisites
 
-- **.NET 8 SDK or later** (the install scripts default to .NET 10 when present, otherwise .NET 8).
+- **.NET 10 SDK.** Mux targets `net10.0` only.
 - **A model backend.** Choose a [supported provider](#model-providers). For a local start with [Ollama](https://ollama.com):
 
   ```bash
@@ -192,10 +192,10 @@ git clone https://github.com/jchristn/Mux.git
 cd Mux
 
 # Windows
-scripts\windows\install-tool.bat     # or: scripts\windows\install-tool.bat net8.0
+scripts\windows\install-tool.bat
 
 # Linux (use scripts/macos/ on macOS)
-./scripts/linux/install-tool.sh       # or: ./scripts/linux/install-tool.sh net8.0
+./scripts/linux/install-tool.sh
 
 # WSL 2 (use scripts/wsl/ on WSL 1)
 ./scripts/wsl2/install-tool.sh
@@ -280,30 +280,14 @@ so it does not come straight back.
 <details>
 <summary>Framework selection and packaging scripts</summary>
 
-All source run and tool-install scripts on every platform accept a leading `net8.0`
-(or `--framework net8.0` / `-f net8.0`). Selection applies to restore, build, and execution,
-so a .NET 8 SDK can build without evaluating the .NET 10 target. Without a CLI selection,
-`MUX_TFM` is used; otherwise scripts choose `net10.0` when a .NET 10 SDK is installed and
-`net8.0` when it is not. Building from source requires the selected framework's SDK and runtime.
+Mux targets `net10.0` only. The source run, tool-install, and packaging scripts still accept a
+leading `net10.0` (or `--framework net10.0` / `-f net10.0`, or `MUX_TFM=net10.0`) so existing
+invocations keep working; any other framework is refused. Building from source requires the .NET 10 SDK.
 
-```bash
-scripts\windows\run-agent.bat net8.0
-./scripts/linux/run-agent.sh --framework net8.0
-./scripts/macos/run-tui.sh net8.0
-./scripts/linux/run-mcp-server.sh net8.0 --http 8080
-./scripts/macos/worktrees.sh net8.0 list
-./scripts/linux/publish-desktop.sh linux-x64 net8.0
-./scripts/macos/build-installers.sh --framework net8.0 --dry-run
-```
-
-`publish-desktop` retains `[RID] [TFM]`, and also accepts `[RID] --framework <TFM>`
-or just `--framework <TFM>` for the host runtime. `build-installers` accepts a positional
-framework or `--framework <TFM>` alongside its version and `--dry-run` arguments, and forwards
-it to all publish and pack commands. Windows `publish-nuget.bat` accepts the framework after
-the API key. `run-at-startup` accepts the same framework selection and chooses only a Release
-or Debug agent build for that target; without explicit selection, it still prefers `dist`.
-`generate-builtin-skills` also accepts the framework argument for its CLI build. Scripts that
-remove installations or publish the VS Code extension need no framework argument.
+`publish-desktop` takes `[RID] [TFM]`, `[RID] --framework <TFM>`, or just `--framework <TFM>` for the
+host runtime. `build-installers` accepts a positional framework or `--framework <TFM>` alongside its
+version and `--dry-run` arguments. Windows `publish-nuget.bat` accepts the framework after the API key.
+Scripts that remove installations or publish the VS Code extension need no framework argument.
 
 </details>
 

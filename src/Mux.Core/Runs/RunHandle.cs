@@ -42,6 +42,8 @@ namespace Mux.Core.Runs
         private readonly List<Channel<string>> _Subscribers = new List<Channel<string>>();
         private readonly ConcurrentDictionary<string, TaskCompletionSource<AskUserResponse>> _Questions =
             new ConcurrentDictionary<string, TaskCompletionSource<AskUserResponse>>(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<string, PendingQuestion> _QuestionDetails =
+            new ConcurrentDictionary<string, PendingQuestion>(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, TaskCompletionSource<string>> _Approvals =
             new ConcurrentDictionary<string, TaskCompletionSource<string>>();
 
@@ -114,6 +116,20 @@ namespace Mux.Core.Runs
 
         /// <summary>The number of <c>ask_user</c> questions waiting for an answer.</summary>
         public int PendingQuestionCount => _Questions.Count;
+
+        /// <summary>
+        /// The <c>ask_user</c> questions waiting for an answer, oldest first: each one's id, text, kind, and options.
+        /// A snapshot; never null.
+        /// </summary>
+        public IReadOnlyList<PendingQuestion> PendingQuestions
+        {
+            get
+            {
+                List<PendingQuestion> list = new List<PendingQuestion>(_QuestionDetails.Values);
+                list.Sort((PendingQuestion a, PendingQuestion b) => a.RegisteredUtc.CompareTo(b.RegisteredUtc));
+                return list;
+            }
+        }
 
         /// <summary>The current lifecycle status.</summary>
         public RunStatusEnum Status
@@ -335,6 +351,7 @@ namespace Mux.Core.Runs
             if (request == null) throw new ArgumentNullException(nameof(request));
 
             TaskCompletionSource<AskUserResponse> source = new TaskCompletionSource<AskUserResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _QuestionDetails[questionId] = new PendingQuestion(questionId, request, DateTime.UtcNow);
             _Questions[questionId] = source;
             Status = RunStatusEnum.AwaitingApproval;
             FanOut(BuildQuestionFrame(questionId, request, timeoutSeconds), false);
@@ -355,6 +372,7 @@ namespace Mux.Core.Runs
 
             if (_Questions.TryRemove(questionId, out TaskCompletionSource<AskUserResponse>? source))
             {
+                _QuestionDetails.TryRemove(questionId, out _);
                 AskUserResponse answer = response ?? AskUserResponse.Dismiss();
                 if (_Approvals.IsEmpty && _Questions.IsEmpty)
                 {
@@ -634,6 +652,7 @@ namespace Mux.Core.Runs
             Dictionary<string, object?> payload = FrameHeader("ask_user");
             payload["questionId"] = questionId;
             payload["question"] = request.Question;
+            payload["kind"] = request.KindName;
             List<Dictionary<string, string>> options = new List<Dictionary<string, string>>();
             foreach (AskUserOption option in request.Options)
             {

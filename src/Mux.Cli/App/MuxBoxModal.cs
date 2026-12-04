@@ -2,6 +2,7 @@ namespace Mux.Cli.App
 {
     using System;
     using System.Collections.Generic;
+    using Mux.Localization;
     using TUIKit;
     using TUIKit.Input;
     using TUIKit.Modals;
@@ -33,17 +34,17 @@ namespace Mux.Cli.App
         /// </summary>
         /// <param name="title">The box title. May be empty.</param>
         /// <param name="lines">The content lines, rendered verbatim. Must not be null.</param>
-        /// <param name="hint">An optional dimmed footer hint; empty to omit.</param>
+        /// <param name="hint">An optional dimmed footer hint; empty to omit. Null (the default) shows the localized "Enter / Esc to close" hint.</param>
         /// <param name="centered">When true, each content line and the hint are horizontally centered in the box.</param>
         /// <param name="blockArt">Optional block-character art drawn above the lines as reverse-video cells, at twice its
         /// size (see <see cref="Mux.Core.Branding.BlockArt.TerminalCells"/>), for terminals that draw block glyphs with
         /// gaps. Null to omit.</param>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="lines"/> is null.</exception>
-        public MuxBoxModal(string title, IReadOnlyList<string> lines, string hint = "Enter / Esc to close", bool centered = false, IReadOnlyList<string>? blockArt = null)
+        public MuxBoxModal(string title, IReadOnlyList<string> lines, string? hint = null, bool centered = false, IReadOnlyList<string>? blockArt = null)
         {
             _Title = title ?? string.Empty;
             _Lines = lines ?? throw new ArgumentNullException(nameof(lines));
-            _Hint = hint ?? string.Empty;
+            _Hint = hint ?? Loc.T("tui.dialog.closeHint");
             _Centered = centered;
             _ArtCells = blockArt == null ? null : Mux.Core.Branding.BlockArt.TerminalCells(blockArt);
         }

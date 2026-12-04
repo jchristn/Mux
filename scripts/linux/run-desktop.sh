@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Launch the mux desktop application (Avalonia) from source. First installs or refreshes the per-user
 # tray agent when it is missing or out of date, and starts it unless one is running.
-# Usage: ./scripts/linux/run-desktop.sh [net8.0|net10.0]
+# Usage: ./scripts/linux/run-desktop.sh [net10.0]
 set -euo pipefail
 
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"

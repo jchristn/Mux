@@ -117,7 +117,7 @@ namespace Mux.Server.Documentation
             {
                 ["runId"] = Pstr("The run id from the `ask_user` event."),
                 ["questionId"] = Pstr("The question id from the `ask_user` event."),
-                ["answers"] = Parr(Pstr("A choice label."), "The selected choice labels."),
+                ["answers"] = Parr(Pstr("A choice label."), "The selected choice labels, verbatim from the question's options (`Yes` or `No` for a `confirm` question; never localized)."),
                 ["other"] = PstrNullable("A free-text answer."),
                 ["skip"] = Pbool("True to skip the question.")
             }, new Dictionary<string, object?> { ["runId"] = "run_7", ["questionId"] = "q_1", ["answers"] = new List<string> { "postgres" } },

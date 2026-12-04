@@ -1,5 +1,6 @@
 namespace Mux.Cli.App
 {
+    using Mux.Localization;
     using TUIKit.Input;
     using TUIKit.Widgets;
 
@@ -36,7 +37,7 @@ namespace Mux.Cli.App
         /// is a masked field; otherwise null.
         /// </summary>
         /// <param name="focused">The form's focused widget.</param>
-        /// <param name="noun">What the field holds: "password", "key", or "secret".</param>
+        /// <param name="noun">What the field holds: "password", "key", or "secret" (any other value is treated as "secret").</param>
         /// <returns>The hint, or null when focus is not on a secret.</returns>
         public static string? Hint(object? focused, string noun)
         {
@@ -45,7 +46,13 @@ namespace Mux.Cli.App
                 return null;
             }
 
-            return "Ctrl+R " + (field.IsRevealed ? "hide " : "show ") + noun;
+            bool revealed = field.IsRevealed;
+            switch (noun)
+            {
+                case "password": return revealed ? Loc.T("tui.endpoints.secretHidePassword") : Loc.T("tui.endpoints.secretShowPassword");
+                case "key": return revealed ? Loc.T("tui.endpoints.secretHideKey") : Loc.T("tui.endpoints.secretShowKey");
+                default: return revealed ? Loc.T("tui.endpoints.secretHideSecret") : Loc.T("tui.endpoints.secretShowSecret");
+            }
         }
 
         #endregion

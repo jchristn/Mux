@@ -18,7 +18,7 @@ export async function showMuxNotInstalled(muxPath: string): Promise<void> {
 
     const choice = await vscode.window.showWarningMessage(
         vscode.l10n.t(
-            'The mux CLI ("{0}") was not found. The mux extension needs it to run a local server — install the mux CLI, then reload the window. If it is installed elsewhere, set mux.server.path to its full path.',
+            'The mux CLI ("{0}") was not found. The mux extension needs it to run a local server: install the mux CLI, then reload the window. If it is installed elsewhere, set mux.server.path to its full path.',
             muxPath,
         ),
         install,
@@ -64,7 +64,7 @@ export async function showConnectionHelp(lifecycle: MuxServerLifecycle): Promise
         vscode.l10n.t('To fix it:'),
         vscode.l10n.t('• Make sure the mux CLI is installed and on your PATH (set mux.server.path otherwise).'),
         vscode.l10n.t('• Start a server yourself in a terminal: mux serve --allow-tools'),
-        vscode.l10n.t('• Or let the extension start one — enable mux.server.autoStart — and retry.'),
+        vscode.l10n.t('• Or let the extension start one (enable mux.server.autoStart) and retry.'),
         vscode.l10n.t('• If mux was just updated, an older server may still be running on the port; stop it and retry.'),
     ].join('\n');
 

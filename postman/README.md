@@ -37,7 +37,7 @@ No xAI credentials or provider-hosted tools are used by this simulation.
 
 ```sh
 postman simulation run postman/simulations/xai.sim.yaml --port 4912 --no-history --output ndjson
-# In another terminal, after building Mux.Cli for net8.0:
+# In another terminal, after building Mux.Cli for net10.0:
 python3 postman/test-xai.py
 ```
 

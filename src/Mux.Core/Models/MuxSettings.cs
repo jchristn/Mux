@@ -32,6 +32,7 @@ namespace Mux.Core.Models
         private bool _ShowBoundaryLines = false;
         private string _TuiTheme = "mux";
         private string? _ColorPalette = null;
+        private string? _Locale = null;
         private List<Mux.Core.Theming.ColorPalette> _CustomPalettes = new List<Mux.Core.Theming.ColorPalette>();
         private bool _CursorBlink = true;
         private bool _SkillsEnabled = true;
@@ -284,22 +285,21 @@ namespace Mux.Core.Models
             get => _TuiTheme;
             set
             {
-                switch ((value ?? string.Empty).Trim().ToLowerInvariant())
-                {
-                    case "dark":
-                        _TuiTheme = "dark";
-                        break;
-                    case "light":
-                        _TuiTheme = "light";
-                        break;
-                    case "highcontrast":
-                        _TuiTheme = "highcontrast";
-                        break;
-                    default:
-                        _TuiTheme = "mux";
-                        break;
-                }
+                string normalized = (value ?? string.Empty).Trim().ToLowerInvariant();
+                _TuiTheme = normalized == "dark" || normalized == "light" || normalized == "highcontrast" ? normalized : "mux";
             }
+        }
+
+        /// <summary>
+        /// The interface language for the TUI, CLI, and desktop app, a locale code such as <c>de</c>. Null (the default)
+        /// follows <c>MUX_LOCALE</c>, <c>LC_ALL</c>, <c>LC_MESSAGES</c>, <c>LANG</c>, then the OS. Machine output never localizes.
+        /// </summary>
+        [JsonPropertyName("locale")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Locale
+        {
+            get => _Locale;
+            set => _Locale = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
         }
 
         /// <summary>

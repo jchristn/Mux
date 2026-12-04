@@ -72,7 +72,10 @@ namespace Test.Shared.Suites
             await WaitUntilAsync(() => client.Status.State == CloudStateEnum.Connected).ConfigureAwait(false);
             await client.StopAsync().ConfigureAwait(false);
             MuxAssert.IsTrue(capture.Sum(MuxTelemetryNames.CloudTunnelDisconnects, "reason=" + CloudReasonCodes.TurnedOff) >= 1, "a stop is counted as turned_off");
-            MuxAssert.AreEqual(connectedBefore - 1, LatestState(capture, "connected"), "a stopped client leaves the gauge");
+            // The gauge is process wide, so clients left by other suites can move it: require only that stopping
+            // this client lowers it.
+            await WaitUntilAsync(() => LatestState(capture, "connected") <= connectedBefore - 1).ConfigureAwait(false);
+            MuxAssert.IsTrue(LatestState(capture, "connected") <= connectedBefore - 1, "a stopped client leaves the gauge");
         }
 
         private static async Task RefusedHandshakeAsync(CancellationToken ct)

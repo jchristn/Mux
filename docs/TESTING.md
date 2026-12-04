@@ -2,7 +2,7 @@
 
 The test suite is written once as runner-agnostic
 [Touchstone](https://www.nuget.org/packages/Touchstone.Core) descriptors in `src/Test.Shared`
-(`MuxSuites.All`) and executed through three runners, all targeting `net8.0` and `net10.0`:
+(`MuxSuites.All`) and executed through three runners, all targeting `net10.0`:
 
 | Project            | Runner            | How it runs the shared suites            |
 | ------------------ | ----------------- | ---------------------------------------- |
@@ -22,12 +22,11 @@ suites below use Docker and a real model.
 dotnet build src/Mux.sln
 ```
 
-## Console runner (both frameworks)
+## Console runner
 
-The solution multi-targets, so pick a framework with `--framework`:
+The solution targets `net10.0` only:
 
 ```bash
-dotnet run --project src/Test.Automated/Test.Automated.csproj --framework net8.0
 dotnet run --project src/Test.Automated/Test.Automated.csproj --framework net10.0
 ```
 
@@ -114,15 +113,14 @@ catalog in memory and copy only the skill they execute into each private fixture
 seeding, upgrades, discovery, and packaging still seed the full catalog through production code.
 No script execution or assertion is skipped by the fixture optimization.
 
-For release validation, run both frameworks. The adapters expose each case once; there is no
-additional aggregate test repeating the entire suite. Running all three runners on both frameworks
-still executes the shared suite six times, so adapter compatibility checks belong in the weekly/on-demand
+For release validation, run all three runners. The adapters expose each case once; there is no
+additional aggregate test repeating the entire suite. Running all three runners still executes the
+shared suite three times, so adapter compatibility checks belong in the weekly/on-demand
 job rather than the everyday edit/test cycle. Tests intentionally run serially because some mutate
 process-wide environment variables and console streams; do not enable blanket parallelism.
 
 ```bash
 dotnet build src/Mux.sln -c Release
-dotnet run --project src/Test.Automated/Test.Automated.csproj -c Release -f net8.0 --no-build
 dotnet run --project src/Test.Automated/Test.Automated.csproj -c Release -f net10.0 --no-build
 dotnet test src/Test.Xunit3/Test.Xunit3.csproj -c Release --no-build
 dotnet test src/Test.Nunit/Test.Nunit.csproj -c Release --no-build
@@ -180,8 +178,7 @@ the full console suite was running. The solution built for both frameworks with 
 or errors. Full-run durations are validation observations, not a controlled before/after comparison.
 
 CI (`.github/workflows/ci.yml`) runs on every push to any branch and every pull request, with no path
-filters. The console runner runs as a parallel matrix of Linux, Windows, and macOS by `net8.0` and
-`net10.0`, validates the default skills, and checks that `BUILTIN_SKILLS.md` is current. The xUnit v3 and
+filters. The console runner runs on `net10.0` as a parallel matrix of Linux, Windows, and macOS, validates the default skills, and checks that `BUILTIN_SKILLS.md` is current. The xUnit v3 and
 NUnit adapters run the same suites on all three operating systems and upload TRX results. The Docker
 integration suite runs in its own Linux job on every push and pull request. The Python and TypeScript SDK
 harnesses run on all three operating systems, `scripts/smoke-serve.sh` (or `smoke-serve.ps1` on Windows)
@@ -228,5 +225,5 @@ dotnet run --project src/Test.Automated -c Release -f net10.0 -- \
   --suite PermissionPrompt --suite TuiShell --suite FormModals
 ```
 
-Use `-f net8.0` for .NET 8. Run extension and dashboard checks with
+Run extension and dashboard checks with
 `npm --prefix src/Mux.VSCode run test:unit`.

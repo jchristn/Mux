@@ -2,6 +2,7 @@ namespace Mux.Desktop.I18n
 {
     using System;
     using System.Collections.Generic;
+    using Mux.Localization;
 
     /// <summary>
     /// Resolves user-facing strings for the active locale and exposes the supported-locale registry. All UI

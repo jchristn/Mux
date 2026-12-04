@@ -98,16 +98,16 @@ namespace Mux.Desktop.Views
             });
 
             StackPanel diagnostics = new StackPanel { Spacing = 4, HorizontalAlignment = HorizontalAlignment.Center };
-            diagnostics.Children.Add(DiagnosticRow(localization.Get("about.version"), Defaults.ProductVersion, "The mux product version this desktop app was built from.", theme));
-            diagnostics.Children.Add(DiagnosticRow(localization.Get("about.configDir"), SafeConfigDirectory(), "Where mux reads and writes its settings, endpoints, and telemetry (set MUX_CONFIG_DIR to override).", theme));
-            diagnostics.Children.Add(DiagnosticRow(localization.Get("about.runtime"), RuntimeInformation.FrameworkDescription, "The .NET runtime hosting the app.", theme));
-            diagnostics.Children.Add(DiagnosticRow(localization.Get("about.os"), RuntimeInformation.OSDescription.Trim(), "The operating system and version.", theme));
-            diagnostics.Children.Add(DiagnosticRow(localization.Get("about.architecture"), RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant(), "The process CPU architecture.", theme));
+            diagnostics.Children.Add(DiagnosticRow(localization.Get("about.version"), Defaults.ProductVersion, localization.Get("about.version.tip"), theme));
+            diagnostics.Children.Add(DiagnosticRow(localization.Get("about.configDir"), SafeConfigDirectory(), localization.Get("about.configDir.tip"), theme));
+            diagnostics.Children.Add(DiagnosticRow(localization.Get("about.runtime"), RuntimeInformation.FrameworkDescription, localization.Get("about.runtime.tip"), theme));
+            diagnostics.Children.Add(DiagnosticRow(localization.Get("about.os"), RuntimeInformation.OSDescription.Trim(), localization.Get("about.os.tip"), theme));
+            diagnostics.Children.Add(DiagnosticRow(localization.Get("about.architecture"), RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant(), localization.Get("about.architecture.tip"), theme));
             panel.Children.Add(diagnostics);
 
             panel.Children.Add(new TextBlock
             {
-                Text = "(c)2026 Joel Christner",
+                Text = "(c)2026 Joel Christner", // i18n: ignore
                 Foreground = theme.Muted,
                 FontSize = 11,
                 Margin = new Thickness(0, 6, 0, 0),

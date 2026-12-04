@@ -3,6 +3,7 @@ namespace Mux.Cli.App
     using System;
     using System.Collections.Generic;
     using System.Threading.Tasks;
+    using Mux.Localization;
 
     /// <summary>
     /// Plugin lifecycle hooks, prompt-submit hooks, and user-authored custom commands for the interactive shell.
@@ -55,13 +56,13 @@ namespace Mux.Cli.App
                 {
                     if (!string.IsNullOrEmpty(result.StdOut))
                     {
-                        _Shell.WriteNotice("[hook " + result.HookName + "] " + result.StdOut);
+                        _Shell.WriteNotice(Loc.T("tui.plugins.hookOutput", result.HookName, result.StdOut));
                     }
                 }
 
                 if (Mux.Core.Plugins.HookRunner.WasVetoed(results))
                 {
-                    _Shell.WriteNotice("⚠ Prompt blocked by a hook.");
+                    _Shell.WriteNotice(Loc.T("tui.plugins.promptBlocked"));
                     return false;
                 }
 
@@ -101,11 +102,11 @@ namespace Mux.Cli.App
                 {
                     if (!result.Started)
                     {
-                        _Shell.PostNotice("[hook " + result.HookName + "] failed to start: " + result.StdErr);
+                        _Shell.PostNotice(Loc.T("tui.plugins.hookStartFailed", result.HookName, result.StdErr));
                     }
                     else if (!string.IsNullOrEmpty(result.StdOut))
                     {
-                        _Shell.PostNotice("[hook " + result.HookName + "] " + result.StdOut);
+                        _Shell.PostNotice(Loc.T("tui.plugins.hookOutput", result.HookName, result.StdOut));
                     }
                 }
             }
@@ -123,7 +124,7 @@ namespace Mux.Cli.App
         /// <param name="definition">The command.</param>
         internal void RunCustomCommand(Mux.Core.Plugins.CustomCommandDefinition definition)
         {
-            _Shell.WriteNotice("running /" + definition.Name + "…");
+            _Shell.WriteNotice(Loc.T("tui.plugins.commandRunning", definition.Name));
             _ = RunCustomCommandAsync(definition);
         }
 
@@ -141,7 +142,7 @@ namespace Mux.Cli.App
 
                 if (!result.Started)
                 {
-                    _Shell.PostNotice("/" + definition.Name + " failed to start: " + result.StdErr);
+                    _Shell.PostNotice(Loc.T("tui.plugins.commandStartFailed", definition.Name, result.StdErr));
                     return;
                 }
 
@@ -157,7 +158,7 @@ namespace Mux.Cli.App
 
                 if (result.ExitCode != 0)
                 {
-                    _Shell.PostNotice("/" + definition.Name + " exited with code " + result.ExitCode + ".");
+                    _Shell.PostNotice(Loc.T("tui.plugins.commandExitCode", definition.Name, result.ExitCode));
                 }
             }
             catch (OperationCanceledException)
@@ -165,7 +166,7 @@ namespace Mux.Cli.App
             }
             catch (Exception ex)
             {
-                _Shell.PostNotice("/" + definition.Name + " failed: " + ex.Message);
+                _Shell.PostNotice(Loc.T("tui.plugins.commandFailed", definition.Name, ex.Message));
             }
         }
 

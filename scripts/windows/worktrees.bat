@@ -1,7 +1,7 @@
 @echo off
 REM List, prune, or remove the isolated git worktrees mux keeps for subagents and jobs (mux worktree), using the
 REM build from source. Runs against the repository containing the directory you launch it from.
-REM Prefix arguments with net8.0 or --framework net8.0; MUX_TFM is also supported.
+REM Prefix arguments with net10.0 or --framework net10.0; MUX_TFM is also supported.
 REM Usage: scripts\windows\worktrees.bat [list ^| prune ^| remove ^<name^> [--force] [--keep-branch]] [--output-format json]
 setlocal
 where dotnet >nul 2>nul

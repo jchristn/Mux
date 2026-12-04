@@ -189,16 +189,16 @@ try {
 
     # Install, elevated: one publish per app, both targets.
     Reset-Mocks -Elevated $true
-    $r = Run 'Install' 'net8.0'
+    $r = Run 'Install' 'net10.0'
     Check ($r.Code -eq 0) "elevated install: $($r.Err)"
     Check ($script:Calls.Count -eq 2) "two publishes: $($script:Calls.Count)"
     foreach ($pair in @(@(0, 'Mux.Desktop', 'desktop'), @(1, 'Mux.Agent', 'agent'))) {
         $call = $script:Calls[$pair[0]]
         Check ($call[0] -eq 'publish' -and $call[1] -eq (J $repo 'src' $pair[1] "$($pair[1]).csproj")) "publish project $($pair[1])"
-        Check ($call[[array]::IndexOf($call, '--framework') + 1] -eq 'net8.0' -and $call -contains '-p:TargetFrameworks=net8.0') 'framework forwarded'
+        Check ($call[[array]::IndexOf($call, '--framework') + 1] -eq 'net10.0' -and $call -contains '-p:TargetFrameworks=net10.0') 'framework forwarded'
         Check ($call[[array]::IndexOf($call, '--runtime') + 1] -eq 'win-x64') 'rid'
         Check ($call[[array]::IndexOf($call, '--self-contained') + 1] -eq 'true') 'self-contained'
-        Check ($call[[array]::IndexOf($call, '--output') + 1] -eq (J $repo 'artifacts' 'windows-app' 'win-x64' 'net8.0' $pair[2])) 'stage folder'
+        Check ($call[[array]::IndexOf($call, '--output') + 1] -eq (J $repo 'artifacts' 'windows-app' 'win-x64' 'net10.0' $pair[2])) 'stage folder'
     }
     Assert-Installed $userRoot $userLinks 'user'
     Assert-Installed $systemRoot $systemLinks 'system'
@@ -234,11 +234,11 @@ try {
     # InstallUserAgent (run-at-startup.bat): the agent only, per-user only, even when elevated.
     Reset-Mocks -Elevated $true
     Check ((Run 'Remove').Code -eq 0) 'clean slate for InstallUserAgent'
-    $r = Run 'InstallUserAgent' 'net8.0'
+    $r = Run 'InstallUserAgent' 'net10.0'
     Check ($r.Code -eq 0) "user agent install: $($r.Err)"
     Check ($script:Calls.Count -eq 1 -and $script:Calls[0][1] -eq (J $repo 'src' 'Mux.Agent' 'Mux.Agent.csproj')) 'one publish, the agent'
-    Check ($script:Calls[0][[array]::IndexOf($script:Calls[0], '--framework') + 1] -eq 'net8.0') 'user agent framework'
-    Check ($script:Calls[0][[array]::IndexOf($script:Calls[0], '--output') + 1] -eq (J $repo 'artifacts' 'windows-app' 'win-x64' 'net8.0' 'agent')) 'user agent stage'
+    Check ($script:Calls[0][[array]::IndexOf($script:Calls[0], '--framework') + 1] -eq 'net10.0') 'user agent framework'
+    Check ($script:Calls[0][[array]::IndexOf($script:Calls[0], '--output') + 1] -eq (J $repo 'artifacts' 'windows-app' 'win-x64' 'net10.0' 'agent')) 'user agent stage'
     Check (Test-Path -LiteralPath (J $userRoot 'Agent' 'Mux.Agent.exe') -PathType Leaf) 'user agent installed'
     Check (-not (Test-Path -LiteralPath (J $userRoot 'Desktop'))) 'desktop app not installed'
     Check (-not (Test-Path -LiteralPath $systemRoot) -and -not (Test-Path -LiteralPath $systemLinks)) 'nothing system-wide'
@@ -270,7 +270,7 @@ try {
     $agentMarker = J $agentDir 'mux-version.txt'
     Reset-Mocks -Elevated $true
     Check ((Run 'Remove').Code -eq 0) 'clean slate for EnsureUserAgent'
-    $r = Run 'EnsureUserAgent' 'net8.0'
+    $r = Run 'EnsureUserAgent' 'net10.0'
     Check ($r.Code -eq 0 -and $script:Calls.Count -eq 1 -and $script:Calls[0][1] -eq (J $repo 'src' 'Mux.Agent' 'Mux.Agent.csproj')) "missing agent installed: $($r.Err)"
     Check ((Get-MuxInstalledVersion $agentDir) -eq '1.2.3') 'marker written'
     Check (-not (Test-Path -LiteralPath (J $userRoot 'Desktop')) -and -not (Test-Path -LiteralPath $systemRoot)) 'agent only, per-user only'
@@ -325,7 +325,7 @@ try {
     # (never exit 2), and a stale agent running from the per-user folder exits 3 after its note.
     Reset-Mocks
     Check ((Run 'Remove').Code -eq 0) 'clean slate for EnsureUserAgent -Explicit'
-    $r = Run 'EnsureUserAgent' 'net8.0' -Explicit
+    $r = Run 'EnsureUserAgent' 'net10.0' -Explicit
     Check ($r.Code -eq 0 -and $script:Calls.Count -eq 1 -and (Get-MuxInstalledVersion $agentDir) -eq '1.2.3') "explicit: missing agent installed: $($r.Err)"
     Check (-not (Test-Path -LiteralPath (J $userRoot 'Desktop')) -and -not (Test-Path -LiteralPath $systemRoot)) 'explicit: agent only, per-user only'
     Reset-Mocks
@@ -393,7 +393,7 @@ try {
     Check ($LASTEXITCODE -eq 0) "entry point check: $out"
     # The .bat callers tell "automatic starts are off" (2) from a failure (1) by the exit code.
     Set-Env 'MUX_AGENT_AUTOSTART' '0'
-    $out = & $exe -NoProfile -File $helper -Action EnsureUserAgent -Framework net8.0 2>&1
+    $out = & $exe -NoProfile -File $helper -Action EnsureUserAgent -Framework net10.0 2>&1
     Check ($LASTEXITCODE -eq 2) "entry point EnsureUserAgent with MUX_AGENT_AUTOSTART=0 exits 2: $LASTEXITCODE $out"
     # -Explicit reaches EnsureUserAgent through the entry point: MUX_AGENT_AUTOSTART=0 no longer exits 2 (the
     # missing framework fails first, so nothing is built).

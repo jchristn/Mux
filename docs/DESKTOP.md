@@ -8,16 +8,14 @@ The desktop app links `Mux.Core` in-process and drives the agent the same way th
 
 ## Running from source
 
-With the .NET 8 or .NET 10 SDK installed, from a clone of the repository:
+With the .NET 10 SDK installed, from a clone of the repository:
 
 ```bash
 # Windows
-scripts\windows\run-desktop.bat            # selects net10.0 with a .NET 10 SDK, otherwise net8.0
-scripts\windows\run-desktop.bat net8.0
+scripts\windows\run-desktop.bat
 
 # Linux (use scripts/macos/ on macOS)
-./scripts/linux/run-desktop.sh           # selects net10.0 with a .NET 10 SDK, otherwise net8.0
-./scripts/linux/run-desktop.sh net8.0
+./scripts/linux/run-desktop.sh
 
 # WSL 2 with WSLg (use scripts/wsl/ on WSL 1 with an X server)
 ./scripts/wsl2/run-desktop.sh
@@ -86,7 +84,7 @@ Type `@path` in a message to attach a file (`@src/app.ts`), a folder listing (`@
 
 Start a message with `#` to save the rest of the line as a memory for this project without a model call (`#global ...` for every project). `/memory` lists memories, `/memory show <name>` and `/memory delete <name>` act on one, and `/memory clear [global] --yes` clears a scope. See [USAGE.md](USAGE.md#memory).
 
-`/plan` toggles plan mode (`/plan <prompt>` enters it and sends the prompt, `/plan off` also resets approvals): turns explore read-only and end with a plan card offering **Approve and auto-accept edits**, **Approve**, or **Keep planning** with feedback; an approved plan is sent as the next turn. The composer placeholder shows the current mode. When the model asks a question with `ask_user`, a dialog shows the options (radio buttons, or check boxes when several are allowed) and an **Other** box for a typed answer; **Skip** dismisses it. See [USAGE.md](USAGE.md#plan-mode).
+`/plan` toggles plan mode (`/plan <prompt>` enters it and sends the prompt, `/plan off` also resets approvals): turns explore read-only and end with a plan card offering **Approve and auto-accept edits**, **Approve**, or **Keep planning** with feedback; an approved plan is sent as the next turn. The composer placeholder shows the current mode. When the model asks a question with `ask_user`, a dialog shows the options (radio buttons, or check boxes when several are allowed) and an **Other** box for a typed answer; **Skip** dismisses it. A yes/no question shows **Yes** and **No** buttons instead of options (type in **Other** and press Enter to answer in your own words). See [USAGE.md](USAGE.md#plan-mode).
 
 `/processes` (alias `/ps`) lists the background processes the agent started with `process_start` (dev servers, watchers), `/processes output <id>` shows recent output, `/processes stop <id>` (or `all`) stops one, and `/processes clear` removes exited ones. Every tab shares one list, and closing the app stops them all. See [USAGE.md](USAGE.md#background-processes).
 
@@ -147,7 +145,7 @@ The project is split into two assemblies so the logic is testable without a disp
 - **`Mux.Desktop`** — the Avalonia application: windows, controls, the transcript/composer, managers, and app lifecycle. Authored in code (no XAML), matching the tray agent's proven pattern.
 - **`Mux.Desktop.Core`** — UI-framework-agnostic logic with no Avalonia dependency: localization (`ILocalizationService`, the locale registry, `LocaleFormatters`), view models, and services over `Mux.Core` (`ThreadService`, `UsageAnalyticsService`, `ConversationService`, and the `AgentLoopTurnRunner`). This library is referenced by the app and by the test project, so its behavior is verified by Touchstone suites in `Test.Shared`.
 
-Logic shared across all three front ends — turn projection, conversation statistics, the system-prompt resolver, the external-tools binder, prompt history — lives in `Mux.Core` so the desktop, TUI, and dashboard behave identically. Both desktop assemblies target `net8.0;net10.0` and are versioned in lockstep with the rest of mux.
+Logic shared across all three front ends (turn projection, conversation statistics, the system-prompt resolver, the external-tools binder, prompt history) lives in `Mux.Core` so the desktop, TUI, and dashboard behave identically. Both desktop assemblies target `net10.0` and are versioned in lockstep with the rest of mux.
 
 ## Building the engine on your own
 
@@ -169,7 +167,7 @@ scripts\windows\publish-desktop.bat win-arm64
 # macOS / Linux (RID guessed from the host; override as needed)
 ./scripts/macos/publish-desktop.sh
 ./scripts/macos/publish-desktop.sh osx-arm64
-./scripts/linux/publish-desktop.sh linux-x64 net8.0
+./scripts/linux/publish-desktop.sh linux-x64 net10.0
 ```
 
 Output lands in `dist/desktop/<RID>/`. Distribute the whole folder; the launcher is `Mux.Desktop` (`Mux.Desktop.exe` on Windows).

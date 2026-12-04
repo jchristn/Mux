@@ -6,7 +6,7 @@ REM build without reinstalling, so the TUI always matches the freshly built desk
 REM The TUI runs against the directory you launch this script from (its working directory).
 REM First installs or refreshes the per-user tray agent when it is missing or out of date, and starts it
 REM unless one is running.
-REM Usage: scripts\windows\run-tui.bat [net8.0^|net10.0]
+REM Usage: scripts\windows\run-tui.bat [net10.0]
 setlocal
 where dotnet >nul 2>nul
 if errorlevel 1 (

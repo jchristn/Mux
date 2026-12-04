@@ -103,7 +103,7 @@ namespace Mux.Desktop.Shell
                     break;
                 case ErrorEvent error:
                     StopPendingIndicator();
-                    AddNotice("Error: " + error.Message, isError: true);
+                    AddNotice(_Shell.L("main.errorPrefix") + error.Message, isError: true);
                     break;
                 case RunCompletedEvent runCompleted:
                     _Shell.TabsController.LastEstimatedTokens = runCompleted.FinalEstimatedTokens;
@@ -173,7 +173,7 @@ namespace Mux.Desktop.Shell
             };
             Button info = new Button
             {
-                Content = new TextBlock { Text = turn.BuildSummary(), Foreground = _Shell.ActiveTheme.Muted, FontSize = 11 },
+                Content = new TextBlock { Text = turn.BuildSummary(Mux.Localization.Loc.Current), Foreground = _Shell.ActiveTheme.Muted, FontSize = 11 },
                 Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0),
                 Padding = new Thickness(4, 1, 4, 1),
@@ -185,7 +185,7 @@ namespace Mux.Desktop.Shell
                 Flyout = new Flyout { Content = detailText, Placement = PlacementMode.BottomEdgeAlignedLeft }
             };
             ToolTip.SetTip(info, details);
-            Avalonia.Automation.AutomationProperties.SetName(info, turn.BuildSummary());
+            Avalonia.Automation.AutomationProperties.SetName(info, turn.BuildSummary(Mux.Localization.Loc.Current));
 
             _Shell.TabsController.Transcript.Children.Add(info);
             ScrollTranscriptToEnd();

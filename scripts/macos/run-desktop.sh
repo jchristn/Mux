@@ -2,7 +2,7 @@
 # Launch the mux desktop application (Avalonia).
 # On macOS this builds and installs ~/Applications/Mux.app, then opens it. It first installs or refreshes
 # ~/Applications/Mux Agent.app when it is missing or out of date, and starts it unless one is running.
-# Usage: ./scripts/macos/run-desktop.sh [net8.0|net10.0]
+# Usage: ./scripts/macos/run-desktop.sh [net10.0]
 set -euo pipefail
 
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"

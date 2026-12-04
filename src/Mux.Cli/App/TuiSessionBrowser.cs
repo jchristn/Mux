@@ -5,6 +5,7 @@ namespace Mux.Cli.App
     using System.IO;
     using System.Threading.Tasks;
     using Mux.Core.Sessions;
+    using Mux.Localization;
     using TUIKit.Content;
     using TUIKit.Modals;
 
@@ -50,14 +51,14 @@ namespace Mux.Cli.App
         {
             if (_Context.Store == null)
             {
-                _Shell.App.Modals.Push(new MessageModal("Sessions", "Session persistence is disabled.", new List<string> { "OK" }));
+                _Shell.App.Modals.Push(new MessageModal(Loc.T("tui.sessions.title"), Loc.T("tui.sessions.persistenceDisabled"), new List<string> { Loc.T("tui.sessions.ok") }));
                 return;
             }
 
             IReadOnlyList<SessionSnapshot> loaded = _Context.Store.ListAsync(_Shell.ShutdownToken).GetAwaiter().GetResult();
             if (loaded.Count == 0)
             {
-                _Shell.App.Modals.Push(new MessageModal("Sessions", "No saved sessions.", new List<string> { "OK" }));
+                _Shell.App.Modals.Push(new MessageModal(Loc.T("tui.sessions.title"), Loc.T("tui.sessions.noSaved"), new List<string> { Loc.T("tui.sessions.ok") }));
                 return;
             }
 
@@ -88,7 +89,7 @@ namespace Mux.Cli.App
             }
 
             IReadOnlyList<string> labels = ColumnFormatter.Format(rows, 3);
-            WideSelectModal modal = WideSelectModal.Fit("Sessions: select to manage", labels);
+            WideSelectModal modal = WideSelectModal.Fit(Loc.T("tui.sessions.browserTitle"), labels);
             _Shell.App.Modals.Push(modal);
             _ = ResolveSessionBrowserAsync(modal, sessions);
         }
@@ -120,8 +121,18 @@ namespace Mux.Cli.App
             }
 
             string label = string.IsNullOrWhiteSpace(session.Title) ? session.Id : session.Title;
-            List<string> actions = new List<string> { "Resume", "Rename", "Duplicate", "Export (Markdown)", "Export (HTML)", "Delete", "Edit labels", "Edit tags" };
-            WideSelectModal actionModal = WideSelectModal.Fit($"Session: {label}", actions);
+            List<string> actions = new List<string>
+            {
+                Loc.T("tui.sessions.actionResume"),
+                Loc.T("tui.sessions.actionRename"),
+                Loc.T("tui.sessions.actionDuplicate"),
+                Loc.T("tui.sessions.actionExportMarkdown"),
+                Loc.T("tui.sessions.actionExportHtml"),
+                Loc.T("tui.sessions.actionDelete"),
+                Loc.T("tui.sessions.actionEditLabels"),
+                Loc.T("tui.sessions.actionEditTags"),
+            };
+            WideSelectModal actionModal = WideSelectModal.Fit(Loc.T("tui.sessions.actionsTitle", label), actions);
             _Shell.App.Modals.Push(actionModal);
             object? actionResult = await actionModal.Completion.ConfigureAwait(false);
             if (!(actionResult is int action) || action < 0)
@@ -144,7 +155,7 @@ namespace Mux.Cli.App
                     break;
                 case 2:
                     SessionInfo? copy = await manager.DuplicateAsync(session.Id, _Shell.ShutdownToken).ConfigureAwait(false);
-                    _Shell.WriteNotice(copy == null ? "Duplicate failed." : $"Duplicated to \"{copy.Title}\".");
+                    _Shell.WriteNotice(copy == null ? Loc.T("tui.sessions.duplicateFailed") : Loc.T("tui.sessions.duplicated", copy.Title));
                     break;
                 case 3:
                     await ExportSessionAsync(manager, session, "md").ConfigureAwait(false);
@@ -170,7 +181,7 @@ namespace Mux.Cli.App
         {
             SessionSnapshot? current = await _Context.Store!.LoadAsync(session.Id, _Shell.ShutdownToken).ConfigureAwait(false);
             string existing = current == null ? string.Empty : string.Join(", ", current.Labels);
-            PromptModal prompt = new PromptModal("Labels (comma-separated)", existing);
+            PromptModal prompt = new PromptModal(Loc.T("tui.sessions.labelsPrompt"), existing);
             _Shell.App.Modals.Push(prompt);
             object? entered = await prompt.Completion.ConfigureAwait(false);
             if (!(entered is string text))
@@ -205,7 +216,7 @@ namespace Mux.Cli.App
                 await manager.AddLabelAsync(session.Id, label, _Shell.ShutdownToken).ConfigureAwait(false);
             }
 
-            _Shell.WriteNotice("✓ Labels updated: " + (desired.Count == 0 ? "(none)" : string.Join(", ", desired)));
+            _Shell.WriteNotice(Loc.T("tui.sessions.labelsUpdated", desired.Count == 0 ? Loc.T("tui.sessions.none") : string.Join(", ", desired)));
         }
 
         // Browsed-session tag editor: prompts for a comma-separated key:value set and replaces the session's
@@ -214,7 +225,7 @@ namespace Mux.Cli.App
         {
             SessionSnapshot? current = await _Context.Store!.LoadAsync(session.Id, _Shell.ShutdownToken).ConfigureAwait(false);
             string existing = current == null ? string.Empty : string.Join(", ", current.Tags.ConvertAll(t => t.Key + ": " + t.Value));
-            PromptModal prompt = new PromptModal("Tags (key: value, comma-separated)", existing);
+            PromptModal prompt = new PromptModal(Loc.T("tui.sessions.tagsPrompt"), existing);
             _Shell.App.Modals.Push(prompt);
             object? entered = await prompt.Completion.ConfigureAwait(false);
             if (!(entered is string text))
@@ -248,12 +259,12 @@ namespace Mux.Cli.App
                 await manager.SetTagAsync(session.Id, tag.Key, tag.Value, _Shell.ShutdownToken).ConfigureAwait(false);
             }
 
-            _Shell.WriteNotice("✓ Tags updated: " + (desired.Count == 0 ? "(none)" : string.Join(", ", desired.ConvertAll(t => t.Key + ": " + t.Value))));
+            _Shell.WriteNotice(Loc.T("tui.sessions.tagsUpdated", desired.Count == 0 ? Loc.T("tui.sessions.none") : string.Join(", ", desired.ConvertAll(t => t.Key + ": " + t.Value))));
         }
 
         private async Task RenameSessionAsync(SessionManager manager, SessionSnapshot session)
         {
-            PromptModal prompt = new PromptModal("Rename session", string.IsNullOrWhiteSpace(session.Title) ? session.Id : session.Title);
+            PromptModal prompt = new PromptModal(Loc.T("tui.sessions.renamePrompt"), string.IsNullOrWhiteSpace(session.Title) ? session.Id : session.Title);
             _Shell.App.Modals.Push(prompt);
             object? entered = await prompt.Completion.ConfigureAwait(false);
             string title = (entered as string ?? string.Empty).Trim();
@@ -268,7 +279,7 @@ namespace Mux.Cli.App
                 _Shell.App.SetTerminalTitle(updated.Title);
             }
 
-            _Shell.WriteNotice(updated == null ? "Rename failed." : $"Renamed to \"{updated.Title}\".");
+            _Shell.WriteNotice(updated == null ? Loc.T("tui.sessions.renameFailed") : Loc.T("tui.sessions.renamed", updated.Title));
         }
 
         private async Task ExportSessionAsync(SessionManager manager, SessionSnapshot session, string format)
@@ -276,7 +287,7 @@ namespace Mux.Cli.App
             string? rendered = await manager.ExportAsync(session.Id, format, _Shell.ShutdownToken).ConfigureAwait(false);
             if (rendered == null)
             {
-                _Shell.WriteNotice("Export failed.");
+                _Shell.WriteNotice(Loc.T("tui.sessions.exportFailed"));
                 return;
             }
 
@@ -291,17 +302,17 @@ namespace Mux.Cli.App
             try
             {
                 await File.WriteAllTextAsync(path, rendered, _Shell.ShutdownToken).ConfigureAwait(false);
-                _Shell.WriteNotice($"Exported to {path}");
+                _Shell.WriteNotice(Loc.T("tui.sessions.exported", path));
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("Export write failed: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.sessions.exportWriteFailed", ex.Message));
             }
         }
 
         private async Task DeleteSessionAsync(SessionManager manager, SessionSnapshot session, string label)
         {
-            MessageModal confirm = new MessageModal("Delete session", $"Delete \"{label}\"? This cannot be undone.", new List<string> { "Delete", "Cancel" });
+            MessageModal confirm = new MessageModal(Loc.T("tui.sessions.deleteTitle"), Loc.T("tui.sessions.deleteConfirm", label), new List<string> { Loc.T("tui.sessions.actionDelete"), Loc.T("tui.sessions.cancel") });
             _Shell.App.Modals.Push(confirm);
             object? confirmResult = await confirm.Completion.ConfigureAwait(false);
             if (!(confirmResult is int c) || c != 0)
@@ -310,7 +321,7 @@ namespace Mux.Cli.App
             }
 
             bool deleted = await manager.DeleteAsync(session.Id, _Shell.ShutdownToken).ConfigureAwait(false);
-            _Shell.WriteNotice(deleted ? $"Deleted \"{label}\"." : "Delete failed.");
+            _Shell.WriteNotice(deleted ? Loc.T("tui.sessions.deleted", label) : Loc.T("tui.sessions.deleteFailed"));
         }
 
         #endregion

@@ -295,6 +295,7 @@ namespace Mux.Server.Security
             ctx.Response.StatusCode = status;
             ctx.Response.ContentType = "application/json; charset=utf-8";
             ErrorResponse error = new ErrorResponse { Code = code, Message = message, RequestId = StateOf(ctx)?.RequestId ?? RequestIdScope.Current };
+            ErrorLocalizer.Apply(ctx, error);
             return ctx.Response.Send(ServerJson.Serialize(error));
         }
 

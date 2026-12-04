@@ -48,7 +48,6 @@ Follows `~/Code/Agents/requirements/CODE_STYLE.md` and `BACKEND_ARCHITECTURE.md`
 
 ```
 dotnet build src/Mux.sln
-dotnet run --project src/Test.Automated/Test.Automated.csproj --framework net8.0
 dotnet run --project src/Test.Automated/Test.Automated.csproj --framework net10.0
 dotnet test src/Test.Xunit3/Test.Xunit3.csproj
 dotnet test src/Test.Nunit/Test.Nunit.csproj

@@ -3,6 +3,7 @@ namespace Mux.Cli.App
     using System.Collections.Generic;
     using System.Text;
     using Mux.Core.Branding;
+    using Mux.Localization;
 
     /// <summary>
     /// The mux ASCII-art wordmark and the startup splash text.
@@ -91,8 +92,8 @@ namespace Mux.Cli.App
             return new List<string>
             {
                 string.Empty,
-                "AI agent for local and remote LLMs  ·  v" + (version ?? string.Empty),
-                "(c)2026 Joel Christner",
+                Loc.T("tui.shell.splashTagline", version ?? string.Empty),
+                "(c)2026 Joel Christner", // i18n: ignore
                 string.Empty,
                 "https://github.com/jchristn/mux"
             };

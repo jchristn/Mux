@@ -13,6 +13,7 @@ namespace Mux.Desktop.Shell
     using Mux.Core.Settings;
     using Mux.Desktop.Services;
     using Mux.Desktop.Views;
+    using Mux.Localization;
 
     /// <summary>
     /// Runs agent turns for the active tab: sending a prompt (memory quick-add, @ mentions, checkpoints), plan
@@ -229,11 +230,11 @@ namespace Mux.Desktop.Shell
                 _Shell.LayoutBuilder.Composer.Text = string.Empty;
                 try
                 {
-                    _Shell.Renderer.AddNotice(Mux.Core.Memory.MemoryQuickAdd.Save(Mux.Core.Memory.MemoryStore.FromConfigDirectory(), memoryScope, memoryText, _Shell.TabsController.Runner.WorkingDirectory) + " /memory lists memories.", isError: false);
+                    _Shell.Renderer.AddNotice(Loc.T("turn.memorySaved", Mux.Core.Memory.MemoryQuickAdd.Save(Mux.Core.Memory.MemoryStore.FromConfigDirectory(), memoryScope, memoryText, _Shell.TabsController.Runner.WorkingDirectory)), isError: false);
                 }
                 catch (Exception ex)
                 {
-                    _Shell.Renderer.AddNotice("Could not save the memory: " + ex.Message, isError: true);
+                    _Shell.Renderer.AddNotice(Loc.T("turn.memorySaveFailed", ex.Message), isError: true);
                 }
 
                 return;
@@ -313,7 +314,7 @@ namespace Mux.Desktop.Shell
                 }
                 catch (Exception ex)
                 {
-                    _Shell.TabsController.WithContext(context, () => _Shell.Renderer.AddNotice("Could not attach @ mentions: " + ex.Message, isError: true));
+                    _Shell.TabsController.WithContext(context, () => _Shell.Renderer.AddNotice(Loc.T("turn.mentionsFailed", ex.Message), isError: true));
                 }
             }
 
@@ -371,7 +372,7 @@ namespace Mux.Desktop.Shell
             PlanMode = false;
             AutoApprove = _ApprovedDecision == Mux.Core.Interaction.PlanReviewDecisionEnum.ApproveAutoAccept;
             _Shell.ComposerController.UpdateModeIndicator();
-            _Shell.Renderer.AddNotice("Plan approved. Carrying it out" + (AutoApprove ? " with edits auto-approved (/plan off resets approvals)." : " with normal approvals."), isError: false);
+            _Shell.Renderer.AddNotice(_Shell.L(AutoApprove ? "turn.planApprovedAutoApprove" : "turn.planApproved"), isError: false);
             _Shell.LayoutBuilder.Composer.Text = plan.ToExecutionPrompt();
             await SendAsync();
         }
@@ -411,12 +412,12 @@ namespace Mux.Desktop.Shell
                     PlanReviewDialog dialog = new PlanReviewDialog(proposal);
                     using (token.Register(() => Dispatcher.UIThread.Post(() => dialog.Close(null))))
                     {
-                        review = await dialog.ShowDialog<Mux.Core.Interaction.PlanReview?>(_Shell) ?? new Mux.Core.Interaction.PlanReview { Feedback = "The user closed the plan without approving it." };
+                        review = await dialog.ShowDialog<Mux.Core.Interaction.PlanReview?>(_Shell) ?? new Mux.Core.Interaction.PlanReview { Feedback = "The user closed the plan without approving it." }; // i18n: ignore
                     }
                 }
                 catch (Exception)
                 {
-                    review = new Mux.Core.Interaction.PlanReview { Feedback = "The plan could not be shown for review." };
+                    review = new Mux.Core.Interaction.PlanReview { Feedback = "The plan could not be shown for review." }; // i18n: ignore
                 }
 
                 if (review.Approved)

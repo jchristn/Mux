@@ -4,7 +4,7 @@
 # On macOS this also builds Mux.app and Mux Agent.app and installs them in ~/Applications and /Applications
 # (/Applications directly for admin users, otherwise with sudo; MUX_SYSTEM_INSTALL=0 skips it).
 # The package is built under artifacts/tool-packages/<framework>.
-# Usage: ./scripts/macos/install-tool.sh [net8.0|net10.0]  (or --framework <tfm>; MUX_TFM is also honored)
+# Usage: ./scripts/macos/install-tool.sh [net10.0]  (or --framework <tfm>; MUX_TFM is also honored)
 set -euo pipefail
 
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"

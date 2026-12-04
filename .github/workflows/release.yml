@@ -90,9 +90,7 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: |
-            8.0.x
-            10.0.x
+          dotnet-version: 10.0.x
 
       # Each job installs its own packaging tools; nothing relies on what the runner image happens to have.
       - name: Install Windows packaging tools
@@ -331,9 +329,7 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: |
-            8.0.x
-            10.0.x
+          dotnet-version: 10.0.x
 
       # The channels read the installers' checksums from the output folder, so start from the built assets.
       - uses: actions/download-artifact@v7

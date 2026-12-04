@@ -4,7 +4,7 @@
 # ~/Library/LaunchAgents. Stops a launchd-managed agent, then builds and installs
 # ~/Applications/Mux Agent.app and runs that copy (quit any other running agent first).
 # launchd restarts the agent if it crashes, and leaves it stopped after a clean Exit.
-# Usage: ./scripts/macos/run-at-startup.sh [net8.0|net10.0]
+# Usage: ./scripts/macos/run-at-startup.sh [net10.0]
 set -euo pipefail
 
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"

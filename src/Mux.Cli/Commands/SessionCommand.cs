@@ -7,6 +7,7 @@ namespace Mux.Cli.Commands
     using System.Threading.Tasks;
     using Mux.Core.Settings;
     using Mux.Core.Sessions;
+    using Mux.Localization;
 
     /// <summary>
     /// Implements <c>mux session</c>: non-interactive management of a persisted session's labels and tags,
@@ -15,10 +16,10 @@ namespace Mux.Cli.Commands
     ///
     /// <para>Usage:</para>
     /// <list type="bullet">
-    /// <item><c>mux session &lt;id&gt; show</c> — print the session's labels and tags.</item>
+    /// <item><c>mux session &lt;id&gt; show</c>: print the session's labels and tags.</item>
     /// <item><c>mux session &lt;id&gt; label &lt;text&gt;</c> / <c>unlabel &lt;text&gt;</c></item>
     /// <item><c>mux session &lt;id&gt; tag &lt;key:value&gt;</c> / <c>untag &lt;key&gt;</c></item>
-    /// <item><c>mux session --list</c> — list sessions with their metadata.</item>
+    /// <item><c>mux session --list</c>: list sessions with their metadata.</item>
     /// </list>
     /// </summary>
     public sealed class SessionCommand
@@ -90,7 +91,7 @@ namespace Mux.Cli.Commands
                     {
                         if (!SessionMetadataNormalizer.TryParseTag(rest, out SessionTag? tag, out string? err) || tag == null)
                         {
-                            Console.Error.WriteLine("mux session: " + (err ?? "invalid tag; use key:value."));
+                            Console.Error.WriteLine(Loc.T("cli.session.error", err ?? Loc.T("cli.session.invalidTag")));
                             return 1;
                         }
 
@@ -105,7 +106,7 @@ namespace Mux.Cli.Commands
             }
             catch (ArgumentException ex)
             {
-                Console.Error.WriteLine("mux session: " + ex.Message);
+                Console.Error.WriteLine(Loc.T("cli.session.error", ex.Message));
                 return 1;
             }
         }
@@ -114,7 +115,7 @@ namespace Mux.Cli.Commands
         {
             if (info == null)
             {
-                Console.Error.WriteLine("mux session: no session with id '" + id + "'.");
+                Console.Error.WriteLine(Loc.T("cli.session.notFound", id));
                 return Task.FromResult(1);
             }
 
@@ -127,7 +128,7 @@ namespace Mux.Cli.Commands
             SessionSnapshot? snapshot = await store.LoadAsync(id, cancellationToken).ConfigureAwait(false);
             if (snapshot == null)
             {
-                Console.Error.WriteLine("mux session: no session with id '" + id + "'.");
+                Console.Error.WriteLine(Loc.T("cli.session.notFound", id));
                 return 1;
             }
 
@@ -140,7 +141,7 @@ namespace Mux.Cli.Commands
             IReadOnlyList<SessionInfo> sessions = await manager.ListAsync(cancellationToken).ConfigureAwait(false);
             if (sessions.Count == 0)
             {
-                Console.WriteLine("No saved sessions.");
+                Console.WriteLine(Loc.T("cli.session.noSessions"));
                 return 0;
             }
 
@@ -180,10 +181,10 @@ namespace Mux.Cli.Commands
                 return;
             }
 
-            Console.WriteLine("Labels: " + (labels.Count == 0 ? "(none)" : string.Join(", ", labels)));
+            Console.WriteLine(Loc.T("cli.session.labels", labels.Count == 0 ? Loc.T("cli.session.none") : string.Join(", ", labels)));
             List<string> parts = new List<string>();
             foreach (SessionTag tag in tags) parts.Add(tag.Key + ": " + tag.Value);
-            Console.WriteLine("Tags: " + (parts.Count == 0 ? "(none)" : string.Join(", ", parts)));
+            Console.WriteLine(Loc.T("cli.session.tags", parts.Count == 0 ? Loc.T("cli.session.none") : string.Join(", ", parts)));
         }
 
         private static string JsonString(string value)
@@ -193,11 +194,7 @@ namespace Mux.Cli.Commands
 
         private static void PrintUsage()
         {
-            Console.Error.WriteLine("Usage: mux session <id> show");
-            Console.Error.WriteLine("       mux session <id> label <text>    |  unlabel <text>");
-            Console.Error.WriteLine("       mux session <id> tag <key:value> |  untag <key>");
-            Console.Error.WriteLine("       mux session --list");
-            Console.Error.WriteLine("Options: --sessions-dir <path>  --json");
+            Console.Error.WriteLine(Loc.T("cli.session.usage"));
         }
     }
 }

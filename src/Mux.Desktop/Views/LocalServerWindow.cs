@@ -95,7 +95,7 @@ namespace Mux.Desktop.Views
             if (_Service.AuthEnabled && !string.IsNullOrEmpty(_Service.ApiKey))
             {
                 _Body.Children.Add(FieldRow(Localizer.T("localServer.apiKey"), _Service.ApiKey!));
-                _Body.Children.Add(new TextBlock { Text = Localizer.T("localServer.sendAs") + "  Authorization: Bearer <key>", Foreground = _Theme.Muted, FontSize = 11, TextWrapping = TextWrapping.Wrap });
+                _Body.Children.Add(new TextBlock { Text = Localizer.T("localServer.sendAs") + "  Authorization: Bearer <key>", Foreground = _Theme.Muted, FontSize = 11, TextWrapping = TextWrapping.Wrap }); // i18n: ignore
             }
 
             Button open = new Button { Content = Localizer.T("localServer.openDashboard"), Background = _Theme.SurfaceAlt, Foreground = _Theme.Text, BorderBrush = _Theme.Border, BorderThickness = new Thickness(1), Padding = new Thickness(14, 6, 14, 6), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };

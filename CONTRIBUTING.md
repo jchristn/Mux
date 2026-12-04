@@ -15,8 +15,8 @@ Thanks for your interest in contributing! Feedback, bug reports, and pull reques
 
 ## Development setup
 
-You need the **.NET 8 and .NET 10 SDKs** (the solution multi-targets `net8.0;net10.0`). Everything
-else restores from NuGet.
+You need the **.NET 10 SDK** (the solution targets `net10.0` only). Everything else restores from
+NuGet.
 
 ```bash
 git clone https://github.com/jchristn/Mux.git
@@ -54,7 +54,6 @@ dotnet build src/Mux.sln --configuration Release
 Run the test suite the way CI does (the Touchstone console runner executes every suite):
 
 ```bash
-dotnet run --project src/Test.Automated/Test.Automated.csproj --configuration Release --framework net8.0
 dotnet run --project src/Test.Automated/Test.Automated.csproj --configuration Release --framework net10.0
 ```
 
@@ -94,11 +93,11 @@ skill-selection suite, and [docs/SKILLS_AUTHORING.md](docs/SKILLS_AUTHORING.md) 
 2. Update `CHANGELOG.md` under `## Unreleased` when the change is user-visible.
 3. Touch a bundled skill? Run `python3 scripts/common/generate-builtin-skills.py` and commit the
    regenerated `BUILTIN_SKILLS.md` — CI verifies it is current.
-4. Make sure `dotnet build` has **zero warnings** and the console runner passes on both frameworks.
+4. Make sure `dotnet build` has **zero warnings** and the console runner passes.
 5. Fill in the pull request template and link the issue it closes.
 
-CI runs on every push and every PR: the full test matrix (Ubuntu, Windows, and macOS by `net8.0` and
-`net10.0`), the xUnit v3 and NUnit adapters, the Docker integration suite, the Python and TypeScript SDK
+CI runs on every push and every PR: the full test matrix (Ubuntu, Windows, and macOS on `net10.0`), the
+xUnit v3 and NUnit adapters, the Docker integration suite, the Python and TypeScript SDK
 tests, the VS Code extension tests, a `mux serve` health probe, skill validation, the
 `BUILTIN_SKILLS.md` freshness check, and the source guardrails.
 

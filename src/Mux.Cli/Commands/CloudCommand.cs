@@ -8,6 +8,7 @@ namespace Mux.Cli.Commands
     using Mux.Core.Models;
     using Mux.Core.Settings;
     using Mux.Core.Startup;
+    using Mux.Localization;
 
     /// <summary>
     /// <c>mux cloud login|logout|status|remote-approval</c>: connect this machine to Mux Cloud so the cloud dashboard
@@ -66,12 +67,12 @@ namespace Mux.Cli.Commands
             }
             catch (ArgumentException e)
             {
-                error.WriteLine("mux cloud: " + e.Message);
+                error.WriteLine(Loc.T("cli.cloud.error", e.Message));
                 return UsageExitCode;
             }
             catch (CloudEnrollmentException e)
             {
-                error.WriteLine("mux cloud: " + e.Message);
+                error.WriteLine(Loc.T("cli.cloud.error", e.Message));
                 return FailedExitCode;
             }
         }
@@ -83,26 +84,26 @@ namespace Mux.Cli.Commands
         /// <param name="output">Destination.</param>
         /// <param name="signInCommand">The sign-in command for this surface. Default <c>mux cloud login</c>.</param>
         /// <param name="remoteOffCommand">The command that turns remote approval off. Default <c>mux cloud remote-approval off</c>.</param>
-        public static void WriteStatus(CloudStatus status, TextWriter output, string signInCommand = "mux cloud login", string remoteOffCommand = "mux cloud remote-approval off")
+        public static void WriteStatus(CloudStatus status, TextWriter output, string signInCommand = "mux cloud login", string remoteOffCommand = "mux cloud remote-approval off") // i18n: ignore
         {
             ArgumentNullException.ThrowIfNull(status);
             ArgumentNullException.ThrowIfNull(output);
             bool enrolled = !string.IsNullOrEmpty(status.MachineId);
-            output.WriteLine("Mux Cloud : " + status.StateLabel);
+            output.WriteLine(Loc.T("cli.cloud.statusState", status.StateLabel));
             if (status.State != CloudStateEnum.Connected && !CloudStatusText.IsRedundant(status)) output.WriteLine("  " + status.Describe());
-            output.WriteLine("  server          : " + status.ServerUrl);
-            if (!string.IsNullOrEmpty(status.MachineName)) output.WriteLine("  machine         : " + status.MachineName + (enrolled ? " (" + status.MachineId + ")" : string.Empty));
-            if (!string.IsNullOrEmpty(status.AccountEmail)) output.WriteLine("  account         : " + status.AccountEmail);
+            output.WriteLine(Loc.T("cli.cloud.statusServer", status.ServerUrl));
+            if (!string.IsNullOrEmpty(status.MachineName)) output.WriteLine(enrolled ? Loc.T("cli.cloud.statusMachineWithId", status.MachineName, status.MachineId) : Loc.T("cli.cloud.statusMachine", status.MachineName));
+            if (!string.IsNullOrEmpty(status.AccountEmail)) output.WriteLine(Loc.T("cli.cloud.statusAccount", status.AccountEmail));
             if (enrolled)
             {
-                output.WriteLine("  remote approval : " + (status.AllowRemoteToolApproval ? "on (turn off with: " + remoteOffCommand + ")" : "off (runs started through Mux Cloud deny tools that would prompt)"));
+                output.WriteLine(status.AllowRemoteToolApproval ? Loc.T("cli.cloud.statusRemoteApprovalOn", remoteOffCommand) : Loc.T("cli.cloud.statusRemoteApprovalOff"));
             }
 
-            if (status.LatencyMs.HasValue && status.State == CloudStateEnum.Connected) output.WriteLine("  latency         : " + status.LatencyMs.Value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " ms");
-            if (status.RetryInSeconds.HasValue && status.State == CloudStateEnum.Reconnecting) output.WriteLine("  next retry      : " + status.RetryInSeconds.Value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " s");
+            if (status.LatencyMs.HasValue && status.State == CloudStateEnum.Connected) output.WriteLine(Loc.T("cli.cloud.statusLatency", status.LatencyMs.Value.ToString("0", System.Globalization.CultureInfo.InvariantCulture)));
+            if (status.RetryInSeconds.HasValue && status.State == CloudStateEnum.Reconnecting) output.WriteLine(Loc.T("cli.cloud.statusNextRetry", status.RetryInSeconds.Value.ToString("0", System.Globalization.CultureInfo.InvariantCulture)));
             if (!enrolled || status.State == CloudStateEnum.SignedOut || status.State == CloudStateEnum.Revoked)
             {
-                output.WriteLine("  Sign in with: " + signInCommand);
+                output.WriteLine(Loc.T("cli.cloud.statusSignIn", signInCommand));
                 if (!enrolled) output.WriteLine("  " + CloudSignup.Hint(status.ServerUrl));
             }
         }
@@ -113,16 +114,7 @@ namespace Mux.Cli.Commands
 
         private static void PrintUsage(TextWriter error)
         {
-            error.WriteLine("Usage: mux cloud <login|logout|status|remote-approval>");
-            error.WriteLine();
-            error.WriteLine("  login [options]           Sign this machine in to Mux Cloud (default https://app.usemux.ai)");
-            error.WriteLine("    --email <address>       Account email (prompted when omitted)");
-            error.WriteLine("    --password-stdin        Read the password from standard input");
-            error.WriteLine("    --server <url>          Mux Cloud server URL");
-            error.WriteLine("    --name <name>           How this machine is listed (default: the host name)");
-            error.WriteLine("  logout                    Sign this machine out and delete its credential");
-            error.WriteLine("  status                    Show the Mux Cloud connection");
-            error.WriteLine("  remote-approval <on|off>  Allow or refuse tool approvals from Mux Cloud");
+            error.WriteLine(Loc.T("cli.cloud.usage").Replace("\n", Environment.NewLine, StringComparison.Ordinal));
         }
 
         private static async Task<int> LoginAsync(string[] args, TextReader input, TextWriter output, TextWriter error, CancellationToken token)
@@ -138,7 +130,7 @@ namespace Mux.Cli.Commands
                 else if (a == "--server" && i + 1 < args.Length) server = args[++i];
                 else if (a == "--name" && i + 1 < args.Length) name = args[++i];
                 else if (a == "--password-stdin") passwordStdin = true;
-                else throw new ArgumentException("Unknown option '" + a + "'. Run mux cloud for usage.");
+                else throw new ArgumentException(Loc.T("cli.cloud.unknownOption", a));
             }
 
             string effectiveServer = string.IsNullOrWhiteSpace(server) ? SettingsLoader.LoadSettings().Cloud.ServerUrl : server;
@@ -147,25 +139,25 @@ namespace Mux.Cli.Commands
             output.WriteLine();
             if (string.IsNullOrWhiteSpace(email))
             {
-                output.Write("Email: ");
+                output.Write(Loc.T("cli.cloud.emailPrompt"));
                 email = input.ReadLine();
             }
 
             string? password;
             if (passwordStdin || Console.IsInputRedirected || !ReferenceEquals(input, Console.In))
             {
-                if (!passwordStdin) output.Write("Password: ");
+                if (!passwordStdin) output.Write(Loc.T("cli.cloud.passwordPrompt"));
                 password = input.ReadLine();
             }
             else
             {
-                output.Write("Password (" + MaskedLineReader.RevealHint + "): ");
+                output.Write(Loc.T("cli.cloud.passwordPromptWithHint", MaskedLineReader.RevealHint));
                 output.Flush();
                 password = MaskedLineReader.Read(() => Console.ReadKey(true), Console.Out);
                 output.WriteLine();
             }
 
-            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrEmpty(password)) throw new ArgumentException("An email and password are required.");
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrEmpty(password)) throw new ArgumentException(Loc.T("cli.cloud.credentialsRequired"));
             CloudSettings saved;
             try
             {
@@ -173,12 +165,12 @@ namespace Mux.Cli.Commands
             }
             catch (CloudEnrollmentException e)
             {
-                error.WriteLine("mux cloud: " + e.Message);
+                error.WriteLine(Loc.T("cli.cloud.error", e.Message));
                 if (e.StatusCode == 401) error.WriteLine(CloudSignup.Hint(effectiveServer));
                 return FailedExitCode;
             }
 
-            output.WriteLine("Signed in as " + saved.AccountEmail + ". This machine is \"" + saved.MachineName + "\" (" + saved.MachineId + ").");
+            output.WriteLine(Loc.T("cli.cloud.signedIn", saved.AccountEmail, saved.MachineName, saved.MachineId));
 
             AgentLauncher.EnsureRunning();
             CloudStatus status = await WaitForConnectionAsync(TimeSpan.FromSeconds(15), token).ConfigureAwait(false);
@@ -198,16 +190,14 @@ namespace Mux.Cli.Commands
             string value = args.Length > 1 ? args[1].Trim().ToLowerInvariant() : string.Empty;
             if (value != "on" && value != "off")
             {
-                error.WriteLine("Usage: mux cloud remote-approval <on|off>");
+                error.WriteLine(Loc.T("cli.cloud.remoteApprovalUsage"));
                 return UsageExitCode;
             }
 
             MuxSettings settings = SettingsLoader.LoadSettings();
             settings.Cloud.AllowRemoteToolApproval = value == "on";
             SettingsLoader.SaveSettings(settings);
-            output.WriteLine(value == "on"
-                ? "Remote tool approval is on: users signed in to Mux Cloud can approve tools on this machine."
-                : "Remote tool approval is off: runs started through Mux Cloud deny tools that would edit files or run commands.");
+            output.WriteLine(Loc.T(value == "on" ? "cli.cloud.remoteApprovalOn" : "cli.cloud.remoteApprovalOff"));
             return 0;
         }
 
@@ -225,7 +215,7 @@ namespace Mux.Cli.Commands
                     // whenever the agent (or mux serve) runs.
                     if (++unanswered >= 4 || DateTime.UtcNow >= deadline)
                     {
-                        return CloudAccountService.OfflineStatus(settings.Cloud, "The mux agent is not running yet. The connection starts when it runs (mux agent start).", CloudReasonCodes.AgentNotRunning);
+                        return CloudAccountService.OfflineStatus(settings.Cloud, Loc.T("cli.cloud.agentNotRunning"), CloudReasonCodes.AgentNotRunning);
                     }
                 }
                 else if (status.State == CloudStateEnum.Connected || status.State == CloudStateEnum.SignedOut || status.State == CloudStateEnum.Revoked || DateTime.UtcNow >= deadline)

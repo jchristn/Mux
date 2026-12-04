@@ -1,0 +1,21 @@
+{
+  "literalRoots": [
+    "src/Mux.Cli",
+    "src/Mux.Desktop",
+    "src/Mux.Desktop.Core"
+  ],
+  "dynamicPrefixes": [
+    "common.relative.",
+    "common.bytes.",
+    "errors.",
+    "cloud.reason.",
+    "cloud.state.",
+    "nav.",
+    "us.dim.",
+    "us.hm.",
+    "us.m.",
+    "usage.dim.",
+    "usage.metric.",
+    "usage.range."
+  ]
+}

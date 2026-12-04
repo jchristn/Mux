@@ -5,7 +5,7 @@ REM Usage:
 REM   scripts\windows\publish-desktop.bat [RID] [TFM]
 REM
 REM RID  defaults to win-x64. Pass win-arm64, linux-x64, osx-arm64, etc. to cross-publish.
-REM TFM  defaults to MUX_TFM, then net10.0 with a .NET 10 SDK, otherwise net8.0.
+REM TFM  defaults to MUX_TFM, otherwise net10.0 (the only supported framework).
 REM
 REM Output lands in dist\desktop\<RID>\. The build is self-contained: the target
 REM machine does NOT need the .NET runtime installed. Artifacts are UNSIGNED - see

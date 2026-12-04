@@ -286,7 +286,7 @@ namespace Test.Shared.Suites
                     MuxAssert.Contains("Name a memory", transcript, "missing name");
                     MuxAssert.Contains("Usage: /memory", transcript, "usage");
                     MuxAssert.Contains("Confirm with /memory clear --yes", transcript, "confirmation asked");
-                    MuxAssert.Contains("Cleared 1 project memories.", transcript, "cleared");
+                    MuxAssert.Contains("Cleared 1 project memory.", transcript, "cleared");
                     MuxAssert.Contains("Deleted global memory 'prefers-short-commit-messages'", transcript, "deleted");
                     MuxAssert.Contains("No global memories to clear.", transcript, "nothing to clear");
                     MuxAssert.AreEqual(1, modelCalls, "a markdown heading still reaches the model");

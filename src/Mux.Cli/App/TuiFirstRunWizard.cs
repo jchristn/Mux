@@ -6,6 +6,7 @@ namespace Mux.Cli.App
     using Mux.Core.Llm;
     using Mux.Core.Models;
     using Mux.Core.Settings;
+    using Mux.Localization;
 
     /// <summary>
     /// The first-run setup wizard of the interactive shell.
@@ -122,8 +123,8 @@ namespace Mux.Cli.App
         private async Task RunFirstRunWizardAsync()
         {
             WideSelectModal intro = WideSelectModal.Fit(
-                "Welcome to mux: set up your first endpoint now?",
-                new List<string> { "Set up now", "Skip for now" });
+                Loc.T("tui.wizard.introTitle"),
+                new List<string> { Loc.T("tui.wizard.setUpNow"), Loc.T("tui.wizard.skipForNow") });
             _Shell.App.Modals.Push(intro);
             object? introResult = await intro.Completion.ConfigureAwait(false);
             int choice = introResult is int c ? c : -1;
@@ -131,16 +132,16 @@ namespace Mux.Cli.App
             {
                 // Skipped (or dismissed): remember it so the wizard does not reappear; /setup re-runs it.
                 MarkSetupComplete();
-                _Shell.WriteNotice("Setup skipped: run /setup any time to configure an endpoint.");
+                _Shell.WriteNotice(Loc.T("tui.wizard.skipped"));
                 return;
             }
 
-            EndpointFormModal form = new EndpointFormModal("Setup: define your first endpoint");
+            EndpointFormModal form = new EndpointFormModal(Loc.T("tui.wizard.defineEndpointTitle"));
             _Shell.App.Modals.Push(form);
             object? formResult = await form.Completion.ConfigureAwait(false);
             if (formResult is not EndpointConfig endpoint)
             {
-                _Shell.WriteNotice("Setup cancelled: run /setup any time to finish.");
+                _Shell.WriteNotice(Loc.T("tui.wizard.cancelled"));
                 return;
             }
 
@@ -149,7 +150,7 @@ namespace Mux.Cli.App
 
             if (_Context.OnValidateModel != null)
             {
-                _Shell.WriteNotice($"Checking connectivity to {endpoint.Name}…");
+                _Shell.WriteNotice(Loc.T("tui.wizard.checkingConnectivity", endpoint.Name));
                 ModelLoadResult result;
                 try
                 {
@@ -164,19 +165,19 @@ namespace Mux.Cli.App
                     result = ModelLoadResult.Fail(ex.Message);
                 }
 
-                MuxBoxModal check = new MuxBoxModal("Setup: connectivity", TuiPresentation.BuildValidationLines(endpoint, result), "Enter to continue");
+                MuxBoxModal check = new MuxBoxModal(Loc.T("tui.wizard.connectivityTitle"), TuiPresentation.BuildValidationLines(endpoint, result), Loc.T("tui.wizard.enterToContinue"));
                 _Shell.App.Modals.Push(check);
                 await check.Completion.ConfigureAwait(false);
             }
 
             List<string> finish = new List<string>
             {
-                "✓ You're all set.",
+                Loc.T("tui.wizard.allSet"),
                 string.Empty,
-                "Type your first message in the box below and press Enter to send it.",
-                "Re-run this wizard any time with /setup.",
+                Loc.T("tui.wizard.firstMessageHint"),
+                Loc.T("tui.wizard.rerunHint"),
             };
-            MuxBoxModal done = new MuxBoxModal("Setup complete", finish, "Enter to start");
+            MuxBoxModal done = new MuxBoxModal(Loc.T("tui.wizard.completeTitle"), finish, Loc.T("tui.wizard.enterToStart"));
             _Shell.App.Modals.Push(done);
             await done.Completion.ConfigureAwait(false);
 
@@ -198,7 +199,7 @@ namespace Mux.Cli.App
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("Could not save setup state: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.wizard.saveStateFailed", ex.Message));
             }
         }
 

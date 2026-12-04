@@ -8,6 +8,7 @@ namespace Mux.Cli.Commands
     using Mux.Core.Models;
     using Mux.Core.Settings;
     using Mux.Core.Skills.Packaging;
+    using Mux.Localization;
 
     /// <summary>
     /// <c>mux skill pack list|show|install|remove</c> and <c>mux skill import</c>: browse and install the opt-in skill
@@ -17,10 +18,8 @@ namespace Mux.Cli.Commands
     {
         #region Public-Members
 
-        /// <summary>The usage text.</summary>
-        public const string Usage = "Usage: mux skill pack list | show <pack> | install <pack> [--skill <id>] [--force] | remove <pack> [--skill <id>] [--force]\n"
-            + "       mux skill import <folder|git-url> [--pack <id>] [--into <dir>] [--dry-run] [--force]\n"
-            + "Options: --output-format text|json, --config-dir <dir>";
+        /// <summary>The usage text, in the current locale. Never null.</summary>
+        public static string Usage => Loc.T("cli.skillPack.usage");
 
         #endregion
 
@@ -65,19 +64,19 @@ namespace Mux.Cli.Commands
 
                 switch (arg)
                 {
-                    case "--skill": skill = Next(); if (skill == null) return Fail("--skill needs a skill id."); break;
-                    case "--pack": pack = Next(); if (pack == null) return Fail("--pack needs a pack id."); break;
-                    case "--into": into = Next(); if (into == null) return Fail("--into needs a folder."); break;
-                    case "--config-dir": configDir = Next(); if (configDir == null) return Fail("--config-dir needs a folder."); break;
+                    case "--skill": skill = Next(); if (skill == null) return Fail(Loc.T("cli.skillPack.optionNeedsSkillId", "--skill")); break;
+                    case "--pack": pack = Next(); if (pack == null) return Fail(Loc.T("cli.skillPack.optionNeedsPackId", "--pack")); break;
+                    case "--into": into = Next(); if (into == null) return Fail(Loc.T("cli.skillPack.optionNeedsFolder", "--into")); break;
+                    case "--config-dir": configDir = Next(); if (configDir == null) return Fail(Loc.T("cli.skillPack.optionNeedsFolder", "--config-dir")); break;
                     case "--force": force = true; break;
                     case "--dry-run": dryRun = true; break;
                     case "--output-format":
                         string? format = Next();
-                        if (format == null || (format != "json" && format != "text")) return Fail("--output-format must be text or json.");
+                        if (format == null || (format != "json" && format != "text")) return Fail(Loc.T("cli.skillPack.outputFormatInvalid"));
                         json = format == "json";
                         break;
                     default:
-                        if (arg.StartsWith("--", StringComparison.Ordinal)) return Fail("Unknown option '" + arg + "'.");
+                        if (arg.StartsWith("--", StringComparison.Ordinal)) return Fail(Loc.T("cli.skillPack.unknownOption", arg));
                         positionals.Add(arg);
                         break;
                 }
@@ -91,7 +90,7 @@ namespace Mux.Cli.Commands
             {
                 if (string.Equals(positionals[0], "import", StringComparison.OrdinalIgnoreCase))
                 {
-                    if (positionals.Count < 2) return Fail("Name a folder or git URL to import.");
+                    if (positionals.Count < 2) return Fail(Loc.T("cli.skillPack.importNeedsSource"));
                     return Import(positionals[1], into, pack, skillsDirectory, dryRun, force, json);
                 }
 
@@ -102,17 +101,17 @@ namespace Mux.Cli.Commands
                     case "list":
                         return List(installer, json);
                     case "show":
-                        if (packId == null) return Fail("Name a pack: mux skill pack show <pack>.");
+                        if (packId == null) return Fail(Loc.T("cli.skillPack.showNeedsPack"));
                         return Show(installer, packId, json);
                     case "install":
-                        if (packId == null) return Fail("Name a pack: mux skill pack install <pack> [--skill <id>].");
-                        return Report(installer.Install(packId, skill, force), json, "Installed");
+                        if (packId == null) return Fail(Loc.T("cli.skillPack.installNeedsPack"));
+                        return Report(installer.Install(packId, skill, force), json, true);
                     case "remove":
                     case "uninstall":
-                        if (packId == null) return Fail("Name a pack: mux skill pack remove <pack> [--skill <id>].");
-                        return Report(installer.Remove(packId, skill, force), json, "Removed");
+                        if (packId == null) return Fail(Loc.T("cli.skillPack.removeNeedsPack"));
+                        return Report(installer.Remove(packId, skill, force), json, false);
                     default:
-                        return Fail("Unknown pack action '" + verb + "'.");
+                        return Fail(Loc.T("cli.skillPack.unknownAction", verb));
                 }
             }
             catch (KeyNotFoundException ex)
@@ -153,22 +152,22 @@ namespace Mux.Cli.Commands
 
             if (installer.Catalog.Packs.Count == 0)
             {
-                Console.WriteLine("No skill packs are bundled with this build.");
+                Console.WriteLine(Loc.T("cli.skillPack.noPacks"));
                 return 0;
             }
 
             foreach (SkillPack pack in installer.Catalog.Packs)
             {
-                Console.WriteLine($"{pack.Id,-14} {installer.InstalledCount(pack.Id),3}/{pack.Skills.Count,-3} installed  {pack.Title}: {pack.Description}");
+                Console.WriteLine(Loc.T("cli.skillPack.listRow", pack.Id, installer.InstalledCount(pack.Id), pack.Skills.Count, pack.Title, pack.Description));
             }
 
-            Console.WriteLine("Install with: mux skill pack install <pack> [--skill <id>]");
+            Console.WriteLine(Loc.T("cli.skillPack.installHint"));
             return 0;
         }
 
         private static int Show(SkillPackInstaller installer, string packId, bool json)
         {
-            SkillPack pack = installer.Catalog.Find(packId) ?? throw new KeyNotFoundException("No skill pack named '" + packId + "'. mux skill pack list shows the packs.");
+            SkillPack pack = installer.Catalog.Find(packId) ?? throw new KeyNotFoundException(Loc.T("cli.skillPack.packNotFound", packId));
             List<object> skills = new List<object>();
             foreach (BundledSkill skill in pack.Skills)
             {
@@ -182,8 +181,8 @@ namespace Mux.Cli.Commands
             }
 
             Console.WriteLine($"{pack.Title} ({pack.Id}): {pack.Description}");
-            if (pack.Source.Length > 0) Console.WriteLine("Source:  " + pack.Source);
-            if (pack.License.Length > 0) Console.WriteLine("License: " + pack.License);
+            if (pack.Source.Length > 0) Console.WriteLine(Loc.T("cli.skillPack.source", pack.Source));
+            if (pack.License.Length > 0) Console.WriteLine(Loc.T("cli.skillPack.license", pack.License));
             foreach (BundledSkill skill in pack.Skills)
             {
                 string mark = installer.IsInstalled(pack.Id, skill.Id) ? "[x]" : "[ ]";
@@ -193,7 +192,7 @@ namespace Mux.Cli.Commands
             return 0;
         }
 
-        private static int Report(SkillPackResult result, bool json, string verb)
+        private static int Report(SkillPackResult result, bool json, bool install)
         {
             if (json)
             {
@@ -201,11 +200,14 @@ namespace Mux.Cli.Commands
                 return 0;
             }
 
-            List<string> changed = verb == "Installed" ? result.Installed : result.Removed;
-            Console.WriteLine(verb + " " + changed.Count + " skill(s) from the " + result.Pack + " pack" + (changed.Count > 0 ? ": " + string.Join(", ", changed) : "."));
+            List<string> changed = install ? result.Installed : result.Removed;
+            string key = changed.Count == 0
+                ? (install ? "cli.skillPack.installedNone" : "cli.skillPack.removedNone")
+                : (install ? "cli.skillPack.installed" : "cli.skillPack.removed");
+            Console.WriteLine(Loc.Plural(key, changed.Count, result.Pack, string.Join(", ", changed)));
             foreach (string skipped in result.Skipped)
             {
-                Console.WriteLine("  skipped " + skipped);
+                Console.WriteLine(Loc.T("cli.skillPack.skipped", skipped));
             }
 
             return 0;
@@ -225,20 +227,20 @@ namespace Mux.Cli.Commands
 
             if (reports.Count == 0)
             {
-                Console.Error.WriteLine("No skills (folders with a SKILL.md) were found in " + source + ".");
+                Console.Error.WriteLine(Loc.T("cli.skillPack.noSkillsFound", source));
                 return 1;
             }
 
             foreach (SkillImportReport report in reports)
             {
-                Console.WriteLine($"{report.Status,-13} {report.Id}  ({report.SourcePath}) category {report.Category}");
-                foreach (string change in report.Changes) Console.WriteLine("    changed: " + change);
-                foreach (string flag in report.Flags) Console.WriteLine("    review:  " + flag);
-                foreach (string error in report.Errors) Console.WriteLine("    error:   " + error);
+                Console.WriteLine(Loc.T("cli.skillPack.importRow", report.Status, report.Id, report.SourcePath, report.Category));
+                foreach (string change in report.Changes) Console.WriteLine(Loc.T("cli.skillPack.importChanged", change));
+                foreach (string flag in report.Flags) Console.WriteLine(Loc.T("cli.skillPack.importReview", flag));
+                foreach (string error in report.Errors) Console.WriteLine(Loc.T("cli.skillPack.importError", error));
             }
 
             int imported = reports.FindAll((SkillImportReport r) => r.Status == "imported" || r.Status == "would-import").Count;
-            Console.WriteLine((dryRun ? "Would import " : "Imported ") + imported + " of " + reports.Count + " skill(s) into " + destination + ".");
+            Console.WriteLine(Loc.Plural(dryRun ? "cli.skillPack.wouldImport" : "cli.skillPack.imported", reports.Count, imported, destination));
             return failed ? 1 : 0;
         }
 

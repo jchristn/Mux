@@ -6,6 +6,7 @@ namespace Test.Shared.Suites
     using Mux.Desktop.Conversation;
     using Mux.Core.Llm;
     using Mux.Desktop.I18n;
+    using Mux.Localization;
     using Touchstone.Core;
 
     /// <summary>
@@ -108,7 +109,7 @@ namespace Test.Shared.Suites
                             MuxAssert.Contains("completed", details, locale.Code + " shows the status");
                         }
 
-                        MuxAssert.AreEqual(11, locales, "eleven locales checked");
+                        MuxAssert.AreEqual(12, locales, "twelve locales checked");
 
                         return Task.CompletedTask;
                     }),

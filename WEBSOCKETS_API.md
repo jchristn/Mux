@@ -159,7 +159,7 @@ Every frame of a subscribed run. Common fields: `contractVersion`, `eventType`, 
 | `tool_call_proposed` | `toolCall: { id, name, arguments }` | The model proposed a tool call |
 | `approval_requested` | `runId`, `sessionId`, `toolCallId`, `toolName`, `arguments`, `toolAutoApproveSeconds` | The run is waiting for a decision on a tool call (section 6) |
 | `approval_resolved` | `runId`, `sessionId`, `toolCallId`, `decision` | The pending approval was decided: `y`, `always`, or `n` |
-| `ask_user` | `runId`, `sessionId`, `questionId`, `question`, `options: [ { label, description } ]`, `multiSelect`, `allowOther`, `allowSkip`, `timeoutSeconds` | The model asked the user a question and the run is waiting (section 6a) |
+| `ask_user` | `runId`, `sessionId`, `questionId`, `question`, `kind` (`choice` or `confirm`), `options: [ { label, description } ]`, `multiSelect`, `allowOther`, `allowSkip`, `timeoutSeconds` | The model asked the user a question and the run is waiting (section 6a) |
 | `ask_user_resolved` | `runId`, `sessionId`, `questionId`, `dismissed` | The question was answered, skipped, or timed out |
 | `tool_call_approved` | `toolCallId` | The tool call will run |
 | `tool_call_completed` | `toolCallId`, `toolName`, `elapsedMs`, `result: { success, ... }` | The tool finished |
@@ -227,7 +227,8 @@ resolves the same pending approval as `POST /v3.0/api/runs/{runId}/approvals/{to
 { "action": "answer", "runId": "8b2f...", "questionId": "q_3c1...", "answers": ["Postgres"], "other": "and keep SQLite for tests", "skip": false }
 ```
 
-Answer a pending `ask_user` question: `answers` are choice labels (one unless `multiSelect`), `other` is free text,
+Answer a pending `ask_user` question: `answers` are choice labels (one unless `multiSelect`; `Yes` or `No` for a
+`confirm` question), `other` is free text,
 and `skip: true` skips. Run targeting works like `approve`. Not gated by `cloud.allowRemoteToolApproval`, because a
 question has no side effects of its own. This resolves the same question as `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer`.
 
@@ -289,9 +290,17 @@ A run started through `POST /v3.0/api/chat/stream` with `askUser: true` hands th
 `ask_user` into the run's stream (so it is in the replay buffer) and the chat stream response receives an `ask_user`
 event of the same shape. Any client answers with an `answer` frame or `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer`; the first answer wins and the
 hub emits `ask_user_resolved`. An unanswered question times out after `timeoutSeconds` (900), and the model is told
-to choose a sensible default. While a question waits, the run's status reads `awaiting_approval` and
-`GET /v3.0/api/runs/{runId}` reports `PendingQuestionCount`. A question also raises the Mux Cloud
+to choose a sensible default. While a question waits, the run's status reads `awaiting_approval`, and
+`GET /v3.0/api/runs` and `GET /v3.0/api/runs/{runId}` report `PendingQuestionCount` and `PendingQuestions` (each
+question's id, text, `kind`, options, and `multiSelect`). A question also raises the Mux Cloud
 `approval_requested` machine status, so a phone gets a push notification.
+
+A question has a `kind`. `choice` (the default) offers 2 to 4 `options`, several of them when `multiSelect` is true.
+`confirm` is a yes/no question: the model sends no options, the hub supplies the options `Yes` and `No`, and
+`multiSelect` is always false. Clients render `confirm` as a yes/no prompt and may show localized text, but they answer
+with the wire labels `Yes` or `No` (never localized), free text under `other`, or `skip`. A client that does not know
+`kind` can treat every question as `choice`, since the `Yes` and `No` options are in the frame. For `confirm` the
+model's tool result adds `confirmed: true|false` beside `answers` (null when the user typed an answer instead).
 
 ## 7. Ordering, replay, and limits
 

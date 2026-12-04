@@ -5,7 +5,7 @@ REM needed. Builds and installs (or refreshes) the per-user agent in
 REM %LOCALAPPDATA%\Programs\Mux\Agent, the same copy install-tool.bat installs (with its Start Menu
 REM shortcut), and registers that copy; quit any running agent first. Never touches the all-users copy
 REM in %ProgramFiles%. The install is done by mux-apps.ps1.
-REM Usage: scripts\windows\run-at-startup.bat [net8.0^|net10.0]
+REM Usage: scripts\windows\run-at-startup.bat [net10.0]
 setlocal
 where dotnet >nul 2>nul
 if errorlevel 1 (

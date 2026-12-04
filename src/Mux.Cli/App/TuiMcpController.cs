@@ -6,6 +6,7 @@ namespace Mux.Cli.App
     using Mux.Core.Enums;
     using Mux.Core.Models;
     using Mux.Core.Settings;
+    using Mux.Localization;
     using TUIKit.Modals;
 
     /// <summary>
@@ -70,13 +71,13 @@ namespace Mux.Cli.App
                     if (statusByName.TryGetValue(server.Name, out McpServerStatus? status) && status.Connected)
                     {
                         glyph = "●";
-                        state = $" · online, {status.ToolCount} tool{(status.ToolCount == 1 ? string.Empty : "s")}";
+                        state = " · " + Loc.Plural("tui.mcp.online", status.ToolCount);
                     }
                     else
                     {
                         glyph = "○";
                         string? cause = statusByName.TryGetValue(server.Name, out McpServerStatus? failed) ? TuiPresentation.FirstLine(failed.Error) : null;
-                        state = string.IsNullOrEmpty(cause) ? " · offline" : " · offline: " + TuiPresentation.Truncate(TuiPresentation.StripServerPrefix(cause!), 48);
+                        state = " · " + (string.IsNullOrEmpty(cause) ? Loc.T("tui.mcp.offline") : Loc.T("tui.mcp.offlineCause", TuiPresentation.Truncate(TuiPresentation.StripServerPrefix(cause!), 48)));
                     }
                 }
 
@@ -95,12 +96,12 @@ namespace Mux.Cli.App
             // advertise those keys, so a bare keypress must work, not only Enter on the row).
             Dictionary<char, int> hotkeys = new Dictionary<char, int>();
             hotkeys['+'] = options.Count;
-            options.Add("+ Add MCP server…");
+            options.Add(Loc.T("tui.mcp.menuAdd"));
             actions.Add(McpMenuAction.Add);
             if (servers.Count > 0)
             {
                 hotkeys['-'] = options.Count;
-                options.Add("- Remove MCP server…");
+                options.Add(Loc.T("tui.mcp.menuRemove"));
                 actions.Add(McpMenuAction.Remove);
             }
 
@@ -113,13 +114,13 @@ namespace Mux.Cli.App
             if (anyErrors)
             {
                 hotkeys['?'] = options.Count;
-                options.Add("? Show connection errors");
+                options.Add(Loc.T("tui.mcp.menuShowErrors"));
                 actions.Add(McpMenuAction.Details);
             }
 
             // At least 25% wider than TUIKit's default select width (46) so server rows render with room, and
             // wider still when a server row (name, transport, status) needs it.
-            const string mcpTitle = "MCP servers: Enter edit · +/- add/remove";
+            string mcpTitle = Loc.T("tui.mcp.pickerTitle");
             int mcpModalWidth = Math.Max(58, WideSelectModal.FitWidth(mcpTitle, options));
             WideSelectModal modal = new WideSelectModal(mcpTitle, options, mcpModalWidth, hotkeys);
             _Shell.App.Modals.Push(modal);
@@ -141,12 +142,12 @@ namespace Mux.Cli.App
                 else mutations.Patch(original.Id ?? string.Empty, original, server);
                 RefreshMcpRuntime();
                 _Shell.WriteNotice(original == null
-                    ? $"Saved MCP server {server.Name}. Connecting…"
-                    : $"Updated MCP server {server.Name}. Reconnecting…");
+                    ? Loc.T("tui.mcp.saved", server.Name)
+                    : Loc.T("tui.mcp.updated", server.Name));
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("Save failed: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.endpoints.saveFailed", ex.Message));
             }
         }
 
@@ -200,19 +201,19 @@ namespace Mux.Cli.App
                 }
 
                 any = true;
-                _Shell.WriteNotice("⚠ MCP server " + status.Name + ":");
+                _Shell.WriteNotice(Loc.T("tui.mcp.errorHeader", status.Name));
                 _Shell.WriteNotice(status.Error!);
             }
 
             if (!any)
             {
-                _Shell.WriteNotice("No MCP connection errors.");
+                _Shell.WriteNotice(Loc.T("tui.mcp.noErrors"));
             }
         }
 
         private async Task AddMcpFormAsync()
         {
-            McpServerFormModal modal = new McpServerFormModal("Add MCP server");
+            McpServerFormModal modal = new McpServerFormModal(Loc.T("tui.mcp.addTitle"));
             _Shell.App.Modals.Push(modal);
             object? result = await modal.Completion.ConfigureAwait(false);
             if (result is McpServerConfig server)
@@ -223,7 +224,7 @@ namespace Mux.Cli.App
 
         private async Task EditMcpFormAsync(McpServerConfig original)
         {
-            McpServerFormModal modal = new McpServerFormModal($"Edit {original.Name}", original);
+            McpServerFormModal modal = new McpServerFormModal(Loc.T("tui.endpoints.editTitle", original.Name), original);
             _Shell.App.Modals.Push(modal);
             object? result = await modal.Completion.ConfigureAwait(false);
             if (result is McpServerConfig edited)
@@ -248,7 +249,7 @@ namespace Mux.Cli.App
                 names.Add(server.Name);
             }
 
-            WideSelectModal pick = WideSelectModal.Fit("Remove which MCP server?", names);
+            WideSelectModal pick = WideSelectModal.Fit(Loc.T("tui.mcp.removeWhich"), names);
             _Shell.App.Modals.Push(pick);
             object? pickResult = await pick.Completion.ConfigureAwait(false);
             int pickIndex = pickResult is int p ? p : -1;
@@ -259,7 +260,7 @@ namespace Mux.Cli.App
 
             McpServerConfig chosen = servers[pickIndex];
             string name = chosen.Name;
-            MessageModal confirm = new MessageModal("Remove MCP server", $"Remove '{name}'?", new List<string> { "Remove", "Cancel" });
+            MessageModal confirm = new MessageModal(Loc.T("tui.mcp.removeTitle"), Loc.T("tui.endpoints.removeConfirm", name), new List<string> { Loc.T("tui.endpoints.remove"), Loc.T("tui.endpoints.cancel") });
             _Shell.App.Modals.Push(confirm);
             object? confirmResult = await confirm.Completion.ConfigureAwait(false);
             if (!(confirmResult is int c) || c != 0)
@@ -271,11 +272,11 @@ namespace Mux.Cli.App
             {
                 Mutations().Delete(chosen.Id ?? string.Empty);
                 RefreshMcpRuntime();
-                _Shell.WriteNotice($"Removed MCP server {name}. Reconnecting…");
+                _Shell.WriteNotice(Loc.T("tui.mcp.removed", name));
             }
             catch (Exception ex)
             {
-                _Shell.WriteNotice("Remove failed: " + ex.Message);
+                _Shell.WriteNotice(Loc.T("tui.endpoints.removeFailed", ex.Message));
             }
         }
 

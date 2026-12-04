@@ -3,7 +3,7 @@
 # 'dotnet build' does NOT update the global tool; that needs reinstall-tool.sh. The TUI runs
 # against the directory you start this script from. First installs or refreshes the per-user tray agent
 # when it is missing or out of date, and starts it unless one is running.
-# Usage: ./scripts/wsl/run-tui.sh [net8.0|net10.0]
+# Usage: ./scripts/wsl/run-tui.sh [net10.0]
 set -euo pipefail
 
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"

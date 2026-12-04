@@ -374,9 +374,11 @@ checklist and `/tasks`). `mux print --plan "<prompt>"` runs one plan-mode turn a
 When a decision is genuinely yours, the model can ask with the `ask_user` tool: a question with 2 to 4 options, and
 optionally several choices at once. The terminal shows it as a list (Space checks options when several are
 allowed); the last entry, **Other**, lets you type your own answer, and cancelling the turn dismisses the question.
+A yes/no or true/false question (`kind: "confirm"`) shows **Yes**, **No**, and **Other**: press `y` or `n` to answer
+at once, or `o` to type an answer; the model receives `confirmed: true` or `false`.
 `ask_user` and `exit_plan` never need tool approval, even under the `deny` policy. Where nobody can answer (`mux
 print`, the web dashboard), the tool tells the model to choose a sensible default, state the assumption, and
-continue.
+continue; for a yes/no question it is told to take the safer choice (usually no).
 
 ### Block-character art
 

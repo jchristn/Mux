@@ -11,7 +11,7 @@ REM scoop). Run scripts/macos or scripts/linux build-installers.sh on macOS and 
 REM tag to build all three via GitHub Actions (.github\workflows\release.yml).
 REM
 REM Usage:
-REM   scripts\windows\build-installers.bat [VERSION] [--framework net8.0^|net10.0] [--dry-run]
+REM   scripts\windows\build-installers.bat [VERSION] [--framework net10.0] [--dry-run]
 REM
 REM VERSION   defaults to the ^<Version^> in src\Directory.Build.props.
 REM --dry-run prints the plan without building or needing the packagers.
@@ -150,7 +150,7 @@ echo Error: Unknown option: %1 1>&2
 exit /b 1
 
 :usage
-echo Usage: scripts\windows\build-installers.bat [VERSION] [--framework net8.0^|net10.0] [--dry-run]
+echo Usage: scripts\windows\build-installers.bat [VERSION] [--framework net10.0] [--dry-run]
 echo   VERSION   defaults to the ^<Version^> in src\Directory.Build.props
 echo   --dry-run prints the plan without building
 exit /b 0

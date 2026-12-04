@@ -55,7 +55,7 @@ namespace Mux.Cli.Commands
             string candidate = StripCodeFences(responseText ?? string.Empty).Trim();
             if (candidate.Length == 0)
             {
-                return "the response was empty; expected a JSON value conforming to the output schema.";
+                return "the response was empty; expected a JSON value conforming to the output schema."; // i18n: ignore
             }
 
             JsonDocument responseDoc;
@@ -65,7 +65,7 @@ namespace Mux.Cli.Commands
             }
             catch (JsonException ex)
             {
-                return $"the response is not valid JSON: {ex.Message}";
+                return $"the response is not valid JSON: {ex.Message}"; // i18n: ignore
             }
 
             using (responseDoc)
@@ -102,7 +102,7 @@ namespace Mux.Cli.Commands
 
             if (schema.TryGetProperty("type", out JsonElement typeElement) && !TypeMatchesSpec(typeElement, value.ValueKind))
             {
-                return $"{path} is a {DescribeKind(value.ValueKind)} but the schema requires type {DescribeExpectedType(typeElement)}.";
+                return $"{path} is a {DescribeKind(value.ValueKind)} but the schema requires type {DescribeExpectedType(typeElement)}."; // i18n: ignore
             }
 
             if (schema.TryGetProperty("enum", out JsonElement enumElement) && enumElement.ValueKind == JsonValueKind.Array)
@@ -119,7 +119,7 @@ namespace Mux.Cli.Commands
 
                 if (!matched)
                 {
-                    return $"{path} is not one of the values allowed by the schema's enum.";
+                    return $"{path} is not one of the values allowed by the schema's enum."; // i18n: ignore
                 }
             }
 
@@ -137,7 +137,7 @@ namespace Mux.Cli.Commands
                         string propName = requiredProp.GetString() ?? string.Empty;
                         if (!value.TryGetProperty(propName, out JsonElement _))
                         {
-                            return $"{path} is missing required property '{propName}'.";
+                            return $"{path} is missing required property '{propName}'."; // i18n: ignore
                         }
                     }
                 }
@@ -224,7 +224,7 @@ namespace Mux.Cli.Commands
                 return string.Join(" or ", names);
             }
 
-            return "the declared type";
+            return "the declared type"; // i18n: ignore
         }
 
         private static bool TypeMatches(string expectedType, JsonValueKind kind)

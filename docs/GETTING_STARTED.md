@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- .NET 8 SDK or later
+- .NET 10 SDK
 - A model runner installed and running separately
 - Ollama is the easiest local first-run option
 
@@ -15,11 +15,9 @@ cd c:\code\mux
 
 # Windows
 scripts\windows\install-tool.bat
-scripts\windows\install-tool.bat net8.0
 
 # Linux (use scripts/macos/ on macOS)
 ./scripts/linux/install-tool.sh
-./scripts/linux/install-tool.sh net8.0
 
 # WSL 2 (use scripts/wsl/ on WSL 1)
 ./scripts/wsl2/install-tool.sh
@@ -27,7 +25,7 @@ scripts\windows\install-tool.bat net8.0
 
 If mux is already installed, use `reinstall-tool` instead; `remove-tool` uninstalls it.
 
-The install scripts accept an optional target framework argument. They default to `net10.0` when a .NET 10 SDK is installed and otherwise fall back to `net8.0`.
+The install scripts build for `net10.0`, the only target framework. An optional leading `net10.0` argument is accepted.
 
 Verify:
 

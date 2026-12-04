@@ -16,13 +16,13 @@ namespace Test.Shared.Suites
     using Mux.Core.Models;
     using Mux.Core.Sessions;
     using Mux.Core.Telemetry;
-    using Mux.Desktop.I18n;
     using Mux.Server;
+    using Test.Shared.Support;
     using Touchstone.Core;
 
     /// <summary>
     /// Touchstone suite for the usage charts shared by the clients: the chart strings the desktop takes from the
-    /// shared <see cref="DashboardStrings"/> catalog in every locale, CSV parity between Mux.Core's
+    /// shared Mux.Localization catalog in every locale, CSV parity between Mux.Core's
     /// <see cref="UsageCsv"/> and the VS Code charts, and a live server over a seeded store answering each call the
     /// charts make. The web dashboard's usage page is covered by its own tests in <c>dashboard/</c>.
     /// </summary>
@@ -64,13 +64,13 @@ namespace Test.Shared.Suites
                 "Usage charts: shared strings, CSV parity with Mux.Core, and the usage API",
                 new List<TestCaseDescriptor>
                 {
-                    new TestCaseDescriptor(SuiteId, "Localized", "Every usage-chart string the desktop shares is in DashboardStrings for every locale, with real translations", (CancellationToken ct) =>
+                    new TestCaseDescriptor(SuiteId, "Localized", "Every usage-chart string the desktop shares is in the shared catalog for every locale, with real translations", (CancellationToken ct) =>
                     {
-                        Dictionary<string, Dictionary<string, string>> catalog = DashboardStrings.Build();
-                        MuxAssert.AreEqual(11, DashboardStrings.Locales.Count, "eleven locales");
+                        Dictionary<string, Dictionary<string, string>> catalog = CatalogMaps.Build();
+                        MuxAssert.AreEqual(12, CatalogMaps.Locales.Count, "twelve locales");
                         foreach (string key in _NewKeys)
                         {
-                            foreach (string locale in DashboardStrings.Locales)
+                            foreach (string locale in CatalogMaps.Locales)
                             {
                                 MuxAssert.IsTrue(catalog[locale].TryGetValue(key, out string? value) && !string.IsNullOrWhiteSpace(value), locale + ":" + key);
                             }
@@ -78,7 +78,7 @@ namespace Test.Shared.Suites
 
                         foreach (string key in new[] { "us.failures", "us.noFailures", "us.empty", "us.drill.hint", "us.r.quarter", "us.dim.callkind", "us.m.calls", "us.mode.lines", "us.exp.csv", "us.exp.png", "us.exp.none", "us.metric.tip" })
                         {
-                            foreach (string locale in DashboardStrings.Locales)
+                            foreach (string locale in CatalogMaps.Locales)
                             {
                                 if (locale == "en") continue;
                                 MuxAssert.AreNotEqual(catalog["en"][key], catalog[locale][key], locale + ":" + key + " is translated");
@@ -153,7 +153,8 @@ namespace Test.Shared.Suites
                         string[] cells = { "plain", "a,b", "say \"hi\"", " lead", "trail\t", "line\nbreak", "cr\r", "", "Other", "=HYPERLINK(1)", "-x", "-", "-3.5", "-.5", "=a,b", "\tx", "+1", "@me", "\rx", "a=b", "-\u0663" };
 
                         JsonSerializerOptions json = new JsonSerializerOptions { NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals };
-                        string fixture = JsonSerializer.Serialize(new { buckets, split, breakdown, heatmap, from, to, numbers, cells }, new JsonSerializerOptions(json) { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+                        string fixture = JsonSerializer.Serialize(new { buckets, split, breakdown, heatmap, from, to, numbers, cells }, json);
+                        string camelFixture = JsonSerializer.Serialize(new { buckets, split, breakdown, heatmap }, new JsonSerializerOptions(json) { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
                         MuxAssert.Contains("\n2026-10-31T20:00:00-04:00,2026-11-01T01:00:00-05:00,", expected["calls"], "a daylight-time bucket ending in standard time");
                         MuxAssert.Contains("\n2026-11-01T01:00:00-05:00,2026-11-01T07:00:00-05:00,", expected["calls"], "the next bucket starts in standard time");
                         MuxAssert.Contains("\"gpt-4o, mini\",\" spaced\",\"'=say \"\"hi\"\"\",Other\n", expected["split:tokens"], "quoted and formula-guarded series headers, Other last");
@@ -164,9 +165,10 @@ namespace Test.Shared.Suites
                         if (node == null || !File.Exists(vscodeModule)) return Task.CompletedTask;
 
                         string js = "var F=JSON.parse(" + JsonSerializer.Serialize(fixture) + ",function(k,v){return v===\"NaN\"?NaN:(v===\"Infinity\"?Infinity:v);});"
+                            + "var C=JSON.parse(" + JsonSerializer.Serialize(camelFixture) + ",function(k,v){return v===\"NaN\"?NaN:(v===\"Infinity\"?Infinity:v);});"
                             + "var vs={},cases=[['calls','calls','tokens'],['tokens','tokens','tokens'],['cost','cost','tokens'],['latency','latency','tokens'],['ttft','ttft','tokens'],['streaming','streaming','tokens'],['throughput','throughput','tokens'],"
                             + "['split:tokens','split','tokens'],['split:calls','split','calls'],['split:cost','split','cost'],['breakdown','breakdown','tokens'],['heatmap','heatmap','tokens']];"
-                            + "var U=require(" + JsonSerializer.Serialize(vscodeModule) + ");cases.forEach(function(c){var tb=U.usageCsvTable(c[1],{range:'all',metric:c[2],dimension:'callkind',buckets:F.buckets,split:F.split,breakdown:F.breakdown,heatmap:F.heatmap,fromUnixMs:F.from,toUnixMs:F.to});vs[c[0]]=tb?U.usageCsv(tb.header,tb.rows):null;});"
+                            + "var U=require(" + JsonSerializer.Serialize(vscodeModule) + ");cases.forEach(function(c){var tb=U.usageCsvTable(c[1],{range:'all',metric:c[2],dimension:'callkind',buckets:C.buckets,split:C.split,breakdown:C.breakdown,heatmap:C.heatmap,fromUnixMs:F.from,toUnixMs:F.to});vs[c[0]]=tb?U.usageCsv(tb.header,tb.rows):null;});"
                             + "vs.numbers=F.numbers.map(U.csvNumber);vs.cells=F.cells.map(U.csvField);console.log(JSON.stringify(vs));";
                         using JsonDocument doc = JsonDocument.Parse(RunNode(node, js, tz));
                         JsonElement got = doc.RootElement;

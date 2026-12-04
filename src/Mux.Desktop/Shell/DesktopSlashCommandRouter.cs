@@ -16,6 +16,7 @@ namespace Mux.Desktop.Shell
     using Mux.Core.Telemetry;
     using Mux.Desktop.Conversation;
     using Mux.Desktop.Views;
+    using Mux.Localization;
 
     /// <summary>
     /// Dispatches composer slash commands (<c>/cwd</c>, <c>/memory</c>, <c>/worktrees</c>, <c>/processes</c>,
@@ -56,8 +57,8 @@ namespace Mux.Desktop.Shell
 
             _Shell.ComposerController.UpdateModeIndicator();
             _Shell.Renderer.AddNotice(_Shell.TurnController.PlanMode
-                ? "Plan mode on: turns explore read-only and end with a plan for you to approve. /plan again to leave."
-                : "Plan mode off" + (_Shell.TurnController.AutoApprove ? "; edits are auto-approved." : "."), isError: false);
+                ? _Shell.L("slash.plan.on")
+                : _Shell.L(_Shell.TurnController.AutoApprove ? "slash.plan.offAutoApprove" : "slash.plan.off"), isError: false);
             if (_Shell.TurnController.PlanMode && trimmed.Length > 0 && !string.Equals(trimmed, "on", StringComparison.OrdinalIgnoreCase))
             {
                 _Shell.LayoutBuilder.Composer.Text = trimmed;
@@ -219,7 +220,7 @@ namespace Mux.Desktop.Shell
             }
 
             SkillInvocation invocation = SkillInvocationExpander.Expand(skill, arguments);
-            _Shell.Renderer.AddNotice(arguments.Length > 0 ? $"Running skill /{name} {arguments}" : $"Running skill /{name}", isError: false);
+            _Shell.Renderer.AddNotice(arguments.Length > 0 ? Loc.T("slash.skill.runningWithArgs", name, arguments) : Loc.T("slash.skill.running", name), isError: false);
             _Shell.LayoutBuilder.Composer.Text = invocation.Prompt;
             _ = _Shell.TurnController.SendAsync();
             return true;
@@ -231,7 +232,7 @@ namespace Mux.Desktop.Shell
         {
             if (_Shell.Skills == null)
             {
-                _Shell.Renderer.AddNotice("Skills are disabled (settings.json: skillsEnabled).", isError: false);
+                _Shell.Renderer.AddNotice(_Shell.L("slash.trust.skillsDisabled"), isError: false);
                 return;
             }
 
@@ -240,25 +241,25 @@ namespace Mux.Desktop.Shell
             if (string.IsNullOrWhiteSpace(argument))
             {
                 SkillCatalogView? view = _Shell.Skills.GetView(workingDirectory);
-                string level = view == null ? "unknown" : ProjectTrustStore.ToWireName(view.TrustLevel);
-                _Shell.Renderer.AddNotice($"Project skill trust for {root}: {level}. Use /trust all, /trust playbooks, /trust ignore, or /trust reset.", isError: false);
+                string level = view == null ? _Shell.L("slash.trust.unknownLevel") : ProjectTrustStore.ToWireName(view.TrustLevel);
+                _Shell.Renderer.AddNotice(Loc.T("slash.trust.current", root, level), isError: false);
                 return;
             }
 
             if (!ProjectTrustStore.TryParseLevel(argument, out ProjectTrustLevelEnum parsedLevel))
             {
-                _Shell.Renderer.AddNotice($"Unknown trust level '{argument}'. Use all, playbooks, ignore, or reset.", isError: true);
+                _Shell.Renderer.AddNotice(Loc.T("slash.trust.unknownArgument", argument), isError: true);
                 return;
             }
 
             try
             {
                 string recorded = _Shell.Skills.SetProjectTrust(workingDirectory, parsedLevel);
-                _Shell.Renderer.AddNotice($"Project skill trust for {recorded} set to {ProjectTrustStore.ToWireName(parsedLevel)}.", isError: false);
+                _Shell.Renderer.AddNotice(Loc.T("slash.trust.set", recorded, ProjectTrustStore.ToWireName(parsedLevel)), isError: false);
             }
             catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException || ex is System.IO.IOException || ex is UnauthorizedAccessException)
             {
-                _Shell.Renderer.AddNotice("Could not record trust: " + ex.Message, isError: true);
+                _Shell.Renderer.AddNotice(Loc.T("slash.trust.failed", ex.Message), isError: true);
             }
         }
 
@@ -268,7 +269,7 @@ namespace Mux.Desktop.Shell
         {
             if (!SettingsLoader.LoadSettings().MemoryEnabled)
             {
-                _Shell.Renderer.AddNotice("Memory is turned off (settings.json: memoryEnabled).", isError: false);
+                _Shell.Renderer.AddNotice(_Shell.L("slash.memory.disabled"), isError: false);
                 return;
             }
 
@@ -284,17 +285,17 @@ namespace Mux.Desktop.Shell
                     List<Mux.Core.Memory.MemoryEntry> entries = store.ListAll(workingDirectory);
                     if (entries.Count == 0)
                     {
-                        _Shell.Renderer.AddNotice("No memories yet. Start a message with # to remember a line (#global for every project).", isError: false);
+                        _Shell.Renderer.AddNotice(_Shell.L("slash.memory.empty"), isError: false);
                         return;
                     }
 
-                    System.Text.StringBuilder text = new System.Text.StringBuilder("Memories (" + entries.Count + "):");
+                    System.Text.StringBuilder text = new System.Text.StringBuilder(Loc.T("slash.memory.listHeader", entries.Count));
                     foreach (Mux.Core.Memory.MemoryEntry entry in entries)
                     {
-                        text.Append("\n[").Append(entry.Scope == Mux.Core.Memory.MemoryScopeEnum.Global ? "global" : "project").Append("] ").Append(entry.Slug).Append(": ").Append(entry.Description);
+                        text.Append("\n[").Append(_Shell.L(entry.Scope == Mux.Core.Memory.MemoryScopeEnum.Global ? "slash.memory.scopeGlobal" : "slash.memory.scopeProject")).Append("] ").Append(entry.Slug).Append(": ").Append(entry.Description);
                     }
 
-                    text.Append("\n/memory show|delete <name>; /memory clear [global] --yes. Files: ").Append(store.RootDirectory);
+                    text.Append('\n').Append(Loc.T("slash.memory.listFooter", store.RootDirectory));
                     _Shell.Renderer.AddNotice(text.ToString(), isError: false);
                     return;
                 }
@@ -305,11 +306,11 @@ namespace Mux.Desktop.Shell
                     int count = store.List(scope, workingDirectory).Count;
                     if (rest.IndexOf("--yes", StringComparison.OrdinalIgnoreCase) < 0)
                     {
-                        _Shell.Renderer.AddNotice("This deletes " + count + " memories. Confirm with /memory clear " + (scope == Mux.Core.Memory.MemoryScopeEnum.Global ? "global " : string.Empty) + "--yes", isError: false);
+                        _Shell.Renderer.AddNotice(Loc.Plural("slash.memory.clearConfirm", count, "/memory clear " + (scope == Mux.Core.Memory.MemoryScopeEnum.Global ? "global " : string.Empty) + "--yes"), isError: false); // i18n: ignore
                         return;
                     }
 
-                    _Shell.Renderer.AddNotice("Cleared " + store.Clear(scope, workingDirectory) + " memories.", isError: false);
+                    _Shell.Renderer.AddNotice(Loc.Plural("slash.memory.cleared", store.Clear(scope, workingDirectory)), isError: false);
                     return;
                 }
 
@@ -318,26 +319,26 @@ namespace Mux.Desktop.Shell
                     Mux.Core.Memory.MemoryEntry? found = store.Get(rest, null, workingDirectory);
                     if (found == null)
                     {
-                        _Shell.Renderer.AddNotice("No memory named '" + rest + "'.", isError: true);
+                        _Shell.Renderer.AddNotice(Loc.T("slash.memory.notFound", rest), isError: true);
                         return;
                     }
 
                     if (verb == "show")
                     {
-                        _Shell.Renderer.AddNotice(found.Slug + ": " + found.Description + (string.Equals(found.Content, found.Description, StringComparison.Ordinal) ? string.Empty : "\n" + found.Content) + "\nFile: " + found.FilePath, isError: false);
+                        _Shell.Renderer.AddNotice(Loc.T("slash.memory.show", found.Slug + ": " + found.Description + (string.Equals(found.Content, found.Description, StringComparison.Ordinal) ? string.Empty : "\n" + found.Content), found.FilePath), isError: false);
                         return;
                     }
 
                     store.Delete(found.Slug, found.Scope, workingDirectory);
-                    _Shell.Renderer.AddNotice("Deleted memory '" + found.Slug + "'.", isError: false);
+                    _Shell.Renderer.AddNotice(Loc.T("slash.memory.deleted", found.Slug), isError: false);
                     return;
                 }
 
-                _Shell.Renderer.AddNotice("Usage: /memory [list | show <name> | delete <name> | clear [global] --yes]. Start a message with # to remember a line.", isError: true);
+                _Shell.Renderer.AddNotice(_Shell.L("slash.memory.usage"), isError: true);
             }
             catch (Exception ex)
             {
-                _Shell.Renderer.AddNotice("Memory error: " + ex.Message, isError: true);
+                _Shell.Renderer.AddNotice(Loc.T("slash.memory.error", ex.Message), isError: true);
             }
         }
 
@@ -357,37 +358,37 @@ namespace Mux.Desktop.Shell
                         IReadOnlyList<Mux.Core.Worktrees.WorktreeInfo> worktrees = await manager.ListAsync(workingDirectory, CancellationToken.None);
                         if (worktrees.Count == 0)
                         {
-                            _Shell.Renderer.AddNotice("No isolated worktrees. Subagents with isolation \"worktree\" create them.", isError: false);
+                            _Shell.Renderer.AddNotice(_Shell.L("slash.worktrees.empty"), isError: false);
                             return;
                         }
 
-                        System.Text.StringBuilder text = new System.Text.StringBuilder("Isolated worktrees:");
+                        System.Text.StringBuilder text = new System.Text.StringBuilder(_Shell.L("slash.worktrees.header"));
                         foreach (Mux.Core.Worktrees.WorktreeInfo info in worktrees)
                         {
-                            string state = !info.Exists ? "folder missing" : (info.Dirty ? "uncommitted changes" : (info.CommitsAhead > 0 ? info.CommitsAhead + " commit(s)" : "no changes"));
+                            string state = !info.Exists ? _Shell.L("slash.worktrees.folderMissing") : (info.Dirty ? _Shell.L("slash.worktrees.uncommitted") : (info.CommitsAhead > 0 ? Loc.Plural("slash.worktrees.commitsAhead", info.CommitsAhead) : _Shell.L("slash.worktrees.noChanges")));
                             text.Append('\n').Append(info.Name).Append("  ").Append(info.Branch).Append("  ").Append(state);
                         }
 
-                        text.Append("\n/worktrees prune removes unchanged ones; /worktrees remove <name> [--force] [--keep-branch] removes one.");
+                        text.Append('\n').Append(_Shell.L("slash.worktrees.footer"));
                         _Shell.Renderer.AddNotice(text.ToString(), isError: false);
                         return;
                     case "prune":
                         IReadOnlyList<string> pruned = await manager.PruneAsync(workingDirectory, CancellationToken.None);
-                        _Shell.Renderer.AddNotice(pruned.Count == 0 ? "Nothing to prune." : "Pruned " + string.Join(", ", pruned) + ".", isError: false);
+                        _Shell.Renderer.AddNotice(pruned.Count == 0 ? _Shell.L("slash.worktrees.nothingToPrune") : Loc.T("slash.worktrees.pruned", string.Join(", ", pruned)), isError: false);
                         return;
                     case "remove":
                         string? name = words.Find(w => !w.StartsWith("--", StringComparison.Ordinal) && !string.Equals(w, "remove", StringComparison.OrdinalIgnoreCase));
                         if (string.IsNullOrWhiteSpace(name))
                         {
-                            _Shell.Renderer.AddNotice("Usage: /worktrees remove <name> [--force] [--keep-branch]", isError: true);
+                            _Shell.Renderer.AddNotice(_Shell.L("slash.worktrees.removeUsage"), isError: true);
                             return;
                         }
 
                         Mux.Core.Worktrees.WorktreeInfo removed = await manager.RemoveAsync(workingDirectory, name, words.Contains("--force"), words.Contains("--keep-branch"), CancellationToken.None);
-                        _Shell.Renderer.AddNotice("Removed worktree " + removed.Name + ".", isError: false);
+                        _Shell.Renderer.AddNotice(Loc.T("slash.worktrees.removed", removed.Name), isError: false);
                         return;
                     default:
-                        _Shell.Renderer.AddNotice("Usage: /worktrees [list | prune | remove <name> [--force] [--keep-branch]]", isError: true);
+                        _Shell.Renderer.AddNotice(_Shell.L("slash.worktrees.usage"), isError: true);
                         return;
                 }
             }
@@ -409,62 +410,62 @@ namespace Mux.Desktop.Shell
                 IReadOnlyList<Mux.Core.Processes.BackgroundProcessInfo> processes = registry.List();
                 if (processes.Count == 0)
                 {
-                    _Shell.Renderer.AddNotice("No background processes. The model starts them with process_start (dev servers, watchers, docker compose up).", isError: false);
+                    _Shell.Renderer.AddNotice(_Shell.L("slash.processes.empty"), isError: false);
                     return;
                 }
 
-                System.Text.StringBuilder text = new System.Text.StringBuilder("Background processes:");
+                System.Text.StringBuilder text = new System.Text.StringBuilder(_Shell.L("slash.processes.header"));
                 foreach (Mux.Core.Processes.BackgroundProcessInfo info in processes)
                 {
-                    string state = info.Running ? "running" : (info.StoppedByUser ? "stopped" : "exited " + (info.ExitCode?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "?"));
-                    text.Append('\n').Append(info.Id).Append("  ").Append(state).Append("  pid ").Append(info.ProcessId).Append("  ").Append(info.Command);
+                    string state = info.Running ? _Shell.L("slash.processes.running") : (info.StoppedByUser ? _Shell.L("slash.processes.stoppedState") : Loc.T("slash.processes.exited", info.ExitCode?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "?"));
+                    text.Append('\n').Append(Loc.T("slash.processes.row", info.Id, state, info.ProcessId, info.Command));
                 }
 
-                text.Append("\n/processes output <id> shows recent output; /processes stop <id|all> stops; /processes clear removes exited ones.");
+                text.Append('\n').Append(_Shell.L("slash.processes.footer"));
                 _Shell.Renderer.AddNotice(text.ToString(), isError: false);
                 return;
             }
 
             if (verb == "clear")
             {
-                _Shell.Renderer.AddNotice("Cleared " + registry.RemoveExited() + " exited process(es).", isError: false);
+                _Shell.Renderer.AddNotice(Loc.Plural("slash.processes.cleared", registry.RemoveExited()), isError: false);
                 return;
             }
 
             if ((verb != "stop" && verb != "output") || string.IsNullOrWhiteSpace(target))
             {
-                _Shell.Renderer.AddNotice("Usage: /processes [list | output <id> | stop <id|all> | clear]", isError: true);
+                _Shell.Renderer.AddNotice(_Shell.L("slash.processes.usage"), isError: true);
                 return;
             }
 
             if (verb == "stop" && string.Equals(target, "all", StringComparison.OrdinalIgnoreCase))
             {
-                _Shell.Renderer.AddNotice("Stopped " + registry.StopAll() + " process(es).", isError: false);
+                _Shell.Renderer.AddNotice(Loc.Plural("slash.processes.stoppedAll", registry.StopAll()), isError: false);
                 return;
             }
 
             Mux.Core.Processes.BackgroundProcessInfo? found = registry.Get(target);
             if (found == null)
             {
-                _Shell.Renderer.AddNotice("No background process has the id '" + target + "'.", isError: true);
+                _Shell.Renderer.AddNotice(Loc.T("slash.processes.notFound", target), isError: true);
                 return;
             }
 
             if (verb == "output")
             {
                 string tail = registry.Tail(found.Id, 4000) ?? string.Empty;
-                _Shell.Renderer.AddNotice(found.Id + " " + found.Command + "\n" + (string.IsNullOrWhiteSpace(tail) ? "(no output yet)" : tail.TrimEnd()), isError: false);
+                _Shell.Renderer.AddNotice(found.Id + " " + found.Command + "\n" + (string.IsNullOrWhiteSpace(tail) ? _Shell.L("slash.processes.noOutput") : tail.TrimEnd()), isError: false);
                 return;
             }
 
             try
             {
                 Mux.Core.Processes.BackgroundProcessOutput output = await registry.StopAsync(found.Id, CancellationToken.None);
-                _Shell.Renderer.AddNotice("Stopped " + found.Id + (output.ExitCode.HasValue ? " (exit " + output.ExitCode.Value + ")" : string.Empty) + ".", isError: false);
+                _Shell.Renderer.AddNotice(output.ExitCode.HasValue ? Loc.T("slash.processes.stoppedWithExit", found.Id, output.ExitCode.Value) : Loc.T("slash.processes.stopped", found.Id), isError: false);
             }
             catch (Exception ex)
             {
-                _Shell.Renderer.AddNotice("Could not stop " + found.Id + ": " + ex.Message, isError: true);
+                _Shell.Renderer.AddNotice(Loc.T("slash.processes.stopFailed", found.Id, ex.Message), isError: true);
             }
         }
 
@@ -477,18 +478,18 @@ namespace Mux.Desktop.Shell
                 ProjectInstructionsLoader.LoadForSettings(SettingsLoader.LoadSettings(), workingDirectory);
             if (instructions.Sources.Count == 0)
             {
-                _Shell.Renderer.AddNotice("No project instruction files (MUX.md, AGENTS.md, CLAUDE.md) apply to " + workingDirectory + ".", isError: false);
+                _Shell.Renderer.AddNotice(Loc.T("slash.instructions.none", workingDirectory), isError: false);
             }
             else
             {
-                string suffix = instructions.Truncated ? " (over projectInstructionsMaxBytes; outer files skipped or cut)" : string.Empty;
-                _Shell.Renderer.AddNotice("Project instructions: " + string.Join(", ", instructions.Sources) + suffix, isError: false);
+                string key = instructions.Truncated ? "slash.instructions.listTruncated" : "slash.instructions.list";
+                _Shell.Renderer.AddNotice(Loc.T(key, string.Join(", ", instructions.Sources)), isError: false);
             }
 
             SkillCatalogView? view = _Shell.Skills?.GetView(workingDirectory);
             if (view != null && view.BlockedCount > 0 && view.TrustLevel == ProjectTrustLevelEnum.Unknown)
             {
-                _Shell.Renderer.AddNotice($"This project ships {view.BlockedCount} skill(s) with runnable commands. They stay blocked until you decide: /trust all, /trust playbooks, or /trust ignore.", isError: false);
+                _Shell.Renderer.AddNotice(Loc.Plural("slash.instructions.blockedSkills", view.BlockedCount), isError: false);
             }
         }
 
@@ -499,7 +500,7 @@ namespace Mux.Desktop.Shell
 
             if (string.IsNullOrWhiteSpace(argument))
             {
-                _Shell.Renderer.AddNotice("Working directory: " + runner.WorkingDirectory, isError: false);
+                _Shell.Renderer.AddNotice(Loc.T("slash.cwd.current", runner.WorkingDirectory), isError: false);
                 return;
             }
 
@@ -525,7 +526,7 @@ namespace Mux.Desktop.Shell
                 _ = _Shell.PersistenceController.PersistCurrentAsync(_Shell.TabsController.Ctx);
             }
 
-            _Shell.Renderer.AddNotice("Working directory changed to " + resolution.Path, isError: false);
+            _Shell.Renderer.AddNotice(Loc.T("slash.cwd.changed", resolution.Path), isError: false);
             ShowProjectInstructions();
         }
 
@@ -576,16 +577,16 @@ namespace Mux.Desktop.Shell
             card.Children.Add(CommandRow("/plugins", _Shell.L("main.help.plugins")));
             card.Children.Add(CommandRow("/keys", _Shell.L("main.help.keys")));
             card.Children.Add(CommandRow("/effort", _Shell.L("main.help.effort")));
-            card.Children.Add(CommandRow("/cwd <path>", "Show or change the working directory"));
-            card.Children.Add(CommandRow("/instructions", "List the project instruction files the agent loads"));
-            card.Children.Add(CommandRow("/plan [prompt|off]", "Plan mode: explore read-only, then approve a plan before anything changes"));
-            card.Children.Add(CommandRow("/processes", "List, inspect, or stop background processes the agent started"));
-            card.Children.Add(CommandRow("/worktrees", "List, prune, or remove isolated git worktrees"));
-            card.Children.Add(CommandRow("/memory", "List, show, or delete memories; start a message with # to remember a line"));
-            card.Children.Add(CommandRow("/trust <level>", "Trust this project's skills: all, playbooks, ignore, reset"));
-            card.Children.Add(CommandRow("/<skill> <args>", "Run a skill by name"));
-            card.Children.Add(CommandRow("/label <text>", _Shell.L("main.help.labels")));
-            card.Children.Add(CommandRow("/tag <key: value>", _Shell.L("main.help.tags")));
+            card.Children.Add(CommandRow("/cwd <path>", _Shell.L("main.help.cwd"))); // i18n: ignore
+            card.Children.Add(CommandRow("/instructions", _Shell.L("main.help.instructions"))); // i18n: ignore
+            card.Children.Add(CommandRow("/plan [prompt|off]", _Shell.L("main.help.plan"))); // i18n: ignore
+            card.Children.Add(CommandRow("/processes", _Shell.L("main.help.processes"))); // i18n: ignore
+            card.Children.Add(CommandRow("/worktrees", _Shell.L("main.help.worktrees"))); // i18n: ignore
+            card.Children.Add(CommandRow("/memory", _Shell.L("main.help.memory"))); // i18n: ignore
+            card.Children.Add(CommandRow("/trust <level>", _Shell.L("main.help.trust"))); // i18n: ignore
+            card.Children.Add(CommandRow("/<skill> <args>", _Shell.L("main.help.skill"))); // i18n: ignore
+            card.Children.Add(CommandRow("/label <text>", _Shell.L("main.help.labels"))); // i18n: ignore
+            card.Children.Add(CommandRow("/tag <key: value>", _Shell.L("main.help.tags"))); // i18n: ignore
             card.Children.Add(CommandRow("/commands", _Shell.L("main.help.commands")));
             card.Children.Add(CommandRow("/new", _Shell.L("main.help.new")));
             card.Children.Add(CommandRow("/help", _Shell.L("main.help.help")));
@@ -608,7 +609,7 @@ namespace Mux.Desktop.Shell
         private Control CommandRow(string command, string description)
         {
             Grid content = new Grid();
-            content.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, SharedSizeGroup = "HelpCommand" });
+            content.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, SharedSizeGroup = "HelpCommand" }); // i18n: ignore
             content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             TextBlock commandText = new TextBlock { Text = command, MinWidth = 90, Margin = new Thickness(0, 0, 14, 0), Foreground = _Shell.ActiveTheme.Accent, FontFamily = new FontFamily("Cascadia Mono,Consolas,Menlo,monospace"), FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
             TextBlock descriptionText = new TextBlock { Text = description, Foreground = _Shell.ActiveTheme.Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };

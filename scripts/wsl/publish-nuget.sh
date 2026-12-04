@@ -2,7 +2,7 @@
 # Pack and publish the mux NuGet libraries (and their .snupkg symbol packages) to nuget.org.
 # Each project is packed fresh in Release, so the version in its .csproj is what gets published.
 # Pushing a .nupkg also uploads the matching .snupkg. Already-published versions are skipped.
-# Usage: ./scripts/wsl/publish-nuget.sh <nuget-api-key> [net8.0|net10.0]
+# Usage: ./scripts/wsl/publish-nuget.sh <nuget-api-key> [net10.0]
 set -euo pipefail
 
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -18,7 +18,7 @@ wsl_require
 wsl_sanitize_path
 wsl_check_repo "$REPO_ROOT"
 
-usage() { echo "Usage: ./scripts/wsl/publish-nuget.sh <nuget-api-key> [net8.0|net10.0]"; }
+usage() { echo "Usage: ./scripts/wsl/publish-nuget.sh <nuget-api-key> [net10.0]"; }
 case "${1:-}" in
     -h|--help) usage; exit 0 ;;
     ''|-*|net*) usage >&2; exit 1 ;;

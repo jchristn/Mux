@@ -653,10 +653,10 @@
     "watch": "tsc -watch -p ./",
     "lint": "node scripts/build-sdk.mjs && tsc --noEmit -p ./",
     "i18n": "node scripts/i18n-check.mjs",
-    "i18n:gen": "node scripts/gen-locales.mjs",
+    "i18n:gen": "node ../../tools/i18n/gen.js",
     "test:unit": "npm run compile && node --test \"out/test/unit/**/*.test.js\"",
     "test:integration": "npm run compile && node ./out/test/integration/runTest.js",
-    "test": "npm run test:unit",
+    "test": "npm run i18n && npm run test:unit",
     "package": "vsce package",
     "publish:vsce": "vsce publish",
     "publish:ovsx": "ovsx publish"

@@ -2,6 +2,7 @@ namespace Mux.Cli.App
 {
     using System;
     using System.Collections.Generic;
+    using Mux.Localization;
     using TUIKit;
     using TUIKit.Input;
     using TUIKit.Layout;
@@ -152,7 +153,7 @@ namespace Mux.Cli.App
             surface.DrawText(
                 contentX,
                 hintRow,
-                Trim("↑↓ move · Enter apply · Esc cancel", innerWidth),
+                Trim(Loc.T("tui.effort.hint"), innerWidth),
                 CellStyle.Default.WithForeground(Color.FromPalette(8)));
         }
 

@@ -5,6 +5,7 @@ namespace Mux.Cli.Commands
     using System.Reflection;
     using System.Text.Json;
     using Mux.Core.Agent;
+    using Mux.Localization;
 
     /// <summary>
     /// Converts mux runtime objects into machine-readable structured output for the CLI's headless modes.
@@ -116,12 +117,12 @@ namespace Mux.Cli.Commands
         {
             if (completed == null)
             {
-                return "mux: no run statistics available.";
+                return Loc.T("cli.output.noRunStatistics");
             }
 
             string footer = string.Format(
                 System.Globalization.CultureInfo.InvariantCulture,
-                "mux: tokens input={0} output={1} cached={2} reasoning={3} total={4} (est {5}) | duration={6}ms | turns={7} | tools={8} | errors={9}",
+                "mux: tokens input={0} output={1} cached={2} reasoning={3} total={4} (est {5}) | duration={6}ms | turns={7} | tools={8} | errors={9}", // i18n: ignore
                 completed.InputTokens,
                 completed.OutputTokens,
                 completed.CachedTokens,

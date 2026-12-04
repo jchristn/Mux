@@ -5,6 +5,7 @@ namespace Mux.Cli.App
     using System.IO;
     using System.Threading.Tasks;
     using Mux.Core.Sessions;
+    using Mux.Localization;
     using TUIKit.Modals;
 
     /// <summary>
@@ -45,7 +46,7 @@ namespace Mux.Cli.App
         /// </summary>
         internal void ShowWorkingDirectory()
         {
-            _Shell.WriteNotice($"Working directory: {_Context.HookWorkingDirectory}");
+            _Shell.WriteNotice(Loc.T("tui.metadata.workingDirectory", _Context.HookWorkingDirectory));
         }
 
         /// <summary>
@@ -64,7 +65,7 @@ namespace Mux.Cli.App
                 Mux.Core.Utility.WorkingDirectoryResolver.Resolve(_Context.HookWorkingDirectory, argument);
             if (!resolution.Ok)
             {
-                _Shell.WriteNotice("⚠ " + resolution.Error);
+                _Shell.WriteNotice(Loc.T("tui.presentation.warning", resolution.Error));
                 return;
             }
 
@@ -194,7 +195,7 @@ namespace Mux.Cli.App
             // re-substituted {WorkingDirectory} in the system prompt, so the next turn uses the new directory.
             _Context.OnWorkingDirectoryChanged?.Invoke(directory);
 
-            _Shell.WriteNotice($"Working directory changed to {directory}");
+            _Shell.WriteNotice(Loc.T("tui.metadata.workingDirectoryChanged", directory));
         }
 
         // Ensure the active session has a file on disk before a metadata mutation loads it (a brand-new
@@ -213,25 +214,25 @@ namespace Mux.Cli.App
 
         private async Task ShowSessionLabelsAsync()
         {
-            if (_Context.Store == null) { _Shell.WriteNotice("Session persistence is disabled."); return; }
+            if (_Context.Store == null) { _Shell.WriteNotice(Loc.T("tui.sessions.persistenceDisabled")); return; }
 
             SessionSnapshot? snapshot = await _Context.Store.LoadAsync(ActiveSessionId(), _Shell.ShutdownToken).ConfigureAwait(false);
             List<string> labels = snapshot?.Labels ?? new List<string>();
-            _Shell.WriteNotice("Labels: " + (labels.Count == 0 ? "(none)" : string.Join(", ", labels)));
+            _Shell.WriteNotice(TuiPresentation.DescribeLabels(labels));
         }
 
         private async Task ShowSessionTagsAsync()
         {
-            if (_Context.Store == null) { _Shell.WriteNotice("Session persistence is disabled."); return; }
+            if (_Context.Store == null) { _Shell.WriteNotice(Loc.T("tui.sessions.persistenceDisabled")); return; }
 
             SessionSnapshot? snapshot = await _Context.Store.LoadAsync(ActiveSessionId(), _Shell.ShutdownToken).ConfigureAwait(false);
             List<Mux.Core.Sessions.SessionTag> tags = snapshot?.Tags ?? new List<Mux.Core.Sessions.SessionTag>();
-            _Shell.WriteNotice("Tags: " + (tags.Count == 0 ? "(none)" : string.Join(", ", tags.ConvertAll(t => t.Key + ": " + t.Value))));
+            _Shell.WriteNotice(TuiPresentation.DescribeTags(tags));
         }
 
         private async Task HandleLabelAsync(string argument)
         {
-            if (_Context.Store == null) { _Shell.WriteNotice("Session persistence is disabled."); return; }
+            if (_Context.Store == null) { _Shell.WriteNotice(Loc.T("tui.sessions.persistenceDisabled")); return; }
 
             argument = argument.Trim();
             if (argument.Length == 0) { await ShowSessionLabelsAsync().ConfigureAwait(false); return; }
@@ -245,23 +246,23 @@ namespace Mux.Cli.App
                 if (TuiPresentation.TryStripRemovePrefix(argument, out string toRemove))
                 {
                     Mux.Core.Sessions.SessionInfo? info = await manager.RemoveLabelAsync(id, toRemove, _Shell.ShutdownToken).ConfigureAwait(false);
-                    _Shell.WriteNotice(info == null ? "No active session to update." : "✓ Removed label. " + TuiPresentation.DescribeLabels(info));
+                    _Shell.WriteNotice(info == null ? Loc.T("tui.metadata.noActiveSession") : Loc.T("tui.metadata.removedLabel", TuiPresentation.DescribeLabels(info)));
                 }
                 else
                 {
                     Mux.Core.Sessions.SessionInfo? info = await manager.AddLabelAsync(id, argument, _Shell.ShutdownToken).ConfigureAwait(false);
-                    _Shell.WriteNotice(info == null ? "No active session to update." : "✓ Labeled. " + TuiPresentation.DescribeLabels(info));
+                    _Shell.WriteNotice(info == null ? Loc.T("tui.metadata.noActiveSession") : Loc.T("tui.metadata.labeled", TuiPresentation.DescribeLabels(info)));
                 }
             }
             catch (ArgumentException ex)
             {
-                _Shell.WriteNotice("⚠  " + ex.Message.TrimEnd('.'));
+                _Shell.WriteNotice(Loc.T("tui.metadata.warning", ex.Message.TrimEnd('.')));
             }
         }
 
         private async Task HandleTagAsync(string argument)
         {
-            if (_Context.Store == null) { _Shell.WriteNotice("Session persistence is disabled."); return; }
+            if (_Context.Store == null) { _Shell.WriteNotice(Loc.T("tui.sessions.persistenceDisabled")); return; }
 
             argument = argument.Trim();
             if (argument.Length == 0) { await ShowSessionTagsAsync().ConfigureAwait(false); return; }
@@ -275,25 +276,25 @@ namespace Mux.Cli.App
                 if (TuiPresentation.TryStripRemovePrefix(argument, out string keyToRemove))
                 {
                     Mux.Core.Sessions.SessionInfo? info = await manager.RemoveTagAsync(id, keyToRemove, _Shell.ShutdownToken).ConfigureAwait(false);
-                    _Shell.WriteNotice(info == null ? "No active session to update." : "✓ Removed tag. " + TuiPresentation.DescribeTags(info));
+                    _Shell.WriteNotice(info == null ? Loc.T("tui.metadata.noActiveSession") : Loc.T("tui.metadata.removedTag", TuiPresentation.DescribeTags(info)));
                     return;
                 }
 
                 int colon = argument.IndexOf(':');
                 if (colon < 0)
                 {
-                    _Shell.WriteNotice("⚠  Use /tag key: value (or /tag rm key)");
+                    _Shell.WriteNotice(Loc.T("tui.metadata.tagUsage"));
                     return;
                 }
 
                 string key = argument.Substring(0, colon);
                 string value = argument.Substring(colon + 1);
                 Mux.Core.Sessions.SessionInfo? tagged = await manager.SetTagAsync(id, key, value, _Shell.ShutdownToken).ConfigureAwait(false);
-                _Shell.WriteNotice(tagged == null ? "No active session to update." : "✓ Tagged. " + TuiPresentation.DescribeTags(tagged));
+                _Shell.WriteNotice(tagged == null ? Loc.T("tui.metadata.noActiveSession") : Loc.T("tui.metadata.tagged", TuiPresentation.DescribeTags(tagged)));
             }
             catch (ArgumentException ex)
             {
-                _Shell.WriteNotice("⚠  " + ex.Message.TrimEnd('.'));
+                _Shell.WriteNotice(Loc.T("tui.metadata.warning", ex.Message.TrimEnd('.')));
             }
         }
 
@@ -310,7 +311,7 @@ namespace Mux.Cli.App
 
                 if (title.Length == 0)
                 {
-                    PromptModal prompt = new PromptModal("Rename session", await CurrentSessionNameAsync().ConfigureAwait(false));
+                    PromptModal prompt = new PromptModal(Loc.T("tui.sessions.renamePrompt"), await CurrentSessionNameAsync().ConfigureAwait(false));
                     _Shell.App.Modals.Push(prompt);
                     object? entered = await prompt.Completion.ConfigureAwait(false);
                     title = (entered as string ?? string.Empty).Trim();
@@ -323,7 +324,7 @@ namespace Mux.Cli.App
                 if (_Context.Store == null)
                 {
                     _Shell.App.SetTerminalTitle(title);
-                    _Shell.WriteNotice($"✓ Terminal title set to \"{_Shell.App.TerminalTitle}\". Session persistence is disabled, so the session itself is not renamed.");
+                    _Shell.WriteNotice(Loc.T("tui.metadata.terminalTitleSet", _Shell.App.TerminalTitle));
                     return;
                 }
 
@@ -331,12 +332,12 @@ namespace Mux.Cli.App
                 SessionInfo? updated = await new SessionManager(_Context.Store).RenameAsync(ActiveSessionId(), title, _Shell.ShutdownToken).ConfigureAwait(false);
                 if (updated == null)
                 {
-                    _Shell.WriteNotice("⚠  Rename failed: the session could not be loaded.");
+                    _Shell.WriteNotice(Loc.T("tui.metadata.renameNotLoaded"));
                     return;
                 }
 
                 _Shell.App.SetTerminalTitle(updated.Title);
-                _Shell.WriteNotice($"✓ Renamed to \"{updated.Title}\".");
+                _Shell.WriteNotice(Loc.T("tui.metadata.renamed", updated.Title));
             }
             catch (OperationCanceledException)
             {
@@ -344,7 +345,7 @@ namespace Mux.Cli.App
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                _Shell.WriteNotice("⚠  Rename failed: " + ex.Message.TrimEnd('.'));
+                _Shell.WriteNotice(Loc.T("tui.metadata.renameFailed", ex.Message.TrimEnd('.')));
             }
         }
 
@@ -370,7 +371,7 @@ namespace Mux.Cli.App
             }
 
             _Shell.App.SetTerminalTitle(null);
-            _Shell.WriteNotice("✓ Session name cleared. The terminal tab shows its original title again.");
+            _Shell.WriteNotice(Loc.T("tui.metadata.nameCleared"));
         }
 
         #endregion

@@ -4,6 +4,7 @@ namespace Test.Shared
     using System.Collections.Generic;
     using System.Threading;
     using Test.Shared.Suites;
+    using Test.Shared.Support;
     using Touchstone.Core;
 
     /// <summary>
@@ -18,7 +19,7 @@ namespace Test.Shared
             // Warm the thread pool once before any runner executes suites. The concurrency and
             // agent-loop integration suites spin up many Task workers and async continuations; a cold
             // pool can delay their scheduling enough to intermittently trip timing-sensitive assertions
-            // under some runners on net8. Runs before the first access to All on every runner.
+            // under some runners. Runs before the first access to All on every runner.
             ThreadPool.GetMinThreads(out int workerThreads, out int completionPortThreads);
             ThreadPool.SetMinThreads(Math.Max(workerThreads, 32), Math.Max(completionPortThreads, 32));
         }
@@ -31,7 +32,7 @@ namespace Test.Shared
         {
             get
             {
-                return new List<TestSuiteDescriptor>
+                return LocaleIsolation.Wrap(new List<TestSuiteDescriptor>
                 {
                     SingleTurnSuite.Create(),
                     ToolUseSuite.Create(),
@@ -124,6 +125,10 @@ namespace Test.Shared
                     // Mux.Desktop.Core logic suites (localization, formatters, thread/usage/conversation services).
                     DesktopLocalizationSuite.Create(),
                     I18nCatalogsSuite.Create(),
+                    LocalizationLibrarySuite.Create(),
+                    LocalizedErrorsSuite.Create(),
+                    MachineOutputLocaleSuite.Create(),
+                    PseudoLocaleRenderSuite.Create(),
                     DesktopFormattersSuite.Create(),
                     DesktopTurnInfoSuite.Create(),
                     DesktopEndpointSelectionSuite.Create(),
@@ -284,6 +289,7 @@ namespace Test.Shared
                     McpServerSuite.Create(),
                     PlanModeSuite.Create(),
                     AskUserSuite.Create(),
+                    AskUserConfirmSuite.Create(),
                     WorktreeIsolationSuite.Create(),
                     MemorySuite.Create(),
                     RenameSuite.Create(),
@@ -385,7 +391,7 @@ namespace Test.Shared
 
                     // Every suite class in Test.Shared is registered here, once, with valid identifiers.
                     SuiteRegistrationSuite.Create()
-                };
+                });
             }
         }
     }
