@@ -14,9 +14,8 @@
 ## Checklist
 
 - [ ] `dotnet build src/Mux.sln --configuration Release` completes with **zero warnings**
-- [ ] Console runner passes on both frameworks:
-      `dotnet run --project src/Test.Automated/Test.Automated.csproj --configuration Release --framework net8.0`
-      (and `--framework net10.0`)
+- [ ] Console runner passes:
+      `dotnet run --project src/Test.Automated/Test.Automated.csproj --configuration Release --framework net10.0`
 - [ ] New or changed behavior is covered by a suite in `src/Test.Shared/Suites`
 - [ ] Public types/members have XML documentation comments
 - [ ] No suppressions added to `.csproj` or `Directory.Build.props`

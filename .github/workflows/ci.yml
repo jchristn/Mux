@@ -2,7 +2,7 @@ name: CI
 
 # Runs on every push to any branch (feature/v3.0.0 included) and on every pull request, with no path filters.
 #
-# - test: the Touchstone console runner executes every suite, as a matrix of operating system and target framework.
+# - test: the Touchstone console runner executes every suite on net10.0, as a matrix of operating systems.
 # - adapters: the xUnit v3 (Test.Xunit3) and NUnit hosts run the same suites through their test frameworks.
 # - docker-integration: the DockerServices suite (real databases and audit tools in throwaway containers) on
 #   ubuntu-latest. Its cases need --docker, so the console runner above skips them; this job runs them on every
@@ -33,13 +33,12 @@ env:
 
 jobs:
   test:
-    name: Tests (${{ matrix.os }}, ${{ matrix.tfm }})
+    name: Tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        tfm: [net8.0, net10.0]
 
     steps:
       - name: Checkout
@@ -52,12 +51,10 @@ jobs:
           ref: feature/v3.0.0
           path: .muxcloud
 
-      - name: Set up .NET (8.0 + 10.0)
+      - name: Set up .NET 10.0
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: |
-            8.0.x
-            10.0.x
+          dotnet-version: 10.0.x
 
       # Skill-script cases skip when Python is missing; install it so no case hides behind an environmental skip.
       # PowerShell (pwsh) is preinstalled on every hosted runner.
@@ -79,22 +76,21 @@ jobs:
       - name: Build
         run: dotnet build src/Mux.sln --configuration Release --no-restore
 
-      - name: Console runner (${{ matrix.tfm }})
-        run: dotnet run --project src/Test.Automated/Test.Automated.csproj --configuration Release --framework ${{ matrix.tfm }} --no-build -- --results results-${{ matrix.tfm }}.json
+      - name: Console runner (net10.0)
+        run: dotnet run --project src/Test.Automated/Test.Automated.csproj --configuration Release --framework net10.0 --no-build -- --results results-net10.0.json
 
       - name: Skills validate (default library)
-        if: matrix.tfm == 'net10.0'
         run: dotnet run --project src/Mux.Cli/Mux.Cli.csproj --configuration Release --framework net10.0 --no-build -- skill validate --config-dir ${{ runner.temp }}/mux-skills-ci
 
       - name: BUILTIN_SKILLS.md is current
-        if: matrix.tfm == 'net10.0' && matrix.os == 'ubuntu-latest'
+        if: matrix.os == 'ubuntu-latest'
         run: python3 scripts/common/generate-builtin-skills.py --check --no-build --configuration Release
 
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: touchstone-results-${{ matrix.os }}-${{ matrix.tfm }}
+          name: touchstone-results-${{ matrix.os }}
           path: results-*.json
           if-no-files-found: ignore
 
@@ -132,12 +128,10 @@ jobs:
           ref: feature/v3.0.0
           path: .muxcloud
 
-      - name: Set up .NET (8.0 + 10.0)
+      - name: Set up .NET 10.0
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: |
-            8.0.x
-            10.0.x
+          dotnet-version: 10.0.x
 
       - name: Set up Python
         uses: actions/setup-python@v6

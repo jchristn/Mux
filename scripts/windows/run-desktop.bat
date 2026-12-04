@@ -1,7 +1,7 @@
 @echo off
 REM Launch the mux desktop application (Avalonia) from source. First installs or refreshes the per-user
 REM tray agent when it is missing or out of date, and starts it unless one is running.
-REM Usage: scripts\windows\run-desktop.bat [net8.0^|net10.0]
+REM Usage: scripts\windows\run-desktop.bat [net10.0]
 setlocal
 where dotnet >nul 2>nul
 if errorlevel 1 (

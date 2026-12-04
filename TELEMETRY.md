@@ -429,8 +429,6 @@ Shipped in [`docker/prometheus-alerts.yaml`](docker/prometheus-alerts.yaml). Thr
   headers to tool handlers), so each `mcp_server tools/call` span starts its own trace.
 - A relayed WebSocket channel's span cannot continue the browser's trace: the tunnel's `ws.open` frame carries no
   headers.
-- On .NET 8, `System.Net.Http` emits metrics but not activity-source spans; outbound HTTP timing is still covered by
-  the `llm`/`mcp`/`web_search` client spans and `http_client_*` metrics.
 - The desktop app's in-process logs are not exported (its embedded server lives in `Mux.Desktop.Core`, a library);
   its metrics and traces are.
 - The External services card is on the web dashboard (`mux serve`, tray agent). The desktop app and the VS Code

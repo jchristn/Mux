@@ -32,9 +32,9 @@ namespace Mux.Publisher
                     return args.Length == 0 ? 1 : 0;
                 }
 
-                if (flags.Contains("framework")) throw new ArgumentException("--framework requires net8.0 or net10.0.");
-                if (options.TryGetValue("framework", out string? selectedFramework) && selectedFramework != "net8.0" && selectedFramework != "net10.0")
-                    throw new ArgumentException("Supported frameworks: net8.0, net10.0.");
+                if (flags.Contains("framework")) throw new ArgumentException("--framework requires net10.0.");
+                if (options.TryGetValue("framework", out string? selectedFramework) && selectedFramework != "net10.0")
+                    throw new ArgumentException("Supported framework: net10.0.");
 
                 string repoRoot = options.TryGetValue("repo", out string? r) ? Path.GetFullPath(r) : FindRepoRoot(Directory.GetCurrentDirectory());
 
@@ -183,7 +183,7 @@ namespace Mux.Publisher
             Console.WriteLine("Mux.Publisher — build installers and package-manager entries from publisher.json");
             Console.WriteLine();
             Console.WriteLine("Usage:");
-            Console.WriteLine("  Mux.Publisher --channel <name> --version <X.Y.Z> [--repo <dir>] [--out <dir>] [--staging <dir>] [--framework <net8.0|net10.0>] [--dry-run] [--force]");
+            Console.WriteLine("  Mux.Publisher --channel <name> --version <X.Y.Z> [--repo <dir>] [--out <dir>] [--staging <dir>] [--framework net10.0] [--dry-run] [--force]");
             Console.WriteLine("  Mux.Publisher --list        List known channels");
             Console.WriteLine("  Mux.Publisher --channels-for <os>           Enabled channels for windows|macos|linux, in run order");
             Console.WriteLine("  Mux.Publisher --package-managers-for <os>   Only the package-manager channels among them");

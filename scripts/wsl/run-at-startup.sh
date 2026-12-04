@@ -7,7 +7,7 @@
 # the same copy install-tool.sh installs, and registers that copy (quit any running agent first). Never
 # touches the system-wide copy.
 # WSL 1 has no WSLg, so this needs an X server on Windows that starts before the agent, with DISPLAY set.
-# Usage: ./scripts/wsl/run-at-startup.sh [net8.0|net10.0]
+# Usage: ./scripts/wsl/run-at-startup.sh [net10.0]
 set -euo pipefail
 
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"

@@ -7,7 +7,7 @@
 # the same copy install-tool.sh installs, and registers that copy (quit any running agent first). Never
 # touches the system-wide copy.
 # The agent is a GUI app and needs WSLg. WSLg has no system tray, so no tray icon appears.
-# Usage: ./scripts/wsl2/run-at-startup.sh [net8.0|net10.0]
+# Usage: ./scripts/wsl2/run-at-startup.sh [net10.0]
 set -euo pipefail
 
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"

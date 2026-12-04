@@ -8,7 +8,7 @@
 # directly when the folders are writable (root), otherwise with sudo; without sudo rights it warns and
 # keeps the per-user install. MUX_SYSTEM_INSTALL=0 skips the system-wide install.
 # The package is built under artifacts/tool-packages/<framework>, the apps under artifacts/linux-app.
-# Usage: ./scripts/linux/install-tool.sh [net8.0|net10.0]  (or --framework <tfm>; MUX_TFM is also honored)
+# Usage: ./scripts/linux/install-tool.sh [net10.0]  (or --framework <tfm>; MUX_TFM is also honored)
 set -euo pipefail
 
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"

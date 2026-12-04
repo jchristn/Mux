@@ -3,7 +3,7 @@ setlocal enabledelayedexpansion
 rem publish-nuget.bat - pack and publish the mux NuGet libraries (and their .snupkg symbol
 rem packages) to nuget.org.
 rem
-rem Usage:  scripts\windows\publish-nuget.bat ^<nuget-api-key^> [net8.0^|net10.0]
+rem Usage:  scripts\windows\publish-nuget.bat ^<nuget-api-key^> [net10.0]
 rem
 rem Each project is packed fresh in Release so the current version in its .csproj is what
 rem gets published. Pushing a .nupkg also uploads the matching .snupkg symbol package.
@@ -95,5 +95,5 @@ call :usage 1>&2
 exit /b 1
 
 :usage
-echo Usage: scripts\windows\publish-nuget.bat ^<nuget-api-key^> [net8.0^|net10.0]
+echo Usage: scripts\windows\publish-nuget.bat ^<nuget-api-key^> [net10.0]
 exit /b 0

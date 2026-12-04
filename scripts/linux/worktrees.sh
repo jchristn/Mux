@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # List, prune or remove the isolated git worktrees mux keeps for subagents and jobs (mux worktree),
 # using the build from source. Runs against the repository containing your current directory.
-# Usage: ./scripts/linux/worktrees.sh [net8.0|net10.0] [list | prune | remove <name> [--force] [--keep-branch]] [--output-format json]
+# Usage: ./scripts/linux/worktrees.sh [net10.0] [list | prune | remove <name> [--force] [--keep-branch]] [--output-format json]
 set -euo pipefail
 
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"

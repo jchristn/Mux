@@ -47,7 +47,7 @@ if name == 'dotnet' and os.environ.get('PATH_LOG'):
     with open(os.environ['PATH_LOG'], 'a') as f: f.write(os.environ['PATH'] + '\\n')
 if name == 'dotnet':
     if args == ['--list-sdks']:
-        print(os.environ.get('MOCK_SDKS', '8.0.425 [mock]')); sys.exit(0)
+        print(os.environ.get('MOCK_SDKS', '10.0.401 [mock]')); sys.exit(0)
     if args[:3] == ['tool', 'list', '-g']:
         print('Package Id      Version      Commands')
         print('-------------------------------------')
@@ -135,7 +135,7 @@ with tempfile.TemporaryDirectory(prefix='mux scripts ') as temp:
     windows = sorted(f.stem for f in (root / 'scripts/windows').glob('*.bat') if f.stem != 'resolve-framework')
     assert windows == names['linux'], set(windows) ^ set(names['linux'])
 
-    # framework.sh precedence and SDK fallback, including under pipefail.
+    # framework.sh: net10.0 is the only framework, under pipefail too.
     helper = repo / 'scripts/common/framework.sh'
 
     def resolve(args, updates):
@@ -143,10 +143,9 @@ with tempfile.TemporaryDirectory(prefix='mux scripts ') as temp:
                             'test', str(helper), *args], env=dict(base_env, **updates), check=True,
                            capture_output=True, text=True)
         return r.stdout
-    assert resolve([], {}) == 'net8.0'
-    assert resolve([], {'MOCK_SDKS': '8.0.100 [mock]\n10.0.401 [mock]'}) == 'net10.0'
-    assert resolve([], {'MUX_TFM': 'net8.0', 'MOCK_SDKS': '10.0.401 [mock]'}) == 'net8.0'
-    assert resolve(['net10.0'], {'MUX_TFM': 'net8.0'}) == 'net10.0'
+    assert resolve([], {}) == 'net10.0'
+    assert resolve([], {'MUX_TFM': 'net10'}) == 'net10.0'
+    assert resolve(['net10.0'], {}) == 'net10.0'
 
     # Framework forwarding for the build/run scripts (macOS GUI launchers are covered by test-macos-app.py).
     for platform in PLATFORMS:
@@ -154,17 +153,17 @@ with tempfile.TemporaryDirectory(prefix='mux scripts ') as temp:
         if platform != 'macos':
             scripts += ['run-desktop']  # run-agent builds only when the agent is missing or stale: see below
         for script in scripts:
-            for selection in [[], ['net8.0'], ['--framework', 'net8.0'], ['-f', 'net8'], ['net10.0']]:
+            for selection in [[], ['net10.0'], ['--framework', 'net10.0'], ['-f', 'net10']]:
                 app = ['--http', '4321', '--host', 'two words'] if script == 'run-mcp-server' else ['list'] if script == 'worktrees' else []
                 p, calls = run(platform, script, *selection, *app)
                 assert p.returncode == 0, (platform, script, selection, p.stderr)
-                expected = 'net10.0' if selection == ['net10.0'] else 'net8.0'
+                expected = 'net10.0'
                 assert '-p:TargetFrameworks=' + expected in calls[0], (platform, script, selection, calls)
                 if script == 'run-mcp-server':
                     assert calls[1][-len(app):] == app, calls
                     assert p.stdout == '', ('run-mcp-server wrote to stdout before exec', platform, p.stdout)
                 count += 1
-            for bad in [['--framework'], ['net9.0']]:
+            for bad in [['--framework'], ['net8.0'], ['net9.0']]:
                 p, calls = run(platform, script, *bad)
                 assert p.returncode != 0 and not calls, (platform, script, bad, calls)
 
@@ -244,7 +243,7 @@ with tempfile.TemporaryDirectory(prefix='mux scripts ') as temp:
 
     # build-installers: builds the publisher, then asks for this OS's channels.
     for platform in PLATFORMS:
-        p, calls = run(platform, 'build-installers', '1.2.3', '--dry-run', 'net8.0')
+        p, calls = run(platform, 'build-installers', '1.2.3', '--dry-run', 'net10.0')
         assert p.returncode == 0, (platform, p.stderr)
         job = 'macos' if platform == 'macos' else 'linux'
         assert any(c[1:3] == ['build', str(repo / 'src/Mux.Publisher/Mux.Publisher.csproj')] for c in calls), calls
@@ -266,9 +265,9 @@ with tempfile.TemporaryDirectory(prefix='mux scripts ') as temp:
         assert installed.is_file() and (share / 'applications/mux-agent.desktop').is_file()
         assert not (share / 'applications/mux.desktop').exists(), 'run-at-startup installs the agent only'
         assert not sudo_log.exists(), sudo_log.read_text()  # never system-wide, never sudo
-    p, calls = run('linux', 'run-at-startup', 'net8.0', MUX_SYSTEM_INSTALL='1', SUDO_LOG=str(sudo_log))
+    p, calls = run('linux', 'run-at-startup', 'net10.0', MUX_SYSTEM_INSTALL='1', SUDO_LOG=str(sudo_log))
     assert p.returncode == 0, p.stderr
-    check_user_agent_install(calls, 'net8.0')
+    check_user_agent_install(calls, 'net10.0')
     desktop = (home / '.config/autostart/ai.latticetech.mux.agent.desktop').read_text()
     assert f'Exec=env MUX_AGENT_AUTOSTART=0 "{installed}"\n' in desktop, desktop
     assert 'DOTNET_ROOT' not in desktop, desktop
@@ -432,7 +431,7 @@ with tempfile.TemporaryDirectory(prefix='mux scripts ') as temp:
         # A failed install fails and starts nothing.
         p, publishes, _, _ = surface(platform, 'run-agent', MOCK_PUBLISH_FAIL='1')
         assert p.returncode != 0 and 'Installing the tray agent failed' in p.stderr and launches(False) == [], (where, p.stderr)
-        for bad in [['--framework'], ['net9.0']]:
+        for bad in [['--framework'], ['net8.0'], ['net9.0']]:
             p, calls = run(platform, 'run-agent', *bad)
             assert p.returncode != 0 and not calls, (where, bad, calls)
         count += 9

@@ -4,7 +4,7 @@ REM install in %LOCALAPPDATA%\Programs\Mux\Agent, first installing or refreshing
 REM version differs from this checkout. Set MUX_REFRESH_AGENT=1 to rebuild it anyway (to test agent changes).
 REM A running agent is never replaced: a current one is reported, a stale one gets a note to quit it first.
 REM This is an explicit request, so MUX_AGENT_AUTOSTART does not stop it.
-REM Usage: scripts\windows\run-agent.bat [net8.0^|net10.0]
+REM Usage: scripts\windows\run-agent.bat [net10.0]
 setlocal
 where dotnet >nul 2>nul
 if errorlevel 1 (

@@ -49,7 +49,7 @@
     <PackageReference Include="PolyPrompt" Version="4.0.0" />
     <PackageReference Include="PrettyId" Version="2.0.2" />
     <PackageReference Include="Voltaic" Version="2.4.0" />
-    <!-- SourceLink is bundled in the .NET 8+ SDK; PublishRepositoryUrl/EmbedUntrackedSources
+    <!-- SourceLink is bundled in the .NET SDK; PublishRepositoryUrl/EmbedUntrackedSources
          (in Directory.Build.props) drive the source-linked .snupkg with no extra package. -->
   </ItemGroup>
 

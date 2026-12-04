@@ -2,7 +2,7 @@
 # Regenerate BUILTIN_SKILLS.md from the default skill library and the bundled packs.
 #   --check     exit 1 when BUILTIN_SKILLS.md is out of date instead of rewriting it
 #   --no-build  reuse the existing Debug build of Mux.Cli for the selected framework
-# Usage: ./scripts/macos/generate-builtin-skills.sh [net8.0|net10.0] [--framework TFM] [--check] [--no-build]
+# Usage: ./scripts/macos/generate-builtin-skills.sh [net10.0] [--framework TFM] [--check] [--no-build]
 set -euo pipefail
 
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"

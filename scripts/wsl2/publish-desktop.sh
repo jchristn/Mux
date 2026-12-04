@@ -2,11 +2,11 @@
 # Publish a self-contained, single-file mux Desktop build for one runtime.
 #
 # RID  defaults to this machine (linux-x64 or linux-arm64). Pass another RID to cross-publish.
-# TFM  defaults to MUX_TFM, then net10.0 with a .NET 10 SDK, otherwise net8.0.
+# TFM  defaults to MUX_TFM, otherwise net10.0 (the only supported framework).
 #
 # Output lands in dist/desktop/<RID>/. The build is self-contained, so the target machine does NOT
 # need the .NET runtime. Artifacts are UNSIGNED; see docs/DESKTOP.md ("Packaging") for signing.
-# Usage: ./scripts/wsl2/publish-desktop.sh [RID] [net8.0|net10.0]
+# Usage: ./scripts/wsl2/publish-desktop.sh [RID] [net10.0]
 set -euo pipefail
 
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"

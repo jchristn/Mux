@@ -71,7 +71,7 @@ namespace Test.Shared.Suites
             {
                 string agentBin = Path.Combine(dir, "repo", "src", "Mux.Agent", "bin", "Debug", "net10.0");
                 Directory.CreateDirectory(agentBin);
-                string older = Touch(dir, "repo/src/Mux.Cli/bin/Debug/net8.0/Mux.Cli");
+                string older = Touch(dir, "repo/src/Mux.Cli/bin/Release/net10.0/Mux.Cli");
                 string newer = Touch(dir, "repo/src/Mux.Cli/bin/Debug/net10.0/Mux.Cli");
                 File.SetLastWriteTimeUtc(older, DateTime.UtcNow.AddHours(-2));
                 File.SetLastWriteTimeUtc(newer, DateTime.UtcNow);

@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
-  <a href="https://dotnet.microsoft.com"><img src="https://img.shields.io/badge/.NET-8.0%20%7C%2010.0-purple.svg" alt=".NET 8 / 10"></a>
+  <a href="https://dotnet.microsoft.com"><img src="https://img.shields.io/badge/.NET-10.0-purple.svg" alt=".NET 10"></a>
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-3.0.0-blue.svg" alt="v3.0.0"></a>
   <a href="https://github.com/jchristn/Mux/actions/workflows/ci.yml"><img src="https://github.com/jchristn/Mux/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://www.nuget.org/packages/Mux.Core"><img src="https://img.shields.io/nuget/v/Mux.Core.svg" alt="NuGet Mux.Core"></a>
@@ -177,7 +177,7 @@ To build from source instead, follow the steps below.
 
 ### Prerequisites
 
-- **.NET 8 SDK or later** (the install scripts default to .NET 10 when present, otherwise .NET 8).
+- **.NET 10 SDK.** Mux targets `net10.0` only.
 - **A model backend.** Choose a [supported provider](#model-providers). For a local start with [Ollama](https://ollama.com):
 
   ```bash
@@ -192,10 +192,10 @@ git clone https://github.com/jchristn/Mux.git
 cd Mux
 
 # Windows
-scripts\windows\install-tool.bat     # or: scripts\windows\install-tool.bat net8.0
+scripts\windows\install-tool.bat
 
 # Linux (use scripts/macos/ on macOS)
-./scripts/linux/install-tool.sh       # or: ./scripts/linux/install-tool.sh net8.0
+./scripts/linux/install-tool.sh
 
 # WSL 2 (use scripts/wsl/ on WSL 1)
 ./scripts/wsl2/install-tool.sh
@@ -280,30 +280,14 @@ so it does not come straight back.
 <details>
 <summary>Framework selection and packaging scripts</summary>
 
-All source run and tool-install scripts on every platform accept a leading `net8.0`
-(or `--framework net8.0` / `-f net8.0`). Selection applies to restore, build, and execution,
-so a .NET 8 SDK can build without evaluating the .NET 10 target. Without a CLI selection,
-`MUX_TFM` is used; otherwise scripts choose `net10.0` when a .NET 10 SDK is installed and
-`net8.0` when it is not. Building from source requires the selected framework's SDK and runtime.
+Mux targets `net10.0` only. The source run, tool-install, and packaging scripts still accept a
+leading `net10.0` (or `--framework net10.0` / `-f net10.0`, or `MUX_TFM=net10.0`) so existing
+invocations keep working; any other framework is refused. Building from source requires the .NET 10 SDK.
 
-```bash
-scripts\windows\run-agent.bat net8.0
-./scripts/linux/run-agent.sh --framework net8.0
-./scripts/macos/run-tui.sh net8.0
-./scripts/linux/run-mcp-server.sh net8.0 --http 8080
-./scripts/macos/worktrees.sh net8.0 list
-./scripts/linux/publish-desktop.sh linux-x64 net8.0
-./scripts/macos/build-installers.sh --framework net8.0 --dry-run
-```
-
-`publish-desktop` retains `[RID] [TFM]`, and also accepts `[RID] --framework <TFM>`
-or just `--framework <TFM>` for the host runtime. `build-installers` accepts a positional
-framework or `--framework <TFM>` alongside its version and `--dry-run` arguments, and forwards
-it to all publish and pack commands. Windows `publish-nuget.bat` accepts the framework after
-the API key. `run-at-startup` accepts the same framework selection and chooses only a Release
-or Debug agent build for that target; without explicit selection, it still prefers `dist`.
-`generate-builtin-skills` also accepts the framework argument for its CLI build. Scripts that
-remove installations or publish the VS Code extension need no framework argument.
+`publish-desktop` takes `[RID] [TFM]`, `[RID] --framework <TFM>`, or just `--framework <TFM>` for the
+host runtime. `build-installers` accepts a positional framework or `--framework <TFM>` alongside its
+version and `--dry-run` arguments. Windows `publish-nuget.bat` accepts the framework after the API key.
+Scripts that remove installations or publish the VS Code extension need no framework argument.
 
 </details>
 

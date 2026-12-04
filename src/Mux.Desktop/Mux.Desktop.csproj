@@ -2,7 +2,6 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
@@ -10,10 +9,8 @@
     <ApplicationIcon>..\..\assets\icon-green.ico</ApplicationIcon>
     <Description>mux Desktop: cross-platform Avalonia desktop client for the mux agent.</Description>
     <!--
-      The Phase 0 foundation is authored in code (no XAML), matching the proven Mux.Agent pattern.
-      Disabling the Avalonia XAML compilation task avoids a parallel-build race on the shared
-      intermediate assembly when net8.0 and net10.0 build together. XAML views are introduced in
-      later phases; see DESKTOP_APP.md.
+      The Phase 0 foundation is authored in code (no XAML), matching the proven Mux.Agent pattern, so the
+      Avalonia XAML compilation task is disabled. XAML views are introduced in later phases; see DESKTOP_APP.md.
     -->
     <EnableAvaloniaXamlCompilation>false</EnableAvaloniaXamlCompilation>
   </PropertyGroup>
