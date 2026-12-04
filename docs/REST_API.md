@@ -1738,7 +1738,7 @@ curl "http://127.0.0.1:8710/v3.0/api/runs" \
 
 ### `GET /v3.0/api/runs/{runId}`
 
-**Inspect a run.** Returns the full live state of a run: status, counters, the currently executing tool, the last error, and the current task-plan checklist. The `{runId}` path segment is the run id from the chat stream's `run` event.
+**Inspect a run.** Returns the full live state of a run: status, counters, the currently executing tool, the last error, and the current task-plan checklist. The `{runId}` path segment is the run's id: the `runId` of the chat stream's `run_accepted` event, which every frame of the run also carries.
 
 Operation id: `getRun`. Authentication: required.
 

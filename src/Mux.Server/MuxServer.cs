@@ -268,10 +268,22 @@ namespace Mux.Server
         /// </summary>
         public void Stop()
         {
+            // Stop the listener before cancelling the token it was started with. Watson 7.3 ends its accept loop on
+            // cancellation and reports IsListening false without closing the socket, and neither Stop (skipped when
+            // not listening) nor Dispose closes it afterwards, so a server started again on the same port in the same
+            // process (POST /v3.0/api/restart under mux serve) failed with "Address already in use".
+            try
+            {
+                if (_App != null && _App.IsListening) _App.Stop();
+            }
+            catch (Exception)
+            {
+                // Best-effort shutdown.
+            }
+
             try
             {
                 _TokenSource.Cancel();
-                if (_App != null && _App.IsListening) _App.Stop();
             }
             catch (Exception)
             {

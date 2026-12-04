@@ -1234,7 +1234,7 @@ client supplies a `progressToken`, and cancelling the request cancels the turn.
 mux mcp serve                                         # stdio, deny ceiling
 mux mcp serve --approval-policy auto-safe -e big      # default endpoint "big"
 mux mcp serve --allow-skills -w ~/src/app             # expose run_skill; default working directory
-mux mcp serve --http 8811 --api-key "$MUX_MCP_KEY"    # http://localhost:8811/mcp, bearer key required
+mux mcp serve --http 8811 --api-key "$MUX_MCP_KEY"    # http://127.0.0.1:8811/mcp, bearer key required
 ```
 
 Bash is a separate execution opt-in: `--allow-bash` permits direct commands with
@@ -1310,7 +1310,7 @@ limits captured stdout/stderr to 65,536 characters each, and attempts to termina
 the process tree on timeout or cancellation. Enable both shell tools with
 `mux mcp serve --allow-bash --allow-powershell`; each retains its own shell syntax.
 
-Over HTTP the server binds `localhost` (loopback clients only) unless `--host` says otherwise; a non-loopback host
+Over HTTP the server binds `127.0.0.1` (loopback clients only) unless `--host` says otherwise; a non-loopback host
 without a key prints a warning. The key can also come from the `mcpServeApiKey` setting.
 
 Over stdio, the underlying Voltaic server logs every message to stderr, and MCP clients keep that log. mux shortens

@@ -103,6 +103,7 @@ namespace Test.Shared
                     AuditSuite.Create(),
                     SettingsAdminSuite.Create(),
                     WebSocketV3Suite.Create(),
+                    RunIdentitySuite.Create(),
                     MuxServerRouteSuite.Create(),
                     RestV3ContractSuite.Create(),
                     OpenApiAccuracySuite.Create(),

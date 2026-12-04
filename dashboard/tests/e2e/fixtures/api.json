@@ -22591,7 +22591,7 @@
       "get": {
        "operationId": "getRun",
        "summary": "Inspect a run",
-       "description": "Returns the full live state of a run: status, counters, the currently executing tool, the last error, and the current task-plan checklist. The `{runId}` path segment is the run id from the chat stream's `run` event.",
+       "description": "Returns the full live state of a run: status, counters, the currently executing tool, the last error, and the current task-plan checklist. The `{runId}` path segment is the run's id: the `runId` of the chat stream's `run_accepted` event, which every frame of the run also carries.",
        "tags": [
         "Runs"
        ],

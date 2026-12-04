@@ -137,7 +137,7 @@ namespace Mux.Desktop.Views
             {
                 Name = string.Empty,
                 AdapterType = AdapterTypeEnum.Ollama,
-                BaseUrl = "http://localhost:11434",
+                BaseUrl = "http://127.0.0.1:11434",
                 Model = string.Empty,
                 MaxTokens = 8192,
                 Temperature = 0.1,

@@ -23,7 +23,7 @@ mux mcp serve --http 8811 --host 127.0.0.1 --api-key "$MUX_MCP_KEY"
 | Option | Default | Description |
 | --- | --- | --- |
 | `--http <port>` | off (stdio) | Serve Streamable HTTP on this port instead of stdio. |
-| `--host <name>` | `localhost` | The host name to bind with `--http`. Pass `--host 127.0.0.1` so IPv4 loopback clients can connect; on some systems `localhost` binds only `::1`. A host that is not loopback and has no key prints a warning. |
+| `--host <name>` | `127.0.0.1` | The host name or address to bind with `--http`. Until 3.0 the default was a name that some systems bind only on `::1`. A host that is not loopback and has no key prints a warning. |
 | `--api-key <key>` | the `mcpServeApiKey` setting, else none | With `--http`, every request must send `Authorization: Bearer <key>`. Ignored over stdio. |
 | `--approval-policy <policy>` | `deny` | The approval ceiling for `run`: `deny`, `auto-safe`, or `auto`. `ask` is refused because no person is attached. |
 | `--yolo` | off | Same as `--approval-policy auto`. |

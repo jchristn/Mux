@@ -181,6 +181,12 @@ merge 2.x clients used (unknown fields ignored, values clamped); new code should
 The run envelopes (`run_started`, `context_status`, `task_plan_updated`, `heartbeat`, `run_completed`, ...) are now
 in the stream too, byte for byte as on the WebSocket, so one handler serves both.
 
+A run has one id. In 2.x the `run` event's `RunId` (the one the run routes take) differed from the `runId` on the
+run's `run_started` and `run_completed` WebSocket frames, and a run mirrored from the terminal or the desktop app was
+known to the server by an id none of its frames carried. In 3.0 `run_accepted`, every run envelope,
+`approval_requested`, `ask_user`, `run_canceled`, the run routes, and `pendingQuestions` all use the same `runId`, so
+a client can take it from any frame, including `run_started` on a session subscription.
+
 ### 10. WebSocket frames
 
 | 2.x | 3.0 |
@@ -199,7 +205,9 @@ frame carries `kind`.
 ## For MCP clients
 
 `mux mcp serve` keeps its tools, arguments, results, and transports (see [MCP_API.md](../MCP_API.md)). Its HTTP
-bearer key is now compared in constant time.
+bearer key is now compared in constant time. Over HTTP it now binds `127.0.0.1` by default (2.x bound a host name
+that some systems, macOS among them, resolve only to `::1`, which refused IPv4 clients); pass `--host` to bind another
+address.
 
 ## For people who build or embed mux
 

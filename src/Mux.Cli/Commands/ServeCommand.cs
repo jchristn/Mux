@@ -93,6 +93,16 @@ namespace Mux.Cli.Commands
                 usageRecorder: usageTelemetry.Recorder,
                 allowInteractiveTools: allowTools);
 
+            // Subscribe before the listener starts, so a restart requested as soon as the server answers is honored
+            // instead of answering RestartUnavailable.
+            using ManualResetEventSlim stopped = new ManualResetEventSlim(false);
+            bool restart = false;
+            server.Admin.RestartRequested += (sender, e) =>
+            {
+                restart = true;
+                stopped.Set();
+            };
+
             try
             {
                 server.Start();
@@ -161,19 +171,12 @@ namespace Mux.Cli.Commands
                 Console.Error.WriteLine(Loc.T("cli.serve.browserFailed", server.BaseUrl));
             }
 
-            using ManualResetEventSlim stopped = new ManualResetEventSlim(false);
             ConsoleCancelEventHandler handler = (sender, e) =>
             {
                 e.Cancel = true;
                 stopped.Set();
             };
             Console.CancelKeyPress += handler;
-            bool restart = false;
-            server.Admin.RestartRequested += (sender, e) =>
-            {
-                restart = true;
-                stopped.Set();
-            };
 
             try
             {

@@ -200,7 +200,7 @@ namespace Mux.Cli.Commands
                 Console.Error.WriteLine(Loc.T("cli.mcp.started", string.Join(", ", tools.ToolNames), PolicyName(options.MaxApprovalPolicy)));
                 if (parsed.HttpPort.HasValue)
                 {
-                    string host = string.IsNullOrWhiteSpace(parsed.Host) ? "localhost" : parsed.Host;
+                    string host = string.IsNullOrWhiteSpace(parsed.Host) ? "127.0.0.1" : parsed.Host;
                     if (!IsLoopback(host) && string.IsNullOrEmpty(apiKey))
                     {
                         Console.Error.WriteLine(Loc.T("cli.mcp.noApiKeyWarning", host));

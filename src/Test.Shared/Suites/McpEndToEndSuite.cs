@@ -226,7 +226,7 @@ namespace Test.Shared.Suites
             }));
 
             // --- server wire protocol over raw stdio ---
-            string? cliDll = FindCliDll();
+            string? cliDll = MuxCliLocator.FindCliDll();
             Add("StdioProtocolEdgeCases", "Over stdio the server survives bad lines, answers ping and tools/list, and refuses unknown methods", async (CancellationToken ct) =>
             {
                 string configDir = Path.Combine(Path.GetTempPath(), "mux-mcp-e2e-" + Guid.NewGuid().ToString("N"));
@@ -558,24 +558,6 @@ namespace Test.Shared.Suites
             await Task.CompletedTask.ConfigureAwait(false);
             yield return new AssistantTextEvent { Text = "Echo: " + prompt };
             yield return new RunCompletedEvent { RunId = Guid.NewGuid().ToString("N"), Status = "completed", IterationsCompleted = 1, DurationMs = 1 };
-        }
-
-        private static string? FindCliDll()
-        {
-            string framework = "net" + Environment.Version.Major + ".0";
-            DirectoryInfo? dir = new DirectoryInfo(AppContext.BaseDirectory);
-            while (dir != null)
-            {
-                foreach (string configuration in new[] { "Debug", "Release" })
-                {
-                    string candidate = Path.Combine(dir.FullName, "Mux.Cli", "bin", configuration, framework, "Mux.Cli.dll");
-                    if (File.Exists(candidate)) return candidate;
-                }
-
-                dir = dir.Parent;
-            }
-
-            return null;
         }
 
         #endregion

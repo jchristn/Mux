@@ -256,8 +256,11 @@ namespace Mux.Desktop.Conversation
             // embedded server when that is what bound the port).
             RestServerSettings rest = settings.Rest;
             string hubBaseUrl = (rest.Ssl ? "https" : "http") + "://" + rest.Hostname + ":" + rest.Port;
+            // The hub registers the run under the id the loop stamps on its own events, so the run has one id.
+            string runId = Guid.NewGuid().ToString("N");
+            options.RunId = runId;
             RunPublisher publisher = new RunPublisher(hubBaseUrl, rest.ApiKey);
-            await publisher.StartAsync(Guid.NewGuid().ToString("N"), _SessionId ?? string.Empty, endpoint.Name, endpoint.Model, token).ConfigureAwait(false);
+            await publisher.StartAsync(runId, _SessionId ?? string.Empty, endpoint.Name, endpoint.Model, token).ConfigureAwait(false);
 
             try
             {
