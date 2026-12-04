@@ -73,16 +73,16 @@ export class PaletteService implements vscode.Disposable {
             const client = await this.lifecycle.getClient(new vscode.CancellationTokenSource().token);
             const list = await client.getPalettes();
             const mode = this.mode();
-            const active = mode === 'mux' ? (list.Active ?? '') : '';
+            const active = mode === 'mux' ? (list.active ?? '') : '';
             type Item = vscode.QuickPickItem & { id: string };
             const items: Item[] = [
                 { id: 'editor', label: vscode.l10n.t('Follow the VS Code theme'), description: mode === 'editor' ? vscode.l10n.t('active') : undefined },
                 { id: 'system', label: vscode.l10n.t('mux: System (light or dark like the editor)'), description: active === 'system' ? vscode.l10n.t('active') : undefined },
                 { id: '', label: '', kind: vscode.QuickPickItemKind.Separator },
-                ...list.Palettes.map((p) => ({
-                    id: p.Id,
-                    label: p.Name,
-                    description: [p.Dark ? vscode.l10n.t('dark') : vscode.l10n.t('light'), p.BuiltIn ? '' : vscode.l10n.t('custom'), p.Id === active ? vscode.l10n.t('active') : '']
+                ...list.palettes.map((p) => ({
+                    id: p.id,
+                    label: p.name,
+                    description: [p.dark ? vscode.l10n.t('dark') : vscode.l10n.t('light'), p.builtIn ? '' : vscode.l10n.t('custom'), p.id === active ? vscode.l10n.t('active') : '']
                         .filter((s) => s).join(' · '),
                 })),
                 { id: '', label: '', kind: vscode.QuickPickItemKind.Separator },
@@ -123,9 +123,9 @@ export class PaletteService implements vscode.Disposable {
             const client = await this.lifecycle.getClient(new vscode.CancellationTokenSource().token);
             const list = await client.getPalettes();
             const seedPick = await vscode.window.showQuickPick(
-                list.Palettes.map((p) => ({
-                    label: p.Name,
-                    description: p.BuiltIn ? vscode.l10n.t('start a new palette from this one') : vscode.l10n.t('edit'),
+                list.palettes.map((p) => ({
+                    label: p.name,
+                    description: p.builtIn ? vscode.l10n.t('start a new palette from this one') : vscode.l10n.t('edit'),
                     palette: p,
                 })),
                 { placeHolder: vscode.l10n.t('Start from (built-in) or edit (custom) a palette') },
@@ -135,12 +135,12 @@ export class PaletteService implements vscode.Disposable {
             }
 
             const seed: PaletteDto = seedPick.palette;
-            const editing = !seed.BuiltIn;
+            const editing = !seed.builtIn;
             const fields: FormField[] = [
                 ...(editing ? [] : [{ key: 'Id', label: vscode.l10n.t('Id'), type: 'text' as const, value: '', required: true, hint: vscode.l10n.t('Lowercase kebab-case, for example my-palette.') }]),
-                { key: 'Name', label: vscode.l10n.t('Name'), type: 'text', value: editing ? seed.Name : `${seed.Name} copy`, required: true },
-                { key: 'Dark', label: vscode.l10n.t('Dark palette'), type: 'checkbox', value: seed.Dark },
-                ...PALETTE_ROLES.map((role) => ({ key: `c_${role}`, label: role, type: 'text' as const, value: seed.Colors[role] ?? '', hint: vscode.l10n.t('Hex color such as #1e293b; blank inherits from the base palette.') })),
+                { key: 'Name', label: vscode.l10n.t('Name'), type: 'text', value: editing ? seed.name : `${seed.name} copy`, required: true },
+                { key: 'Dark', label: vscode.l10n.t('Dark palette'), type: 'checkbox', value: seed.dark },
+                ...PALETTE_ROLES.map((role) => ({ key: `c_${role}`, label: role, type: 'text' as const, value: seed.colors[role] ?? '', hint: vscode.l10n.t('Hex color such as #1e293b; blank inherits from the base palette.') })),
             ];
             if (editing) {
                 fields.push({ key: 'Delete', label: vscode.l10n.t('Delete this palette instead of saving'), type: 'checkbox', value: false });
@@ -152,7 +152,7 @@ export class PaletteService implements vscode.Disposable {
             }
 
             if (editing && result.Delete === true) {
-                this.list = await client.deletePalette(seed.Id);
+                this.list = await client.deletePalette(seed.id);
                 this.recompute();
                 return;
             }
@@ -165,13 +165,13 @@ export class PaletteService implements vscode.Disposable {
                 }
             }
 
-            const id = editing ? seed.Id : String(result.Id ?? '').trim().toLowerCase();
+            const id = editing ? seed.id : String(result.Id ?? '').trim().toLowerCase();
             this.list = await client.putPalette({
-                Id: id,
-                Name: String(result.Name ?? '').trim(),
-                Dark: result.Dark === true,
-                Base: editing ? seed.Base ?? null : seed.Id,
-                Colors: colors,
+                id: id,
+                name: String(result.Name ?? '').trim(),
+                dark: result.Dark === true,
+                base: editing ? seed.base ?? null : seed.id,
+                colors: colors,
             }, true);
             if (this.mode() !== 'mux') {
                 await vscode.workspace.getConfiguration('mux').update('colorPalette', 'mux', vscode.ConfigurationTarget.Global);

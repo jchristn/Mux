@@ -1,7 +1,7 @@
 namespace Mux.Server.Models
 {
     /// <summary>
-    /// One skill in a pack, as returned by <c>GET /v3.0/api/skills/packs/{id}</c>.
+    /// One skill in a pack, as returned by <c>GET /v3.0/api/skill-packs/{id}</c>.
     /// </summary>
     public sealed class SkillPackSkillDto
     {

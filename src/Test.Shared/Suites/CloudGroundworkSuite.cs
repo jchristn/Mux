@@ -210,7 +210,7 @@ namespace Test.Shared.Suites
                             string list = await GetAuthedAsync(http, "http://127.0.0.1:" + port + "/v3.0/api/sessions", ct).ConfigureAwait(false);
                             MuxAssert.Contains("\"workingDirectory\"", list, "summary carries the field");
                             MuxAssert.Contains(JsonSerializer.Serialize(dir).Trim('"'), list, "summary carries the folder");
-                            string detail = await GetAuthedAsync(http, "http://127.0.0.1:" + port + "/v3.0/api/sessions/detail?id=wd-1", ct).ConfigureAwait(false);
+                            string detail = await GetAuthedAsync(http, "http://127.0.0.1:" + port + "/v3.0/api/sessions/wd-1", ct).ConfigureAwait(false);
                             MuxAssert.Contains(JsonSerializer.Serialize(dir).Trim('"'), detail, "detail carries the folder");
                         }, ct).ConfigureAwait(false);
                     }

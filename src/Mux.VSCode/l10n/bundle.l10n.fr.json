@@ -318,5 +318,11 @@
   "Show password": "Afficher le mot de passe",
   "Hide password": "Masquer le mot de passe",
   "Show key": "Afficher la clé",
-  "Hide key": "Masquer la clé"
+  "Hide key": "Masquer la clé",
+  "Yes": "Oui",
+  "No": "Non",
+  "Other...": "Autre...",
+  "Type your answer": "Saisissez votre réponse",
+  "Choose an answer": "Choisissez une réponse",
+  "Choose one or more answers": "Choisissez une ou plusieurs réponses"
 }

@@ -20,7 +20,8 @@ namespace Mux.Server.Documentation
             {
                 ["field"] = Pstr("The field, in its JSON or query-string spelling."),
                 ["code"] = Pstr("Stable detail code, for example `Required` or `Invalid`."),
-                ["message"] = Pstr("English message.")
+                ["message"] = Pstr("English message."),
+                ["args"] = new M { Type = "object", Description = "Interpolation values for the localized text, or null.", Nullable = true }
             }, null, new List<string> { "field", "code", "message" }, "One field problem.");
 
             s["AuthContextDto"] = Obj(new Dictionary<string, M>
@@ -38,9 +39,10 @@ namespace Mux.Server.Documentation
                 ["code"] = Pstr("Stable PascalCase error code: BadRequest, ValidationFailed, InvalidHost, Unauthorized, Forbidden, OriginNotAllowed, NotFound, Conflict, ProtectedRecord, PreconditionFailed, BodyTooLarge, ClientUpgradeRequired, TooManyAttempts, InternalServerError, UpstreamError, Unavailable."),
                 ["message"] = Pstr("English message, shown when the client has no translation."),
                 ["requestId"] = Pstr("The request id, also sent as the `X-Request-Id` header."),
-                ["errors"] = Parr(Ref("FieldError"), "Per-field problems, when the request failed validation."),
+                ["errors"] = new M { Type = "array", Items = Ref("FieldError"), Description = "Per-field problems, when the request failed validation.", Nullable = true },
                 ["field"] = PstrNullable("The field the error is about."),
                 ["detailCode"] = PstrNullable("Finer-grained stable code under `code`."),
+                ["args"] = new M { Type = "object", Description = "Interpolation values for the localized message, or null.", Nullable = true },
                 ["retryAfterSeconds"] = PintNullable("Seconds before retrying (429); matches `Retry-After`."),
                 ["reason"] = PstrNullable("Denials (403): short machine-readable reason."),
                 ["requiredPermission"] = PstrNullable("Denials (403): the permission or setting the request needed."),

@@ -318,5 +318,11 @@
   "Show password": "パスワードを表示",
   "Hide password": "パスワードを隠す",
   "Show key": "キーを表示",
-  "Hide key": "キーを隠す"
+  "Hide key": "キーを隠す",
+  "Yes": "はい",
+  "No": "いいえ",
+  "Other...": "その他...",
+  "Type your answer": "回答を入力",
+  "Choose an answer": "回答を選択",
+  "Choose one or more answers": "1 つ以上の回答を選択"
 }

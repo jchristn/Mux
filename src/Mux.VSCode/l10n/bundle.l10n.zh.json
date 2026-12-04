@@ -318,5 +318,11 @@
   "Show password": "显示密码",
   "Hide password": "隐藏密码",
   "Show key": "显示密钥",
-  "Hide key": "隐藏密钥"
+  "Hide key": "隐藏密钥",
+  "Yes": "是",
+  "No": "否",
+  "Other...": "其他...",
+  "Type your answer": "输入你的回答",
+  "Choose an answer": "选择一个回答",
+  "Choose one or more answers": "选择一个或多个回答"
 }

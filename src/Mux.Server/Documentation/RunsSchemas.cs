@@ -40,7 +40,7 @@ namespace Mux.Server.Documentation
                 ["status"] = "running", ["isTerminal"] = false, ["startedUtc"] = "2026-09-15T12:00:00Z"
             });
 
-            s["BackgroundProcessInfo"] = Obj(new Dictionary<string, M>
+            s["ProcessDto"] = Obj(new Dictionary<string, M>
             {
                 ["id"] = Pstr("Process id (mux's, not the OS pid)."),
                 ["name"] = Pstr("Display name."),
@@ -65,14 +65,10 @@ namespace Mux.Server.Documentation
                 ["exitCode"] = PintNullable("Exit code once exited.")
             }, new Dictionary<string, object?> { ["id"] = "p1", ["command"] = "npm run dev", ["text"] = "ready on http://127.0.0.1:5173", ["running"] = true });
 
-            s["BackgroundProcessOutput"] = Obj(new Dictionary<string, M>
+            s["ProcessStopAllResponse"] = Obj(new Dictionary<string, M>
             {
-                ["id"] = Pstr("Process id."),
-                ["text"] = Pstr("Output read."),
-                ["droppedChars"] = Pint("Characters dropped because the buffer overflowed.", "int64"),
-                ["running"] = Pbool("Whether it is running."),
-                ["exitCode"] = PintNullable("Exit code once exited.")
-            }, new Dictionary<string, object?> { ["id"] = "p1", ["running"] = false, ["exitCode"] = 0 });
+                ["stoppedCount"] = Pint("How many running processes were stopped.")
+            }, new Dictionary<string, object?> { ["stoppedCount"] = 2 });
 
             s["RunStateReply"] = Obj(new Dictionary<string, M>
             {

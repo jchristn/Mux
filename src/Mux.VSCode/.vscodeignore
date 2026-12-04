@@ -12,3 +12,5 @@ tsconfig.json
 .eslintrc*
 node_modules/**
 !node_modules/ws/**
+!node_modules/@mux/sdk/package.json
+!node_modules/@mux/sdk/dist/cjs/**

@@ -103,6 +103,7 @@ namespace Test.Shared
                     WebSocketV3Suite.Create(),
                     MuxServerRouteSuite.Create(),
                     RestV3ContractSuite.Create(),
+                    RestRecordRoutesSuite.Create(),
                     V1UpgradeRequiredSuite.Create(),
                     EndpointRoutesSuite.Create(),
                     RouteOperationMapSuite.Create(),

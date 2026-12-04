@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { ApiClient } from '../api/ApiClient';
-import { EndpointDetail, MuxServerSettings } from '../api/types';
+import { EndpointDetail } from '../api/types';
 import { ManageActions } from '../manage/actions';
 import { MuxServerLifecycle } from '../server/lifecycle';
 import { log, logError } from '../util/logger';
@@ -65,13 +65,13 @@ export class SetupWizard {
 
     private async isSetupNeeded(client: ApiClient): Promise<boolean> {
         const [endpoints, settings] = await Promise.all([client.getEndpointDetails(), client.getSettings()]);
-        return !settings.SetupCompleted && !SetupWizard.hasUsableEndpoint(endpoints);
+        return !settings.setupCompleted && !SetupWizard.hasUsableEndpoint(endpoints);
     }
 
     private static hasUsableEndpoint(endpoints: EndpointDetail[]): boolean {
         return endpoints.some(
             (endpoint) =>
-                typeof endpoint.Model === 'string' && endpoint.Model.trim().length > 0 && !SetupWizard.isSeedEndpoint(endpoint),
+                typeof endpoint.model === 'string' && endpoint.model.trim().length > 0 && !SetupWizard.isSeedEndpoint(endpoint),
         );
     }
 
@@ -79,10 +79,10 @@ export class SetupWizard {
     // not count as user configuration when deciding whether to offer the wizard. Mirrors SettingsLoader.IsSeedEndpoint.
     private static isSeedEndpoint(endpoint: EndpointDetail): boolean {
         return (
-            endpoint.Name === 'ollama-local' &&
-            endpoint.AdapterType === 'ollama' &&
-            endpoint.Model === 'qwen2.5-coder:7b' &&
-            (endpoint.BaseUrl ?? '').replace(/\/+$/, '') === 'http://localhost:11434'
+            endpoint.name === 'ollama-local' &&
+            endpoint.adapterType === 'ollama' &&
+            endpoint.model === 'qwen2.5-coder:7b' &&
+            (endpoint.baseUrl ?? '').replace(/\/+$/, '') === 'http://localhost:11434'
         );
     }
 
@@ -124,7 +124,7 @@ export class SetupWizard {
         try {
             const health = await client.getHealth();
             void vscode.window.showInformationMessage(
-                vscode.l10n.t('Connected to mux {0}. Your endpoint is saved and ready.', health.Version),
+                vscode.l10n.t('Connected to mux {0}. Your endpoint is saved and ready.', health.version),
             );
         } catch (error) {
             void vscode.window.showWarningMessage(
@@ -153,12 +153,11 @@ export class SetupWizard {
     private async markComplete(client: ApiClient): Promise<void> {
         try {
             const settings = await client.getSettings();
-            if (settings.SetupCompleted) {
+            if (settings.setupCompleted) {
                 return;
             }
 
-            const next: MuxServerSettings = { ...settings, SetupCompleted: true };
-            await client.putSettings(next);
+            await client.mux.settings.patchSettings({ setupCompleted: true });
         } catch (error) {
             logError('Could not record setup completion.', error);
         }

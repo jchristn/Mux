@@ -5,29 +5,29 @@ import { CATALOG_CLICK_COMMANDS, groupCatalogByKind } from '../../src/manage/cat
 
 function entry(partial: Partial<PromptCatalogEntry>): PromptCatalogEntry {
     return {
-        Key: 'k',
-        Kind: 'tool-description',
-        Scope: 'Global',
-        DisplayName: 'Name',
-        Description: '',
-        Placeholders: [],
-        Default: 'd',
-        Effective: 'd',
-        Overridden: false,
-        Editable: true,
+        key: 'k',
+        kind: 'tool-description',
+        scope: 'Global',
+        displayName: 'Name',
+        description: '',
+        placeholders: [],
+        default: 'd',
+        effective: 'd',
+        overridden: false,
+        editable: true,
         ...partial,
     };
 }
 
 test('groupCatalogByKind sorts kinds alphabetically and entries by display name', () => {
     const groups = groupCatalogByKind([
-        entry({ Kind: 'tool-description', DisplayName: 'grep description' }),
-        entry({ Kind: 'compaction', DisplayName: 'Compaction user framing' }),
-        entry({ Kind: 'tool-description', DisplayName: 'edit_file description' }),
+        entry({ kind: 'tool-description', displayName: 'grep description' }),
+        entry({ kind: 'compaction', displayName: 'Compaction user framing' }),
+        entry({ kind: 'tool-description', displayName: 'edit_file description' }),
     ]);
 
     assert.deepEqual(groups.map((g) => g.kind), ['compaction', 'tool-description']);
-    assert.deepEqual(groups[1].entries.map((e) => e.DisplayName), ['edit_file description', 'grep description']);
+    assert.deepEqual(groups[1].entries.map((e) => e.displayName), ['edit_file description', 'grep description']);
 });
 
 test('groupCatalogByKind returns an empty list for no entries', () => {

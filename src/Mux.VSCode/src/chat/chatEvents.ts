@@ -1,0 +1,45 @@
+/**
+ * Pure mappers from the chat stream's `/v3.0` events (as `@mux/sdk/rest` yields them) to the payloads the chat
+ * webview renders. No `vscode` reference, so they are unit-tested directly.
+ */
+
+import type { ChatStreamEvent } from '@mux/sdk/rest';
+import { ChatApprovalRequest, ChatToolEvent } from '../api/types';
+
+/** The tool row for `tool_call_proposed` (running) or `tool_call_completed` (ok or fail). */
+export function toolRow(event: ChatStreamEvent): ChatToolEvent {
+    const p = event as unknown as Record<string, unknown>;
+    if (p.eventType === 'tool_call_proposed') {
+        const call = record(p.toolCall);
+        return { id: asText(call.id), name: asText(call.name), status: 'running', elapsedMs: 0 };
+    }
+
+    const status = record(p.result).success === true ? 'ok' : 'fail';
+    return { id: asText(p.toolCallId), name: asText(p.toolName), status, elapsedMs: count(p.elapsedMs) };
+}
+
+/** The approval prompt for `approval_requested`; object arguments are shown as JSON. */
+export function approvalRequest(event: ChatStreamEvent): ChatApprovalRequest {
+    const p = event as unknown as Record<string, unknown>;
+    const args = p.arguments;
+    return {
+        runId: asText(p.runId),
+        toolCallId: asText(p.toolCallId),
+        name: asText(p.toolName),
+        arguments: typeof args === 'string' ? args : args === undefined || args === null ? '' : JSON.stringify(args),
+        toolAutoApproveSeconds: count(p.toolAutoApproveSeconds),
+    };
+}
+
+/** A string field, or empty when absent or not a string. */
+export function asText(value: unknown): string {
+    return typeof value === 'string' ? value : '';
+}
+
+function count(value: unknown): number {
+    return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
+function record(value: unknown): Record<string, unknown> {
+    return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
+}

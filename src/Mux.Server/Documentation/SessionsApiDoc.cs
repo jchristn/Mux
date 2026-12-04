@@ -25,11 +25,17 @@ namespace Mux.Server.Documentation
             .WithResponse(502, RespJson("The model failed to write the summary.", Ref("ErrorResponse")));
 
         /// <summary>Metadata for <c>GET /v3.0/api/sessions</c>.</summary>
-        public static readonly Action<OpenApiRouteMetadata> List = m => Sec(Init(m, ApiDocTags.Sessions,
+        public static readonly Action<OpenApiRouteMetadata> List = m => Paged(Sec(Init(m, ApiDocTags.Sessions,
             "List sessions",
-            "Returns saved conversations as summaries, most-recently-updated first. Sessions are shared across the terminal UI, desktop app, web dashboard, and VS Code extension.",
-            operationId: "listSessions"))
+            "Returns a page of saved conversations as summaries, most recently updated first unless `sortBy` is given. Sessions are shared across the terminal UI, desktop app, web dashboard, and VS Code extension. `fromUtc` and `toUtc` filter on the last update.",
+            operationId: "listSessions")), "updatedUtc, createdUtc, title, messageCount")
+            .WithParameter(Query("label", "Only sessions carrying this label.", false))
+            .WithParameter(Query("tag", "Only sessions carrying this tag, as `key:value`.", false))
+            .WithParameter(Query("workingDirectory", "Only sessions that ran in this directory.", false))
+            .WithParameter(Query("fromUtc", "Updated at or after this ISO 8601 UTC time.", false))
+            .WithParameter(Query("toUtc", "Updated before this ISO 8601 UTC time.", false))
             .WithResponse(200, OkList("SessionSummary"))
+            .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
         /// <summary>Metadata for <c>GET /v3.0/api/workspaces</c>.</summary>
@@ -40,59 +46,89 @@ namespace Mux.Server.Documentation
             .WithResponse(200, OkList("WorkspaceDto"))
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>GET /v3.0/api/sessions/detail</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/sessions/{id}</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> Detail = m => Sec(Init(m, ApiDocTags.Sessions,
             "Read a session transcript",
-            "Returns the full transcript (oldest message first, tool-call structure preserved) of the session named by the `id` query parameter.",
+            "Returns the full transcript (oldest message first, tool-call structure preserved) of one session.",
             operationId: "getSession"))
-            .WithParameter(Query("id", "The session id to read.", true))
+            .WithParameter(PathParam("id", "The session id (a `ses_` id or an older GUID id)."))
             .WithResponse(200, Ok("SessionDetailDto"))
+            .WithResponse(401, Unauthorized())
+            .WithResponse(404, NotFound());
+
+        /// <summary>Metadata for <c>POST /v3.0/api/sessions</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> Create = m => Sec(Init(m, ApiDocTags.Sessions,
+            "Create a session",
+            "Saves a new conversation. The server assigns a `ses_` id unless the body names a free `id` (409 when it is taken). A blank `title` is derived from the first user message; `labels` and `tags` are normalized.",
+            operationId: "createSession"))
+            .WithRequestBody(Body("SessionSaveRequest", "The conversation to persist."))
+            .WithResponse(201, Created("SessionSummary"))
+            .WithResponse(400, BadRequest())
+            .WithResponse(401, Unauthorized())
+            .WithResponse(409, Conflict());
+
+        /// <summary>Metadata for <c>PUT /v3.0/api/sessions/{id}</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> Put = m => Sec(Init(m, ApiDocTags.Sessions,
+            "Replace a session",
+            "Replaces the messages, title, endpoint, and model of an existing conversation. Labels and tags in the body are added to the ones it has. A blank `title` is derived from the first user message.",
+            operationId: "replaceSession"))
+            .WithParameter(PathParam("id", "The session id."))
+            .WithRequestBody(Body("SessionSaveRequest", "The conversation (`id` in the body is ignored)."))
+            .WithResponse(200, Ok("SessionSummary"))
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
 
-        /// <summary>Metadata for <c>PUT /v3.0/api/sessions</c>.</summary>
-        public static readonly Action<OpenApiRouteMetadata> Put = m => Sec(Init(m, ApiDocTags.Sessions,
-            "Create or update a session",
-            "Upserts a saved conversation. When `Id` is empty a new session is created and its server-authored id is returned; otherwise the existing session is replaced. A blank `Title` is derived from the first user message.",
-            operationId: "putSession"))
-            .WithRequestBody(Body("SessionSaveRequest", "The conversation to persist."))
-            .WithResponse(200, Ok("SessionSummary"))
-            .WithResponse(400, BadRequest())
-            .WithResponse(401, Unauthorized());
-
-        /// <summary>Metadata for <c>POST /v3.0/api/sessions/{id}/metadata</c>.</summary>
+        /// <summary>Metadata for <c>PUT /v3.0/api/sessions/{id}/metadata</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> Metadata = m => Sec(Init(m, ApiDocTags.Sessions,
             "Edit a session's labels and tags",
-            "Incrementally edits the labels and tags of the session named by the `{id}` path segment: adds/removes labels and sets (upserts by key)/removes tags. Tag keys are normalized (lowercased and slugified); labels dedupe case-insensitively. Returns the updated session summary.",
-            operationId: "patchSessionMetadata"))
-            .WithRequestBody(Body("SessionMetadataPatch", "The label/tag edits to apply."))
+            "Adds and removes labels and sets (by key) and removes tags on one session. Tag keys are normalized (lowercased and slugified); labels dedupe case-insensitively. Returns the updated summary.",
+            operationId: "updateSessionMetadata"))
+            .WithParameter(PathParam("id", "The session id."))
+            .WithRequestBody(Body("SessionMetadataPatch", "The label and tag edits to apply."))
             .WithResponse(200, Ok("SessionSummary"))
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
 
-        /// <summary>Metadata for <c>GET /v3.0/api/sessions/export</c>.</summary>
+        /// <summary>Metadata for <c>GET /v3.0/api/sessions/{id}/export</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> Export = m => Sec(Init(m, ApiDocTags.Sessions,
             "Export a session",
-            "Renders the session named by `id` to a downloadable document. `format` is `md` (default) or `html`. Returns the rendered content and a suggested filename.",
+            "Returns the session rendered as a file: `text/markdown` for `format=md` (default) or `text/html` for `format=html`, with a `Content-Disposition` attachment filename.",
             operationId: "exportSession"))
-            .WithParameter(Query("id", "The session id to export.", true))
+            .WithParameter(PathParam("id", "The session id."))
             .WithParameter(Query("format", "Export format: `md` (default) or `html`.", false, M.String()))
-            .WithResponse(200, Ok("SessionExportDto"))
+            .WithResponse(200, new OpenApiResponseMetadata
+            {
+                Description = "The rendered document.",
+                Content = new Dictionary<string, OpenApiMediaTypeMetadata>
+                {
+                    ["text/markdown"] = new OpenApiMediaTypeMetadata { Schema = M.String() },
+                    ["text/html"] = new OpenApiMediaTypeMetadata { Schema = M.String() }
+                }
+            })
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
 
-        /// <summary>Metadata for <c>DELETE /v3.0/api/sessions</c>.</summary>
+        /// <summary>Metadata for <c>DELETE /v3.0/api/sessions/{id}</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> Delete = m => Sec(Init(m, ApiDocTags.Sessions,
             "Delete a session",
-            "Deletes the session named by the `id` query parameter.",
+            "Deletes one session and returns its summary.",
             operationId: "deleteSession"))
-            .WithParameter(Query("id", "The session id to delete.", true))
-            .WithResponse(200, OkList("SessionSummary"))
-            .WithResponse(400, BadRequest())
+            .WithParameter(PathParam("id", "The session id."))
+            .WithResponse(200, Ok("SessionSummary"))
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
+
+        /// <summary>Metadata for <c>POST /v3.0/api/sessions/delete</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> BulkDelete = m => Sec(Init(m, ApiDocTags.Sessions,
+            "Delete several sessions",
+            "Deletes the sessions named in `ids` and returns how many were deleted. Ids that name no session are skipped.",
+            operationId: "deleteSessions"))
+            .WithRequestBody(Body("SessionDeleteRequest", "The ids to delete."))
+            .WithResponse(200, Ok("DeletedCountResponse"))
+            .WithResponse(400, BadRequest())
+            .WithResponse(401, Unauthorized());
     }
 }

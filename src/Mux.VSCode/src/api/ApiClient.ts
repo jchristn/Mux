@@ -1,23 +1,21 @@
 /**
- * The single client every extension-to-server call goes through. Wraps the browser/Node `fetch` API (no
- * third-party HTTP dependency), attaches bearer auth, throws a typed {@link ApiError} on any non-2xx, and
- * exposes the streamed run as an async iterable of {@link StreamEvent}. It holds no `vscode` reference so it
- * can be unit-tested against a stub server.
+ * The extension's handle on the local mux server: a thin layer over the typed `/v3.0` client from `@mux/sdk/rest`.
+ * {@link ApiClient.mux} reaches every route directly (per-record creates, replaces, and deletes go through it); the
+ * methods here are the reads and composite calls several views share, such as whole lists, the palette listing, and
+ * create-or-replace for sessions. It holds no `vscode` reference so it can be unit-tested against a stub server.
  */
 
+import { ApiError, MuxClient, type ChatStreamEvent, type Page } from '@mux/sdk/rest';
 import { PaletteDto, PaletteListDto } from '../theme/palette';
-import { ApiError } from './ApiError';
-import { planRecordWrites, RecordWrite, SyncRecord } from './recordSync';
-import { drainBuffer } from './streaming';
 import {
-    CloudStatus,
-    FileCompletion,
     ChatStreamRequest,
     CheckpointActionResult,
     CheckpointStatus,
+    CloudStatus,
     EndpointDetail,
     EndpointModels,
     EndpointSummary,
+    FileCompletion,
     FileContextRequest,
     FileContextResponse,
     HealthResponse,
@@ -29,21 +27,19 @@ import {
     SessionDetail,
     SessionMetadataPatch,
     SessionSummary,
-    SkillExpansion,
     SkillCategories,
+    SkillExpansion,
     SkillSummary,
-    StreamEvent,
     Subagent,
     UsageBreakdownRow,
     UsageBucket,
-    UsageHeatmap,
     UsageErrorCount,
     UsageEventPage,
-    UsageSeries,
     UsageFilters,
+    UsageHeatmap,
+    UsageSeries,
     UsageSummary,
 } from './types';
-import { pascalize, wholePage } from './wire';
 
 /** Options for constructing an {@link ApiClient}. */
 export interface ApiClientOptions {
@@ -54,8 +50,16 @@ export interface ApiClientOptions {
     apiKey: string | null;
 }
 
+/** The body {@link ApiClient.saveSession} sends: a saved conversation, with the id of the one it replaces, if any. */
+export type SessionSaveBody = Parameters<MuxClient['sessions']['createSession']>[0] & { id?: string | null };
+
+/** The largest page the server returns, used where a view needs a whole collection. */
+export const WHOLE_PAGE_SIZE = 1000;
+
 /** A thin, typed client over the local mux server. */
 export class ApiClient {
+    /** The typed `/v3.0` client; every route is a method of one of its operation groups. */
+    public readonly mux: MuxClient;
     private readonly baseUrl: string;
     private readonly apiKey: string | null;
 
@@ -67,6 +71,7 @@ export class ApiClient {
     public constructor(options: ApiClientOptions) {
         this.baseUrl = options.baseUrl.replace(/\/+$/, '');
         this.apiKey = options.apiKey;
+        this.mux = new MuxClient({ baseUrl: this.baseUrl, apiKey: options.apiKey ?? undefined });
     }
 
     /** The normalized server base URL (no trailing slash). Used to derive the WebSocket URL for mirroring. */
@@ -79,143 +84,116 @@ export class ApiClient {
         return this.apiKey;
     }
 
-    /** Reads the server health, including the negotiated contract version. */
+    /** Reads the server health. */
     public getHealth(signal?: AbortSignal): Promise<HealthResponse> {
-        return this.getJson<HealthResponse>('/v3.0/api/health', signal);
+        return this.mux.health.getHealth({ signal });
     }
 
-    /** Lists the configured endpoints (no secrets). */
+    /** Lists the configured endpoints (secrets masked). */
     public async getEndpoints(signal?: AbortSignal): Promise<EndpointSummary[]> {
-        const response = await this.getList<{ Items: EndpointSummary[] }>('/v3.0/api/endpoints', signal);
-        return response.Items ?? [];
+        return whole(await this.mux.endpoints.listEndpoints({ pageSize: WHOLE_PAGE_SIZE }, { signal }));
     }
 
-    /** Lists persisted sessions, newest-updated first as the server returns them. */
+    /** Lists the full, editable endpoints (secrets masked). */
+    public getEndpointDetails(signal?: AbortSignal): Promise<EndpointDetail[]> {
+        return this.getEndpoints(signal);
+    }
+
+    /** Lists persisted sessions, most recently updated first. */
     public async getSessions(signal?: AbortSignal): Promise<SessionSummary[]> {
-        const response = await this.getList<{ Items: SessionSummary[] }>('/v3.0/api/sessions', signal);
-        return (response.Items ?? []).slice().sort((a, b) => b.UpdatedUtc.localeCompare(a.UpdatedUtc));
+        return whole(await this.mux.sessions.listSessions({ pageSize: WHOLE_PAGE_SIZE, sortBy: 'updatedUtc', sortDir: 'desc' }, { signal }));
     }
 
     /** Loads one session's full transcript. */
     public getSessionDetail(id: string, signal?: AbortSignal): Promise<SessionDetail> {
-        return this.getJson<SessionDetail>(`/v3.0/api/sessions/detail?id=${encodeURIComponent(id)}`, signal);
+        return this.mux.sessions.getSession(id, { signal });
     }
 
     /**
-     * Creates or updates a session. A blank `id` mints a new one server-side; the saved summary is returned.
+     * Saves a conversation: replaces the session `body.id` names, or creates one (with that id, or a new `ses_` id
+     * when blank). Returns the saved summary.
      */
-    public putSession(
-        body: { Id: string; Title: string; EndpointName: string; Model: string; Messages: Array<{ Role: string; Content: string; Reasoning?: string | null; ProviderState?: unknown; ToolCalls?: unknown[] | null; ToolCallId?: string | null; DisplayOnly?: boolean }> },
-        signal?: AbortSignal,
-    ): Promise<SessionSummary> {
-        return this.sendJson<SessionSummary>('PUT', '/v3.0/api/sessions', body, signal);
+    public async saveSession(body: SessionSaveBody, signal?: AbortSignal): Promise<SessionSummary> {
+        const { id, ...record } = body;
+        if (id) {
+            try {
+                return await this.mux.sessions.replaceSession(id, record, { signal });
+            } catch (error) {
+                if (!(error instanceof ApiError) || !error.isNotFound) {
+                    throw error;
+                }
+            }
+        }
+
+        return this.mux.sessions.createSession(id ? { ...record, id } : record, { signal });
     }
 
     /** Deletes a session by id. */
     public async deleteSession(id: string, signal?: AbortSignal): Promise<void> {
-        await this.send('DELETE', `/v3.0/api/sessions?id=${encodeURIComponent(id)}`, undefined, signal);
+        await this.mux.sessions.deleteSession(id, { signal });
     }
 
-    /** Incrementally edits a session's labels/tags; returns the updated summary. */
+    /** Incrementally edits a session's labels and tags; returns the updated summary. */
     public patchSessionMetadata(id: string, patch: SessionMetadataPatch, signal?: AbortSignal): Promise<SessionSummary> {
-        return this.sendJson<SessionSummary>('POST', `/v3.0/api/sessions/${encodeURIComponent(id)}/metadata`, patch, signal);
+        return this.mux.sessions.updateSessionMetadata(id, patch, { signal });
     }
 
     /** Renders a session to Markdown or HTML for download. */
     public async getSessionExport(id: string, format: 'md' | 'html', signal?: AbortSignal): Promise<{ format: string; filename: string; content: string }> {
-        const response = await this.send('GET', `/v3.0/api/sessions/export?id=${encodeURIComponent(id)}&format=${format}`, undefined, signal);
-        const text = await this.safeText(response);
-        return (text ? JSON.parse(text) : {}) as { format: string; filename: string; content: string };
-    }
-
-    /** Lists the full, editable endpoints (secrets masked). */
-    public async getEndpointDetails(signal?: AbortSignal): Promise<EndpointDetail[]> {
-        const response = await this.getList<{ Items: EndpointDetail[] }>('/v3.0/api/endpoints', signal);
-        return response.Items ?? [];
-    }
-
-    /**
-     * Saves the endpoint list one record at a time: changed endpoints are patched, new ones created, and a second
-     * entry with an existing id is saved as a duplicate. Endpoints left out are kept (delete them with
-     * {@link deleteEndpoint}). A blank ApiKey on an item preserves the stored one.
-     */
-    public async putEndpoints(items: EndpointDetail[], signal?: AbortSignal): Promise<void> {
-        const base = '/v3.0/api/endpoints';
-        const current = await this.getEndpointDetails(signal);
-        for (const write of planRecordWrites(current, items, false)) {
-            const record = { ...write.record } as Record<string, unknown>;
-            delete record.Id;
-            if (write.kind === 'duplicate' && write.id) {
-                const copy = await this.sendJson<{ Id: string }>('POST', `${base}/${encodeURIComponent(write.id)}/duplicate`, { name: record.Name }, signal);
-                delete record.Name;
-                await this.sendJson('PATCH', `${base}/${encodeURIComponent(copy.Id)}`, record, signal);
-            } else if (write.kind === 'replace' && write.id) {
-                await this.sendJson('PATCH', `${base}/${encodeURIComponent(write.id)}`, record, signal);
-            } else if (write.kind === 'create') {
-                await this.sendJson('POST', base, record, signal);
-            }
-        }
+        const content = await this.mux.sessions.exportSession(id, { format }, { signal });
+        return { format, filename: `${id}.${format}`, content };
     }
 
     /**
      * Asks an endpoint's backend which models its credentials can use. A backend failure (502) becomes an
-     * unsuccessful result carrying the error, as before.
+     * unsuccessful result carrying the error.
      */
-    public async getEndpointModels(name: string, signal?: AbortSignal): Promise<EndpointModels> {
+    public async getEndpointModels(id: string, signal?: AbortSignal): Promise<EndpointModels> {
         try {
-            return await this.getJson<EndpointModels>(`/v3.0/api/endpoints/${encodeURIComponent(name)}/models`, signal);
+            return await this.mux.endpoints.listEndpointModels(id, { signal });
         } catch (error) {
             if (!(error instanceof ApiError) || error.status !== 502) {
                 throw error;
             }
 
-            let code = '';
-            try {
-                code = (JSON.parse(error.body) as { detailCode?: string }).detailCode ?? '';
-            } catch {
-                // Not JSON; leave the code blank.
-            }
-
-            return { Name: name, AdapterType: '', ConfiguredModel: '', Success: false, ErrorCode: code, ErrorMessage: error.message, Models: [] };
+            return { name: id, adapterType: '', configuredModel: '', success: false, errorCode: error.detailCode ?? '', errorMessage: error.message, models: [] };
         }
     }
 
     /** Adds one endpoint per model, each a server-side copy of the source endpoint (stored keys carry over). */
     public async importEndpointModels(source: string, models: string[], signal?: AbortSignal): Promise<EndpointDetail[]> {
-        const response = await this.sendJson<{ Items: EndpointDetail[] }>('POST', '/v3.0/api/endpoints/import', { Source: source, Models: models }, signal);
-        return response.Items ?? [];
+        return whole(await this.mux.endpoints.importEndpointModels({ source, models }, { signal }));
     }
 
     /** Lists the shared color palettes and the active choice. */
     public async getPalettes(signal?: AbortSignal): Promise<PaletteListDto> {
         const [list, active] = await Promise.all([
-            this.getList<{ Items: PaletteDto[] }>('/v3.0/api/palettes', signal),
-            this.getJson<Omit<PaletteListDto, 'Palettes'>>('/v3.0/api/palettes/active', signal),
+            this.mux.palettes.listPalettes({ pageSize: WHOLE_PAGE_SIZE }, { signal }),
+            this.mux.palettes.getActivePalette({ signal }),
         ]);
-        return { ...active, Palettes: list.Items ?? [] };
+        return { ...active, palettes: list.items as PaletteDto[] };
     }
 
     /** Sets the shared active palette (a palette id or `system`). */
     public async setActivePalette(id: string, signal?: AbortSignal): Promise<PaletteListDto> {
-        await this.sendJson('PUT', '/v3.0/api/palettes/active', { id }, signal);
+        await this.mux.palettes.setActivePalette({ id }, { signal });
         return this.getPalettes(signal);
     }
 
     /** Adds or replaces a custom palette, optionally making it the active one. */
-    public async putPalette(palette: Partial<PaletteDto> & { Id: string; Name: string }, activate: boolean, signal?: AbortSignal): Promise<PaletteListDto> {
-        const path = `/v3.0/api/palettes/${encodeURIComponent(palette.Id)}`;
+    public async putPalette(palette: Partial<PaletteDto> & { id: string; name: string }, activate: boolean, signal?: AbortSignal): Promise<PaletteListDto> {
         try {
-            await this.sendJson('PUT', path, palette, signal);
+            await this.mux.palettes.replacePalette(palette.id, palette, { signal });
         } catch (error) {
-            if (!(error instanceof ApiError) || error.status !== 404) {
+            if (!(error instanceof ApiError) || !error.isNotFound) {
                 throw error;
             }
 
-            await this.sendJson('POST', '/v3.0/api/palettes', palette, signal);
+            await this.mux.palettes.createPalette(palette, { signal });
         }
 
         if (activate) {
-            await this.sendJson('PUT', '/v3.0/api/palettes/active', { id: palette.Id }, signal);
+            await this.mux.palettes.setActivePalette({ id: palette.id }, { signal });
         }
 
         return this.getPalettes(signal);
@@ -223,219 +201,136 @@ export class ApiClient {
 
     /** Deletes a custom palette. */
     public async deletePalette(id: string, signal?: AbortSignal): Promise<PaletteListDto> {
-        await this.send('DELETE', `/v3.0/api/palettes/${encodeURIComponent(id)}`, undefined, signal);
+        await this.mux.palettes.deletePalette(id, { signal });
         return this.getPalettes(signal);
     }
 
-    /** Deletes an endpoint by id or name. */
-    public async deleteEndpoint(name: string, signal?: AbortSignal): Promise<void> {
-        await this.send('DELETE', `/v3.0/api/endpoints/${encodeURIComponent(name)}`, undefined, signal);
-    }
-
-    /** Lists configured MCP servers. */
+    /** Lists configured MCP servers (secrets masked). */
     public async getMcpServers(signal?: AbortSignal): Promise<McpServer[]> {
-        const response = await this.getList<{ Items: McpServer[] }>('/v3.0/api/mcp-servers', signal);
-        return response.Items ?? [];
-    }
-
-    /** Replaces the MCP server collection. */
-    public async putMcpServers(items: McpServer[], signal?: AbortSignal): Promise<void> {
-        await this.saveRecords('/v3.0/api/mcp-servers', await this.getMcpServers(signal), items, signal);
+        return whole(await this.mux.mcpServers.listMcpServers({ pageSize: WHOLE_PAGE_SIZE }, { signal }));
     }
 
     /**
      * Connects to a saved MCP server, runs the handshake, and lists its tools. On failure the result carries a
-     * one-line `Error` and the diagnostic `Details` (HTTP status, response body, connection cause, stderr).
+     * one-line `error` and the diagnostic `details`.
      */
-    public validateMcpServer(name: string, signal?: AbortSignal): Promise<McpValidation> {
-        return this.sendJson<McpValidation>('POST', `/v3.0/api/mcp-servers/${encodeURIComponent(name)}/validate`, {}, signal);
-    }
-
-    /** Deletes an MCP server by name. */
-    public async deleteMcpServer(name: string, signal?: AbortSignal): Promise<void> {
-        await this.send('DELETE', `/v3.0/api/mcp-servers/${encodeURIComponent(name)}`, undefined, signal);
+    public validateMcpServer(id: string, signal?: AbortSignal): Promise<McpValidation> {
+        return this.mux.mcpServers.validateSavedMcpServer(id, {}, { signal });
     }
 
     /** Lists prompt profiles. */
     public async getPrompts(signal?: AbortSignal): Promise<PromptProfile[]> {
-        const response = await this.getList<{ Items: PromptProfile[] }>('/v3.0/api/prompts', signal);
-        return response.Items ?? [];
+        return whole(await this.mux.prompts.listPromptProfiles({ pageSize: WHOLE_PAGE_SIZE }, { signal }));
     }
 
-    /** Replaces the prompt profile collection (exactly one should be active). */
-    public async putPrompts(items: PromptProfile[], signal?: AbortSignal): Promise<void> {
-        await this.saveRecords('/v3.0/api/prompts', await this.getPrompts(signal), items, signal);
-        const wanted = items.find((p) => p.IsActive);
-        if (wanted) {
-            const saved = (await this.getPrompts(signal)).find((p) => p.Name === wanted.Name);
-            if (saved?.Id && !saved.IsActive) {
-                await this.sendJson('POST', `/v3.0/api/prompts/${encodeURIComponent(saved.Id)}/activate`, {}, signal);
-            }
+    /** Lists the operational prompt catalog (every model-facing prompt with its default and effective value). */
+    public async getPromptCatalog(signal?: AbortSignal): Promise<PromptCatalogEntry[]> {
+        return whole(await this.mux.prompts.listPromptCatalog({ pageSize: WHOLE_PAGE_SIZE }, { signal }));
+    }
+
+    /** Sets one operational-prompt override, or resets it to the default when `content` is blank. */
+    public async putPromptOverride(key: string, content: string, signal?: AbortSignal): Promise<void> {
+        if (content) {
+            await this.mux.prompts.setPromptOverride(key, { content }, { signal });
+        } else {
+            await this.mux.prompts.resetPromptOverride(key, { signal });
         }
     }
 
-    /** Lists the operational prompt catalog (every model-facing prompt with its default, effective value, and overridden flag). */
-    public async getPromptCatalog(signal?: AbortSignal): Promise<PromptCatalogEntry[]> {
-        const response = await this.getList<{ Items: PromptCatalogEntry[] }>('/v3.0/api/prompts/catalog', signal);
-        return response.Items ?? [];
-    }
-
-    /** Sets or clears one operational-prompt override. A blank `content` clears it (restores the default). */
-    public async putPromptOverride(key: string, content: string, signal?: AbortSignal): Promise<void> {
-        await this.sendJson('PUT', '/v3.0/api/prompts/catalog', { key, content }, signal);
-    }
-
-    /**
-     * Builds a model-context block from a file's contents. Small files return whole; large files are mapped,
-     * summarized, or truncated per the server's configured mode (or an explicit `mode` override).
-     *
-     * @param request The file path, content, and optional mode/threshold overrides.
-     * @param signal An optional abort signal.
-     * @returns The built block and the mode actually used.
-     */
+    /** Builds a model-context block from a file's contents (whole, mapped, summarized, or truncated). */
     public buildFileContext(request: FileContextRequest, signal?: AbortSignal): Promise<FileContextResponse> {
-        return this.sendJson<FileContextResponse>('POST', '/v3.0/api/context/file', request, signal);
+        return this.mux.context.buildFileContext(request, { signal });
     }
 
     /** Lists subagents. */
     public async getSubagents(signal?: AbortSignal): Promise<Subagent[]> {
-        const response = await this.getList<{ Items: Subagent[] }>('/v3.0/api/subagents', signal);
-        return response.Items ?? [];
-    }
-
-    /** Replaces the subagent collection. */
-    public async putSubagents(items: Subagent[], signal?: AbortSignal): Promise<void> {
-        await this.saveRecords('/v3.0/api/subagents', await this.getSubagents(signal), items, signal);
+        return whole(await this.mux.subagents.listSubagents({ pageSize: WHOLE_PAGE_SIZE }, { signal }));
     }
 
     /** Lists skills. */
     public async getSkills(signal?: AbortSignal): Promise<SkillSummary[]> {
-        const response = await this.getList<{ Items: SkillSummary[] }>('/v3.0/api/skills', signal);
-        return response.Items ?? [];
+        return whole(await this.mux.skills.listSkills({ pageSize: WHOLE_PAGE_SIZE }, { signal }));
     }
 
     /** Reads one skill's SKILL.md body. */
     public async getSkillBody(id: string, signal?: AbortSignal): Promise<string> {
-        const detail = await this.getJson<{ Body?: string }>(`/v3.0/api/skills/detail?id=${encodeURIComponent(id)}`, signal);
-        return detail.Body ?? '';
+        return (await this.mux.skills.getSkill(id, { signal })).body ?? '';
     }
 
     /**
-     * Expands typed slash text (`/<skill> args`) into the message that runs the skill, the same way the terminal,
-     * desktop, and dashboard do. Returns `Matched: false` when no usable, user-invocable skill has that name.
-     *
-     * @param input The slash text, for example `/code-review file src/app.ts`.
-     * @param workingDirectory The directory whose project skills apply; omitted uses the server's directory.
+     * Expands typed slash text (`/<skill> args`) into the message that runs the skill, the same way every surface
+     * does. Returns `matched: false` when no usable, user-invocable skill has that name.
      */
     public expandSkill(input: string, workingDirectory?: string, signal?: AbortSignal): Promise<SkillExpansion> {
-        return this.sendJson<SkillExpansion>('POST', '/v3.0/api/skills/expand', { Input: input, WorkingDirectory: workingDirectory ?? null }, signal);
+        return this.mux.skills.expandSkill({ input, workingDirectory: workingDirectory ?? null }, { signal });
     }
 
-    /**
-     * Completes an `@` file mention: project paths matching `prefix` (the text typed after `@`), best first. The
-     * chat routes resolve `@path` mentions server-side, so this is only needed to offer completions.
-     */
+    /** Completes an `@` file mention: project paths matching `prefix`, best first. */
     public completeFiles(prefix: string, workingDirectory?: string, max?: number, signal?: AbortSignal): Promise<FileCompletion> {
-        const query = new URLSearchParams({ prefix });
-        if (workingDirectory) {
-            query.set('workingDirectory', workingDirectory);
-        }
-
-        if (max !== undefined) {
-            query.set('max', String(max));
-        }
-
-        return this.getJson<FileCompletion>(`/v3.0/api/files/complete?${query.toString()}`, signal);
+        return this.mux.context.completeFileMentions({ prefix, workingDirectory, max }, { signal });
     }
 
-    /**
-     * Sets a skill's category override, or clears it when `category` is null or blank, so the skill uses the
-     * category in its SKILL.md again. Returns the updated skill.
-     *
-     * @param id The skill id.
-     * @param category The new category, or null to clear.
-     * @param signal Optional abort signal.
-     */
-    public async setSkillCategory(id: string, category: string | null, signal?: AbortSignal): Promise<SkillSummary> {
-        return this.sendJson<SkillSummary>('PUT', '/v3.0/api/skills/category', { Id: id, Category: category }, signal);
+    /** Sets a skill's category override, or clears it when `category` is null or blank. Returns the updated skill. */
+    public setSkillCategory(id: string, category: string | null, signal?: AbortSignal): Promise<SkillSummary> {
+        return this.mux.skills.setSkillCategory(id, { category }, { signal });
     }
 
     /** Lists the skill categories in use (with counts) and the canonical categories. */
     public async getSkillCategories(signal?: AbortSignal): Promise<SkillCategories> {
-        return this.getList<SkillCategories>('/v3.0/api/skills/categories', signal);
+        const items = whole(await this.mux.skills.listSkillCategories({ pageSize: WHOLE_PAGE_SIZE }, { signal }));
+        const used = items.filter((c) => c.count > 0);
+        return { items: used, count: used.length, known: items.filter((c) => c.known).map((c) => c.category) };
     }
 
-    /** Enables or disables a skill by id. */
-    public async setSkillEnabled(id: string, enabled: boolean, signal?: AbortSignal): Promise<void> {
-        await this.sendJson('PUT', '/v3.0/api/skills/enabled', { Id: id, Enabled: enabled }, signal);
-    }
-
-    /** Creates a new skill from its SKILL.md body. */
-    public async createSkill(name: string, body: string, signal?: AbortSignal): Promise<void> {
-        await this.sendJson('POST', '/v3.0/api/skills', { Name: name, Body: body }, signal);
-    }
-
-    /** Updates a skill's SKILL.md body. */
-    public async setSkillBody(id: string, body: string, signal?: AbortSignal): Promise<void> {
-        await this.sendJson('PUT', '/v3.0/api/skills/body', { Id: id, Body: body }, signal);
-    }
-
-    /** Deletes a skill by id. */
-    public async deleteSkill(id: string, signal?: AbortSignal): Promise<void> {
-        await this.send('DELETE', `/v3.0/api/skills?id=${encodeURIComponent(id)}`, undefined, signal);
-    }
-
-    /**
-     * Issues a single-use dashboard bootstrap code (valid 60 seconds). Open `baseUrl + DashboardPath` to land in the
-     * dashboard already signed in; the page exchanges the code for its session cookie.
-     */
-    public createBootstrapCode(signal?: AbortSignal): Promise<{ Code: string; ExpiresUtc: string; DashboardPath: string }> {
-        return this.sendJson<{ Code: string; ExpiresUtc: string; DashboardPath: string }>('POST', '/v3.0/api/bootstrap-codes', {}, signal);
+    /** Issues a single-use dashboard bootstrap code (valid 60 seconds). */
+    public async createBootstrapCode(signal?: AbortSignal): Promise<{ code: string; expiresUtc: string; dashboardPath: string }> {
+        return this.mux.authentication.createBootstrapCode({ signal });
     }
 
     /** Reads this machine's Mux Cloud connection status. */
     public getCloudStatus(signal?: AbortSignal): Promise<CloudStatus> {
-        return this.getJson<CloudStatus>('/v3.0/api/cloud/status', signal);
+        return this.mux.settings.getCloudStatus({ signal });
     }
 
-    /**
-     * Signs this machine in to Mux Cloud. The password is sent to Mux Cloud once by the local hub and never stored.
-     */
+    /** Signs this machine in to Mux Cloud. The password is sent to Mux Cloud once by the local hub and never stored. */
     public cloudLogin(email: string, password: string, serverUrl?: string, machineName?: string, signal?: AbortSignal): Promise<CloudStatus> {
-        return this.sendJson<CloudStatus>('POST', '/v3.0/api/cloud/login', { Email: email, Password: password, ServerUrl: serverUrl || null, MachineName: machineName || null }, signal);
+        return this.mux.settings.cloudLogin({ email, password, serverUrl: serverUrl || null, machineName: machineName || null }, { signal });
     }
 
     /** Signs this machine out of Mux Cloud and deletes its credential. */
     public cloudLogout(signal?: AbortSignal): Promise<CloudStatus> {
-        return this.sendJson<CloudStatus>('POST', '/v3.0/api/cloud/logout', {}, signal);
+        return this.mux.settings.cloudLogout({ signal });
     }
 
     /** Reads the editable settings (secrets masked). */
     public getSettings(signal?: AbortSignal): Promise<MuxServerSettings> {
-        return this.getJson<MuxServerSettings>('/v3.0/api/settings', signal);
+        return this.mux.settings.getSettings({ signal });
     }
 
-    /** Updates settings (validated and clamped server-side). */
-    public async putSettings(settings: MuxServerSettings, signal?: AbortSignal): Promise<void> {
-        await this.sendJson('PUT', '/v3.0/api/settings', settings, signal);
+    /**
+     * Writes only the settings that differ from `before` with `PATCH /v3.0/api/settings` (validated server-side, per
+     * field). Nested sections (`rest`, `cloud`) send only their changed fields. Does nothing when nothing changed.
+     */
+    public async patchSettings(before: MuxServerSettings, after: MuxServerSettings, signal?: AbortSignal): Promise<void> {
+        const patch = settingsPatch(before as unknown as Record<string, unknown>, after as unknown as Record<string, unknown>);
+        if (Object.keys(patch).length > 0) {
+            await this.mux.settings.patchSettings(patch, { signal });
+        }
     }
 
-    /** Reads a usage summary for a range, optionally filtered by endpoint and/or model. */
+    /** Reads a usage summary for a range, optionally filtered by endpoint and model. */
     public getUsageSummary(range: string, endpoint?: string, model?: string, signal?: AbortSignal): Promise<UsageSummary> {
-        return this.getJson<UsageSummary>(`/v3.0/api/usage/summary?${this.usageQuery(range, endpoint, model)}`, signal);
+        return this.mux.usage.getUsageSummary({ range, endpoint, model }, { signal }) as Promise<UsageSummary>;
     }
 
-    /** Reads a dense, evenly-spaced usage timeseries for charting, optionally filtered by endpoint/model. */
+    /** Reads a dense, evenly spaced usage time series for charting. */
     public async getUsageTimeseries(range: string, endpoint?: string, model?: string, signal?: AbortSignal): Promise<UsageBucket[]> {
-        const response = await this.getList<{ Items: UsageBucket[] }>(`/v3.0/api/usage/timeseries?${this.usageQuery(range, endpoint, model)}`, signal);
-        return response.Items ?? [];
+        return whole(await this.mux.usage.getUsageTimeseries({ range, endpoint, model }, { signal })) as UsageBucket[];
     }
 
-    /** Reads the per-bucket token series split by a dimension (top values plus Other), aligned with the timeseries. */
+    /** Reads the per-bucket token series split by a dimension (top values plus Other), aligned with the time series. */
     public async getUsageSplit(range: string, dimension: string, endpoint?: string, model?: string, top: number = 6, signal?: AbortSignal): Promise<UsageSeries[]> {
-        const query = `${this.usageQuery(range, endpoint, model)}&dimension=${encodeURIComponent(dimension)}&top=${top}`;
-        const response = await this.getList<{ Items: UsageSeries[] }>(`/v3.0/api/usage/timeseries/split?${query}`, signal);
-        return response.Items ?? [];
+        return whole(await this.mux.usage.getUsageTimeseriesSplit({ range, dimension, endpoint, model, top }, { signal })) as UsageSeries[];
     }
 
     /**
@@ -444,193 +339,105 @@ export class ApiClient {
      * @param tzOffsetMinutes The viewer's offset with JavaScript's sign (`new Date().getTimezoneOffset()`).
      */
     public getUsageHeatmap(range: string, tzOffsetMinutes: number, endpoint?: string, model?: string, signal?: AbortSignal): Promise<UsageHeatmap> {
-        return this.getJson<UsageHeatmap>(`/v3.0/api/usage/heatmap?${this.usageQuery(range, endpoint, model)}&tzOffsetMinutes=${Math.round(tzOffsetMinutes)}`, signal);
+        return this.mux.usage.getUsageHeatmap({ range, endpoint, model, tzOffsetMinutes: Math.round(tzOffsetMinutes) }, { signal }) as Promise<UsageHeatmap>;
     }
 
     /** Reads the failure counts by error code for a range, most frequent first. */
     public async getUsageErrors(range: string, endpoint?: string, model?: string, signal?: AbortSignal): Promise<UsageErrorCount[]> {
-        const response = await this.getList<{ Items: UsageErrorCount[] }>(`/v3.0/api/usage/errors?${this.usageQuery(range, endpoint, model)}`, signal);
-        return response.Items ?? [];
+        return whole(await this.mux.usage.getUsageErrors({ range, endpoint, model }, { signal }));
     }
 
     /** Reads the per-value totals of a dimension over a range. */
     public async getUsageBreakdown(range: string, dimension: string, endpoint?: string, model?: string, signal?: AbortSignal): Promise<UsageBreakdownRow[]> {
-        const query = `${this.usageQuery(range, endpoint, model)}&dimension=${encodeURIComponent(dimension)}`;
-        const response = await this.getList<{ Items: UsageBreakdownRow[] }>(`/v3.0/api/usage/breakdown?${query}`, signal);
-        return response.Items ?? [];
+        return whole(await this.mux.usage.getUsageBreakdown({ range, dimension, endpoint, model }, { signal })) as UsageBreakdownRow[];
     }
 
     /**
      * Reads one page of raw calls, newest first.
      *
-     * @param query A prebuilt events query string (`from=..&to=..&page=1&pageSize=50`, plus filters).
-     * @param signal Optional abort signal.
+     * @param query A prebuilt events query string (`fromUtc=..&toUtc=..&pageNumber=1&pageSize=50`, plus filters).
      */
-    public async getUsageEvents(query: string, signal?: AbortSignal): Promise<UsageEventPage> {
-        const response = await this.getJson<UsageEventPage>(`/v3.0/api/usage/events?${query}`, signal);
-        return { Items: response.Items ?? [], TotalCount: response.TotalCount ?? 0, PageNumber: response.PageNumber ?? 1, PageSize: response.PageSize ?? 0 };
+    public getUsageEvents(query: string, signal?: AbortSignal): Promise<UsageEventPage> {
+        const params = Object.fromEntries(new URLSearchParams(query));
+        return this.mux.usage.listUsageEvents(params, { signal });
     }
 
-    /** Reads the distinct endpoints/models for the usage filter controls. */
+    /** Reads the distinct endpoints, models, labels, and tags for the usage filter controls. */
     public getUsageFilters(signal?: AbortSignal): Promise<UsageFilters> {
-        return this.getJson<UsageFilters>('/v3.0/api/usage/filters', signal);
-    }
-
-    private usageQuery(range: string, endpoint?: string, model?: string): string {
-        const parts = [`range=${encodeURIComponent(range)}`];
-        if (endpoint) {
-            parts.push(`endpoint=${encodeURIComponent(endpoint)}`);
-        }
-        if (model) {
-            parts.push(`model=${encodeURIComponent(model)}`);
-        }
-        return parts.join('&');
+        return this.mux.usage.getUsageFilters({ signal });
     }
 
     /** Reads whether a turn's changes can be undone or redone in a working directory. */
     public getCheckpointStatus(workingDirectory: string, signal?: AbortSignal): Promise<CheckpointStatus> {
-        return this.getJson<CheckpointStatus>(`/v3.0/api/checkpoints?workingDirectory=${encodeURIComponent(workingDirectory)}`, signal);
+        return this.mux.checkpoints.getCheckpointStatus({ workingDirectory }, { signal });
     }
 
     /** Undoes the last turn's file changes in a working directory. */
     public undoCheckpoint(workingDirectory: string, signal?: AbortSignal): Promise<CheckpointActionResult> {
-        return this.sendJson<CheckpointActionResult>('POST', '/v3.0/api/checkpoints/undo', { WorkingDirectory: workingDirectory }, signal);
+        return this.mux.checkpoints.undoCheckpoint({ workingDirectory }, { signal });
     }
 
     /** Redoes an undone turn's file changes in a working directory. */
     public redoCheckpoint(workingDirectory: string, signal?: AbortSignal): Promise<CheckpointActionResult> {
-        return this.sendJson<CheckpointActionResult>('POST', '/v3.0/api/checkpoints/redo', { WorkingDirectory: workingDirectory }, signal);
+        return this.mux.checkpoints.redoCheckpoint({ workingDirectory }, { signal });
     }
 
     /** Answers an approval prompt raised during an interactive run. */
     public async approve(runId: string, toolCallId: string, decision: 'y' | 'always' | 'n', signal?: AbortSignal): Promise<void> {
-        await this.sendJson('POST', `/v3.0/api/runs/${encodeURIComponent(runId)}/approvals/${encodeURIComponent(toolCallId)}`, { decision }, signal);
+        await this.mux.chat.decideRunApproval(runId, toolCallId, { decision }, { signal });
     }
 
     /**
-     * Requests server-side cancellation of a run so it stops even if this client's stream is not aborted.
-     * Swallows a 404 (the run already finished or is unknown) so a redundant cancel is harmless.
-     *
-     * @param runId The run id from the stream's `run` event.
-     * @param signal An optional abort signal for the cancel request itself.
+     * Requests server-side cancellation of a run so it stops even if this client's stream is not aborted. Swallows a
+     * 404 (the run already finished or is unknown) so a redundant cancel is harmless.
      */
     public async cancelRun(runId: string, signal?: AbortSignal): Promise<void> {
         try {
-            await this.send('POST', `/v3.0/api/runs/${encodeURIComponent(runId)}/cancel`, undefined, signal);
+            await this.mux.runs.cancelRun(runId, { signal });
         } catch (error) {
-            if (error instanceof ApiError && error.status === 404) {
-                return;
+            if (!(error instanceof ApiError) || !error.isNotFound) {
+                throw error;
             }
-
-            throw error;
         }
     }
 
     /**
-     * Runs a streamed agentic turn, yielding each event as it arrives. The caller drives the loop and may
-     * abort via the signal; aborting closes the stream and drops the incomplete turn server-side.
+     * Runs a streamed agentic turn (`POST /v3.0/api/chat/stream`), yielding each event as the server names it. The
+     * caller may abort via the signal; aborting closes the stream and drops the incomplete turn server-side.
      *
-     * @param request The run request (endpoint, session id, working directory, messages).
-     * @param signal An abort signal to cancel the run.
-     * @returns An async iterable of typed stream events.
-     * @throws {ApiError} When the server rejects the request before streaming (for example a missing working directory).
+     * @throws {ApiError} When the server rejects the request before streaming.
      */
-    public async *streamChat(request: ChatStreamRequest, signal?: AbortSignal): AsyncGenerator<StreamEvent> {
-        const response = await fetch(this.url('/v3.0/api/chat/stream'), {
-            method: 'POST',
-            headers: this.headers({ 'Content-Type': 'application/json', Accept: 'text/event-stream' }),
-            body: JSON.stringify(request),
-            signal,
-        });
+    public streamChat(request: ChatStreamRequest, signal?: AbortSignal): AsyncGenerator<ChatStreamEvent, void, undefined> {
+        return this.mux.chatStream(request, { signal });
+    }
+}
 
-        if (!response.ok || !response.body) {
-            throw new ApiError(response.status, await this.safeText(response));
-        }
+/** The records of a page read with {@link WHOLE_PAGE_SIZE}. */
+function whole<T>(page: Page<T>): T[] {
+    return page.items ?? [];
+}
 
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = '';
-        for (;;) {
-            const { done, value } = await reader.read();
-            if (done) {
-                break;
+/**
+ * The fields of `after` that differ from `before`, comparing nested objects field by field so a section sends only
+ * what changed. Pure and exported for tests.
+ */
+export function settingsPatch(before: Record<string, unknown>, after: Record<string, unknown>): Record<string, unknown> {
+    const patch: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(after)) {
+        const prior = before[key];
+        if (isPlainObject(value) && isPlainObject(prior)) {
+            const nested = settingsPatch(prior, value);
+            if (Object.keys(nested).length > 0) {
+                patch[key] = nested;
             }
-
-            buffer += decoder.decode(value, { stream: true });
-            const drained = drainBuffer(buffer);
-            buffer = drained.rest;
-            for (const event of drained.events) {
-                yield event;
-            }
+        } else if (JSON.stringify(value) !== JSON.stringify(prior)) {
+            patch[key] = value;
         }
     }
 
-    // Applies a whole-list save as per-record writes: PUT for changed records, POST for new ones and copies, DELETE
-    // for records the list leaves out.
-    private async saveRecords<T extends SyncRecord>(base: string, current: T[], items: T[], signal?: AbortSignal): Promise<void> {
-        const writes: RecordWrite<T>[] = planRecordWrites(current, items, true);
-        for (const write of writes) {
-            const record = { ...write.record } as Record<string, unknown>;
-            delete record.Id;
-            if (write.kind === 'replace' && write.id) {
-                await this.sendJson('PUT', `${base}/${encodeURIComponent(write.id)}`, record, signal);
-            } else if (write.kind === 'delete' && write.id) {
-                await this.send('DELETE', `${base}/${encodeURIComponent(write.id)}`, undefined, signal);
-            } else {
-                await this.sendJson('POST', base, record, signal);
-            }
-        }
-    }
+    return patch;
+}
 
-    private async getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
-        return this.sendJson<T>('GET', path, undefined, signal);
-    }
-
-    // Reads a whole collection: the server pages every collection, so ask for the largest page.
-    private async getList<T>(path: string, signal?: AbortSignal): Promise<T> {
-        return this.sendJson<T>('GET', wholePage(path), undefined, signal);
-    }
-
-    private async sendJson<T>(method: string, path: string, body: unknown, signal?: AbortSignal): Promise<T> {
-        const response = await this.send(method, path, body, signal);
-        const text = await this.safeText(response);
-        return pascalize(text ? JSON.parse(text) : {}) as T;
-    }
-
-    private async send(method: string, path: string, body: unknown, signal?: AbortSignal): Promise<Response> {
-        const headers = this.headers(body === undefined ? {} : { 'Content-Type': 'application/json' });
-        const response = await fetch(this.url(path), {
-            method,
-            headers,
-            body: body === undefined ? undefined : JSON.stringify(body),
-            signal,
-        });
-
-        if (!response.ok) {
-            throw new ApiError(response.status, await this.safeText(response));
-        }
-
-        return response;
-    }
-
-    private headers(extra: Record<string, string>): Record<string, string> {
-        const headers: Record<string, string> = { ...extra };
-        if (this.apiKey) {
-            headers.Authorization = `Bearer ${this.apiKey}`;
-        }
-
-        return headers;
-    }
-
-    private url(path: string): string {
-        return `${this.baseUrl}${path}`;
-    }
-
-    private async safeText(response: Response): Promise<string> {
-        try {
-            return await response.text();
-        } catch {
-            return '';
-        }
-    }
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

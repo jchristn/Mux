@@ -9,7 +9,7 @@ import { composePrompt } from '../../src/context/composePrompt';
 import { FileContextResponse } from '../../src/api/types';
 
 function mapResponse(text: string): FileContextResponse {
-    return { Text: text, Mode: 'map', Inlined: false, OutlineEntryCount: 2, FromCache: false };
+    return { text: text, mode: 'map', inlined: false, outlineEntryCount: 2, fromCache: false };
 }
 
 test('computeInlineThresholdBytes scales with the context window and falls back when unknown', () => {

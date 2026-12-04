@@ -17,21 +17,27 @@ namespace Mux.Server.Documentation
         {
             s["MemoryDto"] = Obj(new Dictionary<string, M>
             {
-                ["name"] = Pstr("The memory's name (its slug)."),
+                ["id"] = Pstr("The memory id: its slug, unique within its scope."),
+                ["name"] = Pstr("The memory's name as written."),
                 ["scope"] = Pstr("`project` or `global`."),
                 ["description"] = Pstr("The one-line description shown in the prompt index."),
                 ["content"] = Pstr("The full text."),
                 ["createdUtc"] = Pstr("When it was created (UTC)."),
                 ["updatedUtc"] = Pstr("When it was last changed (UTC).")
-            }, new Dictionary<string, object?> { ["name"] = "test-command", ["scope"] = "project", ["description"] = "Run tests with dotnet test src/Mux.sln", ["content"] = "Run tests with dotnet test src/Mux.sln", ["createdUtc"] = "2026-10-08T12:00:00Z", ["updatedUtc"] = "2026-10-08T12:00:00Z" });
+            }, new Dictionary<string, object?> { ["id"] = "test-command", ["name"] = "test-command", ["scope"] = "project", ["description"] = "Run tests with dotnet test src/Mux.sln", ["content"] = "Run tests with dotnet test src/Mux.sln", ["createdUtc"] = "2026-10-08T12:00:00Z", ["updatedUtc"] = "2026-10-08T12:00:00Z" });
 
-            s["MemoryListDto"] = Obj(new Dictionary<string, M>
+            s["MemorySettingsDto"] = Obj(new Dictionary<string, M>
             {
                 ["workingDirectory"] = Pstr("The working directory the project scope was resolved for."),
                 ["projectKey"] = Pstr("The project scope's folder key."),
-                ["enabled"] = Pbool("Whether memory is enabled in settings."),
-                ["memories"] = Parr(Ref("MemoryDto"), "Project memories first, then global, newest first within each.")
-            }, new Dictionary<string, object?> { ["workingDirectory"] = "/src/app", ["projectKey"] = "app-1a2b3c4d5e6f", ["enabled"] = true, ["memories"] = new object[0] });
+                ["enabled"] = Pbool("Whether memory is enabled in settings.")
+            }, new Dictionary<string, object?> { ["workingDirectory"] = "/src/app", ["projectKey"] = "app-1a2b3c4d5e6f", ["enabled"] = true });
+
+            s["MemoryUpdateRequest"] = Obj(new Dictionary<string, M>
+            {
+                ["description"] = PstrNullable("One-line description. Blank derives one from the content."),
+                ["content"] = PstrNullable("The full text.")
+            }, new Dictionary<string, object?> { ["description"] = "Run tests with dotnet test", ["content"] = "Run tests with dotnet test src/Mux.sln" });
 
             s["MemorySaveRequestDto"] = Obj(new Dictionary<string, M>
             {

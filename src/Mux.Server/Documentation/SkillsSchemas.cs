@@ -54,10 +54,9 @@ namespace Mux.Server.Documentation
 
             s["SkillPackRequestDto"] = Obj(new Dictionary<string, M>
             {
-                ["pack"] = Pstr("The pack id (required)."),
                 ["skill"] = PstrNullable("One skill to install or remove; omit for the whole pack."),
                 ["force"] = Pbool("Reinstall this pack's copies, or remove edited ones.")
-            }, new Dictionary<string, object?> { ["pack"] = "engineering", ["skill"] = "tdd-guide", ["force"] = false });
+            }, new Dictionary<string, object?> { ["skill"] = "tdd-guide", ["force"] = false });
 
             s["SkillPackResultDto"] = Obj(new Dictionary<string, M>
             {
@@ -69,7 +68,8 @@ namespace Mux.Server.Documentation
 
             s["SkillDto"] = Obj(new Dictionary<string, M>
             {
-                ["name"] = Pstr("Skill id/name."),
+                ["id"] = Pstr("Skill id (its folder name)."),
+                ["name"] = Pstr("Skill name, the same as the id."),
                 ["title"] = Pstr("Human title."),
                 ["description"] = Pstr("Description."),
                 ["enabled"] = Pbool("Whether the skill is enabled."),
@@ -88,39 +88,28 @@ namespace Mux.Server.Documentation
                 ["category"] = "git", ["categoryOverridden"] = false, ["fileCategory"] = "git"
             });
 
-            s["SkillCategoryRequest"] = Obj(new Dictionary<string, M>
+            s["SkillCategoryRequestDto"] = Obj(new Dictionary<string, M>
             {
-                ["id"] = Pstr("The skill id/name."),
                 ["category"] = PstrNullable("The new category (normalized to kebab-case), or null or blank to clear the override.")
-            }, new Dictionary<string, object?> { ["id"] = "commit", ["category"] = "workflow" }, new List<string> { "id" }, "Set or clear a skill's category override.");
+            }, new Dictionary<string, object?> { ["category"] = "workflow" }, null, "Set or clear a skill's category override.");
 
             s["SkillCategoryCount"] = Obj(new Dictionary<string, M>
             {
                 ["category"] = Pstr("The category."),
-                ["count"] = Pint("Skills in it."),
+                ["count"] = Pint("Skills in it (0 for a canonical category no skill uses)."),
                 ["known"] = Pbool("Whether it is a canonical category.")
             }, new Dictionary<string, object?> { ["category"] = "review", ["count"] = 5, ["known"] = true });
 
-            s["SkillCategoriesDto"] = Obj(new Dictionary<string, M>
+            s["SkillEnabledRequest"] = Obj(new Dictionary<string, M>
             {
-                ["items"] = Parr(Ref("SkillCategoryCount"), "The categories in use."),
-                ["count"] = Pint("The number of categories in use."),
-                ["known"] = Parr(Pstr("A canonical category."), "The canonical categories, in the order clients should offer them.")
-            }, new Dictionary<string, object?> { ["items"] = new object[0], ["count"] = 0, ["known"] = new[] { "git", "review" } });
-
-            s["SkillToggleRequest"] = Obj(new Dictionary<string, M>
-            {
-                ["id"] = Pstr("The skill id/name."),
                 ["enabled"] = Pbool("Desired enabled state.")
-            }, new Dictionary<string, object?> { ["id"] = "commit", ["enabled"] = true }, new List<string> { "id", "enabled" }, "Enable or disable a skill.");
+            }, new Dictionary<string, object?> { ["enabled"] = true }, new List<string> { "enabled" }, "Enable or disable a skill.");
 
-            s["SkillEditRequest"] = Obj(new Dictionary<string, M>
+            s["SkillWriteRequest"] = Obj(new Dictionary<string, M>
             {
-                ["name"] = Pstr("Skill name (for create, or to target an edit)."),
-                ["id"] = Pstr("Skill id (to target an edit)."),
-                ["body"] = Pstr("The SKILL.md body.")
-            }, new Dictionary<string, object?> { ["name"] = "my-skill", ["id"] = "", ["body"] = "---\nname: my-skill\n---\n\nInstructions…" },
-               new List<string> { "body" }, "Create a skill or replace an existing skill's SKILL.md body.");
+                ["name"] = PstrNullable("Skill id for a create (letters, digits, dashes); ignored on replace."),
+                ["body"] = PstrNullable("The SKILL.md text.")
+            }, new Dictionary<string, object?> { ["name"] = "my-skill", ["body"] = "---\nname: my-skill\n---\n\nInstructions" }, null, "Create a skill or replace its SKILL.md.");
 
             s["ProjectTrustDto"] = Obj(new Dictionary<string, M>
             {

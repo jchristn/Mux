@@ -24,18 +24,18 @@ test('VS Code endpoint switch creates an inline notice and saves its transcript-
     const vscode = host();
     const { ChatViewProvider } = load('chat/ChatViewProvider.ts', vscode);
     const saves: any[] = [], events: any[] = [];
-    const client: any = { putSession: async (body: any) => { saves.push(body); return { Id: 'saved-session' }; } };
+    const client: any = { saveSession: async (body: any) => { saves.push(body); return { id: 'saved-session' }; } };
     const provider = new ChatViewProvider({}, { getClient: async () => client });
     provider.view = { webview: { postMessage: (event: any) => events.push(event) } };
     await provider.recordModelSwitch('homedns-gpt', 'gpt-oss-20b');
     assert.equal(events[0].type, 'modelSwitch');
     assert.equal(events[0].message, 'Switched to endpoint homedns-gpt (gpt-oss-20b)');
-    assert.equal(saves[0].Messages[0].DisplayOnly, true);
+    assert.equal(saves[0].messages[0].displayOnly, true);
     assert.equal(provider.sessionId, 'saved-session');
     await provider.onMessage({ type: 'ready' });
     assert.equal(events.at(-1).messages[0].displayOnly, true);
     provider.startSessionSync = () => {};
-    client.getSessionDetail = async () => ({ Id: 'saved-session', Title: 'Demo', Messages: saves[0].Messages });
+    client.getSessionDetail = async () => ({ id: 'saved-session', title: 'Demo', messages: saves[0].messages });
     await provider.loadSession('saved-session');
     assert.equal(provider.history[0].displayOnly, true);
     assert.equal(events.at(-1).type, 'load');
@@ -51,7 +51,7 @@ test('VS Code picker reports actual changes and ignores choosing the same endpoi
     };
     const { EndpointPicker } = load('config/endpointPicker.ts', vscode);
     const picker = new EndpointPicker({ getClient: async () => ({ getEndpoints: async () => [
-        { Name: 'A', Model: 'model-A', IsDefault: true }, { Name: 'B', Model: 'model-B' }
+        { name: 'A', model: 'model-A', isDefault: true }, { name: 'B', model: 'model-B' }
     ] }) }, async (endpoint: string, model: string) => { changes.push(endpoint + ':' + model); });
     await picker.pick();
     assert.deepEqual(changes, ['B:model-B']);
@@ -63,7 +63,7 @@ test('VS Code waits for an active response before persisting a model switch', as
     const { ChatViewProvider } = load('chat/ChatViewProvider.ts', host());
     const saves: any[] = [];
     const provider = new ChatViewProvider({}, { getClient: async () => ({
-        putSession: async (body: any) => { saves.push(body); return { Id: 'session-1' }; }
+        saveSession: async (body: any) => { saves.push(body); return { id: 'session-1' }; }
     }) });
     let finish!: () => void;
     provider.turnFinished = new Promise<void>(resolve => { finish = resolve; });
@@ -73,7 +73,7 @@ test('VS Code waits for an active response before persisting a model switch', as
     assert.equal(saves.length, 0);
     provider.history.push({ role: 'assistant', content: 'finished' });
     finish(); await saved;
-    assert.equal(saves[0].Messages.length, 3);
-    assert.equal(saves[0].Messages[1].DisplayOnly, true);
-    assert.equal(saves[0].Messages[2].Role, 'assistant');
+    assert.equal(saves[0].messages.length, 3);
+    assert.equal(saves[0].messages[1].displayOnly, true);
+    assert.equal(saves[0].messages[2].role, 'assistant');
 });

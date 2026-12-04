@@ -4,219 +4,149 @@ namespace Mux.Server.Routes
     using System.Collections.Generic;
     using System.IO;
     using System.Linq;
-    using System.Text.Json;
     using System.Threading.Tasks;
     using Mux.Core.Models;
     using Mux.Core.Settings;
     using Mux.Core.Skills;
+    using Mux.Server.Exceptions;
     using Mux.Server.Http;
     using Mux.Server.Models;
-    using WatsonWebserver;
+    using WatsonWebserver.Core;
 
     /// <summary>
-    /// Routes over the user's skills: a list with per-skill enablement, the SKILL.md body for one skill,
-    /// enable/disable, and delete. Backed by <see cref="SkillLoader"/> and <see cref="SkillManager"/>.
+    /// Routes over installed skills (<c>/v3.0/api/skills</c> and <c>/v3.0/api/skill-categories</c>): a paged list, one
+    /// skill with its body, create, replace the SKILL.md, enable or disable, set the category, delete, expand a
+    /// <c>/skill</c> invocation, and the category counts. A skill's id is its folder name.
+    /// <para>Thread safety: register once; handlers are safe to run concurrently.</para>
     /// </summary>
     public sealed class SkillRoutes
     {
-        private static readonly JsonSerializerOptions _JsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        #region Private-Members
 
-        private readonly string? _ApiKey;
+        private const string Base = "/v3.0/api/skills";
 
-        /// <summary>Instantiate.</summary>
-        /// <param name="apiKey">Configured API key, or null for no-auth.</param>
-        public SkillRoutes(string? apiKey)
-        {
-            _ApiKey = apiKey;
-        }
+        private readonly ListPager<SkillDto> _Pager = new ListPager<SkillDto>()
+            .Sort("id", s => s.Id).Sort("title", s => s.Title).Sort("category", s => s.Category)
+            .Search(s => s.Id).Search(s => s.Title).Search(s => s.Description);
 
-        /// <summary>Register routes.</summary>
+        private readonly ListPager<SkillCategoryCount> _CategoryPager = new ListPager<SkillCategoryCount>()
+            .Sort("category", c => c.Category).Sort("count", c => c.Count).Search(c => c.Category);
+
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// Register routes.
+        /// </summary>
         /// <param name="routes">The route builder.</param>
+        /// <exception cref="ArgumentNullException">routes is null.</exception>
         public void Register(RouteBuilder routes)
         {
             if (routes == null) throw new ArgumentNullException(nameof(routes));
-
-            routes.Get("/v3.0/api/skills", async (req) =>
-            {
-                List<SkillDto> items = LoadSkills(includeBody: false);
-                req.Http.Response.StatusCode = 200;
-                return await Task.FromResult<object>(new ListResponse<SkillDto>(items)).ConfigureAwait(false);
-            }, Documentation.SkillsApiDoc.List);
-
-            routes.Get("/v3.0/api/skills/detail", async (req) =>
-            {
-                string? id = req.Http.Request.Query.Elements["id"];
-                if (string.IsNullOrWhiteSpace(id)) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "An 'id' query parameter is required."); }
-
-                SkillDto? found = LoadSkills(includeBody: true).FirstOrDefault(s => string.Equals(s.Name, id, StringComparison.OrdinalIgnoreCase));
-                if (found == null) { req.Http.Response.StatusCode = 404; return (object)new ApiError("NotFound", "No skill named " + id + "."); }
-                req.Http.Response.StatusCode = 200;
-                return await Task.FromResult<object>(found).ConfigureAwait(false);
-            }, Documentation.SkillsApiDoc.Detail);
-
-            // Expand "/<skill> args" into the message that runs the skill, as every surface does. Body
-            // { "input": "/code-review main", "workingDirectory": "..." }; an unmatched input returns Matched=false.
-            routes.Post("/v3.0/api/skills/expand", async (req) =>
-            {
-                SkillExpandRequestDto? dto;
-                try { dto = JsonSerializer.Deserialize<SkillExpandRequestDto>(req.Http.Request.DataAsString ?? string.Empty, _JsonOptions); }
-                catch (Exception) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "Request body is not valid JSON."); }
-                if (dto == null || string.IsNullOrWhiteSpace(dto.Input)) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "An 'input' is required."); }
-
-                string workingDirectory = string.IsNullOrWhiteSpace(dto.WorkingDirectory) ? Directory.GetCurrentDirectory() : dto.WorkingDirectory!;
-                if (!Directory.Exists(workingDirectory)) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "workingDirectory does not exist: " + workingDirectory); }
-
-                SkillExpandResponseDto response = new SkillExpandResponseDto();
-                MuxSettings settings = LoadSettingsSafe();
-                if (settings.SkillsEnabled && SkillInvocationExpander.TryParse(dto.Input, out string name, out string arguments))
-                {
-                    using (SkillRuntime runtime = SkillRuntime.FromSettings(settings, () => { }))
-                    {
-                        await runtime.RefreshNowAsync(req.Http.Token).ConfigureAwait(false);
-                        if (runtime.TryGetSkill(name, workingDirectory, out Skill skill) && skill.Manifest.UserInvocable)
-                        {
-                            SkillInvocation invocation = SkillInvocationExpander.Expand(skill, arguments);
-                            response.Matched = true;
-                            response.Skill = invocation.SkillName;
-                            response.Arguments = invocation.Arguments;
-                            response.Prompt = invocation.Prompt;
-                            response.IsPlaybook = invocation.IsPlaybook;
-                        }
-                    }
-                }
-
-                req.Http.Response.StatusCode = 200;
-                return (object)response;
-            }, Documentation.SkillsApiDoc.Expand);
-
-            // Toggle enablement: body { "id": "...", "enabled": true }.
-            routes.Put("/v3.0/api/skills/enabled", async (req) =>
-            {
-                ToggleDto? dto;
-                try { dto = JsonSerializer.Deserialize<ToggleDto>(req.Http.Request.DataAsString ?? string.Empty, _JsonOptions); }
-                catch (Exception) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "Request body is not valid JSON."); }
-                if (dto == null || string.IsNullOrWhiteSpace(dto.Id)) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "An 'id' is required."); }
-
-                try
-                {
-                    new SkillManager(SkillsDir()).SetEnabled(dto.Id, dto.Enabled);
-                    req.Http.Response.StatusCode = 200;
-                    return await Task.FromResult<object>(new ListResponse<SkillDto>(LoadSkills(includeBody: false))).ConfigureAwait(false);
-                }
-                catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("SaveFailed", ex.Message); }
-            }, Documentation.SkillsApiDoc.Enabled);
-
-            // Set or clear a skill's category override: body { "id": "...", "category": "review" }; a null or blank
-            // category clears it. SKILL.md is never rewritten.
-            routes.Put("/v3.0/api/skills/category", async (req) =>
-            {
-                SkillCategoryRequestDto? dto;
-                try { dto = JsonSerializer.Deserialize<SkillCategoryRequestDto>(req.Http.Request.DataAsString ?? string.Empty, _JsonOptions); }
-                catch (Exception) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "Request body is not valid JSON."); }
-                if (dto == null || string.IsNullOrWhiteSpace(dto.Id)) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "An 'id' is required."); }
-                if (!SkillCategories.TryParse(dto.Category, out string? _, out string error)) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", error); }
-
-                string dir = SkillsDir();
-                if (!SkillManager.IsValidId(dto.Id) || !File.Exists(Path.Combine(dir, dto.Id, "SKILL.md")))
-                {
-                    req.Http.Response.StatusCode = 404;
-                    return (object)new ApiError("NotFound", "No skill named " + dto.Id + ".");
-                }
-
-                try
-                {
-                    new SkillManager(dir).SetCategory(dto.Id, dto.Category);
-                    SkillDto? updated = LoadSkills(includeBody: false).FirstOrDefault(s => string.Equals(s.Name, dto.Id, StringComparison.OrdinalIgnoreCase));
-                    req.Http.Response.StatusCode = 200;
-                    return await Task.FromResult<object>(updated!).ConfigureAwait(false);
-                }
-                catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("SaveFailed", ex.Message); }
-            }, Documentation.SkillsApiDoc.Category);
-
-            routes.Get("/v3.0/api/skills/categories", async (req) =>
-            {
-                string dir = SkillsDir();
-                List<Skill> skills = Directory.Exists(dir) ? new List<Skill>(new SkillLoader(dir).Discover()) : new List<Skill>();
-                SkillCategories.ApplyOverrides(skills);
-                List<SkillCategoryCount> counts = SkillCategories.Count(skills);
-                req.Http.Response.StatusCode = 200;
-                return await Task.FromResult<object>(new SkillCategoriesDto { Items = counts, Count = counts.Count, Known = new List<string>(SkillCategories.Known) }).ConfigureAwait(false);
-            }, Documentation.SkillsApiDoc.Categories);
-
-            routes.Delete("/v3.0/api/skills", async (req) =>
-            {
-                string? id = req.Http.Request.Query.Elements["id"];
-                if (string.IsNullOrWhiteSpace(id)) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "An 'id' query parameter is required."); }
-
-                try
-                {
-                    new SkillManager(SkillsDir()).Remove(id);
-                    req.Http.Response.StatusCode = 200;
-                    return await Task.FromResult<object>(new ListResponse<SkillDto>(LoadSkills(includeBody: false))).ConfigureAwait(false);
-                }
-                catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("DeleteFailed", ex.Message); }
-            }, Documentation.SkillsApiDoc.Delete);
-
-            // Create a new skill: body { "name": "...", "body": "<SKILL.md text>" }.
-            routes.Post("/v3.0/api/skills", async (req) =>
-            {
-                SkillEditDto? dto;
-                try { dto = JsonSerializer.Deserialize<SkillEditDto>(req.Http.Request.DataAsString ?? string.Empty, _JsonOptions); }
-                catch (Exception) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "Request body is not valid JSON."); }
-                if (dto == null || string.IsNullOrWhiteSpace(dto.Name)) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "A 'name' is required."); }
-                if (!Mux.Core.Skills.SkillManager.IsValidId(dto.Name)) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "Skill name must be a valid folder id (letters, digits, dashes)."); }
-
-                try
-                {
-                    string skillsDir = SkillsDir();
-                    if (Directory.Exists(Path.Combine(skillsDir, dto.Name))) { req.Http.Response.StatusCode = 409; return (object)new ApiError("Conflict", "A skill named '" + dto.Name + "' already exists."); }
-                    string dir = new SkillManager(skillsDir).Create(new Mux.Core.Models.SkillScaffold { Id = dto.Name, Title = dto.Name, Description = string.Empty, Mutating = true, Interpreter = "pwsh" });
-                    if (!string.IsNullOrWhiteSpace(dto.Body))
-                    {
-                        File.WriteAllText(Path.Combine(dir, "SKILL.md"), dto.Body);
-                    }
-
-                    req.Http.Response.StatusCode = 200;
-                    return await Task.FromResult<object>(new ListResponse<SkillDto>(LoadSkills(includeBody: false))).ConfigureAwait(false);
-                }
-                catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("CreateFailed", ex.Message); }
-            }, Documentation.SkillsApiDoc.Create);
-
-            // Overwrite a skill's SKILL.md: body { "id": "...", "body": "..." }.
-            routes.Put("/v3.0/api/skills/body", async (req) =>
-            {
-                SkillEditDto? dto;
-                try { dto = JsonSerializer.Deserialize<SkillEditDto>(req.Http.Request.DataAsString ?? string.Empty, _JsonOptions); }
-                catch (Exception) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "Request body is not valid JSON."); }
-                string id = dto?.Id ?? dto?.Name ?? string.Empty;
-                if (string.IsNullOrWhiteSpace(id)) { req.Http.Response.StatusCode = 400; return (object)new ApiError("BadRequest", "An 'id' is required."); }
-
-                try
-                {
-                    string dir = Path.Combine(SkillsDir(), id);
-                    if (!Directory.Exists(dir)) { req.Http.Response.StatusCode = 404; return (object)new ApiError("NotFound", "No skill named " + id + "."); }
-                    File.WriteAllText(Path.Combine(dir, "SKILL.md"), dto?.Body ?? string.Empty);
-                    req.Http.Response.StatusCode = 200;
-                    return await Task.FromResult<object>(new ListResponse<SkillDto>(LoadSkills(includeBody: false))).ConfigureAwait(false);
-                }
-                catch (Exception ex) { req.Http.Response.StatusCode = 500; return (object)new ApiError("SaveFailed", ex.Message); }
-            }, Documentation.SkillsApiDoc.BodyPut);
+            routes.Add(HttpMethod.GET, Base, RouteOperationEnum.Read, Documentation.SkillsApiDoc.List, ListAsync);
+            routes.Add(HttpMethod.POST, Base, RouteOperationEnum.Write, Documentation.SkillsApiDoc.Create, CreateAsync);
+            routes.Add(HttpMethod.POST, Base + "/expand", RouteOperationEnum.Read, Documentation.SkillsApiDoc.Expand, SkillExpansion.ExpandAsync);
+            routes.Add(HttpMethod.GET, Base + "/{id}", RouteOperationEnum.Read, Documentation.SkillsApiDoc.Detail, GetAsync);
+            routes.Add(HttpMethod.PUT, Base + "/{id}", RouteOperationEnum.Write, Documentation.SkillsApiDoc.BodyPut, ReplaceAsync);
+            routes.Add(HttpMethod.DELETE, Base + "/{id}", RouteOperationEnum.Write, Documentation.SkillsApiDoc.Delete, DeleteAsync);
+            routes.Add(HttpMethod.PUT, Base + "/{id}/enabled", RouteOperationEnum.Write, Documentation.SkillsApiDoc.Enabled, EnabledAsync);
+            routes.Add(HttpMethod.PUT, Base + "/{id}/category", RouteOperationEnum.Write, Documentation.SkillsApiDoc.Category, CategoryAsync);
+            routes.Add(HttpMethod.GET, "/v3.0/api/skill-categories", RouteOperationEnum.Read, Documentation.SkillsApiDoc.Categories, CategoriesAsync);
         }
 
-        private object Unauthorized() => new ApiError("Unauthorized", "Authentication required.");
+        #endregion
 
-        private sealed class SkillEditDto
+        #region Private-Methods
+
+        private Task ListAsync(HttpContextBase ctx)
         {
-            public string Name { get; set; } = string.Empty;
-
-            public string Id { get; set; } = string.Empty;
-
-            public string Body { get; set; } = string.Empty;
+            string? category = Api.DecodedQuery(ctx, "category");
+            bool? enabled = ListQueryParser.Bool(ctx, "enabled");
+            IEnumerable<SkillDto> items = LoadSkills(false);
+            if (category != null) items = items.Where(s => String.Equals(s.Category, category, StringComparison.OrdinalIgnoreCase));
+            if (enabled.HasValue) items = items.Where(s => s.Enabled == enabled.Value);
+            return Api.OkAsync(ctx, _Pager.Page(ctx, items));
         }
 
-        private static MuxSettings LoadSettingsSafe()
+        private Task GetAsync(HttpContextBase ctx)
         {
-            try { return SettingsLoader.LoadSettings(); } catch (Exception) { return new MuxSettings(); }
+            return Api.OkAsync(ctx, Find(Api.Path(ctx, "id"), true));
+        }
+
+        private Task CreateAsync(HttpContextBase ctx)
+        {
+            SkillWriteRequest body = Api.ReadJson<SkillWriteRequest>(ctx);
+            if (String.IsNullOrWhiteSpace(body.Name)) throw InvalidInputException.Required("name");
+            string name = body.Name.Trim();
+            if (!SkillManager.IsValidId(name)) throw InvalidInputException.ForField("name", "Invalid", "A skill name must be a folder id of letters, digits, and dashes.");
+            string skillsDir = SkillsDir();
+            if (Directory.Exists(Path.Combine(skillsDir, name)))
+            {
+                throw new ConflictException(ErrorCodes.Conflict, "A skill named '" + name + "' already exists.") { DetailCode = "Duplicate", Field = "name" };
+            }
+
+            string dir = new SkillManager(skillsDir).Create(new SkillScaffold { Id = name, Title = name, Description = String.Empty, Mutating = true, Interpreter = "pwsh" });
+            if (!String.IsNullOrWhiteSpace(body.Body)) File.WriteAllText(Path.Combine(dir, "SKILL.md"), body.Body);
+            return Api.CreatedAsync(ctx, Find(name, true));
+        }
+
+        private Task ReplaceAsync(HttpContextBase ctx)
+        {
+            SkillDto existing = Find(Api.Path(ctx, "id"), false);
+            SkillWriteRequest body = Api.ReadJson<SkillWriteRequest>(ctx);
+            if (body.Body == null) throw InvalidInputException.Required("body");
+            File.WriteAllText(Path.Combine(SkillsDir(), existing.Id, "SKILL.md"), body.Body);
+            return Api.OkAsync(ctx, Find(existing.Id, true));
+        }
+
+        private Task DeleteAsync(HttpContextBase ctx)
+        {
+            SkillDto existing = Find(Api.Path(ctx, "id"), true);
+            new SkillManager(SkillsDir()).Remove(existing.Id);
+            return Api.OkAsync(ctx, existing);
+        }
+
+        private Task EnabledAsync(HttpContextBase ctx)
+        {
+            SkillDto existing = Find(Api.Path(ctx, "id"), false);
+            SkillEnabledRequest body = Api.ReadJson<SkillEnabledRequest>(ctx);
+            if (!body.Enabled.HasValue) throw InvalidInputException.Required("enabled");
+            new SkillManager(SkillsDir()).SetEnabled(existing.Id, body.Enabled.Value);
+            return Api.OkAsync(ctx, Find(existing.Id, false));
+        }
+
+        private Task CategoryAsync(HttpContextBase ctx)
+        {
+            SkillDto existing = Find(Api.Path(ctx, "id"), false);
+            SkillCategoryRequestDto body = Api.ReadJson<SkillCategoryRequestDto>(ctx);
+            if (!SkillCategories.TryParse(body.Category, out string? _, out string error)) throw InvalidInputException.ForField("category", "Invalid", error);
+            new SkillManager(SkillsDir()).SetCategory(existing.Id, body.Category);
+            return Api.OkAsync(ctx, Find(existing.Id, false));
+        }
+
+        private Task CategoriesAsync(HttpContextBase ctx)
+        {
+            string dir = SkillsDir();
+            List<Skill> skills = Directory.Exists(dir) ? new List<Skill>(new SkillLoader(dir).Discover()) : new List<Skill>();
+            SkillCategories.ApplyOverrides(skills);
+            List<SkillCategoryCount> counts = SkillCategories.Count(skills);
+            List<SkillCategoryCount> items = new List<SkillCategoryCount>();
+            foreach (string known in SkillCategories.Known)
+            {
+                SkillCategoryCount? used = counts.FirstOrDefault(c => String.Equals(c.Category, known, StringComparison.OrdinalIgnoreCase));
+                items.Add(new SkillCategoryCount { Category = known, Count = used?.Count ?? 0, Known = true });
+            }
+
+            items.AddRange(counts.Where(c => !items.Any(i => String.Equals(i.Category, c.Category, StringComparison.OrdinalIgnoreCase))));
+            return Api.OkAsync(ctx, _CategoryPager.Page(ctx, items));
+        }
+
+        private static SkillDto Find(string id, bool includeBody)
+        {
+            SkillDto? found = LoadSkills(includeBody).FirstOrDefault(s => String.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase));
+            if (found == null) throw new ResourceNotFoundException("No skill has id '" + id + "'.");
+            return found;
         }
 
         private static string SkillsDir()
@@ -230,13 +160,13 @@ namespace Mux.Server.Routes
         {
             string dir = SkillsDir();
             if (!Directory.Exists(dir)) return new List<SkillDto>();
-
             Dictionary<string, bool> enabled = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
             Dictionary<string, string> categories = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (SkillIndexEntry entry in SettingsLoader.LoadSkillIndex())
             {
-                if (!string.IsNullOrWhiteSpace(entry.Id)) enabled[entry.Id] = entry.Enabled;
-                if (!string.IsNullOrWhiteSpace(entry.Id) && !string.IsNullOrWhiteSpace(entry.Category)) categories[entry.Id] = entry.Category!;
+                if (String.IsNullOrWhiteSpace(entry.Id)) continue;
+                enabled[entry.Id] = entry.Enabled;
+                if (!String.IsNullOrWhiteSpace(entry.Category)) categories[entry.Id] = entry.Category!;
             }
 
             List<SkillDto> result = new List<SkillDto>();
@@ -246,6 +176,7 @@ namespace Mux.Server.Routes
                 skill.CategoryOverride = categories.TryGetValue(skill.Manifest.Name, out string? overrideCategory) ? overrideCategory : null;
                 result.Add(new SkillDto
                 {
+                    Id = skill.Manifest.Name,
                     Name = skill.Manifest.Name,
                     Title = skill.Manifest.Title,
                     Description = skill.Manifest.Description,
@@ -264,11 +195,6 @@ namespace Mux.Server.Routes
             return result;
         }
 
-        private sealed class ToggleDto
-        {
-            public string Id { get; set; } = string.Empty;
-
-            public bool Enabled { get; set; }
-        }
+        #endregion
     }
 }
