@@ -32,6 +32,16 @@ namespace Mux.Publisher.Publishing
 
         /// <summary>Captured standard error.</summary>
         public string StandardError { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Captured standard output followed by standard error, trimmed, for failure messages. Tools such as
+        /// <c>dotnet publish</c> write their errors to standard output, so standard error alone can be empty.
+        /// Never null; empty when the process wrote nothing.
+        /// </summary>
+        public string CombinedOutput
+        {
+            get { return (StandardOutput.TrimEnd() + Environment.NewLine + StandardError.TrimEnd()).Trim(); }
+        }
     }
 
     /// <summary>The default <see cref="IProcessRunner"/> backed by <see cref="Process"/>.</summary>

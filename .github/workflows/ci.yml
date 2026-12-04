@@ -1,6 +1,6 @@
 name: CI
 
-# Runs on every push to any branch (feature/v3.0.0 included) and on every pull request, with no path filters.
+# Runs on every push to any branch and on every pull request, with no path filters.
 #
 # - test: the Touchstone console runner executes every suite on net10.0, as a matrix of operating systems.
 # - adapters: the xUnit v3 (Test.Xunit3) and NUnit hosts run the same suites through their test frameworks.
@@ -17,9 +17,9 @@ name: CI
 #   and tools/i18n/gen.js --check (the VS Code string files match the catalog). See docs/I18N.md.
 # The VS Code extension builds and tests in vscode-extension.yml, which also runs on every push and pull request.
 #
-# Mux 3.0.0 (feature/v3.0.0) builds against an unpublished MuxCloud.Protocol, so every job that builds checks out
-# MuxCloud's feature/v3.0.0 into .muxcloud and points MuxCloudRoot at it. Once MuxCloud.Protocol 3.0.0 is on NuGet
-# and the branches merge, drop the extra checkout and the MuxCloudRoot variable.
+# Mux 3.0.0 builds against an unpublished MuxCloud.Protocol, so every job that builds checks out MuxCloud's main
+# into .muxcloud and points MuxCloudRoot at it. Once MuxCloud.Protocol 3.0.0 is on NuGet, drop the extra checkout
+# and the MuxCloudRoot variable (release.yml carries the same checkout).
 
 on:
   push:
@@ -53,7 +53,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: jchristn/MuxCloud
-          ref: feature/v3.0.0
+          ref: main
           path: .muxcloud
 
       - name: Set up .NET 10.0
@@ -160,7 +160,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: jchristn/MuxCloud
-          ref: feature/v3.0.0
+          ref: main
           path: .muxcloud
 
       - name: Set up .NET 10.0
@@ -217,7 +217,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: jchristn/MuxCloud
-          ref: feature/v3.0.0
+          ref: main
           path: .muxcloud
 
       - name: Set up .NET 10.0
@@ -360,7 +360,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: jchristn/MuxCloud
-          ref: feature/v3.0.0
+          ref: main
           path: .muxcloud
 
       - name: Set up .NET 10.0

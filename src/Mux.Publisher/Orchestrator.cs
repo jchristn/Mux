@@ -269,7 +269,7 @@ namespace Mux.Publisher
                 if (result.ExitCode != 0 && !command.ContinueOnError)
                 {
                     throw new InvalidOperationException(
-                        "Command failed (" + command.Executable + ", exit " + result.ExitCode + "): " + command.Description + Environment.NewLine + result.StandardError);
+                        "Command failed (" + command.Executable + ", exit " + result.ExitCode + "): " + command.Description + Environment.NewLine + result.CombinedOutput);
                 }
 
                 if (result.ExitCode != 0)

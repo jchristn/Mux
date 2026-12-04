@@ -1,3 +1,7 @@
+# Check every text file out with LF on every OS. Windows runners (and most Windows git installs) set
+# core.autocrlf=true, which otherwise rewrites text files to CRLF in the working tree; generated-file checks
+# (tools/i18n/gen.js --check) and tests that read source text expect the committed LF bytes.
+* text=auto eol=lf
 *.sh text eol=lf
 *.bat text eol=crlf
 *.cmd text eol=crlf

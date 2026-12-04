@@ -36,6 +36,11 @@ concurrency:
 env:
   DOTNET_NOLOGO: "1"
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  # Mux 3.0.0 builds against an unpublished MuxCloud.Protocol: the jobs that build check MuxCloud's main out into
+  # .muxcloud, and MSBuild reads this variable as the MuxCloudRoot property (src/Directory.Build.props). Without it
+  # restore looks for MuxCloud.Protocol 3.0.0 on NuGet and every dotnet publish fails (NU1102). Drop the checkout and
+  # this variable once MuxCloud.Protocol 3.0.0 is on NuGet.
+  MuxCloudRoot: ${{ github.workspace }}/.muxcloud
 
 jobs:
   version:
@@ -86,6 +91,13 @@ jobs:
       MUX_RELEASE_VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v7
+
+      - name: Checkout MuxCloud (MuxCloud.Protocol source)
+        uses: actions/checkout@v7
+        with:
+          repository: jchristn/MuxCloud
+          ref: main
+          path: .muxcloud
 
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
@@ -325,6 +337,13 @@ jobs:
       GPG_SIGNING_KEYID: ${{ secrets.GPG_KEYID }}
     steps:
       - uses: actions/checkout@v7
+
+      - name: Checkout MuxCloud (MuxCloud.Protocol source)
+        uses: actions/checkout@v7
+        with:
+          repository: jchristn/MuxCloud
+          ref: main
+          path: .muxcloud
 
       - name: Set up .NET
         uses: actions/setup-dotnet@v6

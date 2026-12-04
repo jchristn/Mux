@@ -106,7 +106,8 @@ function build() {
 const stale = [];
 for (const file of build()) {
   const target = path.join(extensionDir, file.rel);
-  const current = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null;
+  // Compare without line endings: a Windows checkout can hold CRLF copies of the LF files this script writes.
+  const current = fs.existsSync(target) ? fs.readFileSync(target, 'utf8').replace(/\r\n/g, '\n') : null;
   if (current === file.text) continue;
   if (checkMode) {
     stale.push(file.rel.split(path.sep).join('/'));

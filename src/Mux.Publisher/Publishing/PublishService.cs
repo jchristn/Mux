@@ -129,7 +129,7 @@ namespace Mux.Publisher.Publishing
             ProcessResult result = await _runner.RunAsync("dotnet", args, repoRoot, ct).ConfigureAwait(false);
             if (result.ExitCode != 0)
             {
-                throw new InvalidOperationException("dotnet publish failed (" + rid + "): exit " + result.ExitCode + Environment.NewLine + result.StandardError);
+                throw new InvalidOperationException("dotnet publish failed (" + rid + "): exit " + result.ExitCode + Environment.NewLine + result.CombinedOutput);
             }
 
             // The CLI ships as `mux` in its own archives too (Homebrew, Scoop, and the plain archive all expect it).

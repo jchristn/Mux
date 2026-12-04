@@ -3,6 +3,7 @@ namespace Test.Shared.Suites
     using System;
     using System.Collections.Generic;
     using System.IO;
+    using System.Text.Json;
     using System.Text.RegularExpressions;
     using System.Threading;
     using System.Threading.Tasks;
@@ -82,7 +83,10 @@ namespace Test.Shared.Suites
                 server.RegisterStreamingResponse("locale test", new List<string> { AgentTestHarness.BuildTextSseChunk("Answer text.") });
                 server.Start();
                 CliInvocationResult result = CliRunner.Invoke(args(config, server.BaseUrl));
-                return _Volatile.Replace(result.StdOut.Replace(config, "<config>").Replace(server.BaseUrl, "<base>"), "$1\"<v>\"");
+                // JSON documents carry the path escaped (each Windows backslash doubled), so mask that form as well as the raw one.
+                string escapedConfig = JsonEncodedText.Encode(config).ToString();
+                string stdout = result.StdOut.Replace(escapedConfig, "<config>").Replace(config, "<config>").Replace(server.BaseUrl, "<base>");
+                return _Volatile.Replace(stdout, "$1\"<v>\"");
             }
             finally
             {

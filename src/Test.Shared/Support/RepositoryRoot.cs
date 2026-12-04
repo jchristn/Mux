@@ -40,16 +40,18 @@ namespace Test.Shared.Support
         }
 
         /// <summary>
-        /// Read a repository file as text.
+        /// Read a repository file as text, with line endings normalized to <c>\n</c> so callers can match multi-line
+        /// source text the same way on every OS (a Windows checkout made before <c>.gitattributes</c> pinned LF, or
+        /// with <c>core.autocrlf=true</c> overriding it, holds CRLF).
         /// </summary>
         /// <param name="relativePath">Path below the repository root, with forward slashes.</param>
-        /// <returns>File contents.</returns>
+        /// <returns>File contents with every <c>\r\n</c> replaced by <c>\n</c>.</returns>
         /// <exception cref="FileNotFoundException">The file does not exist.</exception>
         public static string ReadText(string relativePath)
         {
             string path = Combine(relativePath);
             if (!File.Exists(path)) throw new FileNotFoundException("Repository file " + relativePath + " was not found under " + Path + ".", path);
-            return File.ReadAllText(path);
+            return File.ReadAllText(path).Replace("\r\n", "\n", StringComparison.Ordinal);
         }
 
         private static string Find()
