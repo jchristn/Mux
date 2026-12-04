@@ -49,9 +49,45 @@ function muxPalettes(){return Promise.all([muxRaw("/v3.0/api/palettes"),muxRaw("
 function muxHooks(){return Promise.all([muxList("/v3.0/api/hooks"),muxList("/v3.0/api/commands")]).then(function(r){return {Hooks:r[0].Items,Commands:r[1].Items};});}
 function muxPricing(){return muxRaw("/v3.0/api/pricing/models").then(function(r){var m={};(r.items||[]).forEach(function(p){m[p.modelId]={inputPerMTok:p.inputPerMTok,cachedInputPerMTok:p.cachedInputPerMTok,outputPerMTok:p.outputPerMTok};});_muxCache.pricing=m;return {version:"",models:m};});}
 function muxKeybindings(){return muxList("/v3.0/api/keybindings");}
+function muxText(path){return MUX_AUTH.then(function(){return fetch(BASE+path);}).then(function(r){return r.text().then(function(t){
+  if(r.status===401)muxSignInAgain();if(!r.ok){var j=null;try{j=JSON.parse(t);}catch(e){}var err=new Error((j&&j.message)||("HTTP "+r.status));err.status=r.status;throw err;}return t;});});}
+/* Usage queries: inclusive Unix-millisecond from/to become ISO fromUtc and exclusive toUtc; page becomes pageNumber. */
+function muxUsageQuery(path){var i=path.indexOf("?");if(i<0)return path;
+  return path.slice(0,i+1)+path.slice(i+1).split("&").map(function(kv){var e=kv.indexOf("="),k=e<0?kv:kv.slice(0,e),v=e<0?"":kv.slice(e+1);
+    if((k==="from"||k==="to")&&/^\d+$/.test(v))return k+"Utc="+encodeURIComponent(new Date(+v+(k==="to"?1:0)).toISOString());if(k==="page")return "pageNumber="+v;return kv;}).join("&");}
+function muxSessionSave(body){var id=body&&(body.Id||body.id);
+  if(!id)return muxRaw("/v3.0/api/sessions","POST",body).then(muxPascal);
+  return muxRaw("/v3.0/api/sessions/"+muxEnc(id),"PUT",body).catch(function(e){if(e.status!==404)throw e;return muxRaw("/v3.0/api/sessions","POST",body);}).then(muxPascal);}
+function muxSkills(){return muxList("/v3.0/api/skills");}
+/* The per-record routes that replaced the 2.x session, skill, pack, prompt-catalog, and usage-event paths (P4.1). */
+function muxRecordRoutes(path,p,method,body){var id=muxQuery(path,"id"),S="/v3.0/api/skills";
+  if(p==="/v3.0/api/sessions/detail")return muxRaw("/v3.0/api/sessions/"+muxEnc(id)).then(muxPascal);
+  if(p==="/v3.0/api/sessions"&&method==="PUT")return muxSessionSave(body);
+  if(p==="/v3.0/api/sessions"&&method==="DELETE")return muxRaw("/v3.0/api/sessions/"+muxEnc(id),"DELETE").then(function(){return muxList("/v3.0/api/sessions");});
+  if(p==="/v3.0/api/sessions/export")return muxText("/v3.0/api/sessions/"+muxEnc(id)+"/export?format="+muxEnc(muxQuery(path,"format")||"md")).then(function(t){
+    var f=muxQuery(path,"format")==="html"?"html":"md";return {Format:f,Filename:id+"."+f,Content:t};});
+  if(/^\/v3\.0\/api\/sessions\/[^/]+\/metadata$/.test(p)&&method==="POST")return muxRaw(p,"PUT",body).then(muxPascal);
+  if(p==="/v3.0/api/prompts/catalog"&&method==="GET")return muxList("/v3.0/api/prompt-catalog");
+  if(p==="/v3.0/api/prompts/catalog"&&method==="PUT"){var k="/v3.0/api/prompt-catalog/"+muxEnc(body.key||body.Key),c=body.content!=null?body.content:body.Content;
+    return (c?muxRaw(k,"PUT",{content:c}):muxRaw(k,"DELETE")).then(muxPascal);}
+  if(p===S+"/categories")return muxRaw("/v3.0/api/skill-categories").then(function(r){var it=(r&&r.items)||[];
+    var used=it.filter(function(c){return c.count>0;}).map(muxPascal);return {Items:used,Count:used.length,Known:it.filter(function(c){return c.known;}).map(function(c){return c.category;})};});
+  if(p===S+"/detail")return muxRaw(S+"/"+muxEnc(id)).then(muxPascal);
+  if(p===S+"/category")return muxRaw(S+"/"+muxEnc(body.Id||body.id)+"/category","PUT",{category:body.Category!=null?body.Category:body.category}).then(muxPascal);
+  if(p===S+"/enabled")return muxRaw(S+"/"+muxEnc(body.Id||body.id)+"/enabled","PUT",{enabled:body.Enabled!=null?body.Enabled:body.enabled}).then(muxSkills);
+  if(p===S+"/body")return muxRaw(S+"/"+muxEnc(body.Id||body.id||body.Name),"PUT",{body:body.Body!=null?body.Body:body.body}).then(muxSkills);
+  if(p===S&&method==="POST")return muxRaw(S,"POST",body).then(muxSkills);
+  if(p===S&&method==="DELETE")return muxRaw(S+"/"+muxEnc(id),"DELETE").then(muxSkills);
+  if(p===S+"/packs")return muxList("/v3.0/api/skill-packs");
+  if(p===S+"/packs/install"||p===S+"/packs/remove")return muxRaw("/v3.0/api/skill-packs/"+muxEnc(body.Pack||body.pack)+(p===S+"/packs/install"?"/install":"/uninstall"),"POST",{skill:body.Skill||body.skill||null,force:!!(body.Force||body.force)}).then(muxPascal);
+  if(p.indexOf(S+"/packs/")===0)return muxRaw("/v3.0/api/skill-packs/"+p.slice((S+"/packs/").length)).then(muxPascal);
+  if(p==="/v3.0/api/usage/events"&&method==="DELETE")return muxRaw("/v3.0/api/usage/events/"+muxEnc(id),"DELETE").then(muxPascal);
+  if(p.indexOf("/v3.0/api/usage/")===0&&p!=="/v3.0/api/usage/pricing"&&method==="GET")return muxRaw(muxUsageQuery(path)).then(muxPascal);
+  return null;
+}
 function muxSearch(){return muxRaw("/v3.0/api/search/settings").then(function(r){var o=muxPascal(r);_muxCache["/v3.0/api/search/providers"]=o.Providers||[];return o;});}
 function api(path,method,body){
-  method=method||"GET";var p=path.split("?")[0],q;
+  method=method||"GET";var p=path.split("?")[0],q,moved=muxRecordRoutes(path,p,method,body);if(moved)return moved;
   if(p==="/v3.0/api/endpoints/detail"||(p==="/v3.0/api/endpoints"&&method==="GET"))return muxList("/v3.0/api/endpoints");
   if(p==="/v3.0/api/endpoints"&&method==="PUT")return muxSaveList("/v3.0/api/endpoints",body&&body.Items,false,muxEndpointWrite).then(function(){return muxList("/v3.0/api/endpoints");});
   if(p==="/v3.0/api/endpoints"&&method==="DELETE")return muxRaw("/v3.0/api/endpoints/"+muxEnc(muxQuery(path,"name")),"DELETE").then(function(){return muxList("/v3.0/api/endpoints");});

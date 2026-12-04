@@ -3,170 +3,127 @@ namespace Mux.Server.Routes
     using System;
     using System.Collections.Generic;
     using System.IO;
-    using System.Text.Json;
     using System.Threading.Tasks;
     using Mux.Core.Memory;
     using Mux.Core.Models;
     using Mux.Core.Settings;
+    using Mux.Server.Exceptions;
     using Mux.Server.Http;
     using Mux.Server.Models;
-    using WatsonWebserver;
     using WatsonWebserver.Core;
 
     /// <summary>
-    /// Routes for persistent memory: list (and search), save, and delete the memories visible from a working
-    /// directory, the same store the terminal, desktop, and the model's <c>remember</c> tool use.
+    /// Routes over persistent memories (<c>/v3.0/api/memories</c>): a paged list, the memory settings for a working
+    /// directory, one memory, create, replace, and delete. A memory's id is its slug, unique within its scope; the
+    /// project scope is resolved from the <c>workingDirectory</c> query (default: the server's current directory), and
+    /// <c>scope</c> picks one scope when a slug exists in both.
+    /// <para>Thread safety: register once; handlers are safe to run concurrently.</para>
     /// </summary>
     public sealed class MemoryRoutes
     {
         #region Private-Members
 
-        private static readonly JsonSerializerOptions _JsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-        private readonly string? _ApiKey;
+        private const string Base = "/v3.0/api/memories";
 
-        #endregion
-
-        #region Constructors-and-Factories
-
-        /// <summary>Instantiate.</summary>
-        /// <param name="apiKey">Configured API key, or null for no-auth.</param>
-        public MemoryRoutes(string? apiKey)
-        {
-            _ApiKey = apiKey;
-        }
+        private readonly ListPager<MemoryDto> _Pager = new ListPager<MemoryDto>()
+            .Sort("id", m => m.Id).Sort("updatedUtc", m => m.UpdatedUtc).Sort("createdUtc", m => m.CreatedUtc).Sort("scope", m => m.Scope)
+            .Search(m => m.Id).Search(m => m.Name).Search(m => m.Description).Search(m => m.Content).Timestamp(m => m.UpdatedUtc);
 
         #endregion
 
         #region Public-Methods
 
-        /// <summary>Register routes.</summary>
+        /// <summary>
+        /// Register routes.
+        /// </summary>
         /// <param name="routes">The route builder.</param>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="routes"/> is null.</exception>
+        /// <exception cref="ArgumentNullException">routes is null.</exception>
         public void Register(RouteBuilder routes)
         {
             if (routes == null) throw new ArgumentNullException(nameof(routes));
-
-            routes.Get("/v3.0/api/memory", async (req) =>
-            {
-                string? directory = ResolveDirectory(req.Http, req.Http.Request.Query.Elements["workingDirectory"], out object? error);
-                if (directory == null) return error!;
-                string? query = Decode(req.Http.Request.Query.Elements["query"]);
-                string? name = Decode(req.Http.Request.Query.Elements["name"]);
-                MemoryStore store = MemoryStore.FromConfigDirectory();
-                List<MemoryEntry> entries;
-                if (!string.IsNullOrWhiteSpace(name))
-                {
-                    MemoryEntry? one = store.Get(name, null, directory);
-                    if (one == null)
-                    {
-                        req.Http.Response.StatusCode = 404;
-                        return new ApiError("NotFound", "No memory named '" + name + "'.");
-                    }
-
-                    entries = new List<MemoryEntry> { one };
-                }
-                else
-                {
-                    entries = store.Search(query, directory);
-                }
-
-                MemoryListDto result = new MemoryListDto
-                {
-                    WorkingDirectory = directory,
-                    ProjectKey = MemoryStore.ProjectKey(directory),
-                    Enabled = LoadSettingsSafe().MemoryEnabled,
-                    Memories = entries.ConvertAll(ToDto)
-                };
-                req.Http.Response.StatusCode = 200;
-                return await Task.FromResult<object>(result).ConfigureAwait(false);
-            }, Documentation.MemoryApiDoc.Get);
-
-            routes.Post("/v3.0/api/memory", async (req) =>
-            {
-                MemorySaveRequestDto? payload;
-                try
-                {
-                    payload = JsonSerializer.Deserialize<MemorySaveRequestDto>(req.Http.Request.DataAsString ?? string.Empty, _JsonOptions);
-                }
-                catch (JsonException)
-                {
-                    payload = null;
-                }
-
-                if (payload == null || string.IsNullOrWhiteSpace(payload.Name))
-                {
-                    req.Http.Response.StatusCode = 400;
-                    return new ApiError("BadRequest", "A 'Name' is required.");
-                }
-
-                MemoryScopeEnum scope = MemoryScopeEnum.Project;
-                if (!string.IsNullOrWhiteSpace(payload.Scope) && !MemoryStore.TryParseScope(payload.Scope, out scope))
-                {
-                    req.Http.Response.StatusCode = 400;
-                    return new ApiError("BadRequest", "Scope must be 'project' or 'global'.");
-                }
-
-                string? directory = ResolveDirectory(req.Http, payload.WorkingDirectory, out object? error);
-                if (directory == null) return error!;
-                try
-                {
-                    MemoryEntry entry = MemoryStore.FromConfigDirectory().Save(payload.Name!, payload.Description, payload.Content, scope, directory, out bool created);
-                    req.Http.Response.StatusCode = created ? 201 : 200;
-                    return await Task.FromResult<object>(ToDto(entry)).ConfigureAwait(false);
-                }
-                catch (ArgumentException ex)
-                {
-                    req.Http.Response.StatusCode = 400;
-                    return new ApiError("BadRequest", ex.Message);
-                }
-            }, Documentation.MemoryApiDoc.Post);
-
-            routes.Delete("/v3.0/api/memory", async (req) =>
-            {
-                string? name = Decode(req.Http.Request.Query.Elements["name"]);
-                if (string.IsNullOrWhiteSpace(name))
-                {
-                    req.Http.Response.StatusCode = 400;
-                    return new ApiError("BadRequest", "A 'name' query parameter is required.");
-                }
-
-                MemoryScopeEnum? scope = null;
-                string? scopeText = Decode(req.Http.Request.Query.Elements["scope"]);
-                if (!string.IsNullOrWhiteSpace(scopeText))
-                {
-                    if (!MemoryStore.TryParseScope(scopeText, out MemoryScopeEnum parsed))
-                    {
-                        req.Http.Response.StatusCode = 400;
-                        return new ApiError("BadRequest", "scope must be 'project' or 'global'.");
-                    }
-
-                    scope = parsed;
-                }
-
-                string? directory = ResolveDirectory(req.Http, req.Http.Request.Query.Elements["workingDirectory"], out object? error);
-                if (directory == null) return error!;
-                MemoryEntry? deleted = MemoryStore.FromConfigDirectory().Delete(name, scope, directory);
-                if (deleted == null)
-                {
-                    req.Http.Response.StatusCode = 404;
-                    return new ApiError("NotFound", "No memory named '" + name + "'.");
-                }
-
-                req.Http.Response.StatusCode = 200;
-                return await Task.FromResult<object>(ToDto(deleted)).ConfigureAwait(false);
-            }, Documentation.MemoryApiDoc.Delete);
+            routes.Add(HttpMethod.GET, Base, RouteOperationEnum.Read, Documentation.MemoryApiDoc.List, ListAsync);
+            routes.Add(HttpMethod.POST, Base, RouteOperationEnum.Write, Documentation.MemoryApiDoc.Create, CreateAsync);
+            routes.Add(HttpMethod.GET, Base + "/settings", RouteOperationEnum.Read, Documentation.MemoryApiDoc.Settings, SettingsAsync);
+            routes.Add(HttpMethod.GET, Base + "/{id}", RouteOperationEnum.Read, Documentation.MemoryApiDoc.Get, GetAsync);
+            routes.Add(HttpMethod.PUT, Base + "/{id}", RouteOperationEnum.Write, Documentation.MemoryApiDoc.Put, ReplaceAsync);
+            routes.Add(HttpMethod.DELETE, Base + "/{id}", RouteOperationEnum.Write, Documentation.MemoryApiDoc.Delete, DeleteAsync);
         }
 
         #endregion
 
         #region Private-Methods
 
+        private Task ListAsync(HttpContextBase ctx)
+        {
+            string directory = ResolveDirectory(Api.DecodedQuery(ctx, "workingDirectory"));
+            MemoryScopeEnum? scope = Scope(Api.Query(ctx, "scope"));
+            MemoryStore store = MemoryStore.FromConfigDirectory();
+            List<MemoryEntry> entries = scope.HasValue ? store.List(scope.Value, directory) : store.ListAll(directory);
+            return Api.OkAsync(ctx, _Pager.Page(ctx, entries.ConvertAll(ToDto)));
+        }
+
+        private Task SettingsAsync(HttpContextBase ctx)
+        {
+            string directory = ResolveDirectory(Api.DecodedQuery(ctx, "workingDirectory"));
+            return Api.OkAsync(ctx, new MemorySettingsDto { WorkingDirectory = directory, ProjectKey = MemoryStore.ProjectKey(directory), Enabled = LoadSettingsSafe().MemoryEnabled });
+        }
+
+        private Task GetAsync(HttpContextBase ctx)
+        {
+            return Api.OkAsync(ctx, ToDto(Find(ctx, Api.Path(ctx, "id"))));
+        }
+
+        private Task CreateAsync(HttpContextBase ctx)
+        {
+            MemorySaveRequestDto body = Api.ReadJson<MemorySaveRequestDto>(ctx);
+            if (String.IsNullOrWhiteSpace(body.Name)) throw InvalidInputException.Required("name");
+            MemoryScopeEnum scope = Scope(body.Scope) ?? MemoryScopeEnum.Project;
+            string directory = ResolveDirectory(body.WorkingDirectory);
+            MemoryStore store = MemoryStore.FromConfigDirectory();
+            if (store.Get(body.Name, scope, directory) != null)
+            {
+                throw new ConflictException(ErrorCodes.Conflict, "A " + ScopeName(scope) + " memory named '" + MemoryStore.Slugify(body.Name) + "' already exists.") { DetailCode = "Duplicate", Field = "name" };
+            }
+
+            MemoryEntry entry = store.Save(body.Name, body.Description, body.Content, scope, directory, out bool _);
+            return Api.CreatedAsync(ctx, ToDto(entry));
+        }
+
+        private Task ReplaceAsync(HttpContextBase ctx)
+        {
+            MemoryEntry existing = Find(ctx, Api.Path(ctx, "id"));
+            MemoryUpdateRequest body = Api.ReadJson<MemoryUpdateRequest>(ctx);
+            string directory = ResolveDirectory(Api.DecodedQuery(ctx, "workingDirectory"));
+            string name = String.IsNullOrWhiteSpace(existing.Name) ? existing.Slug : existing.Name;
+            MemoryEntry entry = MemoryStore.FromConfigDirectory().Save(name, body.Description, body.Content, existing.Scope, directory, out bool _);
+            return Api.OkAsync(ctx, ToDto(entry));
+        }
+
+        private Task DeleteAsync(HttpContextBase ctx)
+        {
+            MemoryEntry existing = Find(ctx, Api.Path(ctx, "id"));
+            string directory = ResolveDirectory(Api.DecodedQuery(ctx, "workingDirectory"));
+            MemoryEntry? deleted = MemoryStore.FromConfigDirectory().Delete(existing.Slug, existing.Scope, directory);
+            if (deleted == null) throw new ResourceNotFoundException("No memory has id '" + existing.Slug + "'.");
+            return Api.OkAsync(ctx, ToDto(deleted));
+        }
+
+        private static MemoryEntry Find(HttpContextBase ctx, string id)
+        {
+            string directory = ResolveDirectory(Api.DecodedQuery(ctx, "workingDirectory"));
+            MemoryScopeEnum? scope = Scope(Api.Query(ctx, "scope"));
+            MemoryEntry? entry = MemoryStore.FromConfigDirectory().Get(id, scope, directory);
+            if (entry == null) throw new ResourceNotFoundException("No memory has id '" + id + "'" + (scope.HasValue ? " in the " + ScopeName(scope.Value) + " scope." : "."));
+            return entry;
+        }
+
         private static MemoryDto ToDto(MemoryEntry entry)
         {
             return new MemoryDto
             {
-                Name = entry.Slug,
-                Scope = entry.Scope == MemoryScopeEnum.Global ? "global" : "project",
+                Id = entry.Slug,
+                Name = String.IsNullOrWhiteSpace(entry.Name) ? entry.Slug : entry.Name,
+                Scope = ScopeName(entry.Scope),
                 Description = entry.Description,
                 Content = entry.Content,
                 CreatedUtc = entry.CreatedUtc,
@@ -174,30 +131,23 @@ namespace Mux.Server.Routes
             };
         }
 
-        private static string? ResolveDirectory(HttpContextBase ctx, string? requested, out object? error)
+        private static string ScopeName(MemoryScopeEnum scope)
         {
-            error = null;
-            // Query values may arrive still percent-encoded; decode once (a real path rarely contains '%').
-            string directory = string.IsNullOrWhiteSpace(requested) ? Directory.GetCurrentDirectory() : Uri.UnescapeDataString(requested!);
-            if (!Directory.Exists(directory))
-            {
-                ctx.Response.StatusCode = 400;
-                error = new ApiError("BadRequest", "workingDirectory does not exist: " + directory);
-                return null;
-            }
+            return scope == MemoryScopeEnum.Global ? "global" : "project";
+        }
 
+        private static MemoryScopeEnum? Scope(string? value)
+        {
+            if (String.IsNullOrWhiteSpace(value)) return null;
+            if (!MemoryStore.TryParseScope(value, out MemoryScopeEnum scope)) throw InvalidInputException.ForField("scope", "Invalid", "scope must be project or global.");
+            return scope;
+        }
+
+        private static string ResolveDirectory(string? requested)
+        {
+            string directory = String.IsNullOrWhiteSpace(requested) ? Directory.GetCurrentDirectory() : requested;
+            if (!Directory.Exists(directory)) throw InvalidInputException.ForField("workingDirectory", "NotFound", "workingDirectory does not exist: " + directory);
             return directory;
-        }
-
-        private static string? Decode(string? value)
-        {
-            return string.IsNullOrEmpty(value) ? value : Uri.UnescapeDataString(value);
-        }
-
-        private static object Unauthorized(HttpContextBase ctx)
-        {
-            ctx.Response.StatusCode = 401;
-            return new ApiError("Unauthorized", "Authentication required.");
         }
 
         private static MuxSettings LoadSettingsSafe()

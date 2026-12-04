@@ -3,93 +3,116 @@ namespace Mux.Server.Routes
     using System;
     using System.Collections.Generic;
     using System.Linq;
-    using System.Text.Json;
     using System.Threading.Tasks;
     using Mux.Core.Prompting;
     using Mux.Core.Settings;
+    using Mux.Server.Exceptions;
     using Mux.Server.Http;
     using Mux.Server.Models;
-    using WatsonWebserver;
+    using WatsonWebserver.Core;
 
     /// <summary>
-    /// Routes for the operational-prompt catalog: enumerate every catalog entry with its default, effective
-    /// value, and overridden flag, and set or clear a single global-scoped override. Profile-scoped persona
-    /// prompts are edited through the prompt-profile routes (<c>/v3.0/api/prompts</c>); this surface covers the
-    /// global operational prompts stored in the <c>operational</c> map of <c>prompts.json</c>.
+    /// Routes over the operational prompt catalog (<c>/v3.0/api/prompt-catalog</c>): every built-in prompt the model
+    /// reads, with its default and effective value, and per-key overrides stored in <c>prompts.json</c> (the same
+    /// overrides <c>mux prompts</c>, the TUI, and the desktop app edit). A prompt's id is its catalog key.
+    /// <para>Thread safety: register once; handlers are safe to run concurrently.</para>
     /// </summary>
     public sealed class PromptCatalogRoutes
     {
-        private static readonly JsonSerializerOptions _JsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        #region Private-Members
 
-        private readonly string? _ApiKey;
+        private const string Base = "/v3.0/api/prompt-catalog";
 
-        /// <summary>Instantiate.</summary>
-        /// <param name="apiKey">Configured API key, or null for no-auth.</param>
-        public PromptCatalogRoutes(string? apiKey)
-        {
-            _ApiKey = apiKey;
-        }
+        private readonly ListPager<PromptCatalogEntryDto> _Pager = new ListPager<PromptCatalogEntryDto>()
+            .Sort("key", p => p.Key).Sort("kind", p => p.Kind)
+            .Search(p => p.Key).Search(p => p.DisplayName).Search(p => p.Description);
 
-        /// <summary>Register routes.</summary>
+        #endregion
+
+        #region Public-Methods
+
+        /// <summary>
+        /// Register routes.
+        /// </summary>
         /// <param name="routes">The route builder.</param>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="routes"/> is null.</exception>
+        /// <exception cref="ArgumentNullException">routes is null.</exception>
         public void Register(RouteBuilder routes)
         {
             if (routes == null) throw new ArgumentNullException(nameof(routes));
-
-            routes.Get("/v3.0/api/prompts/catalog", async (req) =>
-            {
-                PromptResolver resolver = new PromptResolver(SettingsLoader.LoadOperationalPrompts());
-                List<PromptCatalogEntryDto> items = PromptCatalog.All.Select(definition => ToDto(definition, resolver)).ToList();
-                req.Http.Response.StatusCode = 200;
-                return await Task.FromResult<object>(new ListResponse<PromptCatalogEntryDto>(items)).ConfigureAwait(false);
-            }, Documentation.PromptsApiDoc.PromptCatalogGet);
-
-            routes.Put("/v3.0/api/prompts/catalog", async (req) =>
-            {
-                PromptOverrideDto? payload = Parse<PromptOverrideDto>(req.Http.Request.DataAsString);
-                if (payload == null || string.IsNullOrWhiteSpace(payload.Key))
-                {
-                    req.Http.Response.StatusCode = 400;
-                    return (object)new ApiError("BadRequest", "A 'key' is required.");
-                }
-
-                if (!PromptCatalog.TryGet(payload.Key, out PromptDefinition? definition) || definition == null)
-                {
-                    req.Http.Response.StatusCode = 400;
-                    return (object)new ApiError("BadRequest", "Unknown prompt key: " + payload.Key);
-                }
-
-                if (definition!.Scope != PromptScope.Global)
-                {
-                    req.Http.Response.StatusCode = 400;
-                    return (object)new ApiError("BadRequest", "Prompt '" + payload.Key + "' is " + definition.Scope + "-scoped and has no operational override.");
-                }
-
-                try
-                {
-                    if (string.IsNullOrWhiteSpace(payload.Content))
-                    {
-                        PromptResolver.ResetToDefault(payload.Key);
-                    }
-                    else
-                    {
-                        PromptResolver.SetOverride(payload.Key, payload.Content!);
-                    }
-                }
-                catch (ArgumentException ex)
-                {
-                    req.Http.Response.StatusCode = 400;
-                    return (object)new ApiError("BadRequest", ex.Message);
-                }
-
-                PromptResolver resolver = new PromptResolver(SettingsLoader.LoadOperationalPrompts());
-                req.Http.Response.StatusCode = 200;
-                return await Task.FromResult<object>(ToDto(definition, resolver)).ConfigureAwait(false);
-            }, Documentation.PromptsApiDoc.PromptCatalogPut);
+            routes.Add(HttpMethod.GET, Base, RouteOperationEnum.Read, Documentation.PromptsApiDoc.PromptCatalogGet, ListAsync);
+            routes.Add(HttpMethod.GET, Base + "/{key}", RouteOperationEnum.Read, Documentation.PromptsApiDoc.PromptCatalogGetOne, GetAsync);
+            routes.Add(HttpMethod.PUT, Base + "/{key}", RouteOperationEnum.Write, Documentation.PromptsApiDoc.PromptCatalogPut, PutAsync);
+            routes.Add(HttpMethod.DELETE, Base + "/{key}", RouteOperationEnum.Write, Documentation.PromptsApiDoc.PromptCatalogDelete, DeleteAsync);
         }
 
-        private object Unauthorized() => new ApiError("Unauthorized", "Authentication required.");
+        #endregion
+
+        #region Private-Methods
+
+        private Task ListAsync(HttpContextBase ctx)
+        {
+            string? kind = Api.Query(ctx, "kind");
+            bool? overridden = ListQueryParser.Bool(ctx, "overridden");
+            PromptResolver resolver = new PromptResolver(SettingsLoader.LoadOperationalPrompts());
+            IEnumerable<PromptCatalogEntryDto> items = PromptCatalog.All.Select(definition => ToDto(definition, resolver));
+            if (kind != null) items = items.Where(p => String.Equals(p.Kind, kind, StringComparison.OrdinalIgnoreCase));
+            if (overridden.HasValue) items = items.Where(p => p.Overridden == overridden.Value);
+            return Api.OkAsync(ctx, _Pager.Page(ctx, items));
+        }
+
+        private Task GetAsync(HttpContextBase ctx)
+        {
+            PromptDefinition definition = Find(Api.Path(ctx, "key"));
+            return Api.OkAsync(ctx, ToDto(definition, new PromptResolver(SettingsLoader.LoadOperationalPrompts())));
+        }
+
+        private Task PutAsync(HttpContextBase ctx)
+        {
+            PromptDefinition definition = Editable(Find(Api.Path(ctx, "key")));
+            PromptOverrideDto body = Api.ReadJson<PromptOverrideDto>(ctx);
+            if (String.IsNullOrWhiteSpace(body.Content))
+            {
+                throw InvalidInputException.ForField("content", "Required", "'content' is required; send DELETE to restore the default.");
+            }
+
+            try
+            {
+                PromptResolver.SetOverride(definition.Key, body.Content);
+            }
+            catch (ArgumentException ex)
+            {
+                throw InvalidInputException.ForField("content", "Invalid", ex.Message);
+            }
+
+            return Api.OkAsync(ctx, ToDto(definition, new PromptResolver(SettingsLoader.LoadOperationalPrompts())));
+        }
+
+        private Task DeleteAsync(HttpContextBase ctx)
+        {
+            PromptDefinition definition = Editable(Find(Api.Path(ctx, "key")));
+            PromptResolver.ResetToDefault(definition.Key);
+            return Api.OkAsync(ctx, ToDto(definition, new PromptResolver(SettingsLoader.LoadOperationalPrompts())));
+        }
+
+        private static PromptDefinition Find(string key)
+        {
+            if (!PromptCatalog.TryGet(key, out PromptDefinition? definition) || definition == null)
+            {
+                throw new ResourceNotFoundException("No operational prompt has key '" + key + "'.");
+            }
+
+            return definition;
+        }
+
+        private static PromptDefinition Editable(PromptDefinition definition)
+        {
+            if (definition.Scope != PromptScope.Global)
+            {
+                throw InvalidInputException.ForField("key", "NotOverridable", "Prompt '" + definition.Key + "' is " + definition.Scope + "-scoped and has no operational override.");
+            }
+
+            return definition;
+        }
 
         private static PromptCatalogEntryDto ToDto(PromptDefinition definition, PromptResolver resolver)
         {
@@ -108,10 +131,6 @@ namespace Mux.Server.Routes
             };
         }
 
-        private T? Parse<T>(string body) where T : class
-        {
-            try { return JsonSerializer.Deserialize<T>(body ?? string.Empty, _JsonOptions); }
-            catch (JsonException) { return null; }
-        }
+        #endregion
     }
 }

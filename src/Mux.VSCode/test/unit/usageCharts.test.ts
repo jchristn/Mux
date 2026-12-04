@@ -110,12 +110,13 @@ test('the drill-down window is the bucket start through start + width - 1', () =
 });
 
 test('the events query carries the window, page size 50 and the panel filters', () => {
-    assert.equal(eventsQuery({ from: 100, to: 199 }), 'from=100&to=199&page=1&pageSize=50');
+    const w = 'fromUtc=1970-01-01T00:00:00.100Z&toUtc=1970-01-01T00:00:00.200Z&pageNumber=1';
+    assert.equal(eventsQuery({ from: 100, to: 199 }), `${w}&pageSize=50`);
     assert.equal(
         eventsQuery({ from: 100, to: 199 }, 'my endpoint', 'gpt/4o&x'),
-        'from=100&to=199&page=1&pageSize=50&endpoint=my%20endpoint&model=gpt%2F4o%26x',
+        `${w}&pageSize=50&endpoint=my%20endpoint&model=gpt%2F4o%26x`,
     );
-    assert.equal(eventsQuery({ from: 1, to: 2 }, '', undefined, 10), 'from=1&to=2&page=1&pageSize=10');
+    assert.equal(eventsQuery({ from: 1, to: 2 }, '', undefined, 10), 'fromUtc=1970-01-01T00:00:00.001Z&toUtc=1970-01-01T00:00:00.003Z&pageNumber=1&pageSize=10');
 });
 
 test('token parts floor uncached input at zero', () => {

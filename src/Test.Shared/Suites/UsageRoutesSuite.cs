@@ -102,7 +102,7 @@ namespace Test.Shared.Suites
                                 MuxAssert.AreEqual(2, filters.RootElement.GetProperty("models").GetArrayLength(), "two distinct models");
 
                                 // Events: paginated history returns all three, newest first.
-                                string eventsBody = http.GetAsync(baseUrl + "/v3.0/api/usage/events?range=all&page=1&pageSize=25").GetAwaiter().GetResult().Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                                string eventsBody = http.GetAsync(baseUrl + "/v3.0/api/usage/events?range=all&pageNumber=1&pageSize=25").GetAwaiter().GetResult().Content.ReadAsStringAsync().GetAwaiter().GetResult();
                                 using JsonDocument events = JsonDocument.Parse(eventsBody);
                                 MuxAssert.AreEqual(3L, events.RootElement.GetProperty("totalCount").GetInt64(), "three events total");
                                 MuxAssert.AreEqual(3, events.RootElement.GetProperty("items").GetArrayLength(), "three rows on the page");
@@ -212,6 +212,17 @@ namespace Test.Shared.Suites
                                 MuxAssert.AreEqual(1, errorsDoc.RootElement.GetProperty("totalCount").GetInt32(), "one failure reason");
                                 MuxAssert.AreEqual("http_429", errorsDoc.RootElement.GetProperty("items")[0].GetProperty("errorCode").GetString(), "error code");
                                 MuxAssert.AreEqual(1L, errorsDoc.RootElement.GetProperty("items")[0].GetProperty("count").GetInt64(), "error count");
+
+                                // Events: delete one by its path id, then the rest by filter; a filterless bulk delete is refused.
+                                long firstId = events.RootElement.GetProperty("items")[0].GetProperty("id").GetInt64();
+                                MuxAssert.AreEqual(200, (int)http.DeleteAsync(baseUrl + "/v3.0/api/usage/events/" + firstId).GetAwaiter().GetResult().StatusCode, "delete one event");
+                                MuxAssert.AreEqual(404, (int)http.DeleteAsync(baseUrl + "/v3.0/api/usage/events/" + firstId).GetAwaiter().GetResult().StatusCode, "a deleted event is gone");
+                                MuxAssert.AreEqual(404, (int)http.DeleteAsync(baseUrl + "/v3.0/api/usage/events/not-a-number").GetAwaiter().GetResult().StatusCode, "a malformed id names no event");
+                                MuxAssert.AreEqual(400, (int)http.DeleteAsync(baseUrl + "/v3.0/api/usage/events").GetAwaiter().GetResult().StatusCode, "bulk delete needs a filter");
+                                MuxAssert.AreEqual(400, (int)http.GetAsync(baseUrl + "/v3.0/api/usage/events?fromUtc=yesterday").GetAwaiter().GetResult().StatusCode, "a malformed timestamp is refused");
+                                string bulk = http.DeleteAsync(baseUrl + "/v3.0/api/usage/events?range=all").GetAwaiter().GetResult().Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                                MuxAssert.Contains("\"deletedCount\":2", bulk, "the remaining events deleted by filter");
+                                MuxAssert.Contains("\"totalCount\":0", GetWithRetry(http, baseUrl + "/v3.0/api/usage/events?range=all"), "no events remain");
                             }
                             finally
                             {

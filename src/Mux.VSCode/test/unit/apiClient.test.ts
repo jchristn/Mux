@@ -196,9 +196,9 @@ test('setSkillCategory puts the id and category and returns the updated skill', 
 
     const client = new ApiClient({ baseUrl: 'http://127.0.0.1:8710', apiKey: null });
     const updated = await client.setSkillCategory('code-review', 'testing');
-    assert.equal(capturedUrl, 'http://127.0.0.1:8710/v3.0/api/skills/category');
+    assert.equal(capturedUrl, 'http://127.0.0.1:8710/v3.0/api/skills/code-review/category');
     assert.equal(capturedMethod, 'PUT');
-    assert.deepEqual(JSON.parse(capturedBody), { Id: 'code-review', Category: 'testing' });
+    assert.deepEqual(JSON.parse(capturedBody), { category: 'testing' });
     assert.equal(updated.Category, 'testing');
     assert.equal(updated.CategoryOverridden, true);
 });
@@ -211,7 +211,7 @@ test('setSkillCategory sends null to clear the override', async () => {
     }) as typeof fetch;
     const client = new ApiClient({ baseUrl: 'http://127.0.0.1:8710', apiKey: null });
     const updated = await client.setSkillCategory('x', null);
-    assert.deepEqual(JSON.parse(capturedBody), { Id: 'x', Category: null });
+    assert.deepEqual(JSON.parse(capturedBody), { category: null });
     assert.equal(updated.CategoryOverridden, false);
 });
 
@@ -227,11 +227,11 @@ test('getSkillCategories reads counts and the canonical list', async () => {
     let capturedUrl = '';
     globalThis.fetch = (async (input: unknown) => {
         capturedUrl = String(input);
-        return new Response(JSON.stringify({ Items: [{ Category: 'review', Count: 5, Known: true }, { Category: 'my-team', Count: 1, Known: false }], Count: 2, Known: ['git', 'review'] }), { status: 200 });
+        return new Response(JSON.stringify({ items: [{ category: 'git', count: 0, known: true }, { category: 'review', count: 5, known: true }, { category: 'my-team', count: 1, known: false }], pageNumber: 1, pageSize: 1000, totalCount: 3, totalPages: 1 }), { status: 200 });
     }) as typeof fetch;
     const client = new ApiClient({ baseUrl: 'http://127.0.0.1:8710', apiKey: null });
     const categories = await client.getSkillCategories();
-    assert.equal(capturedUrl, 'http://127.0.0.1:8710/v3.0/api/skills/categories?pageSize=1000');
+    assert.equal(capturedUrl, 'http://127.0.0.1:8710/v3.0/api/skill-categories?pageSize=1000');
     assert.equal(categories.Count, 2);
     assert.equal(categories.Items[1].Known, false);
     assert.deepEqual(categories.Known, ['git', 'review']);

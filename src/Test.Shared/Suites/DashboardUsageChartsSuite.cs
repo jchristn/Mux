@@ -625,7 +625,7 @@ namespace Test.Shared.Suites
                                     MuxAssert.AreEqual(2, bd.RootElement.GetProperty("totalCount").GetInt32(), "two models over all time");
                                 }
 
-                                using (JsonDocument all = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v3.0/api/usage/events?range=all&page=1&pageSize=500")))
+                                using (JsonDocument all = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v3.0/api/usage/events?range=all&pageNumber=1&pageSize=500")))
                                 {
                                     MuxAssert.AreEqual(3L, all.RootElement.GetProperty("totalCount").GetInt64(), "all calls without a window");
                                 }
@@ -638,7 +638,7 @@ namespace Test.Shared.Suites
                                     MuxAssert.AreEqual(900_000L, width, "day bucket width");
                                     long from = now - 3000 - ((now - 3000) % width);
                                     long to = from + width - 1;
-                                    using JsonDocument window = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v3.0/api/usage/events?from=" + from + "&to=" + to + "&endpoint=anthropic-endpoint&page=1&pageSize=500"));
+                                    using JsonDocument window = JsonDocument.Parse(GetWithRetry(http, baseUrl + "/v3.0/api/usage/events?fromUtc=" + Uri.EscapeDataString(DateTimeOffset.FromUnixTimeMilliseconds(from).ToString("o")) + "&toUtc=" + Uri.EscapeDataString(DateTimeOffset.FromUnixTimeMilliseconds(to + 1).ToString("o")) + "&endpoint=anthropic-endpoint&pageNumber=1&pageSize=500"));
                                     MuxAssert.AreEqual(1L, window.RootElement.GetProperty("totalCount").GetInt64(), "the bucket's calls with the endpoint filter");
                                     MuxAssert.AreEqual("http_429", window.RootElement.GetProperty("items")[0].GetProperty("errorCode").GetString(), "the failed call");
                                 }

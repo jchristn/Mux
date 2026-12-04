@@ -56,7 +56,7 @@ namespace Mux.Server.Documentation
 
             s["SessionSaveRequest"] = Obj(new Dictionary<string, M>
             {
-                ["id"] = PstrNullable("Session id to update; empty to create a new one."),
+                ["id"] = PstrNullable("On create only: an id to use instead of a new `ses_` id. Ignored on replace."),
                 ["title"] = PstrNullable("Optional title; blank derives one from the first user message."),
                 ["endpointName"] = Pstr("Endpoint name to record."),
                 ["model"] = Pstr("Model to record."),
@@ -69,14 +69,12 @@ namespace Mux.Server.Documentation
                     new Dictionary<string, object?> { ["role"] = "user", ["content"] = "Hello" },
                     new Dictionary<string, object?> { ["role"] = "assistant", ["content"] = "Hi! How can I help?" }
                 }
-            }, new List<string> { "endpointName", "model", "messages" }, "Create or update (upsert) a saved conversation.");
+            }, new List<string> { "endpointName", "model", "messages" }, "A saved conversation to create or replace.");
 
-            s["SessionExportDto"] = Obj(new Dictionary<string, M>
+            s["SessionDeleteRequest"] = Obj(new Dictionary<string, M>
             {
-                ["format"] = Pstr("Format extension (`md` or `html`)."),
-                ["filename"] = Pstr("Suggested download filename."),
-                ["content"] = Pstr("The rendered document content.")
-            }, new Dictionary<string, object?> { ["format"] = "md", ["filename"] = "refactor-the-auth-module.md", ["content"] = "# Refactor the auth module\n\n**user:** …" });
+                ["ids"] = Parr(Pstr("A session id."), "The sessions to delete.")
+            }, new Dictionary<string, object?> { ["ids"] = new object[] { "ses_2Vh8yX0mQe3Lr7Tq9Wb1Kc5Nd4Fg6Hj" } }, new List<string> { "ids" });
 
             s["SessionCompactRequest"] = Obj(new Dictionary<string, M>
             {

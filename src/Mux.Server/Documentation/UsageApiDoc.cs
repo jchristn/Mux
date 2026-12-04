@@ -17,9 +17,9 @@ namespace Mux.Server.Documentation
             "Usage summary",
             "Returns aggregate usage metrics (calls, tokens, cost, latency/TTFT distributions) for a window, optionally filtered by endpoint and/or model. When telemetry is disabled, returns empty metrics.",
             operationId: "getUsageSummary"))
-            .WithParameter(Query("range", "Convenience window: `hour`, `day`, `week`, `month`, or `all`. Ignored when `from`/`to` are supplied.", false, M.String()))
-            .WithParameter(Query("from", "Window start (Unix ms). Overrides `range`.", false, M.Integer("int64")))
-            .WithParameter(Query("to", "Window end (Unix ms). Overrides `range`.", false, M.Integer("int64")))
+            .WithParameter(Query("range", "Convenience window: `hour`, `day`, `week`, `month`, or `all`. Ignored when `fromUtc` or `toUtc` is supplied.", false, M.String()))
+            .WithParameter(Query("fromUtc", "Window start, an ISO 8601 UTC time. Overrides `range`.", false, M.String()))
+            .WithParameter(Query("toUtc", "Window end (exclusive), an ISO 8601 UTC time. Overrides `range`.", false, M.String()))
             .WithParameter(Query("endpoint", "Filter to a single endpoint name.", false, M.String()))
             .WithParameter(Query("model", "Filter to a single model.", false, M.String()))
             .WithResponse(200, Ok("UsageSummary"))
@@ -31,8 +31,8 @@ namespace Mux.Server.Documentation
             "Returns an evenly-spaced series of usage buckets for charting a window (60×1-min for the hour, 96×15-min for the day, 84×2-hour for the week, 60×12-hour for the month, 91×1-day for the quarter, 52×1-week for the year; `all` spans from the oldest matching event in about 90 buckets), optionally filtered by endpoint and/or model. Each bucket's `Calls` and `Errors` give the calls-by-outcome chart.",
             operationId: "getUsageTimeseries"))
             .WithParameter(Query("range", "Convenience window: `hour`, `day`, `week`, `month`, `quarter` (91 days), `year` (52 weeks), or `all`.", false, M.String()))
-            .WithParameter(Query("from", "Window start (Unix ms). Overrides `range`.", false, M.Integer("int64")))
-            .WithParameter(Query("to", "Window end (Unix ms). Overrides `range`.", false, M.Integer("int64")))
+            .WithParameter(Query("fromUtc", "Window start, an ISO 8601 UTC time. Overrides `range`.", false, M.String()))
+            .WithParameter(Query("toUtc", "Window end (exclusive), an ISO 8601 UTC time. Overrides `range`.", false, M.String()))
             .WithParameter(Query("endpoint", "Filter to a single endpoint name.", false, M.String()))
             .WithParameter(Query("model", "Filter to a single model.", false, M.String()))
             .WithResponse(200, OkList("UsageBucket"))
@@ -60,8 +60,8 @@ namespace Mux.Server.Documentation
             .WithParameter(Query("dimension", "Split dimension: `model` (default), `endpoint`, `provider`, `command`, or `callkind`.", false, M.String()))
             .WithParameter(Query("top", "How many values to keep before folding the rest into `Other` (1-20, default 6).", false, M.Integer("int32")))
             .WithParameter(Query("range", "Convenience window: `hour`, `day`, `week`, `month`, `quarter` (91 days), `year` (52 weeks), or `all`.", false, M.String()))
-            .WithParameter(Query("from", "Window start (Unix ms). Overrides `range`.", false, M.Integer("int64")))
-            .WithParameter(Query("to", "Window end (Unix ms). Overrides `range`.", false, M.Integer("int64")))
+            .WithParameter(Query("fromUtc", "Window start, an ISO 8601 UTC time. Overrides `range`.", false, M.String()))
+            .WithParameter(Query("toUtc", "Window end (exclusive), an ISO 8601 UTC time. Overrides `range`.", false, M.String()))
             .WithParameter(Query("endpoint", "Filter to a single endpoint name.", false, M.String()))
             .WithParameter(Query("model", "Filter to a single model.", false, M.String()))
             .WithResponse(200, OkList("UsageSeries"))
@@ -74,8 +74,8 @@ namespace Mux.Server.Documentation
             "Counts the failed calls in a window by error code, most frequent first. Failures with no recorded code are counted under `unknown`.",
             operationId: "getUsageErrors"))
             .WithParameter(Query("range", "Convenience window: `hour`, `day`, `week`, `month`, `quarter` (91 days), `year` (52 weeks), or `all`.", false, M.String()))
-            .WithParameter(Query("from", "Window start (Unix ms). Overrides `range`.", false, M.Integer("int64")))
-            .WithParameter(Query("to", "Window end (Unix ms). Overrides `range`.", false, M.Integer("int64")))
+            .WithParameter(Query("fromUtc", "Window start, an ISO 8601 UTC time. Overrides `range`.", false, M.String()))
+            .WithParameter(Query("toUtc", "Window end (exclusive), an ISO 8601 UTC time. Overrides `range`.", false, M.String()))
             .WithParameter(Query("endpoint", "Filter to a single endpoint name.", false, M.String()))
             .WithParameter(Query("model", "Filter to a single model.", false, M.String()))
             .WithResponse(200, OkList("UsageErrorCount"))
@@ -96,21 +96,50 @@ namespace Mux.Server.Documentation
         /// <summary>Metadata for <c>GET /v3.0/api/usage/events</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> Events = m => Sec(Init(m, ApiDocTags.Usage,
             "Usage event history",
-            "Returns the paginated raw usage events for a window.",
-            operationId: "getUsageEvents"))
+            "Returns a page of raw usage events, newest first, with derived cost. With usage history turned off the page is empty.",
+            operationId: "listUsageEvents"))
             .WithParameter(Query("range", "Convenience window: `hour`, `day`, `week`, `month`, `quarter` (91 days), `year` (52 weeks), or `all`.", false, M.String()))
-            .WithParameter(Query("page", "1-based page number (default 1).", false, M.Integer()))
-            .WithParameter(Query("pageSize", "Rows per page (default 25).", false, M.Integer()))
-            .WithResponse(200, Ok("UsageEventPage"))
+            .WithParameter(Query("fromUtc", "Window start, an ISO 8601 UTC time. Overrides `range`.", false, M.String()))
+            .WithParameter(Query("toUtc", "Window end (exclusive), an ISO 8601 UTC time. Overrides `range`.", false, M.String()))
+            .WithParameter(Query("endpoint", "Filter to a single endpoint name.", false, M.String()))
+            .WithParameter(Query("model", "Filter to a single model.", false, M.String()))
+            .WithParameter(Query("session", "Filter to one session id.", false, M.String()))
+            .WithParameter(Query("label", "Comma-separated session labels.", false, M.String()))
+            .WithParameter(Query("tag", "Comma-separated `key:value` session tags.", false, M.String()))
+            .WithParameter(Query("callKind", "Filter to one call kind.", false, M.String()))
+            .WithParameter(Query("success", "`true` or `false`.", false, M.String()))
+            .WithParameter(Query("pageNumber", "1-based page number (default 1).", false, M.Integer()))
+            .WithParameter(Query("pageSize", "Rows per page, 1 to 500 (default 25).", false, M.Integer()))
+            .WithResponse(200, OkList("UsageEvent"))
+            .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 
-        /// <summary>Metadata for <c>DELETE /v3.0/api/usage/events</c>.</summary>
+        /// <summary>Metadata for <c>DELETE /v3.0/api/usage/events/{id}</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> EventsDelete = m => Sec(Init(m, ApiDocTags.Usage,
             "Delete a usage event",
-            "Deletes the single usage event identified by the numeric `id` query parameter.",
+            "Deletes one usage event.",
             operationId: "deleteUsageEvent"))
-            .WithParameter(Query("id", "The numeric usage-event id to delete.", true, M.Integer("int64")))
-            .WithResponse(200, Ok("UsageDeleteResult"))
+            .WithParameter(PathParam("id", "The numeric usage event id."))
+            .WithResponse(200, Ok("DeletedCountResponse"))
+            .WithResponse(401, Unauthorized())
+            .WithResponse(404, NotFound());
+
+        /// <summary>Metadata for <c>DELETE /v3.0/api/usage/events</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> EventsDeleteByFilter = m => Sec(Init(m, ApiDocTags.Usage,
+            "Delete usage events by filter",
+            "Deletes every usage event the filter matches and returns how many. At least one filter is required; `range=all` deletes every event.",
+            operationId: "deleteUsageEvents"))
+            .WithParameter(Query("range", "Convenience window: `hour`, `day`, `week`, `month`, `quarter` (91 days), `year` (52 weeks), or `all`.", false, M.String()))
+            .WithParameter(Query("fromUtc", "Window start, an ISO 8601 UTC time. Overrides `range`.", false, M.String()))
+            .WithParameter(Query("toUtc", "Window end (exclusive), an ISO 8601 UTC time. Overrides `range`.", false, M.String()))
+            .WithParameter(Query("endpoint", "Filter to a single endpoint name.", false, M.String()))
+            .WithParameter(Query("model", "Filter to a single model.", false, M.String()))
+            .WithParameter(Query("session", "Filter to one session id.", false, M.String()))
+            .WithParameter(Query("label", "Comma-separated session labels.", false, M.String()))
+            .WithParameter(Query("tag", "Comma-separated `key:value` session tags.", false, M.String()))
+            .WithParameter(Query("callKind", "Filter to one call kind.", false, M.String()))
+            .WithParameter(Query("success", "`true` or `false`.", false, M.String()))
+            .WithResponse(200, Ok("DeletedCountResponse"))
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
 

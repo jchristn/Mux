@@ -98,34 +98,45 @@ export class ApiClient {
 
     /** Loads one session's full transcript. */
     public getSessionDetail(id: string, signal?: AbortSignal): Promise<SessionDetail> {
-        return this.getJson<SessionDetail>(`/v3.0/api/sessions/detail?id=${encodeURIComponent(id)}`, signal);
+        return this.getJson<SessionDetail>(`/v3.0/api/sessions/${encodeURIComponent(id)}`, signal);
     }
 
     /**
      * Creates or updates a session. A blank `id` mints a new one server-side; the saved summary is returned.
      */
-    public putSession(
+    public async putSession(
         body: { Id: string; Title: string; EndpointName: string; Model: string; Messages: Array<{ Role: string; Content: string; Reasoning?: string | null; ProviderState?: unknown; ToolCalls?: unknown[] | null; ToolCallId?: string | null; DisplayOnly?: boolean }> },
         signal?: AbortSignal,
     ): Promise<SessionSummary> {
-        return this.sendJson<SessionSummary>('PUT', '/v3.0/api/sessions', body, signal);
+        if (!body.Id) {
+            return this.sendJson<SessionSummary>('POST', '/v3.0/api/sessions', body, signal);
+        }
+
+        try {
+            return await this.sendJson<SessionSummary>('PUT', `/v3.0/api/sessions/${encodeURIComponent(body.Id)}`, body, signal);
+        } catch (error) {
+            if (!(error instanceof ApiError) || error.status !== 404) {
+                throw error;
+            }
+
+            return this.sendJson<SessionSummary>('POST', '/v3.0/api/sessions', body, signal);
+        }
     }
 
     /** Deletes a session by id. */
     public async deleteSession(id: string, signal?: AbortSignal): Promise<void> {
-        await this.send('DELETE', `/v3.0/api/sessions?id=${encodeURIComponent(id)}`, undefined, signal);
+        await this.send('DELETE', `/v3.0/api/sessions/${encodeURIComponent(id)}`, undefined, signal);
     }
 
     /** Incrementally edits a session's labels/tags; returns the updated summary. */
     public patchSessionMetadata(id: string, patch: SessionMetadataPatch, signal?: AbortSignal): Promise<SessionSummary> {
-        return this.sendJson<SessionSummary>('POST', `/v3.0/api/sessions/${encodeURIComponent(id)}/metadata`, patch, signal);
+        return this.sendJson<SessionSummary>('PUT', `/v3.0/api/sessions/${encodeURIComponent(id)}/metadata`, patch, signal);
     }
 
     /** Renders a session to Markdown or HTML for download. */
     public async getSessionExport(id: string, format: 'md' | 'html', signal?: AbortSignal): Promise<{ format: string; filename: string; content: string }> {
-        const response = await this.send('GET', `/v3.0/api/sessions/export?id=${encodeURIComponent(id)}&format=${format}`, undefined, signal);
-        const text = await this.safeText(response);
-        return (text ? JSON.parse(text) : {}) as { format: string; filename: string; content: string };
+        const response = await this.send('GET', `/v3.0/api/sessions/${encodeURIComponent(id)}/export?format=${format}`, undefined, signal);
+        return { format, filename: `${id}.${format}`, content: await this.safeText(response) };
     }
 
     /** Lists the full, editable endpoints (secrets masked). */
@@ -276,13 +287,18 @@ export class ApiClient {
 
     /** Lists the operational prompt catalog (every model-facing prompt with its default, effective value, and overridden flag). */
     public async getPromptCatalog(signal?: AbortSignal): Promise<PromptCatalogEntry[]> {
-        const response = await this.getList<{ Items: PromptCatalogEntry[] }>('/v3.0/api/prompts/catalog', signal);
+        const response = await this.getList<{ Items: PromptCatalogEntry[] }>('/v3.0/api/prompt-catalog', signal);
         return response.Items ?? [];
     }
 
     /** Sets or clears one operational-prompt override. A blank `content` clears it (restores the default). */
     public async putPromptOverride(key: string, content: string, signal?: AbortSignal): Promise<void> {
-        await this.sendJson('PUT', '/v3.0/api/prompts/catalog', { key, content }, signal);
+        const path = `/v3.0/api/prompt-catalog/${encodeURIComponent(key)}`;
+        if (content) {
+            await this.sendJson('PUT', path, { content }, signal);
+        } else {
+            await this.send('DELETE', path, undefined, signal);
+        }
     }
 
     /**
@@ -316,7 +332,7 @@ export class ApiClient {
 
     /** Reads one skill's SKILL.md body. */
     public async getSkillBody(id: string, signal?: AbortSignal): Promise<string> {
-        const detail = await this.getJson<{ Body?: string }>(`/v3.0/api/skills/detail?id=${encodeURIComponent(id)}`, signal);
+        const detail = await this.getJson<{ Body?: string }>(`/v3.0/api/skills/${encodeURIComponent(id)}`, signal);
         return detail.Body ?? '';
     }
 
@@ -357,17 +373,20 @@ export class ApiClient {
      * @param signal Optional abort signal.
      */
     public async setSkillCategory(id: string, category: string | null, signal?: AbortSignal): Promise<SkillSummary> {
-        return this.sendJson<SkillSummary>('PUT', '/v3.0/api/skills/category', { Id: id, Category: category }, signal);
+        return this.sendJson<SkillSummary>('PUT', `/v3.0/api/skills/${encodeURIComponent(id)}/category`, { category }, signal);
     }
 
     /** Lists the skill categories in use (with counts) and the canonical categories. */
     public async getSkillCategories(signal?: AbortSignal): Promise<SkillCategories> {
-        return this.getList<SkillCategories>('/v3.0/api/skills/categories', signal);
+        const page = await this.getList<{ Items?: Array<{ Category: string; Count: number; Known: boolean }> }>('/v3.0/api/skill-categories', signal);
+        const items = page.Items ?? [];
+        const used = items.filter((c) => c.Count > 0);
+        return { Items: used, Count: used.length, Known: items.filter((c) => c.Known).map((c) => c.Category) } as SkillCategories;
     }
 
     /** Enables or disables a skill by id. */
     public async setSkillEnabled(id: string, enabled: boolean, signal?: AbortSignal): Promise<void> {
-        await this.sendJson('PUT', '/v3.0/api/skills/enabled', { Id: id, Enabled: enabled }, signal);
+        await this.sendJson('PUT', `/v3.0/api/skills/${encodeURIComponent(id)}/enabled`, { enabled }, signal);
     }
 
     /** Creates a new skill from its SKILL.md body. */
@@ -377,12 +396,12 @@ export class ApiClient {
 
     /** Updates a skill's SKILL.md body. */
     public async setSkillBody(id: string, body: string, signal?: AbortSignal): Promise<void> {
-        await this.sendJson('PUT', '/v3.0/api/skills/body', { Id: id, Body: body }, signal);
+        await this.sendJson('PUT', `/v3.0/api/skills/${encodeURIComponent(id)}`, { body }, signal);
     }
 
     /** Deletes a skill by id. */
     public async deleteSkill(id: string, signal?: AbortSignal): Promise<void> {
-        await this.send('DELETE', `/v3.0/api/skills?id=${encodeURIComponent(id)}`, undefined, signal);
+        await this.send('DELETE', `/v3.0/api/skills/${encodeURIComponent(id)}`, undefined, signal);
     }
 
     /**
