@@ -1,0 +1,296 @@
+namespace Mux.Cli.App
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Threading.Tasks;
+    using Mux.Core.Enums;
+    using Mux.Core.Models;
+    using Mux.Core.Settings;
+    using TUIKit.Modals;
+
+    /// <summary>
+    /// The MCP server manager of the interactive shell.
+    /// </summary>
+    internal sealed class TuiMcpController
+    {
+        #region Private-Members
+
+        private readonly ITuiShell _Shell;
+        private readonly TuiContext _Context;
+
+        #endregion
+
+        #region Constructors-and-Factories
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="TuiMcpController"/> class.
+        /// </summary>
+        /// <param name="shell">The shell that hosts the terminal session. Must not be null.</param>
+        /// <param name="context">The state shared by the shell and its collaborators. Must not be null.</param>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        internal TuiMcpController(ITuiShell shell, TuiContext context)
+        {
+            _Shell = shell ?? throw new ArgumentNullException(nameof(shell));
+            _Context = context ?? throw new ArgumentNullException(nameof(context));
+        }
+
+        #endregion
+
+        #region Internal-Members
+
+        /// <summary>
+        /// Opens the MCP server manager.
+        /// </summary>
+        internal void OpenMcpModal()
+        {
+            List<McpServerConfig> servers = LoadMcpServersSafe();
+            Dictionary<string, McpServerStatus> statusByName = new Dictionary<string, McpServerStatus>(StringComparer.OrdinalIgnoreCase);
+            if (_Context.McpRuntime != null)
+            {
+                foreach (McpServerStatus status in _Context.McpRuntime.GetStatus())
+                {
+                    statusByName[status.Name] = status;
+                }
+            }
+
+            List<string> options = new List<string>();
+            List<McpMenuAction> actions = new List<McpMenuAction>();
+
+            foreach (McpServerConfig server in servers)
+            {
+                string detail = server.Transport == McpTransportTypeEnum.Http
+                    ? server.Url
+                    : server.Command;
+
+                // Prefix each server with a connectivity glyph and append its live status when known.
+                string glyph = "·";
+                string state = string.Empty;
+                if (_Context.McpRuntime != null)
+                {
+                    if (statusByName.TryGetValue(server.Name, out McpServerStatus? status) && status.Connected)
+                    {
+                        glyph = "●";
+                        state = $" · online, {status.ToolCount} tool{(status.ToolCount == 1 ? string.Empty : "s")}";
+                    }
+                    else
+                    {
+                        glyph = "○";
+                        string? cause = statusByName.TryGetValue(server.Name, out McpServerStatus? failed) ? TuiPresentation.FirstLine(failed.Error) : null;
+                        state = string.IsNullOrEmpty(cause) ? " · offline" : " · offline: " + TuiPresentation.Truncate(TuiPresentation.StripServerPrefix(cause!), 48);
+                    }
+                }
+
+                options.Add($"{glyph} {server.Name}  ({server.Transport} · {detail}{state})");
+                actions.Add(McpMenuAction.Edit);
+            }
+
+            // A blank separator row sets the configured servers apart from the management actions below.
+            if (servers.Count > 0)
+            {
+                options.Add(string.Empty);
+                actions.Add(McpMenuAction.None);
+            }
+
+            // Remember the add/remove row indices so '+'/'-' can jump straight to them (the row prefixes
+            // advertise those keys, so a bare keypress must work, not only Enter on the row).
+            Dictionary<char, int> hotkeys = new Dictionary<char, int>();
+            hotkeys['+'] = options.Count;
+            options.Add("+ Add MCP server…");
+            actions.Add(McpMenuAction.Add);
+            if (servers.Count > 0)
+            {
+                hotkeys['-'] = options.Count;
+                options.Add("- Remove MCP server…");
+                actions.Add(McpMenuAction.Remove);
+            }
+
+            bool anyErrors = false;
+            foreach (McpServerStatus status in statusByName.Values)
+            {
+                if (!status.Connected && !string.IsNullOrWhiteSpace(status.Error)) anyErrors = true;
+            }
+
+            if (anyErrors)
+            {
+                hotkeys['?'] = options.Count;
+                options.Add("? Show connection errors");
+                actions.Add(McpMenuAction.Details);
+            }
+
+            // At least 25% wider than TUIKit's default select width (46) so server rows render with room, and
+            // wider still when a server row (name, transport, status) needs it.
+            const string mcpTitle = "MCP servers: Enter edit · +/- add/remove";
+            int mcpModalWidth = Math.Max(58, WideSelectModal.FitWidth(mcpTitle, options));
+            WideSelectModal modal = new WideSelectModal(mcpTitle, options, mcpModalWidth, hotkeys);
+            _Shell.App.Modals.Push(modal);
+            _ = ResolveMcpModalAsync(modal, servers, actions);
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private async Task ResolveMcpModalAsync(WideSelectModal modal, List<McpServerConfig> servers, List<McpMenuAction> actions)
+        {
+            object? result = await modal.Completion.ConfigureAwait(false);
+            int index = result is int value ? value : -1;
+            if (index < 0 || index >= actions.Count)
+            {
+                return;
+            }
+
+            switch (actions[index])
+            {
+                case McpMenuAction.Edit:
+                    await EditMcpFormAsync(servers[index]).ConfigureAwait(false);
+                    break;
+                case McpMenuAction.Add:
+                    await AddMcpFormAsync().ConfigureAwait(false);
+                    break;
+                case McpMenuAction.Remove:
+                    await RemoveMcpAsync(servers).ConfigureAwait(false);
+                    break;
+                case McpMenuAction.Details:
+                    WriteMcpErrorDetails();
+                    break;
+                case McpMenuAction.None:
+                default:
+                    break;
+            }
+        }
+
+        // Writes the full connection diagnosis of every offline MCP server into the transcript.
+        private void WriteMcpErrorDetails()
+        {
+            if (_Context.McpRuntime == null)
+            {
+                return;
+            }
+
+            bool any = false;
+            foreach (McpServerStatus status in _Context.McpRuntime.GetStatus())
+            {
+                if (status.Connected || string.IsNullOrWhiteSpace(status.Error))
+                {
+                    continue;
+                }
+
+                any = true;
+                _Shell.WriteNotice("⚠ MCP server " + status.Name + ":");
+                _Shell.WriteNotice(status.Error!);
+            }
+
+            if (!any)
+            {
+                _Shell.WriteNotice("No MCP connection errors.");
+            }
+        }
+
+        private async Task AddMcpFormAsync()
+        {
+            McpServerFormModal modal = new McpServerFormModal("Add MCP server");
+            _Shell.App.Modals.Push(modal);
+            object? result = await modal.Completion.ConfigureAwait(false);
+            if (result is McpServerConfig server)
+            {
+                SaveMcpServer(server, previousName: null);
+            }
+        }
+
+        private async Task EditMcpFormAsync(McpServerConfig original)
+        {
+            McpServerFormModal modal = new McpServerFormModal($"Edit {original.Name}", original);
+            _Shell.App.Modals.Push(modal);
+            object? result = await modal.Completion.ConfigureAwait(false);
+            if (result is McpServerConfig edited)
+            {
+                SaveMcpServer(edited, previousName: original.Name);
+            }
+        }
+
+        private void SaveMcpServer(McpServerConfig server, string? previousName)
+        {
+            List<McpServerConfig> servers = LoadMcpServersSafe();
+            servers.RemoveAll(s => string.Equals(s.Name, server.Name, StringComparison.OrdinalIgnoreCase));
+            if (!string.IsNullOrEmpty(previousName) && !string.Equals(previousName, server.Name, StringComparison.OrdinalIgnoreCase))
+            {
+                servers.RemoveAll(s => string.Equals(s.Name, previousName, StringComparison.OrdinalIgnoreCase));
+            }
+
+            servers.Add(server);
+            try
+            {
+                SettingsLoader.SaveMcpServers(servers);
+                RefreshMcpRuntime();
+                _Shell.WriteNotice(string.IsNullOrEmpty(previousName)
+                    ? $"Saved MCP server {server.Name}. Connecting…"
+                    : $"Updated MCP server {server.Name}. Reconnecting…");
+            }
+            catch (Exception ex)
+            {
+                _Shell.WriteNotice("Save failed: " + ex.Message);
+            }
+        }
+
+        private void RefreshMcpRuntime()
+        {
+            // Apply the new configuration to the live session: reconnect servers and rediscover tools so the
+            // change takes effect on the next turn without a restart. Null when MCP is not wired (e.g. tests).
+            _Context.McpRuntime?.RequestRefresh();
+        }
+
+        private async Task RemoveMcpAsync(List<McpServerConfig> servers)
+        {
+            List<string> names = new List<string>();
+            foreach (McpServerConfig server in servers)
+            {
+                names.Add(server.Name);
+            }
+
+            WideSelectModal pick = WideSelectModal.Fit("Remove which MCP server?", names);
+            _Shell.App.Modals.Push(pick);
+            object? pickResult = await pick.Completion.ConfigureAwait(false);
+            int pickIndex = pickResult is int p ? p : -1;
+            if (pickIndex < 0 || pickIndex >= servers.Count)
+            {
+                return;
+            }
+
+            string name = servers[pickIndex].Name;
+            MessageModal confirm = new MessageModal("Remove MCP server", $"Remove '{name}'?", new List<string> { "Remove", "Cancel" });
+            _Shell.App.Modals.Push(confirm);
+            object? confirmResult = await confirm.Completion.ConfigureAwait(false);
+            if (!(confirmResult is int c) || c != 0)
+            {
+                return;
+            }
+
+            List<McpServerConfig> current = LoadMcpServersSafe();
+            current.RemoveAll(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
+            try
+            {
+                SettingsLoader.SaveMcpServers(current);
+                RefreshMcpRuntime();
+                _Shell.WriteNotice($"Removed MCP server {name}. Reconnecting…");
+            }
+            catch (Exception ex)
+            {
+                _Shell.WriteNotice("Remove failed: " + ex.Message);
+            }
+        }
+
+        private static List<McpServerConfig> LoadMcpServersSafe()
+        {
+            try
+            {
+                return SettingsLoader.LoadMcpServers();
+            }
+            catch (Exception)
+            {
+                return new List<McpServerConfig>();
+            }
+        }
+
+        #endregion
+    }
+}

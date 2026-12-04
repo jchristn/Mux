@@ -1,0 +1,673 @@
+namespace Mux.Cli.App
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Threading.Tasks;
+    using Mux.Core.Enums;
+    using Mux.Core.Llm;
+    using Mux.Core.Models;
+    using Mux.Core.Settings;
+    using Mux.Core.Utility;
+    using TUIKit.Modals;
+
+    /// <summary>
+    /// Endpoint management for the interactive shell: the endpoint picker, switching and model warm-up,
+    /// adding, editing and removing endpoints, and importing models.
+    /// </summary>
+    internal sealed class TuiEndpointController
+    {
+        #region Private-Members
+
+        private readonly ITuiShell _Shell;
+        private readonly TuiContext _Context;
+        private readonly TuiControllers _Controllers;
+
+        #endregion
+
+        #region Constructors-and-Factories
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="TuiEndpointController"/> class.
+        /// </summary>
+        /// <param name="shell">The shell that hosts the terminal session. Must not be null.</param>
+        /// <param name="context">The state shared by the shell and its collaborators. Must not be null.</param>
+        /// <param name="controllers">The shell's collaborators, for calls between them. Must not be null.</param>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        internal TuiEndpointController(ITuiShell shell, TuiContext context, TuiControllers controllers)
+        {
+            _Shell = shell ?? throw new ArgumentNullException(nameof(shell));
+            _Context = context ?? throw new ArgumentNullException(nameof(context));
+            _Controllers = controllers ?? throw new ArgumentNullException(nameof(controllers));
+        }
+
+        #endregion
+
+        #region Internal-Members
+
+        /// <summary>
+        /// Opens the endpoint picker with its management actions.
+        /// </summary>
+        internal void OpenEndpointModal()
+        {
+            List<EndpointConfig> endpoints = LoadEndpointsSafe();
+            List<string> options = new List<string>();
+            List<EndpointMenuAction> actions = new List<EndpointMenuAction>();
+
+            foreach (EndpointConfig endpoint in endpoints)
+            {
+                string marker = string.Equals(endpoint.Name, _Context.EndpointName, StringComparison.OrdinalIgnoreCase) ? "● " : "  ";
+                options.Add($"{marker}{endpoint.Name}  ({endpoint.AdapterType} · {endpoint.Model})");
+                actions.Add(EndpointMenuAction.Switch);
+            }
+
+            // A blank separator row sets the configured models apart from the management actions below.
+            if (endpoints.Count > 0)
+            {
+                options.Add(string.Empty);
+                actions.Add(EndpointMenuAction.None);
+            }
+
+            options.Add("+ Add endpoint…");
+            actions.Add(EndpointMenuAction.Add);
+            if (endpoints.Count > 0)
+            {
+                options.Add("✎ Edit endpoint…");
+                actions.Add(EndpointMenuAction.Edit);
+                options.Add("- Remove endpoint…");
+                actions.Add(EndpointMenuAction.Remove);
+            }
+
+            if (endpoints.Count > 0)
+            {
+                options.Add("⬇ Import models from an endpoint…");
+                actions.Add(EndpointMenuAction.ImportModels);
+            }
+
+            options.Add("⬇ Import from Ollama…");
+            actions.Add(EndpointMenuAction.Import);
+
+            EndpointSelectModal modal = new EndpointSelectModal("Endpoints / models", options, endpoints.Count);
+            _Shell.App.Modals.Push(modal);
+            _ = ResolveEndpointModalAsync(modal, endpoints, actions);
+        }
+
+        /// <summary>
+        /// Makes an endpoint active for future turns and validates its model in the background.
+        /// </summary>
+        /// <param name="endpoint">The endpoint.</param>
+        internal void SwitchEndpoint(EndpointConfig endpoint)
+        {
+            bool changed = !string.Equals(_Context.EndpointName, endpoint.Name, StringComparison.OrdinalIgnoreCase);
+            _Context.OnEndpointSelected?.Invoke(endpoint);
+            lock (_Shell.Sync)
+            {
+                _Context.EndpointName = endpoint.Name;
+                _Context.Model = endpoint.Model;
+                _Context.EffortLabel = TuiPresentation.EffortLabelFor(endpoint);
+                _Context.ThinkingLabel = endpoint.ShowThinking ? "on" : "off";
+            }
+
+            if (changed)
+            {
+                ConversationMessage notice = ConversationMessage.ModelSwitch(endpoint.Name, endpoint.Model);
+                lock (_Shell.Sync) _Context.ConversationHistory.Add(notice);
+                _Shell.WriteNotice(notice.Content!);
+                _ = _Controllers.Session.SaveSessionAsync();
+            }
+            _Controllers.Completion.RefreshFooter();
+            _Shell.RefreshSidebar();
+
+            ValidateSwitchedModel(endpoint);
+        }
+
+        /// <summary>
+        /// Warm the active endpoint's model once at startup, mirroring what an endpoint switch does. Resolves
+        /// the active endpoint from config by name and defers to the shared validate/warm path.
+        /// </summary>
+        internal void WarmInitialModel()
+        {
+            if (_Context.OnValidateModel == null)
+            {
+                return;
+            }
+
+            EndpointConfig? active = _Controllers.ModelSettings.LoadActiveEndpoint();
+            if (active != null)
+            {
+                ValidateSwitchedModel(active);
+            }
+        }
+
+        /// <summary>
+        /// Persists an added or edited endpoint and applies it when it is the active one.
+        /// </summary>
+        /// <param name="endpoint">The endpoint.</param>
+        /// <param name="isNew">Whether the endpoint is new.</param>
+        /// <param name="previousName">The name before an edit, or null.</param>
+        internal void SaveEndpoint(EndpointConfig endpoint, bool isNew, string? previousName)
+        {
+            List<EndpointConfig> endpoints = LoadEndpointsSafe();
+            endpoints.RemoveAll(e => string.Equals(e.Name, endpoint.Name, StringComparison.OrdinalIgnoreCase));
+            if (!string.IsNullOrEmpty(previousName) && !string.Equals(previousName, endpoint.Name, StringComparison.OrdinalIgnoreCase))
+            {
+                endpoints.RemoveAll(e => string.Equals(e.Name, previousName, StringComparison.OrdinalIgnoreCase));
+            }
+
+            // Enforce a single default: when this endpoint is marked default, demote every other one so the
+            // saved list has exactly one, regardless of position (LoadEndpoints keeps the first default it
+            // finds and would otherwise demote this appended entry on the next load).
+            if (endpoint.IsDefault)
+            {
+                foreach (EndpointConfig other in endpoints)
+                {
+                    other.IsDefault = false;
+                }
+            }
+
+            endpoints.Add(endpoint);
+            try
+            {
+                SettingsLoader.SaveEndpoints(endpoints);
+                _Shell.WriteNotice(isNew
+                    ? $"Saved endpoint {endpoint.Name}."
+                    : $"Updated endpoint {endpoint.Name}.");
+            }
+            catch (Exception ex)
+            {
+                _Shell.WriteNotice("Save failed: " + ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Loads the configured endpoints.
+        /// </summary>
+        /// <returns>The endpoints; empty when they cannot be loaded.</returns>
+        internal static List<EndpointConfig> LoadEndpointsSafe()
+        {
+            try
+            {
+                return SettingsLoader.LoadEndpoints();
+            }
+            catch (Exception)
+            {
+                return new List<EndpointConfig>();
+            }
+        }
+
+        #endregion
+
+        #region Private-Methods
+
+        private async Task ResolveEndpointModalAsync(EndpointSelectModal modal, List<EndpointConfig> endpoints, List<EndpointMenuAction> actions)
+        {
+            object? result = await modal.Completion.ConfigureAwait(false);
+            if (!(result is EndpointModalResult choice))
+            {
+                return;
+            }
+
+            // The + shortcut opens the new-endpoint form whichever row is highlighted.
+            if (choice.Activation == EndpointModalActivationEnum.Add)
+            {
+                await AddEndpointFormAsync().ConfigureAwait(false);
+                return;
+            }
+
+            int index = choice.Index;
+            if (index < 0 || index >= actions.Count)
+            {
+                return;
+            }
+
+            // The e/d/Delete shortcuts act on the highlighted endpoint directly, skipping the "which
+            // endpoint?" picker the management rows use.
+            if (choice.Activation == EndpointModalActivationEnum.Edit)
+            {
+                if (index < endpoints.Count)
+                {
+                    await EditEndpointAsync(endpoints[index]).ConfigureAwait(false);
+                }
+
+                return;
+            }
+
+            if (choice.Activation == EndpointModalActivationEnum.Remove)
+            {
+                if (index < endpoints.Count)
+                {
+                    await RemoveEndpointConfirmAsync(endpoints[index]).ConfigureAwait(false);
+                }
+
+                return;
+            }
+
+            if (choice.Activation == EndpointModalActivationEnum.Validate)
+            {
+                if (index < endpoints.Count)
+                {
+                    await ValidateEndpointAsync(endpoints[index]).ConfigureAwait(false);
+                }
+
+                return;
+            }
+
+            switch (actions[index])
+            {
+                case EndpointMenuAction.Switch:
+                    SwitchEndpoint(endpoints[index]);
+                    break;
+                case EndpointMenuAction.Add:
+                    await AddEndpointFormAsync().ConfigureAwait(false);
+                    break;
+                case EndpointMenuAction.Edit:
+                    await EditEndpointFormAsync(endpoints).ConfigureAwait(false);
+                    break;
+                case EndpointMenuAction.Remove:
+                    await RemoveEndpointAsync(endpoints).ConfigureAwait(false);
+                    break;
+                case EndpointMenuAction.Import:
+                    await ImportFromOllamaAsync().ConfigureAwait(false);
+                    break;
+                case EndpointMenuAction.ImportModels:
+                    await ImportModelsFromEndpointAsync(endpoints).ConfigureAwait(false);
+                    break;
+                case EndpointMenuAction.None:
+                default:
+                    break;
+            }
+        }
+
+        // Probe the highlighted endpoint's model on demand (the 'v' shortcut in the endpoints list) and present
+        // the outcome in a result window, success, a reachable-but-failed validation, or an unreachable error.
+        private async Task ValidateEndpointAsync(EndpointConfig endpoint)
+        {
+            if (_Context.OnValidateModel == null)
+            {
+                _Shell.App.Modals.Push(new MuxBoxModal("Endpoint validation", new List<string> { "Model validation is not available." }));
+                return;
+            }
+
+            string label = string.IsNullOrWhiteSpace(endpoint.Model) ? endpoint.Name : endpoint.Model;
+            _Shell.WriteNotice($"Validating endpoint {endpoint.Name} ({label})…");
+
+            ModelLoadResult result;
+            try
+            {
+                result = await _Context.OnValidateModel(endpoint, _Shell.ShutdownToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                result = ModelLoadResult.Fail(ex.Message);
+            }
+
+            _Shell.App.Modals.Push(new MuxBoxModal($"Validate: {endpoint.Name}", TuiPresentation.BuildValidationLines(endpoint, result)));
+        }
+
+        // After an endpoint switch, load/validate the newly selected model in the background, for lazily
+        // loading backends (Ollama) this warms the model into memory; for hosted providers it confirms the
+        // model, URL, and credentials are usable before the next turn. The outcome is surfaced as a notice.
+        private void ValidateSwitchedModel(EndpointConfig endpoint)
+        {
+            if (_Context.OnValidateModel == null)
+            {
+                return;
+            }
+
+            string label = string.IsNullOrWhiteSpace(endpoint.Model) ? endpoint.Name : endpoint.Model;
+            _Shell.WriteNotice($"Loading model {label} on endpoint {endpoint.Name}");
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    ModelLoadResult result = await _Context.OnValidateModel(endpoint, _Shell.ShutdownToken).ConfigureAwait(false);
+                    if (result.Success)
+                    {
+                        _Shell.PostNotice($"Model {label} loaded successfully on endpoint {endpoint.Name}");
+                    }
+                    else
+                    {
+                        _Shell.PostNotice($"Unable to load model {label} on endpoint {endpoint.Name}: {result.Error}");
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                }
+                catch (Exception ex)
+                {
+                    _Shell.PostNotice($"Unable to load model {label} on endpoint {endpoint.Name}: {ex.Message}");
+                }
+            });
+        }
+
+        private async Task AddEndpointFormAsync()
+        {
+            EndpointFormModal modal = new EndpointFormModal("Add endpoint");
+            _Shell.App.Modals.Push(modal);
+            object? result = await modal.Completion.ConfigureAwait(false);
+            if (result is EndpointConfig endpoint)
+            {
+                SaveEndpoint(endpoint, isNew: true, previousName: null);
+
+                // Make the newly added endpoint active so the very next turn uses its adapter, URL, and
+                // model, otherwise a freshly added endpoint looks ignored until it is switched to.
+                SwitchEndpoint(endpoint);
+            }
+        }
+
+        private async Task EditEndpointFormAsync(List<EndpointConfig> endpoints)
+        {
+            List<string> names = new List<string>();
+            foreach (EndpointConfig endpoint in endpoints)
+            {
+                names.Add(endpoint.Name);
+            }
+
+            WideSelectModal pick = WideSelectModal.Fit("Edit which endpoint?", names);
+            _Shell.App.Modals.Push(pick);
+            object? pickResult = await pick.Completion.ConfigureAwait(false);
+            int pickIndex = pickResult is int p ? p : -1;
+            if (pickIndex < 0 || pickIndex >= endpoints.Count)
+            {
+                return;
+            }
+
+            await EditEndpointAsync(endpoints[pickIndex]).ConfigureAwait(false);
+        }
+
+        private async Task EditEndpointAsync(EndpointConfig original)
+        {
+            EndpointFormModal modal = new EndpointFormModal($"Edit {original.Name}", original);
+            _Shell.App.Modals.Push(modal);
+            object? result = await modal.Completion.ConfigureAwait(false);
+            if (result is EndpointConfig edited)
+            {
+                SaveEndpoint(edited, isNew: false, previousName: original.Name);
+
+                // Keep the running session consistent if the active endpoint was edited.
+                bool editingActive;
+                lock (_Shell.Sync)
+                {
+                    editingActive = string.Equals(original.Name, _Context.EndpointName, StringComparison.OrdinalIgnoreCase);
+                }
+
+                if (editingActive)
+                {
+                    SwitchEndpoint(edited);
+                }
+            }
+        }
+
+        private async Task RemoveEndpointAsync(List<EndpointConfig> endpoints)
+        {
+            List<string> names = new List<string>();
+            foreach (EndpointConfig endpoint in endpoints)
+            {
+                names.Add(endpoint.Name);
+            }
+
+            WideSelectModal pick = WideSelectModal.Fit("Remove which endpoint?", names);
+            _Shell.App.Modals.Push(pick);
+            object? pickResult = await pick.Completion.ConfigureAwait(false);
+            int pickIndex = pickResult is int p ? p : -1;
+            if (pickIndex < 0 || pickIndex >= endpoints.Count)
+            {
+                return;
+            }
+
+            await RemoveEndpointConfirmAsync(endpoints[pickIndex]).ConfigureAwait(false);
+        }
+
+        private async Task RemoveEndpointConfirmAsync(EndpointConfig endpoint)
+        {
+            string name = endpoint.Name;
+            MessageModal confirm = new MessageModal("Remove endpoint", $"Remove '{name}'?", new List<string> { "Remove", "Cancel" });
+            _Shell.App.Modals.Push(confirm);
+            object? confirmResult = await confirm.Completion.ConfigureAwait(false);
+            if (!(confirmResult is int c) || c != 0)
+            {
+                return;
+            }
+
+            List<EndpointConfig> current = LoadEndpointsSafe();
+            current.RemoveAll(e => string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase));
+            try
+            {
+                SettingsLoader.SaveEndpoints(current);
+                _Shell.WriteNotice($"Removed endpoint {name}.");
+            }
+            catch (Exception ex)
+            {
+                _Shell.WriteNotice("Remove failed: " + ex.Message);
+            }
+        }
+
+        private async Task ImportFromOllamaAsync()
+        {
+            // Ask for the Ollama base URL to import completion models from.
+            PromptModal urlPrompt = new PromptModal("Import from Ollama: base URL", "http://localhost:11434"); // check-source: allow-localhost
+            _Shell.App.Modals.Push(urlPrompt);
+            object? urlResult = await urlPrompt.Completion.ConfigureAwait(false);
+            string entered = (urlResult as string ?? string.Empty).Trim();
+            if (entered.Length == 0)
+            {
+                return;
+            }
+
+            string normalized = OllamaModelLister.NormalizeBaseUrl(entered);
+
+            // Pull the installed models from the endpoint.
+            _Shell.WriteNotice($"Querying Ollama at {normalized}…");
+            List<string> models;
+            try
+            {
+                models = await OllamaModelLister
+                    .ListModelsAsync(normalized, LoadIgnoreCertSafe(), _Shell.ShutdownToken)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _Shell.WriteNotice($"Ollama import failed: {ex.Message}");
+                return;
+            }
+
+            if (models.Count == 0)
+            {
+                _Shell.WriteNotice($"No models found at {normalized}.");
+                return;
+            }
+
+            // Only offer model+endpoint combinations that are not already configured.
+            List<EndpointConfig> existing = LoadEndpointsSafe();
+            HashSet<string> alreadyImported = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (EndpointConfig endpoint in existing)
+            {
+                if (endpoint.AdapterType == AdapterTypeEnum.Ollama
+                    && string.Equals(OllamaModelLister.NormalizeBaseUrl(endpoint.BaseUrl), normalized, StringComparison.OrdinalIgnoreCase))
+                {
+                    alreadyImported.Add(endpoint.Model);
+                }
+            }
+
+            List<string> candidates = new List<string>();
+            foreach (string model in models)
+            {
+                if (!alreadyImported.Contains(model))
+                {
+                    candidates.Add(model);
+                }
+            }
+
+            int skipped = models.Count - candidates.Count;
+            if (candidates.Count == 0)
+            {
+                _Shell.WriteNotice($"All {models.Count} model(s) at {normalized} are already imported.");
+                return;
+            }
+
+            string title = skipped > 0
+                ? $"Import from {normalized} ({skipped} already imported)"
+                : $"Import from {normalized}";
+            MultiSelectModal<string> picker = new MultiSelectModal<string>(title, candidates)
+            {
+                FooterHint = "⚠ COMPLETION models only · Space toggle · a all · Enter import · Esc cancel"
+            };
+            _Shell.App.Modals.Push(picker);
+            object? pickResult = await picker.Completion.ConfigureAwait(false);
+            if (!(pickResult is IReadOnlyList<int> chosen) || chosen.Count == 0)
+            {
+                return;
+            }
+
+            // Add an endpoint per selected model, skipping any combination that already exists and giving
+            // each a name unique among the configured endpoints.
+            List<EndpointConfig> current = LoadEndpointsSafe();
+            HashSet<string> takenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (EndpointConfig endpoint in current)
+            {
+                takenNames.Add(endpoint.Name);
+            }
+
+            int added = 0;
+            foreach (int index in chosen)
+            {
+                if (index < 0 || index >= candidates.Count)
+                {
+                    continue;
+                }
+
+                string model = candidates[index];
+                bool exists = current.Exists(e =>
+                    e.AdapterType == AdapterTypeEnum.Ollama
+                    && string.Equals(OllamaModelLister.NormalizeBaseUrl(e.BaseUrl), normalized, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(e.Model, model, StringComparison.OrdinalIgnoreCase));
+                if (exists)
+                {
+                    continue;
+                }
+
+                string name = TuiPresentation.UniqueEndpointName(model, takenNames);
+                takenNames.Add(name);
+                current.Add(new EndpointConfig
+                {
+                    Name = name,
+                    AdapterType = AdapterTypeEnum.Ollama,
+                    BaseUrl = normalized,
+                    Model = model
+                });
+                added++;
+            }
+
+            if (added == 0)
+            {
+                _Shell.WriteNotice("Nothing to import: the selected models are already configured.");
+                return;
+            }
+
+            try
+            {
+                SettingsLoader.SaveEndpoints(current);
+                _Shell.WriteNotice($"Imported {added} model(s) from {normalized}.");
+            }
+            catch (Exception ex)
+            {
+                _Shell.WriteNotice("Import save failed: " + ex.Message);
+            }
+        }
+
+        // Asks a configured endpoint's backend which models its credentials can use (OpenAI, Anthropic, Gemini,
+        // Bedrock, Azure OpenAI, xAI, Ollama, Ollama Cloud, OpenAI-compatible lists) and adds the chosen ones as
+        // copies of that endpoint, keeping its adapter, URL, credentials, region, and project.
+        private async Task ImportModelsFromEndpointAsync(List<EndpointConfig> endpoints)
+        {
+            if (endpoints.Count == 0)
+            {
+                return;
+            }
+
+            List<string> labels = endpoints.ConvertAll(e => $"{e.Name}  ({AdapterTypeEnumExtensions.ToKebab(e.AdapterType)} · {e.Model})");
+            WideSelectModal sourcePicker = WideSelectModal.Fit("Import models from which endpoint?", labels);
+            _Shell.App.Modals.Push(sourcePicker);
+            object? sourceResult = await sourcePicker.Completion.ConfigureAwait(false);
+            if (!(sourceResult is int sourceIndex) || sourceIndex < 0 || sourceIndex >= endpoints.Count)
+            {
+                return;
+            }
+
+            EndpointConfig source = endpoints[sourceIndex];
+            _Shell.WriteNotice($"Asking {source.Name} for its models…");
+            EndpointModelListResult listing;
+            try
+            {
+                listing = await EndpointModelLister.ListModelsAsync(source, LoadIgnoreCertSafe(), _Shell.ShutdownToken).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _Shell.WriteNotice("Model listing failed: " + ex.Message);
+                return;
+            }
+
+            if (!listing.Success)
+            {
+                _Shell.WriteNotice($"⚠ {source.Name} did not list its models: {listing.ErrorMessage}");
+                return;
+            }
+
+            List<EndpointConfig> existing = LoadEndpointsSafe();
+            List<string> candidates = listing.Models.FindAll(m => !EndpointModelImport.IsConfigured(source, m, existing));
+            if (candidates.Count == 0)
+            {
+                _Shell.WriteNotice($"All {listing.Models.Count} model(s) on {source.Name} are already configured.");
+                return;
+            }
+
+            MultiSelectModal<string> picker = new MultiSelectModal<string>($"Import from {source.Name} ({candidates.Count} new)", candidates)
+            {
+                FooterHint = "Space toggle · a all · Enter import · Esc cancel"
+            };
+            _Shell.App.Modals.Push(picker);
+            object? pickResult = await picker.Completion.ConfigureAwait(false);
+            if (!(pickResult is IReadOnlyList<int> chosen) || chosen.Count == 0)
+            {
+                return;
+            }
+
+            List<string> models = new List<string>();
+            foreach (int index in chosen)
+            {
+                if (index >= 0 && index < candidates.Count) models.Add(candidates[index]);
+            }
+
+            try
+            {
+                List<EndpointConfig> current = LoadEndpointsSafe();
+                List<EndpointConfig> created = EndpointModelImport.CreateEndpoints(source, models, current);
+                current.AddRange(created);
+                SettingsLoader.SaveEndpoints(current);
+                _Shell.WriteNotice($"Added {created.Count} endpoint(s) from {source.Name}.");
+            }
+            catch (Exception ex)
+            {
+                _Shell.WriteNotice("Import save failed: " + ex.Message);
+            }
+        }
+
+        private static bool LoadIgnoreCertSafe()
+        {
+            try
+            {
+                return SettingsLoader.LoadSettings().IgnoreCertErrors;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        #endregion
+    }
+}
