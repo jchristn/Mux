@@ -346,7 +346,8 @@ mux serve                   # add --allow-tools to let browser chats run mutatin
 `mux serve` hosts a loopback-bound, token-guarded REST + WebSocket API and the web dashboard (a React
 single-page application embedded in the server, see `dashboard/README.md`) at the printed URL (default `http://127.0.0.1:8710/dashboard`) — chat, configuration, session
 management, and usage/pricing analytics. A cross-platform system-tray agent can host it in the background;
-from the tray you can Launch Dashboard, Launch Terminal, or Launch Desktop. Chat supports slash-command
+from the tray you can open the dashboard, the terminal, or the desktop app, reach Mux Cloud and Settings, and
+find help (documentation, changelog, issues, and the [Discord server](https://discord.gg/tRAN8HgvK5)). Chat supports slash-command
 completion and `/endpoint <name>` selection: Tab completes a suggestion, while Enter on an endpoint
 suggestion switches immediately and leaves a saved notice in the conversation. Per-response telemetry is
 retained on reload, and its info tooltip stays within the conversation area. Usage includes token heatmaps.

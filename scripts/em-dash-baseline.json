@@ -33,7 +33,6 @@
     "docs/VSCODE.md": 27,
     "sdk/python/README.md": 5,
     "sdk/typescript/README.md": 2,
-    "src/Mux.Agent/App.cs": 2,
     "src/Mux.Cli/App/AgentEventProjector.cs": 5,
     "src/Mux.Cli/App/EffortSelectModal.cs": 2,
     "src/Mux.Cli/App/EndpointFormModal.cs": 3,

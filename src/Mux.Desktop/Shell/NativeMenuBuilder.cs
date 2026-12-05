@@ -77,8 +77,10 @@ namespace Mux.Desktop.Shell
                 })));
             bar.Items.Add(NativeMenuFactory.Submenu(_Shell.L("menu.help"),
                 NativeMenuFactory.Item(_Shell.L("menu.commands"), _Shell.SlashRouter.ShowHelpMenu),
-                NativeMenuFactory.Item(_Shell.L("menu.documentation"), () => BrowserLauncher.OpenUrl("https://github.com/jchristn/Mux#readme")),
-                NativeMenuFactory.Item(_Shell.L("menu.reportIssue"), () => BrowserLauncher.OpenUrl("https://github.com/jchristn/Mux/issues/new")),
+                NativeMenuFactory.Item(_Shell.L("menu.documentation"), () => BrowserLauncher.OpenUrl(ProductLinks.DocumentationUrl)),
+                NativeMenuFactory.Item(_Shell.L("menu.changelog"), () => BrowserLauncher.OpenUrl(ProductLinks.ChangelogUrl)),
+                NativeMenuFactory.Item(_Shell.L("menu.reportIssue"), () => BrowserLauncher.OpenUrl(ProductLinks.NewIssueUrl)),
+                NativeMenuFactory.Item(_Shell.L("menu.discord"), () => BrowserLauncher.OpenUrl(ProductLinks.DiscordUrl)),
                 null,
                 NativeMenuFactory.Item(_Shell.L("menu.about"), _Shell.WindowLauncher.OpenAboutWindow)));
             NativeMenu.SetMenu(_Shell, bar);

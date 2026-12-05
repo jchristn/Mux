@@ -31,8 +31,9 @@ order: `--api-key-file`, the deprecated `--api-key <key>` (still accepted in 3.0
 generated from the operating system's cryptographic random source (`mux_` plus 40 letters and digits). The server
 always requires its key; `--no-auth` was removed in 3.0.
 
-The cross-platform tray agent (`Mux.Agent`) hosts the same server in the background, with a tray icon offering
-Launch Dashboard, Launch Terminal, Launch Desktop, About, and Exit. Only one agent runs at a time. `mux agent status`
+The cross-platform tray agent (`Mux.Agent`) hosts the same server in the background, with a tray icon whose menu
+shows the version and the server's address, opens the dashboard, terminal, and desktop app, Mux Cloud, and Settings,
+and has a Help submenu (documentation, changelog, issues, Discord, data folder, agent log), About Mux, and Quit Mux. Only one agent runs at a time. `mux agent status`
 shows whether it runs.
 
 ## Configuration

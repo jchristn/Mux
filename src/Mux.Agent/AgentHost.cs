@@ -121,9 +121,10 @@ namespace Mux.Agent
         }
 
         /// <summary>
-        /// Opens a URL in the operating system's default browser. Best-effort; never throws.
+        /// Opens a URL in the operating system's default browser, or a file or folder in its default application.
+        /// Best-effort; never throws.
         /// </summary>
-        /// <param name="url">The URL to open. Ignored when null or blank.</param>
+        /// <param name="url">The URL or local path to open. Ignored when null or blank.</param>
         public static void OpenUrl(string url)
         {
             if (string.IsNullOrWhiteSpace(url))
@@ -139,11 +140,15 @@ namespace Mux.Agent
                 }
                 else if (OperatingSystem.IsMacOS())
                 {
-                    Process.Start(new ProcessStartInfo { FileName = "open", Arguments = url, UseShellExecute = false });
+                    ProcessStartInfo info = new ProcessStartInfo { FileName = "open", UseShellExecute = false };
+                    info.ArgumentList.Add(url);
+                    Process.Start(info);
                 }
                 else
                 {
-                    Process.Start(new ProcessStartInfo { FileName = "xdg-open", Arguments = url, UseShellExecute = false });
+                    ProcessStartInfo info = new ProcessStartInfo { FileName = "xdg-open", UseShellExecute = false };
+                    info.ArgumentList.Add(url);
+                    Process.Start(info);
                 }
             }
             catch (Exception)
