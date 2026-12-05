@@ -15,9 +15,6 @@ namespace Mux.Agent
     /// </summary>
     public sealed class AboutWindow : Window
     {
-        private const string RepositoryUrl = "https://github.com/jchristn/Mux";
-
-
         /// <summary>
         /// Instantiate the About window.
         /// </summary>
@@ -79,7 +76,7 @@ namespace Mux.Agent
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Margin = new Thickness(0, 4, 0, 0)
             };
-            link.PointerPressed += (sender, args) => AgentHost.OpenUrl(RepositoryUrl);
+            link.PointerPressed += (sender, args) => AgentHost.OpenUrl(ProductLinks.RepositoryUrl);
             panel.Children.Add(link);
 
             panel.Children.Add(new TextBlock

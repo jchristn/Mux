@@ -380,6 +380,9 @@ namespace Test.Shared
                     // Tray agent startup from every surface, install locations, and the wordmark geometry.
                     AgentStartupSuite.Create(),
 
+                    // Tray agent menus: layout, the Help submenu and its links, and the server and Mux Cloud lines.
+                    TrayMenuSuite.Create(),
+
                     // Mux.Publisher: manifest parsing/validation, publish args + checksums, channel
                     // driver rendering/command plans, and first-run startup registration recipes.
                     PublisherManifestSuite.Create(),

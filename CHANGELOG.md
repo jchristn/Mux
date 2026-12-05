@@ -64,6 +64,11 @@ in [MCP_API.md](MCP_API.md).
 ### Added
 
 - The tray agent's menu opens with its version (`Mux 3.0.0`), like the Armada Harbor tray.
+- The tray agent's menu is reorganized: the version and the server's address (`Server: 127.0.0.1:8710`, or `not
+  running`) at the top, then Open Dashboard, Open Terminal, Open Desktop, Mux Cloud, Settings…, a Help submenu
+  (Documentation, Changelog, Report an Issue…, Join the Discord Server, Open Data Folder, Open Agent Log), About Mux,
+  and Quit Mux. The macOS application menu shown while an agent window is open has the same Help submenu.
+- The desktop app's Help menu adds Changelog and Join the Discord Server.
 - **`ask_user` yes/no questions.** The tool gains `kind`: `choice` (the default, 2 to 4 options) or `confirm` (a yes/no
   question with the options `Yes` and `No`, never multi-select; `confirm` with options or `multi_select` is
   `invalid_arguments`). The result of a `confirm` question adds `confirmed: true|false`. The `ask_user` WebSocket frame

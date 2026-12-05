@@ -1,6 +1,7 @@
 namespace Mux.Agent
 {
     using System;
+    using System.Collections.Generic;
     using System.IO;
     using System.Reflection;
     using Avalonia;
@@ -8,11 +9,14 @@ namespace Mux.Agent
     using Avalonia.Controls.ApplicationLifetimes;
     using Avalonia.Platform;
     using Avalonia.Themes.Fluent;
+    using Mux.Core.Cloud;
+    using Mux.Core.Settings;
+    using Mux.Core.Startup;
 
     /// <summary>
-    /// The Avalonia application for the mux tray agent. Its only surface is the system-tray icon, which
-    /// launches each mux front end — Launch Dashboard, Launch Terminal, Launch Desktop — plus About and Exit,
-    /// over a background <see cref="AgentHost"/> that runs the local REST server.
+    /// The Avalonia application for the mux tray agent. Its only surface is the system-tray icon, whose menu
+    /// (<see cref="AgentMenu.Tray"/>) opens each mux front end, Mux Cloud, Settings, and Help, over a background
+    /// <see cref="AgentHost"/> that runs the local REST server.
     /// </summary>
     public sealed class App : Application
     {
@@ -38,21 +42,7 @@ namespace Mux.Agent
             // The macOS application menu must be installed before Avalonia creates its default one.
             if (OperatingSystem.IsMacOS())
             {
-                NativeMenu appMenu = new NativeMenu();
-                NativeMenuItem aboutItem = new NativeMenuItem("About mux agent");
-                aboutItem.Click += OnAbout;
-                appMenu.Items.Add(aboutItem);
-                appMenu.Items.Add(new NativeMenuItemSeparator());
-                NativeMenuItem dashboardItem = new NativeMenuItem("Launch Dashboard");
-                dashboardItem.Click += OnLaunchDashboard;
-                appMenu.Items.Add(dashboardItem);
-                NativeMenuItem terminalItem = new NativeMenuItem("Launch Terminal");
-                terminalItem.Click += OnLaunchTerminal;
-                appMenu.Items.Add(terminalItem);
-                NativeMenuItem desktopItem = new NativeMenuItem("Launch Desktop");
-                desktopItem.Click += OnLaunchDesktop;
-                appMenu.Items.Add(desktopItem);
-                NativeMenu.SetMenu(this, appMenu);
+                NativeMenu.SetMenu(this, Render(AgentMenu.Application()));
             }
         }
 
@@ -72,7 +62,7 @@ namespace Mux.Agent
                 }
                 catch (Exception)
                 {
-                    // The tray stays up even if the server fails to bind; About/Exit still work.
+                    // The tray stays up even if the server fails to bind; the server line says so.
                 }
             }
 
@@ -82,51 +72,21 @@ namespace Mux.Agent
 
         private void BuildTray()
         {
-            NativeMenu menu = new NativeMenu();
+            // AgentMenu (Mux.Core) defines the entries so they are tested without Avalonia; this only renders them.
+            bool running = _Host != null && _Host.IsRunning;
+            NativeMenu menu = Render(AgentMenu.Tray(running ? _Host!.BaseUrl : null, _Host?.Cloud?.Status));
 
-            // The running version, like the Armada Harbor tray: a disabled first line.
-            menu.Items.Add(new NativeMenuItem(Mux.Core.Startup.AgentMenu.VersionLine()) { IsEnabled = false });
-            menu.Items.Add(new NativeMenuItemSeparator());
-
-            NativeMenuItem dashboard = new NativeMenuItem("Launch Dashboard");
-            dashboard.Click += OnLaunchDashboard;
-            menu.Items.Add(dashboard);
-
-            NativeMenuItem terminal = new NativeMenuItem("Launch Terminal");
-            terminal.Click += OnLaunchTerminal;
-            menu.Items.Add(terminal);
-
-            NativeMenuItem desktop = new NativeMenuItem("Launch Desktop");
-            desktop.Click += OnLaunchDesktop;
-            menu.Items.Add(desktop);
-
-            menu.Items.Add(new NativeMenuItemSeparator());
-
-            // Mux Cloud: the header shows the tunnel state with the names every surface uses; clicking signs in
-            // (through the dashboard's Mux Cloud panel) when signed out, or opens Mux Cloud when connected.
-            _CloudItem = new NativeMenuItem(CloudHeader(_Host?.Cloud?.Status));
-            _CloudItem.Click += OnCloudClicked;
-            menu.Items.Add(_CloudItem);
+            // The Mux Cloud item shows the tunnel state; keep its header current.
             if (_Host?.Cloud != null)
             {
                 _Host.Cloud.StatusChanged += status => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
                 {
-                    if (_CloudItem != null) _CloudItem.Header = CloudHeader(status);
+                    if (_CloudItem != null) _CloudItem.Header = AgentMenu.CloudHeader(status);
                 });
             }
 
-            menu.Items.Add(new NativeMenuItemSeparator());
-
-            NativeMenuItem about = new NativeMenuItem("About");
-            about.Click += OnAbout;
-            menu.Items.Add(about);
-
-            NativeMenuItem exit = new NativeMenuItem("Exit");
-            exit.Click += OnExit;
-            menu.Items.Add(exit);
-
             _Tray = new TrayIcon();
-            _Tray.ToolTipText = string.IsNullOrEmpty(_Host?.BaseUrl) ? "mux agent" : "mux — " + _Host!.BaseUrl;
+            _Tray.ToolTipText = string.IsNullOrEmpty(_Host?.BaseUrl) ? "mux agent" : "mux: " + _Host!.BaseUrl;
             _Tray.Icon = LoadIcon();
             _Tray.Menu = menu;
 
@@ -157,17 +117,77 @@ namespace Mux.Agent
             }
         }
 
-        private static string CloudHeader(Mux.Core.Cloud.CloudStatus? status)
+        private NativeMenu Render(IEnumerable<TrayMenuEntry> entries)
         {
-            if (status == null) return "Mux Cloud: Off";
-            if (status.StateKey == Mux.Core.Cloud.CloudStateKeys.NotSignedIn) return "Connect to Mux Cloud…";
-            return "Mux Cloud: " + status.StateLabel + (status.State == Mux.Core.Cloud.CloudStateEnum.Connected && !string.IsNullOrEmpty(status.MachineName) ? " (" + status.MachineName + ")" : string.Empty);
+            NativeMenu menu = new NativeMenu();
+            foreach (TrayMenuEntry entry in entries)
+            {
+                if (entry.Kind == TrayMenuEntryKindEnum.Separator)
+                {
+                    menu.Items.Add(new NativeMenuItemSeparator());
+                    continue;
+                }
+
+                NativeMenuItem item = new NativeMenuItem(entry.Header) { IsEnabled = entry.IsEnabled };
+                if (entry.Kind == TrayMenuEntryKindEnum.Submenu)
+                {
+                    item.Menu = Render(entry.Children);
+                }
+                else if (entry.Command != TrayCommandEnum.None)
+                {
+                    TrayCommandEnum command = entry.Command;
+                    string argument = entry.Argument;
+                    item.Click += (sender, args) => Execute(command, argument);
+                    if (command == TrayCommandEnum.MuxCloud) _CloudItem = item;
+                }
+
+                menu.Items.Add(item);
+            }
+
+            return menu;
         }
 
-        private void OnCloudClicked(object? sender, EventArgs e)
+        private void Execute(TrayCommandEnum command, string argument)
         {
-            Mux.Core.Cloud.CloudStatus? status = _Host?.Cloud?.Status;
-            if (status != null && status.State == Mux.Core.Cloud.CloudStateEnum.Connected && !string.IsNullOrEmpty(status.ServerUrl))
+            switch (command)
+            {
+                case TrayCommandEnum.OpenDashboard:
+                    _Host?.LaunchDashboard();
+                    break;
+                case TrayCommandEnum.OpenTerminal:
+                    _Host?.LaunchTerminal();
+                    break;
+                case TrayCommandEnum.OpenDesktop:
+                    _Host?.LaunchDesktop();
+                    break;
+                case TrayCommandEnum.MuxCloud:
+                    OnCloudClicked();
+                    break;
+                case TrayCommandEnum.Settings:
+                    _Host?.LaunchDashboard("#settings");
+                    break;
+                case TrayCommandEnum.OpenUrl:
+                    AgentHost.OpenUrl(argument);
+                    break;
+                case TrayCommandEnum.OpenDataFolder:
+                    AgentHost.OpenUrl(SettingsLoader.GetConfigDirectory());
+                    break;
+                case TrayCommandEnum.OpenAgentLog:
+                    OpenAgentLog();
+                    break;
+                case TrayCommandEnum.About:
+                    ShowAbout();
+                    break;
+                case TrayCommandEnum.Quit:
+                    Quit();
+                    break;
+            }
+        }
+
+        private void OnCloudClicked()
+        {
+            CloudStatus? status = _Host?.Cloud?.Status;
+            if (status != null && status.State == CloudStateEnum.Connected && !string.IsNullOrEmpty(status.ServerUrl))
             {
                 AgentHost.OpenUrl(status.ServerUrl);
                 return;
@@ -175,6 +195,14 @@ namespace Mux.Agent
 
             // Sign in from the dashboard's Settings view, which hosts the Mux Cloud panel.
             _Host?.LaunchDashboard("#settings");
+        }
+
+        private static void OpenAgentLog()
+        {
+            // The log exists once the agent has been started detached; otherwise show the folder it would be in.
+            string directory = SettingsLoader.GetConfigDirectory();
+            string log = Path.Combine(directory, AgentProcessStarter.LogFileName);
+            AgentHost.OpenUrl(File.Exists(log) ? log : directory);
         }
 
         internal static WindowIcon? LoadIcon()
@@ -207,7 +235,7 @@ namespace Mux.Agent
             }
         }
 
-        private void OnAbout(object? sender, EventArgs e)
+        private void ShowAbout()
         {
             // While a window is open the agent shows in the Dock (with the mux icon) so the window can be found
             // and focused; it returns to menu-bar-only when the window closes.
@@ -235,22 +263,7 @@ namespace Mux.Agent
             window.Activate();
         }
 
-        private void OnLaunchTerminal(object? sender, EventArgs e)
-        {
-            _Host?.LaunchTerminal();
-        }
-
-        private void OnLaunchDesktop(object? sender, EventArgs e)
-        {
-            _Host?.LaunchDesktop();
-        }
-
-        private void OnLaunchDashboard(object? sender, EventArgs e)
-        {
-            _Host?.LaunchDashboard();
-        }
-
-        private void OnExit(object? sender, EventArgs e)
+        private void Quit()
         {
             _Host?.Stop();
             if (_Tray != null) _Tray.IsVisible = false;
