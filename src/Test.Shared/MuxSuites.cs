@@ -196,6 +196,7 @@ namespace Test.Shared
 
                     // Mux.Cli composer + prompt history + submit chooser suite (M9).
                     ComposerSuite.Create(),
+                    ComposerWordChordSuite.Create(),
 
                     // Prompt-profile resolution + prompt editor modal.
                     PromptsSuite.Create(),
