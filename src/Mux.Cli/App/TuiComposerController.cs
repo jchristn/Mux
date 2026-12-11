@@ -144,6 +144,18 @@ namespace Mux.Cli.App
                 return true;
             }
 
+            // Readline word chords Alt+B / Alt+F / Alt+D (ESC b, ESC f, ESC d). macOS Terminal sends ESC b and
+            // ESC f for Option+Left and Option+Right by default, so these are its word-jump keys.
+            if (key.Code == KeyCode.Character && key.Modifiers == KeyModifiers.Alt)
+            {
+                switch (key.Rune)
+                {
+                    case 'b': MoveComposerWordLeft(); return true;
+                    case 'f': MoveComposerWordRight(); return true;
+                    case 'd': DeleteNextWord(); return true;
+                }
+            }
+
             if (key.Code == KeyCode.Character && (key.Modifiers & KeyModifiers.Ctrl) != 0)
             {
                 // Ctrl+Backspace deletes the previous word (0x7F/0x08 carrying the Ctrl modifier).

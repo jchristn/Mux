@@ -130,6 +130,9 @@ in [MCP_API.md](MCP_API.md).
 
 ### Fixed
 
+- The TUI composer moves by word with Option+Left and Option+Right in macOS Terminal, which sends them as the
+  readline chords `ESC b` and `ESC f`. Alt+B, Alt+F, and Alt+D (delete the next word) now work on every terminal,
+  alongside the Ctrl and Alt arrow forms.
 - The tray agent starts its REST server and Mux Cloud connection before its tray icon, so both run when the icon
   cannot start, for example at login while the screen is locked. Before, the agent exited and nothing ran until the
   screen was unlocked. Without an icon the agent keeps serving, and once a display is usable it restarts so the icon
