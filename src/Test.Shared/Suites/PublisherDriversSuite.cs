@@ -45,6 +45,10 @@ namespace Test.Shared.Suites
                         // The bundled CLI is put on PATH via a de-duplicated system PATH entry.
                         MuxAssert.Contains("ChangesEnvironment=yes", iss.Content, "declares environment change");
                         MuxAssert.Contains("NeedsAddPath", iss.Content, "adds the install dir to PATH");
+                        MuxAssert.Contains("ExpandConstant(Param)", iss.Content, "a reinstall does not add the install dir to PATH again");
+                        MuxAssert.Contains("CurUninstallStepChanged", iss.Content, "uninstall takes the install dir off PATH");
+                        MuxAssert.Contains("usPostUninstall", iss.Content, "PATH is cleaned after the files are removed");
+                        MuxAssert.IsTrue(iss.Content.IndexOf("function RemovePathEntry") < iss.Content.IndexOf("function NeedsAddPath"), "RemovePathEntry is declared before NeedsAddPath uses it");
                         MuxAssert.IsTrue(HasCommand(plan, "iscc"), "compiles with iscc");
                         MuxAssert.IsTrue(HasCommand(plan, "signtool"), "signs with signtool");
                         MuxAssert.Contains("AppPublisher=Lattice AI, LLC", iss.Content, "publisher");
