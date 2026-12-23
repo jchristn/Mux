@@ -225,8 +225,7 @@ namespace Mux.Core.Agent
             int toolCallCount = 0;
             int errorCount = 0;
             StopHookGate stopHookGate = new StopHookGate(_HookRunner, MaxStopHookReentries);
-            Mux.Core.Verify.VerifyStep? verifyStep = _Options.Verify != null && _Options.Verify.Enabled && _Options.SandboxPosture != SandboxPostureEnum.ReadOnly
-                ? new Mux.Core.Verify.VerifyStep(_Options.Verify, _Options.WorkingDirectory) : null;
+            Mux.Core.Verify.VerifyStep? verifyStep = Mux.Core.Verify.VerifySettingsResolver.CreateStep(_Options, null);
             bool filesChangedSinceVerify = false;
             int assistantTextChars = 0;
             bool maxIterationsReached = false;

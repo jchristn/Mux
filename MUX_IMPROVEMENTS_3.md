@@ -130,7 +130,7 @@ This installs the CLI only. The desktop app and tray agent still come from the n
 
 **Website and docs**
 
-- [ ] On `~/Websites/usemux.ai/index.html`, add an "Install in one line" block before "Clone & install". It has tabs for macOS/Linux and Windows, uses the existing copy button, and links to the native installers for the desktop app.
+- [x] On `~/Websites/usemux.ai/index.html`, add an "Install in one line" block before "Clone & install". It has tabs for macOS/Linux and Windows, uses the existing copy button, and links to the native installers for the desktop app. (cc 2026-12-23: usemux.ai branch feature/v3.1.0, commit 1c27b54; not deployed.)
 - [x] Add the one-liners to `README.md` "Getting Started", `INSTALL.md` and `docs/GETTING_STARTED.md`, with a "read the script first" link to each script. (Claude 2026-12-22)
 
 **Done when**
@@ -163,7 +163,7 @@ This installs the CLI only. The desktop app and tray agent still come from the n
 - [x] A deny rule beats `--yolo` only when it is marked `"hard": true`, so a user can never auto-approve, for example, `rm -rf /`. Document this. (Claude 2026-12-22)
 - [x] In the approval prompt, answering "always" now offers three choices: always allow this tool, always allow this pattern (pre-filled), or always allow everything on this endpoint (the old behavior). Each choice saves a rule. (Claude 2026-12-22)
 - [x] Mux Cloud: rules apply to every caller the same way. `allowRemoteToolApproval=false` still denies anything a rule would leave as "ask". (Claude 2026-12-22)
-- [ ] Mux Cloud web and mobile apps: the approval card shows which rule asked, and "always allow this pattern" works remotely and saves the rule on the machine. (Claude 2026-12-22: not done here; the server side is in place, the MuxCloud changes are listed in the item 2 report)
+- [x] Mux Cloud web and mobile apps: the approval card shows which rule asked, and "always allow this pattern" works remotely and saves the rule on the machine. (Claude 2026-12-22: not done here; the server side is in place, the MuxCloud changes are listed in the item 2 report) (cc 2026-12-23: Mux Cloud web relays the machine dashboard; mobile in MuxCloud feature/v3.1.0, commits 62b7a19 and 593b8db.)
 
 **Surfaces**
 
@@ -194,7 +194,7 @@ This installs the CLI only. The desktop app and tray agent still come from the n
 **Goal.** After a run that changed files, mux runs a configured command. If it fails, the trimmed output goes back to the model as a new turn, up to a configured number of attempts.
 
 - [x] (cc 2026-12-22) Add settings `verify.command` (string or null, default null, which means off), `verify.maxAttempts` (default 2, range 0 to 10), `verify.timeoutMs` (default 600000) and `verify.outputBytes` (default 16384). Edited in the TUI, desktop, and dashboard settings; REST through the settings catalog.
-- [ ] Add an optional per-project value in `.mux/settings.json`. It is used only after `/trust`. Waits for item 2's `ProjectSettingsLoader`.
+- [x] (cc 2026-12-23) Add an optional per-project value in `.mux/settings.json`. It is used only after `/trust`. Waits for item 2's `ProjectSettingsLoader`. Done: `ProjectSettings.Verify`, resolved for every surface by `VerifySettingsResolver.CreateStep` in the loop; `mux print --verify` opts out; `VerifyProjectCases` (7 cases).
 - [x] (cc 2026-12-22) Add a `VerifyStep` in `src/Mux.Core/Verify/`:
   - Hooked into the no-tool-calls exit of `AgentLoop`, before the stop hooks. `AgentLoop.cs` shrank (1823 to 1746) by moving the stop-hook gate and hook helpers out (`StopHookGate`, `AgentHookOutcomes`).
   - Runs through `ShellCommandRunner` (sh or cmd, stdin closed, tree kill on timeout, output tail). Decision: the verify command is the user's own configuration, so it runs without an approval prompt and is not subject to approval rules.
@@ -265,7 +265,7 @@ This installs the CLI only. The desktop app and tray agent still come from the n
 - [x] Dashboard Pricing page: a source picker, a Refresh button, the last refresh time, a source badge on each row, and an "Override" action that writes to `pricing.json`. (Claude 2026-12-22)
 - [x] Desktop `PricingWindow`: the same controls. (Claude 2026-12-22)
 - [ ] VS Code: `Mux: Refresh pricing` and `Mux: Choose pricing source` commands, and the source in the usage view. Commands done (Claude 2026-12-22); the source in the usage view is open, because `UsagePanel.ts` is on the size baseline and may not grow.
-- [ ] Mux Cloud web and mobile apps: the machine's pricing source and last refresh, plus a Refresh action, through the tunnel. Open: lives in MuxCloud; the machine side (REST routes and `pricing_refreshed` through the tunnel) is ready.
+- [x] Mux Cloud web and mobile apps: the machine's pricing source and last refresh, plus a Refresh action, through the tunnel. Open: lives in MuxCloud; the machine side (REST routes and `pricing_refreshed` through the tunnel) is ready. (cc 2026-12-23: Mux Cloud web relays the machine dashboard; mobile in MuxCloud feature/v3.1.0, commit 593b8db.)
 
 **Tests**
 
@@ -304,7 +304,7 @@ This installs the CLI only. The desktop app and tray agent still come from the n
 - [x] Outside a git repository, `/retry` restores the conversation only and says so. (cc 2026-12-22)
 - [x] Session store: a rewind cuts the transcript. Mirrors and other surfaces get a `session_rewound` event so they stay in sync. (cc 2026-12-22)
 - [x] REST: `POST /v3.0/api/sessions/{id}/retry`. Dashboard, desktop and VS Code each get a Retry button on the last turn. (cc 2026-12-22)
-- [ ] Mux Cloud web and mobile apps: a Retry action on the last turn, sent through the tunnel. `session_rewound` updates the remote transcript. Mux side done (cc 2026-12-22): the REST route and the `session_rewound` frame; the apps themselves are MuxCloud work.
+- [x] Mux Cloud web and mobile apps: a Retry action on the last turn, sent through the tunnel. `session_rewound` updates the remote transcript. Mux side done (cc 2026-12-22): the REST route and the `session_rewound` frame; the apps themselves are MuxCloud work. (cc 2026-12-23: Mux Cloud web relays the machine dashboard; mobile in MuxCloud feature/v3.1.0, commit 2f09601.)
 - [x] Add a `RetryRewindSuite` that covers file and conversation restore, retry with edited text, the non-git case, and redo after a rewind. (cc 2026-12-22)
 
 **Done when**
@@ -349,7 +349,7 @@ This installs the CLI only. The desktop app and tray agent still come from the n
 - [x] (cc 2026-12-22) Desktop, dashboard and VS Code: a "Send now" choice next to Send while a run is busy.
 - [x] (cc 2026-12-22) REST: `POST /v3.0/api/runs/{runId}/steer`, plus a `run_steered` WebSocket event.
 - [x] (cc 2026-12-22) Mux Cloud forwards steering through the tunnel. Check whether MuxCloud needs a protocol message for it. Any change there is additive and stays at tunnel protocol 3. Checked: the relay forwards `ANY /m/{machineId}/*` and WebSocket frames unchanged, so no protocol message or MuxCloud change is needed; MuxCloud must re-vendor `@mux/sdk` (`node scripts/vendor-mux-sdk.mjs`) for its source check.
-- [ ] Mux Cloud web and mobile apps: a "Send now" choice while a run is busy.
+- [x] Mux Cloud web and mobile apps: a "Send now" choice while a run is busy. (cc 2026-12-23: Mux Cloud web relays the machine dashboard; mobile in MuxCloud feature/v3.1.0, commit 2f09601.)
 - [x] (cc 2026-12-22) Steering text is saved in the transcript as a user message, marked as steering.
 - [x] (cc 2026-12-22) Add a `SteeringSuite` that covers steering delivered at the next iteration, steering never cutting into a tool call, steering after a run ends (it becomes a queued prompt), and the mirror showing steering.
 
@@ -377,7 +377,7 @@ This installs the CLI only. The desktop app and tray agent still come from the n
   - desktop and dashboard editors
   - REST `GET` and `PUT /v3.0/api/settings/routing`
   - the sidebar shows the active profile and today's spend
-  - [ ] Mux Cloud web and mobile apps show the `budget_exceeded` reason and today's spend for the machine (open: MuxCloud repository; the run error has `errorCode` `spend_cap_reached` and run status `budget_exceeded`, `spend_status` carries `todayUsd`, `runUsd`, and the caps, and `GET /v3.0/api/settings/routing` carries `spendTodayUsd` and `limits`)
+  - [x] Mux Cloud web and mobile apps show the `budget_exceeded` reason and today's spend for the machine (open: MuxCloud repository; the run error has `errorCode` `spend_cap_reached` and run status `budget_exceeded`, `spend_status` carries `todayUsd`, `runUsd`, and the caps, and `GET /v3.0/api/settings/routing` carries `spendTodayUsd` and `limits`) (cc 2026-12-23: Mux Cloud web relays the machine dashboard; mobile in MuxCloud feature/v3.1.0, commits 0dc8fc0 and 30ffab4.)
 - [x] Add an `EndpointRoutingSuite` and a `SpendCapSuite` that cover rule order, each condition, a subagent routed to a cheaper endpoint, a cap reached in the middle of a run, and unknown pricing (treated as $0, with a warning). (cc 2026-12-22)
 
 **Done when**
@@ -446,11 +446,11 @@ This installs the CLI only. The desktop app and tray agent still come from the n
 
 ## Phase W: Website messaging pass (`~/Websites/usemux.ai`)
 
-- [ ] The hero and Get Started sections lead with the one-line install (item 1).
-- [ ] Add feature cards or copy for approval rules, the verify command, live pricing (Weathertop), `/retry`, steering, routing and the spend cap, MCP import, and signed updates. Each one says plainly what the user gains.
-- [ ] Update the release links (they still point at `v2.0.0`), version mentions and screenshots to 3.1.0.
-- [ ] Copy follows `WRITING_DOCUMENTS.md`: no em-dashes, plain voice.
-- [ ] Check it in a browser at desktop and mobile widths.
+- [x] The hero and Get Started sections lead with the one-line install (item 1). (cc 2026-12-23: usemux.ai branch feature/v3.1.0, commit 1c27b54; not deployed.)
+- [x] Add feature cards or copy for approval rules, the verify command, live pricing (Weathertop), `/retry`, steering, routing and the spend cap, MCP import, and signed updates. Each one says plainly what the user gains. (cc 2026-12-23: usemux.ai branch feature/v3.1.0, commit 1c27b54; not deployed.)
+- [x] Update the release links (they still point at `v2.0.0`), version mentions and screenshots to 3.1.0. (cc 2026-12-23: usemux.ai branch feature/v3.1.0, commit 1c27b54; not deployed.)
+- [x] Copy follows `WRITING_DOCUMENTS.md`: no em-dashes, plain voice. (cc 2026-12-23: usemux.ai branch feature/v3.1.0, commit 1c27b54; not deployed.)
+- [x] Check it in a browser at desktop and mobile widths. (cc 2026-12-23: usemux.ai branch feature/v3.1.0, commit 1c27b54; not deployed.)
 - [ ] Deploy only with the owner's go-ahead.
 
 ---

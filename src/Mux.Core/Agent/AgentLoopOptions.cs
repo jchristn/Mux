@@ -633,6 +633,13 @@ namespace Mux.Core.Agent
         public VerifySettings? Verify { get; set; }
 
         /// <summary>
+        /// Whether a trusted project's <c>.mux/settings.json</c> <c>verify</c> group may replace <see cref="Verify"/>
+        /// for this run. Default true. False when the caller chose the command explicitly for this run (for example
+        /// <c>mux print --verify</c>). Has no effect while <see cref="Verify"/> is null (verify off).
+        /// </summary>
+        public bool ProjectVerify { get; set; } = true;
+
+        /// <summary>
         /// Messages the user sends into this run while it is busy. The loop drains it at the top of each iteration,
         /// before the model call and never during a tool call, and keeps going when one arrives during the final
         /// answer. Null (the default) turns steering off. The owner closes it when the run ends. Subagents leave it null.

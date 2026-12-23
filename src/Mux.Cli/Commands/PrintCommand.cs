@@ -287,7 +287,7 @@ namespace Mux.Cli.Commands
                 WorkingDirectory = runtime.WorkingDirectory,
                 SessionId = sessionId,
                 MaxTokenBudget = runtime.MuxSettings.MaxTokenBudget,
-                Verify = settings.ResolveVerify(runtime.MuxSettings.Verify),
+                Verify = settings.ResolveVerify(runtime.MuxSettings.Verify), ProjectVerify = string.IsNullOrWhiteSpace(settings.Verify),
                 SandboxPosture = runtime.SandboxPosture,
                 PlanMode = settings.Plan,
                 AllowedTools = runtime.AllowedTools,

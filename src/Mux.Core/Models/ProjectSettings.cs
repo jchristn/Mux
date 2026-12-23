@@ -33,6 +33,16 @@ namespace Mux.Core.Models
             set => _ApprovalRules = value ?? new List<ApprovalRule>();
         }
 
+        /// <summary>
+        /// The project's verify command settings, or null (the default) to use the user's own. Running a command is
+        /// permissive, so this applies only when the project is trusted (<c>/trust all</c>); an untrusted project's
+        /// value is ignored. When it applies it replaces the user's <c>verify</c> group as a whole, but an explicit
+        /// per-run choice (<c>mux print --verify</c> or <c>--no-verify</c>) still wins.
+        /// </summary>
+        [JsonPropertyName("verify")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public VerifySettings? Verify { get; set; } = null;
+
         #endregion
 
         #region Constructors-and-Factories

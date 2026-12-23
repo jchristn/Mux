@@ -55,6 +55,7 @@ namespace Test.Shared.Suites
             VerifyAgentRunCases.Register(Add);
             VerifySurfaceCases.Register(AddSync);
             VerifyTerminalCases.Register(Add, AddSync);
+            VerifyProjectCases.Register(Add, AddSync);
 
             return new TestSuiteDescriptor(SuiteId, "Verify command after a run that changed files", cases);
         }

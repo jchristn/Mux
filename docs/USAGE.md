@@ -447,6 +447,9 @@ dashboard's Settings page; `mux print --verify "<command>"` sets it for one run 
 - Every surface shows it: a notice line in the TUI, `mux print` text mode (stderr), the desktop app, the dashboard
   chat, and the VS Code chat; `verify_started` and `verify_completed` events in JSONL, WebSocket, and SSE.
 - Stop hooks run after verify passes or gives up.
+- A project can check in its own command as `verify` in `.mux/settings.json`. It applies only after you trust the
+  project with `/trust all`, and then replaces your own `verify` settings in that project; `mux print --verify`
+  still wins.
 
 ### Updating
 

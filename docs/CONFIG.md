@@ -492,6 +492,7 @@ are ignored, so newer groups do not break older versions.
 | Group | Description |
 | --- | --- |
 | `approvalRules` | Approval rules in the [same shape](#approval-rules) as `settings.json`, checked after the user's own. Ask and deny rules always apply, since they can only tighten approvals. Allow rules apply only when the project is trusted (`/trust all`); otherwise they are skipped with a warning, so cloning a repository can never approve a tool on its own |
+| `verify` | A [`verify`](#verify) group for the project, such as `{ "command": "make check" }`. Running a command is permissive, so it applies only when the project is trusted (`/trust all`); an untrusted project's value is ignored. When it applies it replaces the user's `verify` group as a whole. It never turns verify on for a subagent or a `--no-verify` run, and `mux print --verify` still wins |
 
 The project file is read-only in the editors; change it in the repository.
 
@@ -572,7 +573,8 @@ Use `/search add`, `/search edit`, `/search show`, and `/search remove`/`delete`
 | `outputBytes` | int | How much of the end of the output is kept for the hand-back and the `verify_completed` event. Clamped `1024-1048576`, default `16384`. |
 
 The command is your own configuration, so it runs without an approval prompt. It never runs in plan mode or under
-`--sandbox read-only`, and subagent runs do not inherit it. See [Verify after changes](USAGE.md#verify-after-changes).
+`--sandbox read-only`, and subagent runs do not inherit it. A trusted project can set its own command in
+[`.mux/settings.json`](#project-settings-file-muxsettingsjson). See [Verify after changes](USAGE.md#verify-after-changes).
 
 ### `update`
 
