@@ -101,7 +101,7 @@ namespace Test.Shared.Suites.RetryRewind
                 MuxAssert.Contains("### `session_rewound`", ws, "event");
                 MuxAssert.Contains("### `notify_rewound`", ws, "action");
                 MuxAssert.Contains("/sessions/{{sessionId}}/retry", RepositoryRoot.ReadText("assets/postman/mux.postman_collection.json"), "Postman");
-                string usage = RepositoryRoot.ReadText("USAGE.md");
+                string usage = RepositoryRoot.ReadText("README.md");
                 MuxAssert.Contains("/retry", usage, "usage retry");
                 MuxAssert.Contains("/undo --conversation", usage, "usage undo");
             });
@@ -116,7 +116,11 @@ namespace Test.Shared.Suites.RetryRewind
             {
                 string retry = RepositoryRoot.ReadText("src/Mux.VSCode/src/chat/retryTurn.ts");
                 MuxAssert.Contains("/retry", retry, "endpoint");
-                MuxAssert.Contains("session_rewound", RepositoryRoot.ReadText("src/Mux.VSCode/src/chat/ChatViewProvider.ts"), "event");
+                MuxAssert.Contains("session_rewound", RepositoryRoot.ReadText("src/Mux.VSCode/src/mirror/MirrorClient.ts"), "event");
+                string provider = RepositoryRoot.ReadText("src/Mux.VSCode/src/chat/ChatViewProvider.ts");
+                MuxAssert.Contains("onSessionRewound", provider, "reload on rewind");
+                MuxAssert.Contains("case '/retry':", provider, "slash");
+                MuxAssert.Contains("type: 'retry'", RepositoryRoot.ReadText("src/Mux.VSCode/dashboard/chat/main.js"), "button");
             });
         }
 

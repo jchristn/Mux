@@ -10,6 +10,14 @@ additive. The work is tracked in [MUX_IMPROVEMENTS_3.md](MUX_IMPROVEMENTS_3.md).
 
 ### Added
 
+- Retry and undo with the conversation: `/retry [new text]` restores the last turn's files (in a git repository) and
+  cuts the turn from the conversation, then runs the same prompt again, or the new text. Outside git it rewinds only
+  the conversation and says so. `/undo --conversation` (or `-c`) does the same rewind without rerunning, and `/redo`
+  restores both. Checkpoints now record the conversation length at the start of each turn. The terminal, desktop app,
+  dashboard, and VS Code all have it (a Retry button on the last turn in the dashboard and VS Code, a header button,
+  menu item, and palette entry in the desktop app). New REST route `POST /v3.0/api/sessions/{id}/retry`, new
+  WebSocket frame `session_rewound` (and the `notify_rewound` action for in-process surfaces), and a new `origin`
+  field on chat messages that marks user messages mux adds inside a turn (`verify`, `stop_hook`, `steering`).
 - One-line install of the `mux` command, with no admin rights: `curl -fsSL https://usemux.ai/install.sh | sh` on macOS
   and Linux, `irm https://usemux.ai/install.ps1 | iex` on Windows. The scripts pick the archive for the machine, refuse
   anything that does not match the release's `SHA256SUMS`, install to `~/.local/bin` (via `~/.mux/cli/<version>`) or

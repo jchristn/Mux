@@ -295,21 +295,21 @@ This installs the CLI only. The desktop app and tray agent still come from the n
 
 **Goal.** `/undo` can restore the conversation as well as the files. `/retry` restores both and runs the last prompt again.
 
-- [ ] Store the conversation length in `Checkpoint` (the message index at the start of the turn).
-- [ ] `CheckpointManager` gets two operations:
+- [x] Store the conversation length in `Checkpoint` (the message index at the start of the turn). (cc 2026-12-22)
+- [x] `CheckpointManager` gets two operations: (cc 2026-12-22)
   - restore files (the current behavior)
   - restore files and the conversation
-- [ ] `/undo` keeps restoring files only by default (owner decision, 2026-12-22). `/undo --conversation` also restores the conversation.
-- [ ] `/retry [new prompt text]` restores files and the conversation, then runs the last user prompt, or the edited text if given.
-- [ ] Outside a git repository, `/retry` restores the conversation only and says so.
-- [ ] Session store: a rewind cuts the transcript. Mirrors and other surfaces get a `session_rewound` event so they stay in sync.
-- [ ] REST: `POST /v3.0/api/sessions/{id}/retry`. Dashboard, desktop and VS Code each get a Retry button on the last turn.
-- [ ] Mux Cloud web and mobile apps: a Retry action on the last turn, sent through the tunnel. `session_rewound` updates the remote transcript.
-- [ ] Add a `RetryRewindSuite` that covers file and conversation restore, retry with edited text, the non-git case, and redo after a rewind.
+- [x] `/undo` keeps restoring files only by default (owner decision, 2026-12-22). `/undo --conversation` also restores the conversation. (cc 2026-12-22)
+- [x] `/retry [new prompt text]` restores files and the conversation, then runs the last user prompt, or the edited text if given. (cc 2026-12-22)
+- [x] Outside a git repository, `/retry` restores the conversation only and says so. (cc 2026-12-22)
+- [x] Session store: a rewind cuts the transcript. Mirrors and other surfaces get a `session_rewound` event so they stay in sync. (cc 2026-12-22)
+- [x] REST: `POST /v3.0/api/sessions/{id}/retry`. Dashboard, desktop and VS Code each get a Retry button on the last turn. (cc 2026-12-22)
+- [ ] Mux Cloud web and mobile apps: a Retry action on the last turn, sent through the tunnel. `session_rewound` updates the remote transcript. Mux side done (cc 2026-12-22): the REST route and the `session_rewound` frame; the apps themselves are MuxCloud work.
+- [x] Add a `RetryRewindSuite` that covers file and conversation restore, retry with edited text, the non-git case, and redo after a rewind. (cc 2026-12-22)
 
 **Done when**
 
-- [ ] `/retry` behaves the same in the TUI, desktop app, dashboard and VS Code.
+- [x] `/retry` behaves the same in the TUI, desktop app, dashboard and VS Code. (cc 2026-12-22)
 
 ---
 
