@@ -92,7 +92,7 @@ VALUES (500, 'primary', 'legacy', 'OpenAiCompatible', 'old-model', 7, 9);";
                             check.Open();
                             using Microsoft.Data.Sqlite.SqliteCommand version = check.CreateCommand();
                             version.CommandText = "SELECT version FROM schema_version;";
-                            MuxAssert.AreEqual(2L, Convert.ToInt64(version.ExecuteScalar()), "schema version bumped");
+                            MuxAssert.AreEqual(3L, Convert.ToInt64(version.ExecuteScalar()), "schema version bumped to the current version (3: routing_rule)");
                         }
                         finally
                         {
