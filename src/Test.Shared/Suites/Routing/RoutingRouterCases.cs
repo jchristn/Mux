@@ -57,7 +57,7 @@ namespace Test.Shared.Suites.Routing
                 RoutingProfile profile = RoutingTestSupport.Profile("p", RoutingTestSupport.Rule("cheap", new RoutingCondition { Mode = "plan" }), RoutingTestSupport.Rule("mid"));
                 RoutingDecision decision = EndpointRouter.ForEndpoints(profile, new[] { own, cheap, mid }).Route(new RoutingContext(), own);
                 MuxAssert.AreEqual("mid", decision.Endpoint.Name, "catch-all");
-                MuxAssert.AreEqual("rule 2", decision.RuleLabel, "unnamed rule label is its position");
+                MuxAssert.AreEqual("#2", decision.RuleLabel, "unnamed rule label is its position");
                 MuxAssert.IsTrue(profile.Rules[1].IsCatchAll, "IsCatchAll");
                 MuxAssert.IsTrue(RoutingTestSupport.Rule("x", new RoutingCondition()).IsCatchAll, "empty conditions are a catch-all");
             });

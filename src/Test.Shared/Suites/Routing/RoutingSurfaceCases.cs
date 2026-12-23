@@ -29,6 +29,16 @@ namespace Test.Shared.Suites.Routing
         /// <param name="addSync">Adds a synchronous case.</param>
         public static void Register(Action<string, string, Func<CancellationToken, Task>> add, Action<string, string, Action> addSync)
         {
+            addSync("StreamTerminalErrorKeepsSpendCap", "A chat stream stopped by a spend cap ends with spend_cap_reached, not a model backend failure", () =>
+            {
+                Mux.Server.Models.ErrorResponse capped = TerminalError(Mux.Server.Routes.ChatEventMapper.ToErrorEvent("Daily spend cap of $1.00 reached.", "spend_cap_reached"));
+                MuxAssert.AreEqual("spend_cap_reached", capped.Code, "cap code kept");
+                MuxAssert.AreEqual("Daily spend cap of $1.00 reached.", capped.Message, "cap message kept without the backend prefix");
+                Mux.Server.Models.ErrorResponse failed = TerminalError(Mux.Server.Routes.ChatEventMapper.ToErrorEvent("connection refused", "model_error"));
+                MuxAssert.IsTrue(failed.Message.StartsWith("The model backend failed: ", StringComparison.Ordinal), "other errors keep the backend wording");
+                MuxAssert.AreNotEqual("spend_cap_reached", failed.Code, "other errors keep the upstream code");
+            });
+
             addSync("EnvelopeRouteSelected", "route_selected serializes profile, rule, endpoint, model, call kind, and a warning", () =>
             {
                 RouteSelectedEvent route = new RouteSelectedEvent { Profile = "frugal", Rule = "rule 2", EndpointName = "haiku", Model = "claude-haiku", CallKind = "main", Warning = "fell back" };
@@ -217,6 +227,13 @@ namespace Test.Shared.Suites.Routing
                     return Convert.ToInt64(read.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
                 }
             }
+        }
+
+        private static Mux.Server.Models.ErrorResponse TerminalError(WatsonWebserver.Core.ServerSentEvent sse)
+        {
+            Mux.Server.Models.ErrorResponse? error = JsonSerializer.Deserialize<Mux.Server.Models.ErrorResponse>(sse.Data ?? string.Empty, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            if (error == null) throw new InvalidOperationException("The terminal error event carried no ErrorResponse.");
+            return error;
         }
 
         #endregion

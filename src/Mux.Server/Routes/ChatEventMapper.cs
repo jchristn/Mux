@@ -167,10 +167,15 @@ namespace Mux.Server.Routes
         /// The terminal <c>error</c> event of a failed stream, carrying an <c>ErrorResponse</c>.
         /// </summary>
         /// <param name="message">What failed.</param>
+        /// <param name="runErrorCode">The run's own error code, or null. A run that stopped itself (a reached spend cap)
+        /// keeps its code and message; anything else is reported as a model backend failure.</param>
         /// <returns>The event.</returns>
-        internal static ServerSentEvent ToErrorEvent(string message)
+        internal static ServerSentEvent ToErrorEvent(string message, string? runErrorCode = null)
         {
-            ErrorResponse error = new ErrorResponse { Code = Exceptions.ErrorCodes.UpstreamError, Message = "The model backend failed: " + message, RequestId = Security.RequestIdScope.Current };
+            bool runStop = string.Equals(runErrorCode, "spend_cap_reached", System.StringComparison.Ordinal);
+            ErrorResponse error = runStop
+                ? new ErrorResponse { Code = runErrorCode!, Message = message, RequestId = Security.RequestIdScope.Current }
+                : new ErrorResponse { Code = Exceptions.ErrorCodes.UpstreamError, Message = "The model backend failed: " + message, RequestId = Security.RequestIdScope.Current };
             return Transport("error", error);
         }
 

@@ -57,13 +57,14 @@ namespace Mux.Core.Models
         }
 
         /// <summary>
-        /// The label for notices and usage records: the name, or <c>rule N</c> by its 1-based position.
+        /// The label for notices and usage records: the name, or <c>#N</c> by its 1-based position (notices read it as
+        /// "rule #N").
         /// </summary>
         /// <param name="index">The rule's 0-based position in its profile.</param>
         /// <returns>The label.</returns>
         public string Label(int index)
         {
-            return _Name ?? "rule " + (index + 1);
+            return _Name ?? "#" + (index + 1);
         }
 
         #endregion

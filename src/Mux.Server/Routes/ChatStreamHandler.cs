@@ -225,6 +225,7 @@ namespace Mux.Server.Routes
             System.Text.StringBuilder thinking = new System.Text.StringBuilder();
             RunCompletedEvent? runCompleted = null;
             string? errorMessage = null;
+            string? errorCode = null;
 
             try
             {
@@ -347,6 +348,7 @@ namespace Mux.Server.Routes
                             break;
                         case ErrorEvent errorEvent:
                             errorMessage = errorEvent.Message;
+                            errorCode = errorEvent.Code;
                             break;
                         case RunCompletedEvent rc:
                             runCompleted = rc;
@@ -378,7 +380,7 @@ namespace Mux.Server.Routes
 
                 if (errorMessage != null && content.Length == 0)
                 {
-                    await ctx.Response.SendEvent(ChatEventMapper.ToErrorEvent(errorMessage), true, ctx.Token).ConfigureAwait(false);
+                    await ctx.Response.SendEvent(ChatEventMapper.ToErrorEvent(errorMessage, errorCode), true, ctx.Token).ConfigureAwait(false);
                     return;
                 }
 

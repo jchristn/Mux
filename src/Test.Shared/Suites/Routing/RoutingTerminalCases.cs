@@ -68,9 +68,9 @@ namespace Test.Shared.Suites.Routing
             }));
             add("TranscriptLines", "Route notices, warnings, and unpriced models have transcript lines; ordinary spend status has none", () =>
             {
-                string route = RoutingEventText.Route(new RouteSelectedEvent { Profile = "frugal", Rule = "rule 2", EndpointName = "haiku", Model = "claude-haiku" });
+                string route = RoutingEventText.Route(new RouteSelectedEvent { Profile = "frugal", Rule = "#2", EndpointName = "haiku", Model = "claude-haiku" });
                 MuxAssert.Contains("frugal", route, "profile");
-                MuxAssert.Contains("rule 2", route, "rule");
+                MuxAssert.Contains("rule #2", route, "an unnamed rule reads as rule #N, not rule rule N");
                 MuxAssert.Contains("haiku (claude-haiku)", route, "endpoint and model");
                 MuxAssert.Contains("missing key", RoutingEventText.Route(new RouteSelectedEvent { Profile = "p", Rule = "r", EndpointName = "e", Model = "m", Warning = "missing key" }), "warning appended");
                 MuxAssert.IsNull(RoutingEventText.Spend(new SpendStatusEvent { RunUsd = 1 }), "no line for totals");

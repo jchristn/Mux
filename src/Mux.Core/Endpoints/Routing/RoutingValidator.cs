@@ -89,7 +89,7 @@ namespace Mux.Core.Endpoints.Routing
                 {
                     RoutingRule rule = profile.Rules[r];
                     if (rule == null) continue;
-                    string label = "profile '" + profile.Name + "', " + rule.Label(r);
+                    string label = "profile '" + profile.Name + "', rule " + rule.Label(r);
                     if (catchAll) warnings.Add(label + " comes after a catch-all rule and is never reached");
                     if (known != null && rule.Endpoint.Length > 0 && !known.Contains(rule.Endpoint)) warnings.Add(label + " names endpoint '" + rule.Endpoint + "', which is not configured");
                     if (rule.IsCatchAll) catchAll = true;
