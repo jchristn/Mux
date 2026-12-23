@@ -6,6 +6,8 @@ namespace Test.Shared.Support
     using System.Text.Json;
     using System.Threading;
     using System.Threading.Tasks;
+    using Mux.Core.McpImport;
+    using Mux.Server.Routes;
     using Test.Shared.Llm;
 
     /// <summary>
@@ -20,6 +22,7 @@ namespace Test.Shared.Support
         #region Private-Members
 
         private readonly LocalLlmTestServer _Llm;
+        private readonly Func<string?, McpImportEnvironment> _PreviousImportEnvironment;
         private FakeCloudServer? _Cloud;
         private int _Counter;
         private bool _Disposed;
@@ -68,6 +71,13 @@ namespace Test.Shared.Support
             _Llm = LocalLlmTestServer.Start();
             Workspace = Path.Combine(Path.GetTempPath(), "mux_contract_" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(Workspace);
+
+            // The MCP import routes read other tools' configuration; point them at an empty fake home so the contract
+            // run never reads the real configuration of the machine running the tests.
+            string importHome = Path.Combine(Workspace, ".import-home");
+            Directory.CreateDirectory(importHome);
+            _PreviousImportEnvironment = McpImportRoutes.EnvironmentFactory;
+            McpImportRoutes.EnvironmentFactory = (string? project) => new McpImportEnvironment(McpImportPlatformEnum.Linux, importHome, null, null, project);
             if (GitFixture.IsAvailable())
             {
                 GitFixture git = new GitFixture(Workspace);
@@ -177,6 +187,7 @@ namespace Test.Shared.Support
         {
             if (_Disposed) return;
             _Disposed = true;
+            McpImportRoutes.EnvironmentFactory = _PreviousImportEnvironment;
             Hub.Dispose();
             _Llm.Dispose();
             _Cloud?.Dispose();

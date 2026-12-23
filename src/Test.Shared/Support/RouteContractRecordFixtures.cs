@@ -80,6 +80,7 @@ namespace Test.Shared.Support
             Record(f, "CustomCommand", "/commands", c => "{\"name\":" + Q(c.Unique("cmd")) + ",\"description\":\"Echo\",\"command\":\"echo\",\"args\":[\"hi\"]}");
             Record(f, "McpServer", "/mcp-servers", c => McpServer(c));
             f["validateMcpServer"] = (c, ct) => Task.FromResult(Call().WithBody("{\"server\":" + McpServer(c) + ",\"timeoutSeconds\":2}"));
+            f["importMcpServers"] = (c, ct) => Task.FromResult(Call().WithBody("{\"sources\":[\"cursor\"],\"dryRun\":true}"));
             f["validateSavedMcpServer"] = async (c, ct) => Call().Path("id", await c.CreateAsync("/mcp-servers", McpServer(c), ct).ConfigureAwait(false)).WithBody("{\"timeoutSeconds\":2}");
         }
 
