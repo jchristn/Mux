@@ -344,14 +344,14 @@ This installs the CLI only. The desktop app and tray agent still come from the n
 
 **Goal.** Besides queueing a message for after the turn, the user can send it into the turn that is running. It is added as a user message before the next model call.
 
-- [ ] Add a steering inbox to each job in `Mux.Core/Jobs`. `AgentLoop` empties it between iterations, never in the middle of a tool call.
-- [ ] TUI: Enter still queues. Ctrl+Enter sends the message as steering (owner decision, 2026-12-22; Tab stays with completion). It can be rebound in `keybindings.json`. The sidebar shows how many steering messages are waiting.
-- [ ] Desktop, dashboard and VS Code: a "Send now" choice next to Send while a run is busy.
-- [ ] REST: `POST /v3.0/api/runs/{runId}/steer`, plus a `run_steered` WebSocket event.
-- [ ] Mux Cloud forwards steering through the tunnel. Check whether MuxCloud needs a protocol message for it. Any change there is additive and stays at tunnel protocol 3.
+- [x] (cc 2026-12-22) Add a steering inbox to each job in `Mux.Core/Jobs`. `AgentLoop` empties it between iterations, never in the middle of a tool call.
+- [x] (cc 2026-12-22) TUI: Enter still queues. Ctrl+Enter sends the message as steering (owner decision, 2026-12-22; Tab stays with completion). It can be rebound in `keybindings.json`. The sidebar shows how many steering messages are waiting.
+- [x] (cc 2026-12-22) Desktop, dashboard and VS Code: a "Send now" choice next to Send while a run is busy.
+- [x] (cc 2026-12-22) REST: `POST /v3.0/api/runs/{runId}/steer`, plus a `run_steered` WebSocket event.
+- [x] (cc 2026-12-22) Mux Cloud forwards steering through the tunnel. Check whether MuxCloud needs a protocol message for it. Any change there is additive and stays at tunnel protocol 3. Checked: the relay forwards `ANY /m/{machineId}/*` and WebSocket frames unchanged, so no protocol message or MuxCloud change is needed; MuxCloud must re-vendor `@mux/sdk` (`node scripts/vendor-mux-sdk.mjs`) for its source check.
 - [ ] Mux Cloud web and mobile apps: a "Send now" choice while a run is busy.
-- [ ] Steering text is saved in the transcript as a user message, marked as steering.
-- [ ] Add a `SteeringSuite` that covers steering delivered at the next iteration, steering never cutting into a tool call, steering after a run ends (it becomes a queued prompt), and the mirror showing steering.
+- [x] (cc 2026-12-22) Steering text is saved in the transcript as a user message, marked as steering.
+- [x] (cc 2026-12-22) Add a `SteeringSuite` that covers steering delivered at the next iteration, steering never cutting into a tool call, steering after a run ends (it becomes a queued prompt), and the mirror showing steering.
 
 **Done when**
 

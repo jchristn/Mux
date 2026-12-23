@@ -5,7 +5,7 @@ namespace Mux.Server.Models
     /// </summary>
     public sealed class RunSteerRequest
     {
-        /// <summary>The message. Required; trimmed; at most 32768 characters.</summary>
-        public string? Text { get; set; } = null;
+        /// <summary>The message. Required; trimmed; at most 32768 characters. Default empty, which the route refuses.</summary>
+        public string Text { get; set; } = string.Empty;
     }
 }

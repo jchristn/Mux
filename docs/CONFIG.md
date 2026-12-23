@@ -797,7 +797,8 @@ their chords.
 ```
 
 Common command ids: `mux.quit`, `mux.endpoint`, `mux.clear`, `mux.sidebar.toggle`, `mux.save`,
-`mux.export`, `mux.undo`, `mux.redo`, `mux.queue`, `mux.prompts`, `mux.menu`.
+`mux.export`, `mux.undo`, `mux.redo`, `mux.queue`, `mux.steer` (send into the running turn, default `ctrl+enter`),
+`mux.prompts`, `mux.menu`.
 
 ## `hooks.json` (plugin system: hooks & custom commands)
 

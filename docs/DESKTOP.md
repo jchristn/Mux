@@ -41,7 +41,7 @@ On launch the About window shows as a splash for about 2.5 seconds, then closes 
 
 ### Chatting
 
-Type in the composer and press **Enter** to send (**Shift+Enter** inserts a newline). On launch, focus goes straight to the composer. While a turn is running the send button becomes a red **Stop** button that cancels the turn; a cancelled turn is dropped from the model-facing history so the next prompt is never mis-batched with an unanswered one. The transcript auto-scrolls to the newest content as it streams.
+Type in the composer and press **Enter** to send (**Shift+Enter** inserts a newline). On launch, focus goes straight to the composer. While a turn is running the send button becomes a red **Stop** button that cancels the turn; a cancelled turn is dropped from the model-facing history so the next prompt is never mis-batched with an unanswered one. The transcript auto-scrolls to the newest content as it streams. Next to it, **Send now** (or **Ctrl+Enter** while a turn runs) sends the composer text into the running turn: the model reads it before its next step, the transcript shows it as a steering line, and the button counts messages still waiting. If the turn ends first, the text runs as the next prompt.
 
 Desktop conversations start in your home directory (`~`), regardless of where the GUI launcher
 starts the process. Use `/cwd` to see the active directory or `/cwd /path/to/project` to change it.

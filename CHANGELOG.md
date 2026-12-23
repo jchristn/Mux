@@ -21,6 +21,14 @@ additive. The work is tracked in [MUX_IMPROVEMENTS_3.md](MUX_IMPROVEMENTS_3.md).
   times (default 2), then is reported. `mux print --verify <command>` and `--no-verify` set it per run. The TUI,
   desktop, and dashboard settings edit it, every surface shows the result, and the new `verify_started` and
   `verify_completed` events appear in JSONL, WebSocket, and SSE streams.
+- Steering a running turn: send a message into the turn that is running instead of queueing it. It is added as a user
+  message before the next model call, never inside a tool call, and saved in the transcript marked `steering: true`.
+  In the TUI, `Ctrl+Enter` (the new `mux.steer` keybinding) or `/steer <message>` sends it and the sidebar shows how
+  many are waiting; Enter still queues. The desktop app, dashboard, and VS Code chat show **Send now** next to Stop
+  while busy. New `POST /v3.0/api/runs/{runId}/steer` route (202; 404 unknown run; 409 `RunFinished`,
+  `RunNotSteerable`, or `SteeringFull`), WebSocket `steer` action, `run_steered` event, and `steering_undelivered`
+  SSE event. Steering the run never delivered runs next as a prompt. `mux mirror` shows steering. The TypeScript SDK
+  gains `chat.steerRun` and `ChatMessageDto.steering`.
 
 ## [3.0.0] - 2026-12-04
 

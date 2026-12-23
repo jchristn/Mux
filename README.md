@@ -918,6 +918,7 @@ Event types currently emitted:
 - `task_plan_updated`
 - `verify_started`
 - `verify_completed`
+- `run_steered`
 
 Default `text` mode for `mux print` remains:
 - `stdout`: assistant text

@@ -73,7 +73,8 @@ namespace Mux.Core.Sessions
                 bool restoreTelemetry = incoming[i].Telemetry == null && existing[i].Telemetry != null;
                 bool restoreDisplayOnly = !incoming[i].DisplayOnly && existing[i].DisplayOnly;
                 bool restoreProviderState = incoming[i].ProviderState == null && existing[i].ProviderState != null;
-                if (!restoreTelemetry && !restoreDisplayOnly && !restoreProviderState) continue;
+                bool restoreSteering = !incoming[i].Steering && existing[i].Steering;
+                if (!restoreTelemetry && !restoreDisplayOnly && !restoreProviderState && !restoreSteering) continue;
                 enriched ??= new List<ConversationMessage>(incoming);
                 ConversationMessage message = incoming[i];
                 enriched[i] = new ConversationMessage

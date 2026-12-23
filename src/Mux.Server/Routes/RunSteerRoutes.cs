@@ -65,10 +65,11 @@ namespace Mux.Server.Routes
         /// <exception cref="ConflictException">The run has ended (<c>RunFinished</c>), is mirrored from another process (<c>RunNotSteerable</c>), or already holds the most waiting messages (<c>SteeringFull</c>).</exception>
         internal RunSteerReply Post(string runId, string? text, string source)
         {
+            // An unknown run answers 404 whatever the body says, like every route with a path id.
+            if (!_Runs.TryGet(runId, out RunHandle? handle) || handle == null) throw new ResourceNotFoundException("No run with id " + runId + ".");
             string trimmed = (text ?? string.Empty).Trim();
             if (trimmed.Length == 0) throw new InvalidInputException("The steering text is required.") { Field = "text", DetailCode = "Required" };
             if (trimmed.Length > SteeringInbox.MaxMessageLength) throw new InvalidInputException("The steering text is longer than " + SteeringInbox.MaxMessageLength + " characters.") { Field = "text", DetailCode = "TooLong" };
-            if (!_Runs.TryGet(runId, out RunHandle? handle) || handle == null) throw new ResourceNotFoundException("No run with id " + runId + ".");
 
             SteeringInbox? inbox = handle.Steering;
             if (inbox == null && !handle.IsTerminal)
