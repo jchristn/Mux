@@ -44,7 +44,7 @@ namespace Test.Shared.Support
 
         private static readonly Regex _StringLiteral = new Regex("@\"(?:\"\"|[^\"])*\"|\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])'", RegexOptions.Compiled);
         private static readonly Regex _VarDeclaration = new Regex(@"(^|[\s(])var\s+[A-Za-z_@(]", RegexOptions.Compiled);
-        private static readonly Regex _TupleType = new Regex(@"\bValueTuple\b|\bTuple\s*<|\bTuple\.Create\b", RegexOptions.Compiled);
+        private static readonly Regex _TupleType = new Regex(@"\bValueTuple\b|\bTuple\s*<|\bTuple\.Create\b|\w<\(|,\s*\([\w<>?\[\].]+(?:\s+\w+)?\s*,[^)]*\)\s*>|\(\(\s*[\w.\x22]+\s*,(?![^)]*\)\s*=>)", RegexOptions.Compiled);
         private static readonly Regex _TupleReturn = new Regex(@"^\s*(?:(?:public|private|internal|protected|static|async|override|virtual|sealed|new)\s+)*\((?:[\w<>?\[\].]+(?:\s+\w+)?\s*,\s*)+[\w<>?\[\].]+(?:\s+\w+)?\)\??\s+\w+\s*[(<]", RegexOptions.Compiled);
         private static readonly Regex _TupleDeconstruction = new Regex(@"^\s*(?:var\s*)?\((?:\s*(?:[\w<>?\[\].]+\s+)?\w+\s*,)+\s*(?:[\w<>?\[\].]+\s+)?\w+\s*\)\s*=(?!=|>)", RegexOptions.Compiled);
         private static readonly Regex _TupleForeach = new Regex(@"\bforeach\s*\(\s*(?:var\s*)?\(", RegexOptions.Compiled);
