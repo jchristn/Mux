@@ -806,7 +806,7 @@ namespace Mux.Cli
                 BuiltInToolCount = runtime.Capabilities.BuiltInToolCount,
                 EffectiveToolCount = runtime.Capabilities.EffectiveToolCount,
                 MaxTokenBudget = runtime.MuxSettings.MaxTokenBudget,
-                Verify = runtime.MuxSettings.Verify,
+                Verify = runtime.MuxSettings.Verify, Routing = runtime.Routing,
                 SandboxPosture = runtime.SandboxPosture,
                 AllowedTools = runtime.AllowedTools,
                 DeniedTools = runtime.DeniedTools,

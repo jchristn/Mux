@@ -130,7 +130,9 @@ namespace Mux.Core.Subagents
                 AdditionalDirectories = parent.AdditionalDirectories == null ? null : new List<string>(parent.AdditionalDirectories),
                 MaxTokenBudget = parent.MaxTokenBudget,
                 UsageRecorder = parent.UsageRecorder,
-                UsageCallKind = UsageCallKindEnum.Subagent
+                UsageCallKind = UsageCallKindEnum.Subagent,
+                Routing = parent.Routing,
+                SubagentName = definition.Name
             };
 
             // A subagent's allow-list, when present, tightly scopes the child's tools; otherwise it inherits

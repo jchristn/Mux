@@ -69,7 +69,7 @@ namespace Mux.Core.Agent
             _Runtime = options.Routing;
             _Client = initialClient;
             _ActiveEndpoint = options.Endpoint;
-            Spend = new SpendCapGuard(_Runtime?.Limits, _Runtime?.DailySpend, options.Pricing);
+            Spend = new SpendCapGuard(_Runtime?.Limits, _Runtime?.DailySpend, options.Pricing ?? _Runtime?.Pricing);
         }
 
         #endregion

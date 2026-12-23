@@ -29,6 +29,12 @@ namespace Mux.Core.Endpoints.Routing
         /// <summary>Reads today's earlier spend, or null when no cap or rule needs it.</summary>
         public IDailySpendSource? DailySpend { get; }
 
+        /// <summary>
+        /// The pricing table for spend caps and spend rules, used when the run has no pricing of its own. Null when
+        /// neither a cap nor a spend rule is set.
+        /// </summary>
+        public PricingTable? Pricing { get; }
+
         /// <summary>The active profile's name, or null when routing is off.</summary>
         public string? ProfileName => Router.ProfileName;
 
@@ -49,9 +55,11 @@ namespace Mux.Core.Endpoints.Routing
         /// <param name="limits">The caps; null means none.</param>
         /// <param name="dailySpend">Reads today's earlier spend; null counts it as 0.</param>
         /// <param name="notices">Load problems; null means none.</param>
+        /// <param name="pricing">Prices calls when the run has no pricing of its own; null prices nothing.</param>
         /// <exception cref="ArgumentNullException"><paramref name="router"/> is null.</exception>
-        public RoutingRuntime(EndpointRouter router, LimitsSettings? limits, IDailySpendSource? dailySpend, IReadOnlyList<string>? notices = null)
+        public RoutingRuntime(EndpointRouter router, LimitsSettings? limits, IDailySpendSource? dailySpend, IReadOnlyList<string>? notices = null, PricingTable? pricing = null)
         {
+            Pricing = pricing;
             Router = router ?? throw new ArgumentNullException(nameof(router));
             Limits = limits?.Clone() ?? new LimitsSettings();
             DailySpend = dailySpend;
@@ -87,12 +95,15 @@ namespace Mux.Core.Endpoints.Routing
             List<EndpointConfig> endpoints = LoadEndpoints(directory, notices);
             LimitsSettings limits = settings?.Limits ?? new LimitsSettings();
             IDailySpendSource? daily = null;
-            if (limits.MaxDailyUsd.HasValue || NeedsSpend(profile))
+            PricingTable? pricing = null;
+            if (limits.Enabled || NeedsSpend(profile))
             {
-                daily = UsageDailySpendSource.FromSettings(settings, directory, () => SettingsLoader.LoadPricing());
+                pricing = LoadPricing(notices);
+                PricingTable table = pricing;
+                daily = UsageDailySpendSource.FromSettings(settings, directory, () => table);
             }
 
-            return new RoutingRuntime(new EndpointRouter(profile, name => Resolve(endpoints, name)), limits, daily, notices);
+            return new RoutingRuntime(new EndpointRouter(profile, name => Resolve(endpoints, name)), limits, daily, notices, pricing);
         }
 
         /// <summary>
@@ -181,6 +192,19 @@ namespace Mux.Core.Endpoints.Routing
             {
                 notices.Add("endpoints.json could not be read for routing: " + ex.Message);
                 return new List<EndpointConfig>();
+            }
+        }
+
+        private static PricingTable LoadPricing(List<string> notices)
+        {
+            try
+            {
+                return SettingsLoader.LoadPricing();
+            }
+            catch (Exception ex) when (ex is System.Text.Json.JsonException || ex is System.IO.IOException || ex is UnauthorizedAccessException)
+            {
+                notices.Add("pricing could not be loaded, so spend counts as $0: " + ex.Message);
+                return new PricingTable();
             }
         }
 

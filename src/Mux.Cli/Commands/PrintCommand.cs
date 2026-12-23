@@ -277,6 +277,7 @@ namespace Mux.Cli.Commands
                 IgnoreCertErrors = runtime.MuxSettings.IgnoreCertErrors,
                 UsageRecorder = usageTelemetry.Recorder,
                 Pricing = SettingsLoader.LoadPricing(runtime.Endpoint.AdapterType),
+                Routing = runtime.Routing,
                 // Resumable only when the run is written to a session (a session flag without --no-session-persistence).
                 SessionResumable = persistSession,
                 SystemPrompt = effectiveSystemPrompt,
@@ -746,7 +747,7 @@ namespace Mux.Cli.Commands
                             }
                             if (exitCode == 0 || errorEvent.Code != "tool_call_denied")
                             {
-                                exitCode = errorEvent.Code == "tool_call_denied" ? 2 : 1;
+                                exitCode = errorEvent.Code == "tool_call_denied" ? 2 : errorEvent.Code == "spend_cap_reached" ? 3 : 1;
                             }
                             break;
 

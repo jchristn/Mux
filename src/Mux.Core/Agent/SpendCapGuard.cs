@@ -52,7 +52,7 @@ namespace Mux.Core.Agent
         /// </summary>
         /// <param name="limits">The caps; null means none.</param>
         /// <param name="daily">Reads today's earlier spend; null counts earlier spend as 0.</param>
-        /// <param name="pricing">Prices each call; null prices nothing (every call counts as $0).</param>
+        /// <param name="pricing">Prices each call; null prices nothing (every call counts as $0, with no warning).</param>
         public SpendCapGuard(LimitsSettings? limits, IDailySpendSource? daily, PricingTable? pricing)
         {
             _Limits = limits?.Clone();
@@ -114,7 +114,7 @@ namespace Mux.Core.Agent
                     double cost = _Pricing.ComputeCostUsd(model, usage.InputTokens, usage.CachedTokens, usage.OutputTokens);
                     if (!double.IsNaN(cost) && cost > 0) _RunUsd += cost;
                 }
-                else if (!String.IsNullOrEmpty(model) && _UnpricedReported.Add(model!))
+                else if (_Pricing != null && !String.IsNullOrEmpty(model) && _UnpricedReported.Add(model!))
                 {
                     unpriced = model;
                 }
