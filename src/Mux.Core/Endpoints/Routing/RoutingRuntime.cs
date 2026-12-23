@@ -214,7 +214,7 @@ namespace Mux.Core.Endpoints.Routing
             {
                 return EndpointResolver.Resolve(endpoints, name, null, null, null, null, null);
             }
-            catch (Exception)
+            catch (InvalidOperationException)
             {
                 return null;
             }

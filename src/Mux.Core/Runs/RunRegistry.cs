@@ -39,7 +39,7 @@ namespace Mux.Core.Runs
         /// <summary>
         /// Raised when a new run is registered (via <see cref="Create"/> or the first
         /// <see cref="GetOrCreate"/> for a run id). A session-scoped subscriber uses this to attach to runs
-        /// that start after it subscribed — the mechanism behind "mirror on by default": a client subscribed
+        /// that start after it subscribed, the mechanism behind "mirror on by default": a client subscribed
         /// to a session sees the next run for it the moment it begins. Handlers must not throw.
         /// </summary>
         public event Action<RunHandle>? RunRegistered;
@@ -50,7 +50,7 @@ namespace Mux.Core.Runs
 
         /// <summary>
         /// Registers a listener notified (with the affected session id, possibly empty) whenever the
-        /// conversation list may have changed — a run completed, or a surface signalled a rename/delete via
+        /// conversation list may have changed, a run completed, or a surface signalled a rename/delete via
         /// <see cref="NotifySessionsChanged"/>. Surfaces use this to refresh their conversation list live
         /// instead of relying on a manual refresh.
         /// </summary>
@@ -87,7 +87,7 @@ namespace Mux.Core.Runs
 
         /// <summary>
         /// Registers a listener notified with a session id whenever that session's persisted transcript
-        /// changed — a turn was appended by any surface, including a turn persisted without a run in this
+        /// changed, a turn was appended by any surface, including a turn persisted without a run in this
         /// registry (an in-process surface's write signalled over the socket, or a bare session upsert). A
         /// surface subscribed to the session uses this to reload the open transcript, distinct from the
         /// list-level <see cref="AddSessionsListener"/> hint that only refreshes the conversation list.
@@ -227,7 +227,7 @@ namespace Mux.Core.Runs
         /// <summary>
         /// Returns the existing handle for a run id, or creates and registers one when it is not yet tracked.
         /// Used by the WebSocket bridge when a producer publishes events for a run that started in another
-        /// process — the first published frame materializes the handle in this hub's registry so subscribers
+        /// process, the first published frame materializes the handle in this hub's registry so subscribers
         /// can observe it. The created handle has no linked external token (a published run is not cancelable
         /// from the hub).
         /// </summary>

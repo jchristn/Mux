@@ -10,7 +10,7 @@ namespace Mux.Core.Telemetry
 
     /// <summary>
     /// Owns the local SQLite usage-telemetry database: schema creation and migration, batched inserts,
-    /// and retention pruning. Designed for safe concurrent access across multiple mux processes — the
+    /// and retention pruning. Designed for safe concurrent access across multiple mux processes, the
     /// database runs in WAL mode, so many readers and a single writer proceed without blocking each
     /// other, and a rare cross-process writer collision is ridden out by <c>busy_timeout</c>. All writes
     /// are best-effort at the call sites that use this store; this class surfaces failures as exceptions
@@ -37,7 +37,7 @@ namespace Mux.Core.Telemetry
 
         // Serializes writes within the process. WAL + busy_timeout rides out cross-process collisions, but two
         // concurrent in-process writers (the recorder's writer loop and its maintenance/prune loop) can still
-        // race a write-transaction upgrade and surface "database is locked", which the recorder then swallows —
+        // race a write-transaction upgrade and surface "database is locked", which the recorder then swallows,
         // silently dropping a batch. One in-process writer at a time removes that flaky failure mode.
         private readonly SemaphoreSlim _WriteGate = new SemaphoreSlim(1, 1);
 
@@ -145,7 +145,7 @@ VALUES
 
                 // Pooling is disabled deliberately. The store keeps its own long-lived keep-alive
                 // connection, so pooling adds no benefit, and a pooled handle would keep the database file
-                // (and its -wal/-shm sidecars) open after per-operation connections are disposed — which on
+                // (and its -wal/-shm sidecars) open after per-operation connections are disposed, which on
                 // Windows blocks the config directory from being deleted while the process lives.
                 Pooling = false
             };
@@ -555,7 +555,7 @@ WHERE id IN (
         {
             token.ThrowIfCancellationRequested();
 
-            // Whitelist the column name — it is not a bindable parameter, so it must never come from user input.
+            // Whitelist the column name, it is not a bindable parameter, so it must never come from user input.
             string safeColumn = column == "model" ? "model" : "endpoint_name";
 
             await using SqliteConnection connection = await OpenConnectionAsync(token).ConfigureAwait(false);
@@ -784,7 +784,7 @@ WHERE id IN (
                 {
                     if (filter.SessionIds.Count == 0)
                     {
-                        // Label/tag constraints resolved to no session — the result set is empty by definition.
+                        // Label/tag constraints resolved to no session, the result set is empty by definition.
                         conditions.Add("0 = 1");
                     }
                     else

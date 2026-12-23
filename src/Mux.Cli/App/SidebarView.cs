@@ -10,7 +10,7 @@ namespace Mux.Cli.App
 
     /// <summary>
     /// Renders the ambient sidebar into a <see cref="Pane"/>: a session header (title + active endpoint
-    /// name) followed by conversation telemetry — current status, this-turn timing/tokens, and
+    /// name) followed by conversation telemetry, current status, this-turn timing/tokens, and
     /// session-wide totals. <see cref="Refresh"/> is idempotent (it clears and rewrites the pane from a
     /// snapshot) so it is safe to call on every turn boundary and streaming tick. Calls are serialized
     /// internally so concurrent refreshes do not interleave.

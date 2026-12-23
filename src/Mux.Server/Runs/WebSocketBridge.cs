@@ -188,7 +188,7 @@ namespace Mux.Server.Runs
                         else if (!string.IsNullOrWhiteSpace(frame.SessionId))
                         {
                             // Session-scoped ("mirror on by default"): attach to any run already in flight for
-                            // the session, and to future runs as they start — without erroring when the session
+                            // the session, and to future runs as they start, without erroring when the session
                             // is idle. The socket stays open across runs until the client disconnects.
                             subscribed = true;
                             string targetSession = frame.SessionId!;
@@ -206,7 +206,7 @@ namespace Mux.Server.Runs
                             };
                             _Runs.RunRegistered += watcher;
 
-                            // Also reload on a transcript change that carried no run through this hub — an
+                            // Also reload on a transcript change that carried no run through this hub, an
                             // in-process surface's turn, or a bare session upsert. This is the signal a viewer
                             // needs when the writer did not stream a run here.
                             transcriptListener = sid =>
@@ -411,7 +411,7 @@ namespace Mux.Server.Runs
             }
             catch (Exception)
             {
-                // Best-effort — the connection may already be gone.
+                // Best-effort, the connection may already be gone.
             }
             finally
             {

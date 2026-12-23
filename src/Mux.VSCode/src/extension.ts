@@ -25,8 +25,8 @@ import { initLogger, log } from './util/logger';
 
 /**
  * Activates the extension: wires the server lifecycle, the chat panel, the session tree, the endpoint picker,
- * and every contributed command. Activation itself does no network work — the first run or view interaction
- * triggers the connection — so a missing server never blocks the editor from starting.
+ * and every contributed command. Activation itself does no network work, the first run or view interaction
+ * triggers the connection, so a missing server never blocks the editor from starting.
  *
  * @param context The extension context.
  */

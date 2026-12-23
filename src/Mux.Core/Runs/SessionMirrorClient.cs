@@ -9,7 +9,7 @@ namespace Mux.Core.Runs
 
     /// <summary>
     /// Subscribes to a session on a mux hub over the WebSocket bridge and surfaces its live run frames, so a
-    /// surface that drives the engine in its own process (the desktop app, the terminal) can also *consume* —
+    /// surface that drives the engine in its own process (the desktop app, the terminal) can also *consume*,
     /// reflecting runs started on any other surface. Complements <see cref="RunPublisher"/> (the producing
     /// half). Best-effort: a missing or unreachable hub simply yields no frames. Callbacks fire on a background
     /// read loop, so a UI consumer must marshal them to its own thread.
@@ -36,10 +36,10 @@ namespace Mux.Core.Runs
         /// <summary>Raised for every canonical envelope frame received (the raw JSON string).</summary>
         public event Action<string>? FrameReceived;
 
-        /// <summary>Raised when a <c>run_completed</c> frame arrives — a run for the session finished.</summary>
+        /// <summary>Raised when a <c>run_completed</c> frame arrives, a run for the session finished.</summary>
         public event Action? RunCompleted;
 
-        /// <summary>Raised when a <c>transcript_changed</c> frame arrives — the session's persisted transcript
+        /// <summary>Raised when a <c>transcript_changed</c> frame arrives, the session's persisted transcript
         /// changed (a turn was appended by any surface, including one persisted without a run in the hub's
         /// registry). A viewer reloads the open transcript on this the same way it does on
         /// <see cref="RunCompleted"/>.</summary>
@@ -77,7 +77,7 @@ namespace Mux.Core.Runs
 
         /// <summary>
         /// Starts a resilient background loop that connects to the hub, subscribes to the session, reads
-        /// frames, and — critically — <b>reconnects</b> if the hub is not yet listening or the socket drops,
+        /// frames, and, critically, <b>reconnects</b> if the hub is not yet listening or the socket drops,
         /// retrying every <see cref="_ReconnectDelay"/> until the client is disposed. Non-blocking. Best-effort:
         /// while no hub is reachable, no frames are raised, but the moment one appears the subscription
         /// re-establishes itself.
@@ -112,7 +112,7 @@ namespace Mux.Core.Runs
 
         /// <summary>
         /// Signals the hub that this surface changed the conversation list out of band (a rename, duplicate,
-        /// or delete) so other surfaces refresh. Best-effort — a no-op when not connected.
+        /// or delete) so other surfaces refresh. Best-effort, a no-op when not connected.
         /// </summary>
         /// <param name="sessionId">The affected session id, or empty.</param>
         /// <param name="cancellationToken">A token to cancel the send.</param>
@@ -137,7 +137,7 @@ namespace Mux.Core.Runs
 
         /// <summary>
         /// Signals the hub that this surface appended a turn to a session's transcript, so every other surface
-        /// viewing that session reloads it. Sent over the same socket the client already holds. Best-effort — a
+        /// viewing that session reloads it. Sent over the same socket the client already holds. Best-effort, a
         /// no-op when not connected.
         /// </summary>
         /// <param name="sessionId">The session whose transcript changed.</param>
@@ -251,7 +251,7 @@ namespace Mux.Core.Runs
                 }
                 catch (Exception)
                 {
-                    // Connect/receive failed (hub not up yet, or the socket dropped) — fall through to retry.
+                    // Connect/receive failed (hub not up yet, or the socket dropped), fall through to retry.
                 }
                 finally
                 {
@@ -339,7 +339,7 @@ namespace Mux.Core.Runs
             }
             catch (Exception)
             {
-                // Non-JSON or handler failure — ignore.
+                // Non-JSON or handler failure, ignore.
             }
         }
 

@@ -261,7 +261,7 @@ namespace Mux.Desktop.Conversation
             }
 
             // Publish this run to the hub so any surface can mirror it live (keyed by session id). Best-effort:
-            // if no hub is reachable the publisher stays disconnected and publishing is a no-op — the run is
+            // if no hub is reachable the publisher stays disconnected and publishing is a no-op, the run is
             // unaffected. The hub is the configured rest endpoint (the tray agent, or the desktop's own
             // embedded server when that is what bound the port).
             RestServerSettings rest = settings.Rest;

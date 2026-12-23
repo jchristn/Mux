@@ -92,7 +92,7 @@ namespace Mux.Cli.App
         }
 
         /// <summary>
-        /// Raised when the model goes back to work with nothing yet to show — after a step's tool calls
+        /// Raised when the model goes back to work with nothing yet to show, after a step's tool calls
         /// complete and before the next model response streams (the per-step heartbeat). Used by the shell
         /// to bring the "thinking" indicator back so a working turn never looks stalled between tool runs.
         /// </summary>
@@ -204,14 +204,14 @@ namespace Mux.Cli.App
                     if (publisher != null)
                     {
                         // Mirror publishing is best-effort and must never interrupt the turn's rendering or
-                        // completion — a publish fault here would otherwise escape and skip OnCompleted.
+                        // completion, a publish fault here would otherwise escape and skip OnCompleted.
                         try
                         {
                             await publisher.PublishAsync(agentEvent, cancellationToken).ConfigureAwait(false);
                         }
                         catch (Exception)
                         {
-                            // Ignore — the local turn continues regardless of the hub.
+                            // Ignore, the local turn continues regardless of the hub.
                         }
                     }
                 }
@@ -233,7 +233,7 @@ namespace Mux.Cli.App
 
         /// <summary>
         /// Enables publishing this turn's run to the hub (the configured rest server) so it can be mirrored
-        /// live on any surface. Call before <see cref="ProjectAsync"/>. Best-effort — a missing hub is a no-op.
+        /// live on any surface. Call before <see cref="ProjectAsync"/>. Best-effort, a missing hub is a no-op.
         /// </summary>
         /// <param name="sessionId">The session id the run belongs to (mirror clients subscribe by session).</param>
         /// <param name="endpointName">The endpoint the run targets.</param>
@@ -381,7 +381,7 @@ namespace Mux.Cli.App
             if (string.IsNullOrEmpty(text)) return;
 
             // A dimmed, labeled block above the answer. Kept out of the projection's captured text (and
-            // therefore out of conversation history) and never re-rendered as markdown — it reads as
+            // therefore out of conversation history) and never re-rendered as markdown, it reads as
             // context, not the result.
             if (!_ThinkingHeaderShown)
             {

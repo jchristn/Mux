@@ -437,7 +437,7 @@ namespace Mux.Core.Agent
         /// Optional workspace write lease shared across concurrent jobs. When set, mutating tools
         /// (per <see cref="Mux.Core.Tools.ToolMutationKind"/>) acquire it before executing so only one
         /// job mutates the workspace at a time; read-only tools bypass it and run concurrently. Null
-        /// (the default) disables leasing — the single-run behavior used by non-interactive commands.
+        /// (the default) disables leasing, the single-run behavior used by non-interactive commands.
         /// </summary>
         public WriteLease? WriteLease
         {

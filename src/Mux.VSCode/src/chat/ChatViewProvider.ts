@@ -158,7 +158,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
     }
 
     /**
-     * Loads a persisted session into the panel — its transcript and id — so the user can continue a
+     * Loads a persisted session into the panel, its transcript and id, so the user can continue a
      * conversation started on any surface. Reveals the panel first.
      *
      * @param id The session id to load.
@@ -194,7 +194,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
             return;
         }
 
-        // Already watching this session — keep the live subscription rather than tearing it down and racing a
+        // Already watching this session, keep the live subscription rather than tearing it down and racing a
         // reconnect on every turn.
         if (this.syncWatch && this.syncSessionId === sessionId) {
             return;
@@ -239,8 +239,8 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
 
     /**
      * Starts a single, persistent global "all" watch for the panel's lifetime (reconnecting internally). This
-     * is the reliable cross-surface signal: the hub emits sessions_changed on EVERY store write — including
-     * in-process desktop/TUI turns and turns whose session-scoped transcript_changed raced the subscription —
+     * is the reliable cross-surface signal: the hub emits sessions_changed on EVERY store write, including
+     * in-process desktop/TUI turns and turns whose session-scoped transcript_changed raced the subscription,
      * so reloading the open transcript here guarantees content lands even when the per-session socket misses a
      * frame. Idempotent: it attaches once and is reused across session switches.
      *

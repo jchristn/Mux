@@ -133,7 +133,7 @@ namespace Mux.Desktop.Services
             bool completed = projection.Completed != null;
             if (cancelled || (string.IsNullOrEmpty(answer) && !completed))
             {
-                // The turn did not complete a normal exchange — it was cancelled/stopped, or it ended with no
+                // The turn did not complete a normal exchange, it was cancelled/stopped, or it ended with no
                 // answer AND no completion (errored / timed out). Drop the user message added before the turn
                 // so the model-facing history never carries a dangling, unanswered prompt; otherwise the next
                 // turn would send the model consecutive user messages, which it treats as one batched request.

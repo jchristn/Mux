@@ -77,5 +77,5 @@ Ordinary "the agent ran a command the user approved" behavior is a feature, not 
 ## Handling of credentials
 
 API keys are stored in the per-user configuration directory and are never written to telemetry,
-logs, or test fixtures. If you find a code path that violates this, it is a security issue — please
+logs, or test fixtures. If you find a code path that violates this, it is a security issue, please
 report it as described above.

@@ -1,6 +1,6 @@
 /**
- * Pure mapping from the mux **canonical event envelope** — the `eventType`-shaped JSON that the WebSocket
- * bridge frames each run event as, identical to `mux print --output-format jsonl` — into the small set of
+ * Pure mapping from the mux **canonical event envelope**, the `eventType`-shaped JSON that the WebSocket
+ * bridge frames each run event as, identical to `mux print --output-format jsonl`, into the small set of
  * render events the chat webview already understands. Kept free of `vscode` and `ws` so it is unit-testable
  * in plain Node. {@link MirrorClient} owns the socket and feeds parsed frames through here.
  */

@@ -6,7 +6,7 @@ namespace Mux.Core.Keybindings
     /// <summary>
     /// The default, front-end-agnostic list of bindable commands and their shipped chords. The ids and default
     /// chords mirror the TUI's command catalog (<c>MuxCommandCatalog</c>) so that overrides persisted to
-    /// <c>keybindings.json</c> apply identically in the terminal and desktop front ends. This is data only — it
+    /// <c>keybindings.json</c> apply identically in the terminal and desktop front ends. This is data only, it
     /// carries no handlers and no UI dependency, which keeps it in <c>Mux.Core</c> where the desktop and the REST API share it.
     /// </summary>
     public static class KeybindingCatalog
