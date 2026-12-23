@@ -97,6 +97,18 @@ namespace Mux.Core.Enums
         /// The verify command finished: passed, handed back to the model, or out of attempts.
         /// </summary>
         [EnumMember(Value = "verify_completed")]
-        VerifyCompleted
+        VerifyCompleted,
+
+        /// <summary>
+        /// A routing rule chose the endpoint for the run's next model call.
+        /// </summary>
+        [EnumMember(Value = "route_selected")]
+        RouteSelected,
+
+        /// <summary>
+        /// The run's and today's spend, after a model call when a spend cap is set or a model is unpriced.
+        /// </summary>
+        [EnumMember(Value = "spend_status")]
+        SpendStatus
     }
 }

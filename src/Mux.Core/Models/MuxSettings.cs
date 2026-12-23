@@ -63,6 +63,7 @@ namespace Mux.Core.Models
         private CloudSettings _Cloud = new CloudSettings();
         private List<Mux.Core.Approvals.Rules.ApprovalRule> _ApprovalRules = new List<Mux.Core.Approvals.Rules.ApprovalRule>();
         private PricingSettings _Pricing = new PricingSettings();
+        private LimitsSettings _Limits = new LimitsSettings();
 
         #endregion
 
@@ -689,6 +690,10 @@ namespace Mux.Core.Models
         /// <summary>Where usage cost comes from: the pricing provider (<c>file</c> by default, or <c>weathertop</c>), its refresh interval, and whether <c>pricing.json</c> overrides win. Never null.</summary>
         [JsonPropertyName("pricing")]
         public PricingSettings Pricing { get => _Pricing; set => _Pricing = value ?? new PricingSettings(); }
+
+        /// <summary>Spend caps: <c>maxRunUsd</c> per run and <c>maxDailyUsd</c> per local day, both off (null) by default. Never null.</summary>
+        [JsonPropertyName("limits")]
+        public LimitsSettings Limits { get => _Limits; set => _Limits = value ?? new LimitsSettings(); }
 
         #endregion
 

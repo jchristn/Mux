@@ -41,6 +41,7 @@ namespace Mux.Core.Agent
         private bool _Disposed = false;
         private List<ConversationMessage> _FinalConversation = new List<ConversationMessage>();
         private readonly Mux.Core.Interaction.InteractionToolProvider _Interaction;
+        private readonly RunRoutingState _Routing;
 
         #endregion
 
@@ -56,6 +57,7 @@ namespace Mux.Core.Agent
             _Options = options ?? throw new ArgumentNullException(nameof(options));
             _LlmClient = new LlmClient(options.Endpoint, options.IgnoreCertErrors);
             _LlmClient.OnRetry = options.OnRetry;
+            _Routing = new RunRoutingState(options, _LlmClient);
             _ToolRegistry = new BuiltInToolRegistry(options.MuxSettings, options.TaskPlan, options.Subagents, options.SubagentExecutor, options.Endpoint?.ContextWindow ?? 0);
             _ApprovalRouter = ApprovalRouterFactory.Create(options);
             _UsageRecorder = options.UsageRecorder ?? NullUsageRecorder.Instance;
@@ -275,12 +277,23 @@ namespace Mux.Core.Agent
 
             // Track the most recent per-call metrics so each iteration records only its own fresh call.
             LlmCallMetrics? previousCall = _LlmClient.LastCall;
+            await _Routing.InitializeAsync(cancellationToken).ConfigureAwait(false);
 
             // 3. Enter loop
             for (int step = 0; step < _Options.MaxIterations; step++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 iterationCount = step + 1;
+
+                // Spend caps (limits.maxRunUsd / maxDailyUsd) stop the run before another priced call.
+                string? spendStop = _Routing.Spend.CheckBeforeCall();
+                if (spendStop != null)
+                {
+                    budgetExceeded = true;
+                    errorCount++;
+                    yield return new ErrorEvent { Code = "spend_cap_reached", Message = spendStop };
+                    break;
+                }
 
                 // Enforce the optional token budget before spending another model call. The estimate is
                 // mux's own working-context estimate (backend-agnostic), not a provider billing figure.
@@ -326,6 +339,11 @@ namespace Mux.Core.Agent
                     endedOnError = true;
                     break;
                 }
+
+                // Routing rules pick the endpoint for this call; a change swaps the model client.
+                RouteSelectedEvent? routeEvent = _Routing.BeforeCall(conversation, () => ContextPercent(conversation, allTools));
+                _LlmClient = _Routing.Client;
+                if (routeEvent != null) yield return routeEvent;
 
                 // 3a. Stream LLM response, yielding text events immediately
                 StringBuilder assistantTextBuilder = new StringBuilder();
@@ -401,6 +419,8 @@ namespace Mux.Core.Agent
                 LlmCallMetrics? completedCall = _LlmClient.LastCall;
                 bool isFreshCall = completedCall != null && !ReferenceEquals(completedCall, previousCall);
                 RecordCallUsage(runId, iterationCount, isFreshCall ? completedCall : null, streamErrorCode);
+                SpendStatusEvent? spendEvent = _Routing.AfterCall(isFreshCall ? completedCall : null);
+                if (spendEvent != null) yield return spendEvent;
                 modelTiming.Add(isFreshCall ? completedCall : null);
                 previousCall = completedCall;
 
@@ -815,12 +835,12 @@ namespace Mux.Core.Agent
                 DurationMs = stopwatch.ElapsedMilliseconds,
                 FinalEstimatedTokens = finalSnapshot.UsedTokens,
                 CompactionCount = compactionCount,
-                InputTokens = _LlmClient.CumulativeUsage.InputTokens,
-                OutputTokens = _LlmClient.CumulativeUsage.OutputTokens,
-                TotalTokens = _LlmClient.CumulativeUsage.TotalTokens,
-                CachedTokens = _LlmClient.CumulativeUsage.CachedTokens,
-                ReasoningTokens = _LlmClient.CumulativeUsage.ReasoningTokens,
-                CostUsd = ComputeRunCost(_LlmClient.CumulativeUsage),
+                InputTokens = _Routing.CumulativeUsage.InputTokens,
+                OutputTokens = _Routing.CumulativeUsage.OutputTokens,
+                TotalTokens = _Routing.CumulativeUsage.TotalTokens,
+                CachedTokens = _Routing.CumulativeUsage.CachedTokens,
+                ReasoningTokens = _Routing.CumulativeUsage.ReasoningTokens,
+                CostUsd = _Routing.Switched ? _Routing.Spend.RunUsd : ComputeRunCost(_Routing.CumulativeUsage),
                 Resumable = _Options.SessionResumable,
                 TaskSummary = _Options.TaskPlan != null && !_Options.TaskPlan.IsEmpty
                     ? Mux.Core.Tasks.TaskPlanSummary.FromTasks(_Options.TaskPlan.Snapshot())
@@ -881,6 +901,7 @@ namespace Mux.Core.Agent
                 if (disposing)
                 {
                     _LlmClient?.Dispose();
+                    _Routing?.Dispose();
                 }
 
                 _Disposed = true;
@@ -1312,7 +1333,7 @@ namespace Mux.Core.Agent
             }
 
             UsageEvent usageEvent = UsageEvent.FromCall(
-                _Options.Endpoint,
+                _Routing.ActiveEndpoint,
                 metrics,
                 metrics?.Usage,
                 _Options.UsageCallKind,
@@ -1324,6 +1345,7 @@ namespace Mux.Core.Agent
             usageEvent.Project = ExtractProject(_Options.WorkingDirectory);
             usageEvent.Iteration = iteration;
             usageEvent.ErrorCode = errored ? errorCode : null;
+            usageEvent.RoutingRule = _Routing.RuleLabel;
 
             // Best-effort: the recorder never throws, but guard anyway so a telemetry fault cannot break a run.
             try
@@ -1366,7 +1388,7 @@ namespace Mux.Core.Agent
 
         private async Task<string> RunSidecarPromptAsync(string systemPrompt, string userPrompt, CancellationToken cancellationToken)
         {
-            EndpointConfig sidecarEndpoint = CreateSidecarEndpoint(_Options.Endpoint);
+            EndpointConfig sidecarEndpoint = CreateSidecarEndpoint(_Routing.SideCallEndpoint(Mux.Core.Endpoints.Routing.RoutingCallKinds.Compaction));
             using LlmClient client = new LlmClient(sidecarEndpoint, _Options.IgnoreCertErrors);
             client.OnRetry = _Options.OnRetry;
 
@@ -1691,6 +1713,12 @@ namespace Mux.Core.Agent
             // Only built-in tool names are a bounded set; every other tool collapses to its kind so MCP and
             // skill tool names (user configuration) never become metric label values. Spans keep the full name.
             return _ToolRegistry.HasTool(toolName) ? toolName : ToolKindOf(toolName);
+        }
+
+        private double? ContextPercent(List<ConversationMessage> conversation, List<ToolDefinition> allTools)
+        {
+            ContextBudgetSnapshot snapshot = GetContextBudgetSnapshot(conversation, allTools);
+            return snapshot.UsableInputLimit <= 0 ? null : 100.0 * snapshot.UsedTokens / snapshot.UsableInputLimit;
         }
 
         private static string ProviderName(EndpointConfig endpoint)

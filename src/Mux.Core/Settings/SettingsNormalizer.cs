@@ -63,7 +63,8 @@ namespace Mux.Core.Settings
                 Cloud = NormalizeCloudSettings(settings.Cloud),
                 Verify = (settings.Verify ?? new VerifySettings()).Clone(),
                 ApprovalRules = Mux.Core.Approvals.Rules.ApprovalRuleValidator.NormalizeList(settings.ApprovalRules, Enums.ApprovalRuleSourceEnum.User),
-                Pricing = NormalizePricingSettings(settings.Pricing)
+                Pricing = NormalizePricingSettings(settings.Pricing),
+                Limits = (settings.Limits ?? new LimitsSettings()).Clone()
             };
 
             return normalized;
