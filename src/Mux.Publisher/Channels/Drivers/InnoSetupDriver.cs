@@ -309,12 +309,38 @@ namespace Mux.Publisher.Channels.Drivers
 
             if (inputs.AddToPath)
             {
-                // Add the install dir (which holds the bundled CLI) to the system PATH, de-duplicated.
+                // Add the install dir (which holds the bundled CLI) to the system PATH, de-duplicated, and take it off again on uninstall.
                 builder.AppendLine();
                 builder.AppendLine("[Registry]");
                 builder.AppendLine("Root: HKLM; Subkey: \"System\\CurrentControlSet\\Control\\Session Manager\\Environment\"; ValueType: expandsz; ValueName: \"Path\"; ValueData: \"{olddata};{app}\"; Check: NeedsAddPath('{app}')");
                 builder.AppendLine();
                 builder.AppendLine("[Code]");
+                builder.AppendLine("// Removes the install dir from the system PATH. Every other entry, empty ones included, is kept");
+                builder.AppendLine("// as it was, so the value is rewritten only when the install dir was on it.");
+                builder.AppendLine("function RemovePathEntry(Path, Dir: string): string;");
+                builder.AppendLine("var");
+                builder.AppendLine("  Rest, Entry: string;");
+                builder.AppendLine("  P: Integer;");
+                builder.AppendLine("  First: Boolean;");
+                builder.AppendLine("begin");
+                builder.AppendLine("  Result := '';");
+                builder.AppendLine("  First := True;");
+                builder.AppendLine("  Rest := Path + ';';");
+                builder.AppendLine("  Dir := RemoveBackslashUnlessRoot(Dir);");
+                builder.AppendLine("  while Length(Rest) > 0 do");
+                builder.AppendLine("  begin");
+                builder.AppendLine("    P := Pos(';', Rest);");
+                builder.AppendLine("    Entry := Copy(Rest, 1, P - 1);");
+                builder.AppendLine("    Delete(Rest, 1, P);");
+                builder.AppendLine("    if CompareText(RemoveBackslashUnlessRoot(Trim(Entry)), Dir) <> 0 then");
+                builder.AppendLine("    begin");
+                builder.AppendLine("      if not First then Result := Result + ';';");
+                builder.AppendLine("      Result := Result + Entry;");
+                builder.AppendLine("      First := False;");
+                builder.AppendLine("    end;");
+                builder.AppendLine("  end;");
+                builder.AppendLine("end;");
+                builder.AppendLine();
                 builder.AppendLine("function NeedsAddPath(Param: string): Boolean;");
                 builder.AppendLine("var");
                 builder.AppendLine("  OrigPath: string;");
@@ -324,7 +350,18 @@ namespace Mux.Publisher.Channels.Drivers
                 builder.AppendLine("    Result := True;");
                 builder.AppendLine("    exit;");
                 builder.AppendLine("  end;");
-                builder.AppendLine("  Result := Pos(';' + Uppercase(Param) + ';', ';' + Uppercase(OrigPath) + ';') = 0;");
+                builder.AppendLine("  Result := RemovePathEntry(OrigPath, ExpandConstant(Param)) = OrigPath;");
+                builder.AppendLine("end;");
+                builder.AppendLine();
+                builder.AppendLine("procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);");
+                builder.AppendLine("var");
+                builder.AppendLine("  OrigPath, NewPath: string;");
+                builder.AppendLine("begin");
+                builder.AppendLine("  if CurUninstallStep <> usPostUninstall then exit;");
+                builder.AppendLine("  if not RegQueryStringValue(HKEY_LOCAL_MACHINE, 'System\\CurrentControlSet\\Control\\Session Manager\\Environment', 'Path', OrigPath) then exit;");
+                builder.AppendLine("  NewPath := RemovePathEntry(OrigPath, ExpandConstant('{app}'));");
+                builder.AppendLine("  if NewPath <> OrigPath then");
+                builder.AppendLine("    RegWriteExpandStringValue(HKEY_LOCAL_MACHINE, 'System\\CurrentControlSet\\Control\\Session Manager\\Environment', 'Path', NewPath);");
                 builder.AppendLine("end;");
             }
 
