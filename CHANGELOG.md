@@ -5,6 +5,8 @@ released goes under `## [Unreleased]`.
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-23
+
 mux 3.1.0, in step with Mux Cloud 3.1.0. The API stays at `/v3.0` and the tunnel protocol at 3; every change is
 additive. The work is tracked in [MUX_IMPROVEMENTS_3.md](MUX_IMPROVEMENTS_3.md).
 
