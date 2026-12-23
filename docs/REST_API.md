@@ -229,7 +229,7 @@ The applicability of the authentication requirements to a single-user local serv
 | [Web search](#web-search) | `GET /v3.0/api/search/settings`, `PUT /v3.0/api/search/settings`, `GET /v3.0/api/search/providers`, `POST /v3.0/api/search/providers`, `GET /v3.0/api/search/providers/{id}`, `PUT /v3.0/api/search/providers/{id}`, `DELETE /v3.0/api/search/providers/{id}`, `POST /v3.0/api/search/providers/{id}/default` |
 | [Mux Cloud](#mux-cloud) | `GET /v3.0/api/cloud/status`, `POST /v3.0/api/cloud/login`, `POST /v3.0/api/cloud/logout` |
 | [Palettes](#palettes) | `GET /v3.0/api/palettes`, `POST /v3.0/api/palettes`, `GET /v3.0/api/palettes/active`, `PUT /v3.0/api/palettes/active`, `GET /v3.0/api/palettes/{id}`, `PUT /v3.0/api/palettes/{id}`, `DELETE /v3.0/api/palettes/{id}` |
-| [Usage and pricing](#usage-and-pricing) | `GET /v3.0/api/usage/summary`, `GET /v3.0/api/usage/timeseries`, `GET /v3.0/api/usage/timeseries/split`, `GET /v3.0/api/usage/heatmap`, `GET /v3.0/api/usage/errors`, `GET /v3.0/api/usage/breakdown`, `GET /v3.0/api/usage/filters`, `GET /v3.0/api/pricing/models`, `GET /v3.0/api/usage/events`, `DELETE /v3.0/api/usage/events`, `GET /v3.0/api/pricing/models/{modelId}`, `PUT /v3.0/api/pricing/models/{modelId}`, `DELETE /v3.0/api/pricing/models/{modelId}`, `DELETE /v3.0/api/usage/events/{id}` |
+| [Usage and pricing](#usage-and-pricing) | `GET /v3.0/api/usage/summary`, `GET /v3.0/api/usage/timeseries`, `GET /v3.0/api/usage/timeseries/split`, `GET /v3.0/api/usage/heatmap`, `GET /v3.0/api/usage/errors`, `GET /v3.0/api/usage/breakdown`, `GET /v3.0/api/usage/filters`, `GET /v3.0/api/pricing/models`, `GET /v3.0/api/usage/events`, `DELETE /v3.0/api/usage/events`, `GET /v3.0/api/pricing/models/{modelId}`, `PUT /v3.0/api/pricing/models/{modelId}`, `DELETE /v3.0/api/pricing/models/{modelId}`, `DELETE /v3.0/api/usage/events/{id}`, `GET /v3.0/api/pricing/source`, `PUT /v3.0/api/pricing/source`, `POST /v3.0/api/pricing/refresh`, `GET /v3.0/api/pricing/providers` |
 | [Context and files](#context-and-files) | `POST /v3.0/api/context/file`, `GET /v3.0/api/context/instructions`, `GET /v3.0/api/files/complete` |
 | [Memories](#memories) | `GET /v3.0/api/memories`, `POST /v3.0/api/memories`, `GET /v3.0/api/memories/settings`, `GET /v3.0/api/memories/{id}`, `PUT /v3.0/api/memories/{id}`, `DELETE /v3.0/api/memories/{id}` |
 | [Worktrees](#worktrees) | `GET /v3.0/api/worktrees`, `POST /v3.0/api/worktrees/prune`, `GET /v3.0/api/worktrees/{name}`, `DELETE /v3.0/api/worktrees/{name}` |
@@ -6632,7 +6632,7 @@ The usage routes read `usage.db` (SQLite, in the configuration directory), writt
 
 Window filters, on every usage route: `fromUtc` and `toUtc` (ISO 8601, `toUtc` exclusive) or `range` = `hour`, `day`, `week`, `month`, `quarter` (91 days), `year` (52 weeks), or `all` (any other value is `400` with `field: "range"`), plus `endpoint`, `model`, `callKind`, `session`, `label` (comma-separated), and `tag` (comma-separated `key:value`). Label and tag filters select the sessions carrying them and combine with AND. Every `metrics` object carries `calls`, `errors`, `errorRate`, `inputTokens`, `cachedTokens`, `outputTokens`, `totalTokens`, `costUsd`, `cacheHitRate`, time-to-first-token and total-time averages and percentiles, `avgStreamMs`, and `avgTokensPerSec`.
 
-Prices come from `pricing.json`, per million tokens.
+Prices are per million tokens. They come from `pricing.json` by default; with a pricing provider as the source (`pricing.source`, for example `weathertop`) they come from the provider's cached prices with your `pricing.json` overrides on top. The pricing source routes below read and change the source, refresh it, and list providers; every price carries an `origin` (`default`, `file`, `override`, or `provider`).
 
 ### `GET /v3.0/api/usage/summary`
 
@@ -7335,7 +7335,7 @@ curl "http://127.0.0.1:8710/v3.0/api/usage/filters" \
 
 ### `GET /v3.0/api/pricing/models`
 
-**List model pricing.** Returns a page of per-model prices from `pricing.json` (USD per million tokens). Works whether or not usage telemetry is on.
+**List model pricing.** Returns a page of the effective per-model prices (USD per million tokens) usage is priced with: `pricing.json` when the pricing source is `file`, otherwise the source's cached prices with your `pricing.json` overrides on top. `origin` says where each price came from. Works whether or not usage telemetry is on.
 
 Operation id: `listModelPricing`. Authentication: required.
 
@@ -7356,13 +7356,17 @@ Response `200` (object, `application/json`): Success.
       "modelId": "claude-opus-5-5",
       "inputPerMTok": 4,
       "cachedInputPerMTok": 0.2,
-      "outputPerMTok": 20
+      "outputPerMTok": 20,
+      "origin": "provider",
+      "upstream": "anthropic"
     },
     {
       "modelId": "claude-sonnet-5-5",
       "inputPerMTok": 2,
       "cachedInputPerMTok": 0.1,
-      "outputPerMTok": 10
+      "outputPerMTok": 10,
+      "origin": "default",
+      "upstream": null
     }
   ],
   "pageNumber": 1,
@@ -7494,7 +7498,7 @@ curl -X DELETE "http://127.0.0.1:8710/v3.0/api/usage/events?toUtc=2026-01-01T00:
 
 ### `GET /v3.0/api/pricing/models/{modelId}`
 
-**Read one model's pricing.** Returns one model's prices.
+**Read one model's pricing.** Returns one model's effective price and its origin.
 
 Operation id: `getModelPricing`. Authentication: required.
 
@@ -7509,7 +7513,9 @@ Response `200` (ModelPricingDto, `application/json`): Success.
   "modelId": "qwen3:8b",
   "inputPerMTok": 0.1,
   "cachedInputPerMTok": 0.02,
-  "outputPerMTok": 0.4
+  "outputPerMTok": 0.4,
+  "origin": "file",
+  "upstream": null
 }
 ```
 
@@ -7528,7 +7534,7 @@ curl "http://127.0.0.1:8710/v3.0/api/pricing/models/qwen3:8b" \
 
 ### `PUT /v3.0/api/pricing/models/{modelId}`
 
-**Set one model's pricing.** Creates or replaces one model's prices. Other models are not touched. Negative prices are refused with 400.
+**Set one model's pricing.** Creates or replaces one model's prices in `pricing.json`. Other models are not touched. With a pricing provider as the source, the entry is an override that wins over the provider's price (unless `pricing.overridesWin` is false). Negative prices are refused with 400. `origin` and `upstream` in the body are ignored.
 
 Operation id: `setModelPricing`. Authentication: required.
 
@@ -7553,7 +7559,9 @@ Response `200` (ModelPricingDto, `application/json`): Success.
   "modelId": "qwen3:8b",
   "inputPerMTok": 0.1,
   "cachedInputPerMTok": 0.02,
-  "outputPerMTok": 0.4
+  "outputPerMTok": 0.4,
+  "origin": "file",
+  "upstream": null
 }
 ```
 
@@ -7574,7 +7582,7 @@ curl -X PUT "http://127.0.0.1:8710/v3.0/api/pricing/models/qwen3:8b" \
 
 ### `DELETE /v3.0/api/pricing/models/{modelId}`
 
-**Delete one model's pricing.** Removes one model's prices and returns them.
+**Delete one model's pricing.** Removes one model's entry from `pricing.json` and returns it. With a pricing provider as the source, the model falls back to the provider's price. 404 when `pricing.json` has no entry for the model.
 
 Operation id: `deleteModelPricing`. Authentication: required.
 
@@ -7589,7 +7597,9 @@ Response `200` (ModelPricingDto, `application/json`): Success.
   "modelId": "qwen3:8b",
   "inputPerMTok": 0.1,
   "cachedInputPerMTok": 0.02,
-  "outputPerMTok": 0.4
+  "outputPerMTok": 0.4,
+  "origin": "file",
+  "upstream": null
 }
 ```
 
@@ -7634,6 +7644,178 @@ Example:
 
 ```bash
 curl -X DELETE "http://127.0.0.1:8710/v3.0/api/usage/events/1" \
+  -H "Authorization: Bearer $MUX_KEY"
+```
+
+### `GET /v3.0/api/pricing/source`
+
+**Read the pricing source.** Returns where usage cost comes from: the configured source (`file` for `pricing.json`, or a provider such as `weathertop`), how fresh its cached prices are, the last refresh attempt and its error, and how many models each layer prices. Reads local files only.
+
+Operation id: `getPricingSource`. Authentication: required.
+
+Response `200` (PricingSourceStatus, `application/json`): Success.
+
+```json
+{
+  "source": "weathertop",
+  "displayName": "Weathertop",
+  "known": true,
+  "remote": true,
+  "usingFallback": false,
+  "modelCount": 212,
+  "providerModelCount": 190,
+  "overrideCount": 1,
+  "fetchedUtc": "2026-12-22T09:00:00Z",
+  "ageHours": 2.5,
+  "stale": false,
+  "refreshing": false,
+  "lastAttemptUtc": "2026-12-22T09:00:00Z",
+  "lastSuccessUtc": "2026-12-22T09:00:00Z",
+  "lastError": null,
+  "lastErrorCode": null,
+  "refreshHours": 24,
+  "overridesWin": true,
+  "autoRefresh": true,
+  "sourceUrl": "https://weathertop.info",
+  "providers": ["openai", "anthropic", "google", "xai", "google-vertex"],
+  "fallbackProviders": [],
+  "warnings": [],
+  "notices": []
+}
+```
+
+`usingFallback` is true when a provider is configured but `pricing.json` applies (nothing fetched yet, or an unknown source); `notices` says why. `lastErrorCode` is one of `network`, `timeout`, `rate_limited`, `malformed`, `empty`, `http_error`, `io`, or a Weathertop code such as `not_ready`.
+
+| Status | Code | When |
+| --- | --- | --- |
+| 200 |  | Success. |
+| 401 | `Unauthorized` | Authentication required: send the API key as a bearer token or the dashboard session cookie. |
+
+Example:
+
+```bash
+curl "http://127.0.0.1:8710/v3.0/api/pricing/source" \
+  -H "Authorization: Bearer $MUX_KEY"
+```
+
+### `PUT /v3.0/api/pricing/source`
+
+**Choose the pricing source.** Saves `pricing.source` in `settings.json` (other settings are untouched) and, when `refresh` is true (the default) and the source is remote, fetches its prices at once. A failed refresh does not undo the switch: `pricing.json` applies until a refresh succeeds, and the status says why. 400 when `source` is blank or no provider has that name.
+
+Operation id: `setPricingSource`. Authentication: required.
+
+Request (PricingSourceRequest, required): The source and whether to refresh it.
+
+```json
+{
+  "source": "weathertop",
+  "refresh": true
+}
+```
+
+Response `200` (PricingSourceStatus, `application/json`): Success; the status after the switch (see `GET /v3.0/api/pricing/source`).
+
+| Status | Code | When |
+| --- | --- | --- |
+| 200 |  | Success. |
+| 400 | `BadRequest`, `ValidationFailed` | The request was malformed or failed validation; `errors` lists the fields (`UnknownPricingSource` for an unknown name). |
+| 401 | `Unauthorized` | Authentication required: send the API key as a bearer token or the dashboard session cookie. |
+
+Example:
+
+```bash
+curl -X PUT "http://127.0.0.1:8710/v3.0/api/pricing/source" \
+  -H "Authorization: Bearer $MUX_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"source": "weathertop", "refresh": true}'
+```
+
+### `POST /v3.0/api/pricing/refresh`
+
+**Refresh prices now.** Fetches the configured source's prices and caches them. Answers 200 with `success: false` and an `errorCode` when the provider fails; the last good prices stay in use. A `file` source answers `skipped: true`. Sends only provider names to the pricing service, never prompts or usage. A finished refresh also reaches WebSocket clients as `pricing_refreshed`.
+
+Operation id: `refreshPricing`. Authentication: required.
+
+Response `200` (PricingRefreshResult, `application/json`): Success.
+
+```json
+{
+  "source": "weathertop",
+  "success": true,
+  "skipped": false,
+  "message": "Weathertop: 190 model prices cached.",
+  "errorCode": null,
+  "modelCount": 190,
+  "fetchedUtc": "2026-12-22T09:00:00Z",
+  "warnings": [],
+  "fallbackProviders": []
+}
+```
+
+| Status | Code | When |
+| --- | --- | --- |
+| 200 |  | Success (check `success`). |
+| 401 | `Unauthorized` | Authentication required: send the API key as a bearer token or the dashboard session cookie. |
+
+Example:
+
+```bash
+curl -X POST "http://127.0.0.1:8710/v3.0/api/pricing/refresh" \
+  -H "Authorization: Bearer $MUX_KEY"
+```
+
+### `GET /v3.0/api/pricing/providers`
+
+**List pricing providers.** Returns a page of the registered pricing providers, the configured one marked `active`.
+
+Operation id: `listPricingProviders`. Authentication: required.
+
+| Parameter | In | Type | Description |
+| --- | --- | --- | --- |
+| `pageNumber` | query | integer | One-based page number (default 1). |
+| `pageSize` | query | integer | Page size, 1 to 1000 (default 25). |
+| `sortBy` | query | string | Sort field: name, displayName. Omitted keeps the natural order. |
+| `sortDir` | query | string | `asc` (default) or `desc`. |
+| `q` | query | string | Case-insensitive text search. |
+
+Response `200` (object, `application/json`): Success.
+
+```json
+{
+  "items": [
+    {
+      "name": "file",
+      "displayName": "pricing.json",
+      "description": "Per-model prices you keep in pricing.json, seeded with curated defaults.",
+      "remote": false,
+      "supportsEstimates": false,
+      "active": false
+    },
+    {
+      "name": "weathertop",
+      "displayName": "Weathertop",
+      "description": "Live list prices read hourly from each AI provider's official pricing page (https://weathertop.info).",
+      "remote": true,
+      "supportsEstimates": true,
+      "active": true
+    }
+  ],
+  "pageNumber": 1,
+  "pageSize": 25,
+  "totalCount": 2,
+  "totalPages": 1
+}
+```
+
+| Status | Code | When |
+| --- | --- | --- |
+| 200 |  | Success. |
+| 401 | `Unauthorized` | Authentication required: send the API key as a bearer token or the dashboard session cookie. |
+
+Example:
+
+```bash
+curl "http://127.0.0.1:8710/v3.0/api/pricing/providers" \
   -H "Authorization: Bearer $MUX_KEY"
 ```
 
