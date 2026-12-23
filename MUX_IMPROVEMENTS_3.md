@@ -413,18 +413,34 @@ This installs the CLI only. The desktop app and tray agent still come from the n
 
 ## Phase Q: Code quality pass (after items 1 to 9)
 
-- [ ] Add `check-source` gates, each with a baseline, so new violations fail the build: `var`, tuples, partial classes, more than one type per file.
+- [x] Add `check-source` gates, each with a baseline, so new violations fail the build: `var`, tuples, partial classes, more than one type per file.
+  - Done as the `CSharpStyle` Touchstone suite with `scripts/csharp-style-baseline.json`, not inside `check-source.cs`, because that file must stay byte-identical to the MuxCloud copy. The suite fails on a count above the baseline and on a baseline above the tree, so a fix must lower it; `MUX_STYLE_RATCHET=1` lowers it (or creates it when missing). It ignores comments and strings and has detector cases for each rule, including lambdas, casts and comparisons that must not count.
+  - Starting baseline: `var` 100 lines in 26 files, tuples 114 lines in 16 files, partial types 0, extra types 125 declarations in 44 files. No file 3.1.0 touched is on it.
 - [ ] Fix every file this release touched, plus the 10 largest files on `source-size-baseline.json`. Split each one by responsibility: no partial classes, one class per file. Shrink the baseline as files leave it.
-- [ ] Record what is left as follow-ups in `MUX_IMPROVEMENTS_3.md`, with file names and line counts.
-- [ ] In the files covered above, remove every `var`, tuple (`ValueTuple`, `Tuple<>`, `(a, b)` returns or deconstruction), partial class, and second type in a file.
-- [ ] Find async methods without a `CancellationToken`, awaits without `.ConfigureAwait(false)` in library code, `catch (Exception)` without a filter, and `Console.WriteLine` in libraries. Fix them.
-- [ ] Architecture:
+  - [x] Every file 3.1.0 touched now has one type per file, no `var` and no tuples: `CliCommandAbstractions` (five types), `CommandRuntimeResolver` (three types and a tuple return, now `ProfilePrompts`), `Program.OutputSpacingWriter`, `PricingWindow.PricingRow`, `GitCheckpointService.GitResult`, `UsageQueryService` (`var` and a tuple list, now `UsageSeriesGroup`), and three nested test helpers.
+  - [x] Splits: `PrintCommand` 1501 to 1028 lines (`PrintSessionResolver`, `PrintErrorReporter`); `AgentLoop` 1823 to 1626 (`AgentLoopContextHelpers`); `Program.cs` left the size baseline (826 to under 800). Size baselines lowered to the tree.
+  - [ ] The 10 largest files are not split yet; see follow-ups.
+- [x] Record what is left as follow-ups in `MUX_IMPROVEMENTS_3.md`, with file names and line counts (below).
+- [x] In the files covered above, remove every `var`, tuple (`ValueTuple`, `Tuple<>`, `(a, b)` returns or deconstruction), partial class, and second type in a file.
+- [x] Find async methods without a `CancellationToken`, awaits without `.ConfigureAwait(false)` in library code, `catch (Exception)` without a filter, and `Console.WriteLine` in libraries. Fix them.
+  - Library files 3.1.0 touched: every await has `.ConfigureAwait(false)`, and there is no `Console.Write`. The async methods without a token are Watson route handlers and `DisposeAsync`, whose signatures are fixed, plus `JobManager.FinishWorktreeAsync` (follow-up).
+  - The unfiltered catches in files 3.1.0 added are documented firewalls (a background refresh, event subscribers, the update poll, the daily-spend fallback); `RoutingRuntime.Resolve` now catches only `InvalidOperationException`. The 55 older unfiltered catches in touched files are a follow-up.
+- [x] Architecture:
   - Look for dependency cycles between Core folders.
   - Look for duplicated logic between surfaces that belongs in `Mux.Core` (the parity rule).
   - Look for settings that are hard-coded constants and should be configurable.
   - Write down any larger refactor as a follow-up rather than doing it here.
-- [ ] Check public XML docs: every public member covers defaults, ranges, nullability, thread safety and exceptions. The build has zero warnings.
+  - The 3.1.0 features put their logic in `Mux.Core` (approval rules, verify, retry/rewind, pricing providers, routing and caps, steering, update), and the surfaces only render. Larger refactors are follow-ups below.
+- [x] Check public XML docs: every public member covers defaults, ranges, nullability, thread safety and exceptions. The build has zero warnings.
 - [ ] Re-run every suite, the SDK and VS Code tests, `smoke-serve.sh` and `test-framework.py`. All pass.
+
+### Phase Q follow-ups (left for a later release)
+
+- **Largest files** (lines; each on `source-size-baseline.json`): `Mux.Desktop/Views/UsageDashboardWindow.cs` 1891 (chart drawing, tables and filters in one window; 12+ tuple lines), `Mux.Core/Agent/AgentLoop.cs` 1626 (the run loop itself; tool execution and compaction could become collaborators), `Mux.Cli/App/UsageChartsModal.cs` 1519 (tuples), `Mux.Core/Llm/LlmClient.cs` 1429 (per-adapter request building), `Mux.VSCode/src/manage/UsagePanel.ts` 1429, `Mux.Cli/App/MuxTuiApp.cs` 1406, `Test.Shared/Suites/UsageChartsModalSuite.cs` 1123, `Test.Shared/Suites/MuxServerRouteSuite.cs` 1064, `Mux.Core/Jobs/JobManager.cs` 1038, `Mux.Cli/Commands/PrintCommand.cs` 1028 (`RunTurnAsync` is about 250 lines). Each needs a behavior-preserving split with its own review; none was safe to do blind in this pass.
+- **Style baseline:** 125 extra type declarations in 44 files (worst: `Mux.Publisher/Manifest/PublisherManifest.cs` 10, `EndpointSelectModal`, `ProbeCommand`, `McpPermissionPrompter`, `WebSearchService` 5 each), 114 tuple lines in 16 files (mostly the usage chart code: `UsageDashboardWindow`, `UsageChartsModal`, `UsageChartShaping`), 100 `var` lines in 26 files (mostly test suites). The `CSharpStyle` suite forces the baseline down as they are fixed.
+- **Unfiltered catches:** 55 older `catch (Exception)` blocks in files 3.1.0 touched (`ChatStreamHandler` 8, `SessionMirrorClient` 8, `AgentLoop` 7, `MuxServer` 4, `SkillRuntime` 4, `JobManager` 4, `GitCheckpointService` 4, others). Most are deliberate firewalls; each needs a filter or a comment saying why it is total.
+- **`JobManager.FinishWorktreeAsync`** takes no `CancellationToken`.
+- **`ContextRoutes`** returns `await Task.FromResult(...)` twice; the await does nothing.
 
 ---
 
