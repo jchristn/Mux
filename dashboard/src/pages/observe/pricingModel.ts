@@ -1,5 +1,5 @@
 /** Pure form logic for the Pricing page: draft, validation (catalog keys), and the PUT body. Shared with tests. */
-import type { ModelPricingDto } from '../../api';
+import type { ModelPricingDto, PricingSourceStatus } from '../../api';
 
 export interface PricingForm {
   modelId: string;
@@ -49,4 +49,48 @@ export function toPricingBody(form: PricingForm): ModelPricingDto {
 export function callCost(p: ModelPricingDto, inputTokens: number, cachedTokens: number, outputTokens: number): number {
   const uncached = Math.max(0, inputTokens - cachedTokens);
   return (uncached * p.inputPerMTok + cachedTokens * p.cachedInputPerMTok + outputTokens * p.outputPerMTok) / 1_000_000;
+}
+
+/** The catalog key naming where a price came from (`origin` on a price); null when the server sent none. */
+export function originKey(origin: string | null | undefined): string | null {
+  switch (origin) {
+    case 'default':
+      return 'pricing.originDefault';
+    case 'file':
+      return 'pricing.originFile';
+    case 'override':
+      return 'pricing.originOverride';
+    case 'provider':
+      return 'pricing.originProvider';
+    default:
+      return null;
+  }
+}
+
+/** One line of the pricing source status: a catalog key and its values. */
+export interface SourceLine {
+  key: string;
+  values: Record<string, string | number>;
+}
+
+/**
+ * The lines describing the pricing source: where prices come from and how fresh they are, whether they are older
+ * than the refresh interval, and the last refresh error. `when` formats a UTC time for display.
+ */
+export function sourceLines(status: PricingSourceStatus, when: (utc: string) => string): SourceLine[] {
+  const lines: SourceLine[] = [];
+  if (!status.remote) {
+    lines.push({ key: 'pricing.statusFile', values: {} });
+  } else if (!status.fetchedUtc) {
+    lines.push({ key: 'pricing.statusNever', values: { source: status.displayName } });
+  } else {
+    lines.push({
+      key: 'pricing.statusFetched',
+      values: { models: status.providerModelCount, source: status.displayName, when: when(status.fetchedUtc) },
+    });
+    if (status.stale) lines.push({ key: 'pricing.statusStale', values: {} });
+  }
+  if (status.remote && status.lastError)
+    lines.push({ key: 'pricing.statusError', values: { error: status.lastError } });
+  return lines;
 }
