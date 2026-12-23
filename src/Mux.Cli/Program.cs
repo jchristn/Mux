@@ -94,7 +94,7 @@ namespace Mux.Cli
                 || a == "mcp"
                 || a == "mirror"
                 || a == "cloud")
-                || (args.Length > 0 && string.Equals(args[0], "agent", StringComparison.OrdinalIgnoreCase));
+                || Mux.Cli.Commands.TopLevelVerbs.Handles(args);
 
             if (!isNonInteractiveCommand && !Console.IsOutputRedirected)
             {
@@ -115,6 +115,7 @@ namespace Mux.Cli
                 // so the dashboard and usage telemetry are available while the interactive session runs.
                 // Best-effort: never blocks or fails startup.
                 Mux.Core.Startup.AgentLauncher.EnsureRunning();
+                Mux.Cli.Commands.UpdateNotice.ShowAndRefresh();
             }
 
             return Dispatch(args);
@@ -182,14 +183,9 @@ namespace Mux.Cli
         {
             try
             {
-                if (args.Length > 0 && string.Equals(args[0], "agent", StringComparison.OrdinalIgnoreCase))
+                if (Mux.Cli.Commands.TopLevelVerbs.TryRun(args, out int verbExitCode))
                 {
-                    return Mux.Cli.Commands.AgentCommand.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
-                }
-
-                if (args.Length > 0 && string.Equals(args[0], "cloud", StringComparison.OrdinalIgnoreCase))
-                {
-                    return Mux.Cli.Commands.CloudCommand.Run(args.Skip(1).ToArray(), Console.In, Console.Out, Console.Error);
+                    return verbExitCode;
                 }
 
                 if (args.Length > 0 && string.Equals(args[0], "print", StringComparison.OrdinalIgnoreCase))

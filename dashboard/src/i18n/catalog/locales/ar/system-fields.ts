@@ -77,6 +77,9 @@ export const settingsFields = {
   verify_timeoutMs_hint: 'المدة التي يمكن أن يعمل فيها أمر التحقق قبل إيقافه.',
   verify_outputBytes: 'مخرجات التحقق المحفوظة (أحرف)',
   verify_outputBytes_hint: 'نهاية المخرجات التي تُسلَّم إلى النموذج عند فشل التحقق.',
+  update_autoCheck: 'البحث عن تحديثات',
+  update_autoCheck_hint:
+    'متى يبحث mux عن إصدار جديد مرة يوميًا: auto (تثبيتات السطر الواحد فقط) أو on أو off. يوقفه MUX_NO_UPDATE=1. لا يثبّت mux شيئًا إلا عند تشغيل mux update.',
   context_largeFileMode: 'الملفات الكبيرة',
   context_largeFileMode_hint: 'ما يحدث عندما يكون الملف أكبر من أن يُضمَّن كاملًا.',
   context_inlineThresholdBytes: 'أكبر ملف يُضمَّن كاملًا (بالبايت)',

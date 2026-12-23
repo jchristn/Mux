@@ -80,6 +80,9 @@ export const settingsFields = {
   verify_timeoutMs_hint: 'Berapa lama arahan pengesahan boleh berjalan sebelum dihentikan.',
   verify_outputBytes: 'Output pengesahan disimpan (aksara)',
   verify_outputBytes_hint: 'Hujung output yang diberikan kepada model apabila pengesahan gagal.',
+  update_autoCheck: 'Semak kemas kini',
+  update_autoCheck_hint:
+    'Bila mux mencari keluaran baharu, sekali sehari: auto (pemasangan satu baris sahaja), on atau off. MUX_NO_UPDATE=1 mematikannya. mux hanya memasang apabila anda menjalankan mux update.',
   context_largeFileMode: 'Fail besar',
   context_largeFileMode_hint: 'Apa yang berlaku apabila fail terlalu besar untuk disertakan sepenuhnya.',
   context_inlineThresholdBytes: 'Fail terbesar yang disertakan sepenuhnya (bait)',

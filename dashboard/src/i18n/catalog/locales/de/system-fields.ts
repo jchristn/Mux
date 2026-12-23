@@ -80,6 +80,9 @@ export const settingsFields = {
   verify_timeoutMs_hint: 'Wie lange der Prüfbefehl laufen darf, bevor er beendet wird.',
   verify_outputBytes: 'Behaltene Prüfausgabe (Zeichen)',
   verify_outputBytes_hint: 'Das Ende der Ausgabe, das dem Modell bei einer fehlgeschlagenen Prüfung übergeben wird.',
+  update_autoCheck: 'Nach Updates suchen',
+  update_autoCheck_hint:
+    'Wann mux einmal täglich nach einer neuen Version sucht: auto (nur Einzeilen-Installationen), on oder off. MUX_NO_UPDATE=1 schaltet es ab. mux installiert nur, wenn Sie mux update ausführen.',
   context_largeFileMode: 'Große Dateien',
   context_largeFileMode_hint: 'Was passiert, wenn eine Datei zu groß ist, um sie vollständig einzubinden.',
   context_inlineThresholdBytes: 'Größte vollständig eingebundene Datei (Bytes)',

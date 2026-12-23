@@ -75,6 +75,9 @@ export const settingsFields = {
   verify_timeoutMs_hint: '验证命令在被停止前可以运行的时间。',
   verify_outputBytes: '保留的验证输出（字符）',
   verify_outputBytes_hint: '验证失败时交给模型的输出末尾部分。',
+  update_autoCheck: '检查更新',
+  update_autoCheck_hint:
+    'mux 每天检查一次新版本的方式：auto（仅一行命令安装）、on 或 off。MUX_NO_UPDATE=1 可关闭。只有运行 mux update 时 mux 才会安装。',
   context_largeFileMode: '大文件',
   context_largeFileMode_hint: '文件过大无法完整包含时的处理方式。',
   context_inlineThresholdBytes: '完整包含的最大文件（字节）',

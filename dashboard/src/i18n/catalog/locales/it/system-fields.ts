@@ -81,6 +81,9 @@ export const settingsFields = {
   verify_timeoutMs_hint: 'Per quanto tempo il comando di verifica può girare prima di essere fermato.',
   verify_outputBytes: 'Output di verifica conservato (caratteri)',
   verify_outputBytes_hint: 'La parte finale dell’output passata al modello quando la verifica fallisce.',
+  update_autoCheck: 'Cerca aggiornamenti',
+  update_autoCheck_hint:
+    'Quando mux cerca una nuova versione, una volta al giorno: auto (solo installazioni in una riga), on oppure off. MUX_NO_UPDATE=1 lo disattiva. mux installa solo quando esegui mux update.',
   context_largeFileMode: 'File grandi',
   context_largeFileMode_hint: 'Cosa succede quando un file è troppo grande per essere incluso per intero.',
   context_inlineThresholdBytes: 'File più grande incluso per intero (byte)',

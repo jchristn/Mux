@@ -80,6 +80,9 @@ export const settingsFields = {
   verify_timeoutMs_hint: 'Сколько может работать команда проверки, прежде чем её остановят.',
   verify_outputBytes: 'Сохраняемый вывод проверки (символы)',
   verify_outputBytes_hint: 'Конец вывода, который получает модель при неудачной проверке.',
+  update_autoCheck: 'Проверять обновления',
+  update_autoCheck_hint:
+    'Когда mux раз в день ищет новую версию: auto (только установки одной командой), on или off. MUX_NO_UPDATE=1 отключает проверку. mux устанавливает обновление, только когда вы запускаете mux update.',
   context_largeFileMode: 'Большие файлы',
   context_largeFileMode_hint: 'Что происходит, когда файл слишком велик, чтобы включить его целиком.',
   context_inlineThresholdBytes: 'Наибольший файл, включаемый целиком (байты)',

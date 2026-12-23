@@ -14,6 +14,7 @@ import http.server
 import io
 import json
 import os
+import re
 import shutil
 import socketserver
 import subprocess
@@ -822,6 +823,26 @@ class StaticChecks(unittest.TestCase):
         self.assertIn('One-line installer against this build', text)
         self.assertIn('/releases/download/v$V/install.sh', text)
         self.assertIn('install.ps1" | iex', text)
+
+    def test_release_workflow_signs_sha256sums_for_mux_update(self):
+        # mux update (src/Mux.Core/Setup/UpdateService.cs) refuses a release without SHA256SUMS.minisig signed by
+        # the key in UpdateTrust.cs. The release signs after SHA256SUMS is final, checks the signature with that
+        # same public key, attaches it with the other assets, and skips with a warning when the secret is absent.
+        text = (ROOT / '.github' / 'workflows' / 'release.yml').read_text()
+        checksums = text.index('(cd release-assets && sha256sum')
+        sign = text.index('minisign -S -s')
+        self.assertLess(checksums, sign, 'signs after SHA256SUMS is made')
+        self.assertLess(sign, text.index('softprops/action-gh-release'), 'signs before the release is created')
+        self.assertIn('MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}', text)
+        self.assertIn('-x release-assets/SHA256SUMS.minisig', text)
+        self.assertIn('::warning::MINISIGN_SECRET_KEY is not set', text)
+        self.assertIn("rm -f \"$key\"", text)
+        self.assertIn('src/Mux.Core/Setup/UpdateTrust.cs', text)
+        self.assertIn('minisign -V -P "$trusted"', text)
+        trust = (ROOT / 'src' / 'Mux.Core' / 'Setup' / 'UpdateTrust.cs').read_text()
+        key = re.search(r'RWQ[A-Za-z0-9+/=]+', trust).group(0)
+        self.assertIn(key, (ROOT / 'SECURITY.md').read_text(), 'SECURITY.md publishes the key mux trusts')
+        self.assertIn('files: release-assets/*', text)
 
     def test_ci_runs_this_suite_on_every_os(self):
         text = (ROOT / '.github' / 'workflows' / 'ci.yml').read_text()

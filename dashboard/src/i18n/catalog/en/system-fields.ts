@@ -78,6 +78,9 @@ export const settingsFields = {
   verify_timeoutMs_hint: 'How long the verify command may run before it is stopped.',
   verify_outputBytes: 'Verify output kept (characters)',
   verify_outputBytes_hint: 'The end of the output handed to the model when verify fails.',
+  update_autoCheck: 'Check for updates',
+  update_autoCheck_hint:
+    'When mux looks for a new release, once a day: auto (one-line installs only), on, or off. MUX_NO_UPDATE=1 turns it off. mux only installs when you run mux update.',
   context_largeFileMode: 'Large files',
   context_largeFileMode_hint: 'What happens when a file is too large to include whole.',
   context_inlineThresholdBytes: 'Largest file included whole (bytes)',

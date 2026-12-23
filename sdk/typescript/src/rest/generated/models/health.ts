@@ -21,3 +21,25 @@ export interface HealthResponse {
   /** UTC time this response was produced. ISO 8601 UTC time. */
   timestampUtc: string;
 }
+
+/** UpdateCheckResult (schema `UpdateCheckResult`). */
+export interface UpdateCheckResult {
+  /** The running mux version. */
+  currentVersion: string;
+  /** The newest release found, or null before the first successful check. */
+  latestVersion?: string | null;
+  /** True when latestVersion is newer than currentVersion. */
+  updateAvailable: boolean;
+  /** When the release feed last answered (UTC), or null. */
+  checkedUtc?: string | null;
+  /** The release page for latestVersion, or null. */
+  releaseUrl?: string | null;
+  /** Why the last check failed (offline, timeout, feed error), or null. */
+  error?: string | null;
+  /** How this copy was installed: install-script, homebrew, homebrew-cask, apt, dnf, scoop, chocolatey, windows-installer, mac-app, appimage, dotnet-tool, development, or unknown. */
+  installMethod: string;
+  /** True when `mux update` installs updates itself (one-line installs only). */
+  canSelfUpdate: boolean;
+  /** The command that updates this copy (for example `brew upgrade mux`), or null when it is a download. */
+  updateCommand?: string | null;
+}

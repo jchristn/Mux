@@ -26,6 +26,7 @@ export const systemSettings = {
     groupSkills: '技能',
     groupProcesses: '后台进程',
     groupVerify: '验证命令',
+    groupUpdate: '更新',
     groupOther: '其他',
     cloudConnection: '连接设置',
     fields: settingsFields,

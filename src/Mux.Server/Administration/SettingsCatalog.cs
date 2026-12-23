@@ -122,6 +122,7 @@ namespace Mux.Server.Administration
                 Int("verify.maxAttempts", Live, 0, VerifySettings.MaxAttemptsLimit, s => s.Verify.MaxAttempts, (s, v) => s.Verify.MaxAttempts = v, "Times a failing verify is handed back to the model in one run; 0 only reports it."),
                 Int("verify.timeoutMs", Live, VerifySettings.MinTimeoutMs, VerifySettings.MaxTimeoutMs, s => s.Verify.TimeoutMs, (s, v) => s.Verify.TimeoutMs = v, "How long the verify command may run, in milliseconds."),
                 Int("verify.outputBytes", Live, VerifySettings.MinOutputBytes, VerifySettings.MaxOutputBytes, s => s.Verify.OutputBytes, (s, v) => s.Verify.OutputBytes = v, "Most verify output handed to the model, in characters."),
+                Choice("update.autoCheck", Live, new[] { UpdateSettings.AutoCheckAuto, UpdateSettings.AutoCheckOn, UpdateSettings.AutoCheckOff }, s => s.Update.AutoCheck, (s, v) => s.Update.AutoCheck = v, "When mux looks for a new release once a day: auto (one-line installs only), on, or off. MUX_NO_UPDATE=1 turns it off."),
 
                 Text("rest.hostname", Restart, s => s.Rest.Hostname, (s, v) => s.Rest.Hostname = v.Trim(), "Bind address; 127.0.0.1 keeps the server on this machine.", SettingsTextFormatEnum.Hostname, "MUX_REST_HOST"),
                 new SettingsField("rest.port", SettingsFieldTypeEnum.Integer, Restart, s => (long)s.Rest.Port, (s, v) => s.Rest.Port = (int)Convert.ToInt64(v, System.Globalization.CultureInfo.InvariantCulture), "Listener port.", minimum: 1, maximum: 65535, environmentVariable: "MUX_REST_PORT"),

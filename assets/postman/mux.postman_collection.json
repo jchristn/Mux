@@ -64,7 +64,7 @@
     },
     {
       "name": "Health",
-      "description": "Liveness and version. Anonymous.",
+      "description": "Liveness and version (anonymous), and update status.",
       "item": [
         {
           "name": "Health and readiness",
@@ -115,6 +115,69 @@
                 }
               ],
               "body": "{\n  \"status\": \"healthy\",\n  \"product\": \"mux\",\n  \"version\": \"3.0.0\",\n  \"apiVersion\": 3,\n  \"features\": [\n    \"ws-tickets\",\n    \"config-records\"\n  ],\n  \"pid\": 16349,\n  \"startedUtc\": \"2026-12-04T16:23:26.9360990Z\",\n  \"uptime\": \"0.00:04:04\",\n  \"timestampUtc\": \"2026-12-04T16:27:31.7753410Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v3.0/api/update?refresh=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3.0",
+                "api",
+                "update"
+              ],
+              "query": [
+                {
+                  "key": "refresh",
+                  "value": "false",
+                  "description": "`true` checks the release feed now instead of answering from the last check."
+                }
+              ]
+            },
+            "description": "Update status. Reports whether a newer mux release is available: the running and latest versions, the release page, how this copy was installed, and the command that updates it. It never installs. A plain call answers from the last check (no network); `refresh=true` checks the release feed now.\n\nOperation id: `getUpdate`. Status codes: 200, 401. Reference: docs/REST_API.md, `GET /v3.0/api/update`."
+          },
+          "response": [
+            {
+              "name": "Example 200",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v3.0/api/update?refresh=false",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v3.0",
+                    "api",
+                    "update"
+                  ],
+                  "query": [
+                    {
+                      "key": "refresh",
+                      "value": "false",
+                      "description": "`true` checks the release feed now instead of answering from the last check."
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"currentVersion\": \"3.1.0\",\n  \"latestVersion\": \"3.1.1\",\n  \"updateAvailable\": true,\n  \"checkedUtc\": \"2026-12-22T09:00:00Z\",\n  \"releaseUrl\": \"https://github.com/jchristn/Mux/releases/tag/v3.1.1\",\n  \"error\": null,\n  \"installMethod\": \"install-script\",\n  \"canSelfUpdate\": true,\n  \"updateCommand\": \"mux update\"\n}"
             }
           ]
         }

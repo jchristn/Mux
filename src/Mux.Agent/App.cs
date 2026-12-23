@@ -11,11 +11,12 @@ namespace Mux.Agent
     using Avalonia.Themes.Fluent;
     using Mux.Core.Cloud;
     using Mux.Core.Settings;
+    using Mux.Core.Setup;
     using Mux.Core.Startup;
 
     /// <summary>
     /// The Avalonia application for the mux tray agent. Its only surface is the system-tray icon, whose menu
-    /// (<see cref="AgentMenu.Tray"/>) opens each mux front end, Mux Cloud, Settings, and Help, over a background
+    /// (<see cref="AgentMenu.Tray(string, CloudStatus, UpdateCheckResult)"/>) opens each mux front end, Mux Cloud, Settings, and Help, over a background
     /// <see cref="AgentHost"/> that runs the local REST server.
     /// </summary>
     public sealed class App : Application
@@ -29,6 +30,8 @@ namespace Mux.Agent
 
         private TrayIcon? _Tray;
         private NativeMenuItem? _CloudItem;
+        private UpdateWatcher? _UpdateWatcher;
+        private UpdateCheckResult? _Update;
 
         /// <summary>
         /// Initialize application-level styles.
@@ -67,6 +70,7 @@ namespace Mux.Agent
             }
 
             BuildTray();
+            WatchForUpdates();
             base.OnFrameworkInitializationCompleted();
         }
 
@@ -115,6 +119,32 @@ namespace Mux.Agent
                     });
                 };
             }
+        }
+
+        private void WatchForUpdates()
+        {
+            // The daily check follows update.autoCheck and MUX_NO_UPDATE; between checks this only reads the shared
+            // record, so a check by mux update or the dashboard shows here too. The tray links to the release page
+            // and never installs.
+            try
+            {
+                _UpdateWatcher = new UpdateWatcher(UpdateNotifier.ForCurrentProcess(), () => SettingsLoader.LoadSettings().Update, result =>
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowUpdate(result)));
+                _UpdateWatcher.Start();
+                if (ApplicationLifetime is IControlledApplicationLifetime lifetime) lifetime.Exit += (sender, args) => _UpdateWatcher?.Dispose();
+            }
+            catch (Exception)
+            {
+                // The tray works without update notices.
+            }
+        }
+
+        private void ShowUpdate(UpdateCheckResult result)
+        {
+            if (_Tray == null || AgentMenu.UpdateLine(result) == AgentMenu.UpdateLine(_Update)) return;
+            _Update = result;
+            bool running = _Host != null && _Host.IsRunning;
+            _Tray.Menu = Render(AgentMenu.Tray(running ? _Host!.BaseUrl : null, _Host?.Cloud?.Status, _Update));
         }
 
         private NativeMenu Render(IEnumerable<TrayMenuEntry> entries)
