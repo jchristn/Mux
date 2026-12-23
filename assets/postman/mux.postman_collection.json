@@ -2253,6 +2253,73 @@
               "body": "{\n  \"compacted\": false,\n  \"message\": \"The conversation is short enough that there is nothing to compact.\",\n  \"endpoint\": \"qwen-local\",\n  \"messagesBefore\": 2,\n  \"messagesAfter\": 2,\n  \"estimatedTokensBefore\": 21,\n  \"estimatedTokensAfter\": 21,\n  \"contextWindow\": 32768\n}"
             }
           ]
+        },
+        {
+          "name": "Rewind the last turn to retry it",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v3.0/api/sessions/{{sessionId}}/retry",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3.0",
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "retry"
+              ]
+            },
+            "description": "Rewind the last turn to retry it. Cuts the last turn off the saved conversation, restores that turn's files in a git work tree, and returns the prompt to run again with the shorter conversation; send it through the chat stream. Viewers get `session_rewound`. Returns 409 while a run is in progress or when there is no turn to retry.\n\nOperation id: `retrySession`. Status codes: 200, 400, 401, 404, 409. Reference: docs/REST_API.md, `POST /v3.0/api/sessions/{id}/retry`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prompt\": null,\n  \"restoreFiles\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Example 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v3.0/api/sessions/{{sessionId}}/retry",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v3.0",
+                    "api",
+                    "sessions",
+                    "{{sessionId}}",
+                    "retry"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"sessionId\": \"ses_2Vh8yX0mQe3Lr7Tq9Wb1Kc5Nd4Fg6Hj\",\n  \"prompt\": \"Fix the failing test.\",\n  \"originalPrompt\": \"Fix the failing test.\",\n  \"messagesBefore\": 6,\n  \"messagesAfter\": 4,\n  \"removedCount\": 2,\n  \"isRepository\": true,\n  \"filesRestored\": true,\n  \"filesSkipped\": false,\n  \"messages\": []\n}"
+            }
+          ]
         }
       ]
     },

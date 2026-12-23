@@ -4,7 +4,7 @@
  */
 
 /** Built-in command actions handled by the page. */
-export type BuiltinAction = 'help' | 'new' | 'stats' | 'compact' | 'endpoint';
+export type BuiltinAction = 'help' | 'new' | 'stats' | 'compact' | 'endpoint' | 'retry';
 
 /** Built-in command names, with their aliases, mapped to an action or a dashboard route. */
 export const BUILTIN_ACTIONS: Record<string, BuiltinAction> = {
@@ -17,6 +17,7 @@ export const BUILTIN_ACTIONS: Record<string, BuiltinAction> = {
   stats: 'stats',
   compact: 'compact',
   endpoint: 'endpoint',
+  retry: 'retry',
 };
 
 /** Commands that open another page, as in the terminal and the 2.x dashboard. */

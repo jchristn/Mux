@@ -388,6 +388,14 @@ button.secondary {
 
 button:hover { background: var(--vscode-button-hoverBackground); }
 
+button.retry-turn {
+    margin-top: 4px;
+    padding: 2px 10px;
+    font-size: 0.9em;
+    color: var(--vscode-button-secondaryForeground);
+    background: var(--vscode-button-secondaryBackground);
+}
+
 #send.stop { background: var(--vscode-inputValidation-errorBorder, #e5534b); color: #fff; }
 
 button:disabled { opacity: 0.5; cursor: default; }

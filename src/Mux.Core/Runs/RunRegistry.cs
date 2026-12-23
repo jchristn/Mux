@@ -24,6 +24,7 @@ namespace Mux.Core.Runs
         private readonly ConcurrentDictionary<string, RunHandle> _Runs = new ConcurrentDictionary<string, RunHandle>();
         private readonly List<Action<string>> _SessionsListeners = new List<Action<string>>();
         private readonly List<Action<string>> _TranscriptListeners = new List<Action<string>>();
+        private readonly List<Action<SessionRewoundNotice>> _RewindListeners = new List<Action<SessionRewoundNotice>>();
         private readonly object _ListenerSync = new object();
         private readonly CancellationTokenSource _Cts = new CancellationTokenSource();
         private readonly Task _EvictionLoop;
@@ -124,6 +125,47 @@ namespace Mux.Core.Runs
                 try { listener(sessionId); }
                 catch (Exception) { /* a listener must never break the notifier */ }
             }
+        }
+
+        /// <summary>
+        /// Registers a listener notified when a session's conversation was cut back by a rewind
+        /// (<see cref="NotifySessionRewound"/>).
+        /// </summary>
+        /// <param name="listener">The callback. Ignored when null.</param>
+        public void AddRewindListener(Action<SessionRewoundNotice> listener)
+        {
+            if (listener == null) return;
+            lock (_ListenerSync) { _RewindListeners.Add(listener); }
+        }
+
+        /// <summary>Removes a previously-added rewind listener.</summary>
+        /// <param name="listener">The callback to remove.</param>
+        public void RemoveRewindListener(Action<SessionRewoundNotice> listener)
+        {
+            if (listener == null) return;
+            lock (_ListenerSync) { _RewindListeners.Remove(listener); }
+        }
+
+        /// <summary>
+        /// Tells every surface that a session's conversation was cut back: rewind listeners first (the
+        /// <c>session_rewound</c> frame), then the transcript and list listeners, so a surface that only knows
+        /// <c>transcript_changed</c> still reloads.
+        /// </summary>
+        /// <param name="notice">The rewind. A null notice or an empty session id is ignored.</param>
+        public void NotifySessionRewound(SessionRewoundNotice notice)
+        {
+            if (notice == null || string.IsNullOrEmpty(notice.SessionId)) return;
+
+            List<Action<SessionRewoundNotice>> listeners;
+            lock (_ListenerSync) { listeners = new List<Action<SessionRewoundNotice>>(_RewindListeners); }
+            foreach (Action<SessionRewoundNotice> listener in listeners)
+            {
+                try { listener(notice); }
+                catch (Exception) { /* a listener must never break the notifier */ }
+            }
+
+            NotifyTranscriptChanged(notice.SessionId);
+            NotifySessionsChanged(notice.SessionId);
         }
 
         #endregion

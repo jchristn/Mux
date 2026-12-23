@@ -65,6 +65,8 @@ export type {
   SearchSettingsDto,
   SessionDetailDto,
   SessionMetadataPatch,
+  SessionRetryRequest,
+  SessionRetryResult,
   SessionSaveRequest,
   SessionSummary,
   SessionTagDto,

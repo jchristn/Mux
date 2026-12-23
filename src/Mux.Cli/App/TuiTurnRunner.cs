@@ -192,7 +192,7 @@ namespace Mux.Cli.App
             {
                 try
                 {
-                    _Context.CheckpointManager.RecordAsync(TuiPresentation.Truncate(prompt, 60), _Shell.ShutdownToken).GetAwaiter().GetResult();
+                    _Context.CheckpointManager.RecordAsync(TuiPresentation.Truncate(prompt, 60), _Context.ConversationHistory.Count, _Shell.ShutdownToken).GetAwaiter().GetResult();
                 }
                 catch (Exception)
                 {
@@ -200,6 +200,7 @@ namespace Mux.Cli.App
                 }
             }
 
+            _Context.LastTurn = new Mux.Core.Checkpoints.TurnMarker(prompt, _Context.ConversationHistory.Count);
             // Echo the prompt into the transcript when the turn actually starts, so the transcript shows
             // real turns in order rather than prompts that are still waiting in the queue.
             EchoPrompt(prompt);

@@ -121,10 +121,16 @@ export const chat = {
       '**الدور الأخير**\n\n- النموذج: `{{model}}`\n- الوقت حتى أول رمز: {{ttft}}\n- البث: {{streaming}}\n- الإجمالي: {{total}}\n- الرموز: {{input}} داخلة، {{output}} خارجة، {{tokens}} إجمالًا',
     compactNothing: 'لا توجد محادثة محفوظة لضغطها بعد.',
     compactDone: 'تم ضغط المحادثة.',
+    retryTurn: 'إعادة المحاولة',
+    retryTurnTitle: 'إعادة محاولة هذا الدور: استعادة ملفاته والمحادثة إلى ما قبله ثم تشغيله مرة أخرى',
+    retryNothing: 'لا يوجد دور لإعادة محاولته.',
+    retryRestored: 'تمت استعادة الملفات والمحادثة إلى ما قبل الدور الأخير.',
+    retryConversationOnly: 'ليس مستودع git، لذلك أُرجعت المحادثة فقط؛ الملفات لم تتغير.',
+    retryFilesSkipped: 'أُرجعت المحادثة؛ الملفات لم تتغير لأن أحدث نقطة حفظ تعود إلى دور آخر.',
     endpointList: 'نقاط النهاية: {{names}}',
     endpointNotFound: 'لا توجد نقطة نهاية باسم {{name}}.',
     endpointSwitched: 'يتم الآن استخدام {{name}}.',
     helpText:
-      '**أوامر الدردشة**\n\n- `/?`، `/help`: عرض هذه القائمة\n- `/new`، `/clear`: بدء محادثة جديدة\n- `/stats`، `/context`: توقيت الدور الأخير ورموزه\n- `/compact`: تلخيص الأدوار الأقدم لتوفير السياق\n- `/endpoint <name>`: تبديل نقطة النهاية\n- `/endpoints`، `/mcp`، `/prompts`، `/skills`، `/subagents`، `/hooks`، `/commands`، `/keybindings`، `/pricing`، `/usage`، `/sessions`، `/settings`: فتح تلك الصفحة\n- `/<skill> <arguments>`: تشغيل مهارة، مثل `/code-review main`\n\nاكتب `@` لإرفاق ملف من مجلد المحادثة.',
+      '**أوامر الدردشة**\n\n- `/?`، `/help`: عرض هذه القائمة\n- `/new`، `/clear`: بدء محادثة جديدة\n- `/stats`، `/context`: توقيت الدور الأخير ورموزه\n- `/compact`: تلخيص الأدوار الأقدم لتوفير السياق\n- `/retry [text]`: تشغيل الدور الأخير مرة أخرى (بنص جديد إن وُجد) مع استعادة ملفاته\n- `/endpoint <name>`: تبديل نقطة النهاية\n- `/endpoints`، `/mcp`، `/prompts`، `/skills`، `/subagents`، `/hooks`، `/commands`، `/keybindings`، `/pricing`، `/usage`، `/sessions`، `/settings`: فتح تلك الصفحة\n- `/<skill> <arguments>`: تشغيل مهارة، مثل `/code-review main`\n\nاكتب `@` لإرفاق ملف من مجلد المحادثة.',
   },
 };

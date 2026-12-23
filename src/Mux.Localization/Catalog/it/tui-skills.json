@@ -10,6 +10,7 @@
   "tui.commands.export": "Esporta sessione",
   "tui.commands.undo": "Annulla le modifiche dell'ultimo turno",
   "tui.commands.redo": "Ripeti le modifiche annullate",
+  "tui.commands.retry": "Riprova l’ultimo turno (eventualmente con un nuovo testo)",
   "tui.commands.queue": "Modifica coda",
   "tui.commands.prompts": "Prompt",
   "tui.commands.promptCatalog": "Prompt operativi",

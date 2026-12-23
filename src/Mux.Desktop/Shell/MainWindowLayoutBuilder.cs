@@ -44,6 +44,7 @@ namespace Mux.Desktop.Shell
         internal Button SendButton { get; private set; } = null!;
         internal Button UndoButton { get; private set; } = null!;
         internal Button RedoButton { get; private set; } = null!;
+        internal Button RetryButton { get; private set; } = null!;
         internal bool SidebarCollapsed { get; set; }
 
         /// <summary>
@@ -474,6 +475,10 @@ namespace Mux.Desktop.Shell
             RedoButton = HeaderGlyphButton("↷", _Shell.L("main.nav.redo.tip"));
             RedoButton.Click += async (sender, args) => await _Shell.TurnController.RedoLastUndoAsync();
             right.Children.Add(RedoButton);
+
+            RetryButton = HeaderGlyphButton("↻", _Shell.L("main.nav.retry.tip"));
+            RetryButton.Click += async (sender, args) => await _Shell.TurnController.Rewind.RetryAsync(string.Empty);
+            right.Children.Add(RetryButton);
             _Shell.TurnController.UpdateUndoRedoButtons();
 
             ContextIndicator = new TextBlock { Text = string.Empty, FontSize = 12, Foreground = _Shell.ActiveTheme.Muted, VerticalAlignment = VerticalAlignment.Center };

@@ -25,6 +25,11 @@ namespace Mux.Server.Models
         /// <summary>Transcript-only notice, never included in model context.</summary>
         public bool DisplayOnly { get; set; }
 
+        /// <summary>For a user message mux added inside a turn (a verify or stop-hook hand-back, steering), where it came
+        /// from: <c>verify</c>, <c>stop_hook</c>, or <c>steering</c>. Null for a typed prompt and for other roles.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public string? Origin { get; set; }
+
         /// <summary>The model that produced this message, when known.</summary>
         public string? Model { get; set; }
 

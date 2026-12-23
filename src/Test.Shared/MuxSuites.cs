@@ -366,6 +366,9 @@ namespace Test.Shared
                     // Verify command: settings, shell runner, step decisions, agent runs, and surfaces.
                     VerifySuite.Create(),
 
+                    // Retry and rewind: /retry, /undo --conversation, session_rewound, and the retry endpoint.
+                    RetryRewindSuite.Create(),
+
                     // Usage telemetry: SQLite store schema, inserts, retention, and concurrent writers.
                     UsageStoreSuite.Create(),
 

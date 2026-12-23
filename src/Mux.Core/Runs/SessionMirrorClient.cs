@@ -49,6 +49,11 @@ namespace Mux.Core.Runs
         /// conversation list changed. Only fires when subscribed via <see cref="StartAllAsync"/>.</summary>
         public event Action<string>? SessionsChanged;
 
+        /// <summary>Raised when a <c>session_rewound</c> frame arrives: the session's conversation was cut back by a
+        /// rewind on some surface. A <c>transcript_changed</c> frame follows it, so a viewer that reloads on
+        /// <see cref="TranscriptChanged"/> needs nothing more; this one says why.</summary>
+        public event Action<SessionRewoundNotice>? SessionRewound;
+
         #endregion
 
         #region Constructors-and-Factories
@@ -148,6 +153,34 @@ namespace Mux.Core.Runs
             try
             {
                 string frame = "{\"action\":\"notify_transcript\",\"sessionId\":" + JsonSerializer.Serialize(sessionId) + "}";
+                await socket.SendAsync(Encoding.UTF8.GetBytes(frame), WebSocketMessageType.Text, true, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // Best-effort.
+            }
+        }
+
+        /// <summary>
+        /// Signals the hub that this surface cut a session's conversation back (a rewind), so every surface viewing it
+        /// gets <c>session_rewound</c> and reloads. Best-effort; a no-op when not connected.
+        /// </summary>
+        /// <param name="notice">The rewind. Ignored when null or without a session id.</param>
+        /// <param name="cancellationToken">A token to cancel the send.</param>
+        public async Task NotifySessionRewoundAsync(SessionRewoundNotice notice, CancellationToken cancellationToken)
+        {
+            ClientWebSocket? socket = _Socket;
+            if (socket == null || socket.State != WebSocketState.Open || notice == null || string.IsNullOrEmpty(notice.SessionId))
+            {
+                return;
+            }
+
+            try
+            {
+                string frame = "{\"action\":\"notify_rewound\",\"sessionId\":" + JsonSerializer.Serialize(notice.SessionId)
+                    + ",\"messageCount\":" + notice.MessageCount.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + ",\"removedCount\":" + notice.RemovedCount.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + ",\"filesRestored\":" + (notice.FilesRestored ? "true" : "false") + "}";
                 await socket.SendAsync(Encoding.UTF8.GetBytes(frame), WebSocketMessageType.Text, true, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception)
@@ -292,6 +325,11 @@ namespace Mux.Core.Runs
                 else if (eventType == "transcript_changed")
                 {
                     TranscriptChanged?.Invoke();
+                }
+                else if (eventType == SessionRewoundNotice.EventType)
+                {
+                    SessionRewoundNotice? notice = SessionRewoundNotice.FromFrame(doc.RootElement);
+                    if (notice != null) SessionRewound?.Invoke(notice);
                 }
                 else if (eventType == "sessions_changed")
                 {

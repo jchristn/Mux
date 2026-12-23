@@ -436,7 +436,7 @@ namespace Mux.Core.Agent
                         yield return verifyOutcome.Event;
                         if (verifyOutcome.HandBack)
                         {
-                            conversation.Add(new ConversationMessage { Role = RoleEnum.User, Content = verifyOutcome.FeedbackMessage });
+                            conversation.Add(new ConversationMessage { Role = RoleEnum.User, Content = verifyOutcome.FeedbackMessage, Origin = ConversationMessageOrigins.Verify });
                             continue;
                         }
                     }
@@ -445,7 +445,7 @@ namespace Mux.Core.Agent
                     StopHookDecision stopDecision = await stopHookGate.EvaluateAsync(_Options.Hooks, _Options.SessionId, _Options.WorkingDirectory, assistantText, cancellationToken).ConfigureAwait(false);
                     foreach (AgentEvent stopEvent in stopDecision.Events) yield return stopEvent;
                     if (stopDecision.ContinueMessage == null) break;
-                    conversation.Add(new ConversationMessage { Role = RoleEnum.User, Content = stopDecision.ContinueMessage });
+                    conversation.Add(new ConversationMessage { Role = RoleEnum.User, Content = stopDecision.ContinueMessage, Origin = ConversationMessageOrigins.StopHook });
                     continue;
                 }
 

@@ -10,6 +10,7 @@
   "tui.commands.export": "Export session",
   "tui.commands.undo": "Undo last turn's changes",
   "tui.commands.redo": "Redo undone changes",
+  "tui.commands.retry": "Retry the last turn (optionally with new text)",
   "tui.commands.queue": "Edit queue",
   "tui.commands.prompts": "Prompts",
   "tui.commands.promptCatalog": "Operational prompts",

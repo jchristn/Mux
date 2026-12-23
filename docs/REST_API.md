@@ -216,7 +216,7 @@ The applicability of the authentication requirements to a single-user local serv
 | [Chat](#chat) | `POST /v3.0/api/chat/stream`, `GET /v3.0/api/chat/capabilities`, `POST /v3.0/api/chat`, `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer`, `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}` |
 | [Runs](#runs) | `GET /v3.0/api/runs`, `GET /v3.0/api/runs/{runId}`, `POST /v3.0/api/runs/{runId}/cancel` |
 | [Background processes](#background-processes) | `GET /v3.0/api/processes`, `DELETE /v3.0/api/processes`, `POST /v3.0/api/processes/stop-all`, `GET /v3.0/api/processes/{id}`, `GET /v3.0/api/processes/{id}/output`, `POST /v3.0/api/processes/{id}/stop` |
-| [Sessions](#sessions) | `GET /v3.0/api/sessions`, `POST /v3.0/api/sessions`, `POST /v3.0/api/sessions/delete`, `GET /v3.0/api/workspaces`, `GET /v3.0/api/sessions/{id}`, `PUT /v3.0/api/sessions/{id}`, `DELETE /v3.0/api/sessions/{id}`, `PUT /v3.0/api/sessions/{id}/metadata`, `GET /v3.0/api/sessions/{id}/export`, `POST /v3.0/api/sessions/{id}/compact` |
+| [Sessions](#sessions) | `GET /v3.0/api/sessions`, `POST /v3.0/api/sessions`, `POST /v3.0/api/sessions/delete`, `GET /v3.0/api/workspaces`, `GET /v3.0/api/sessions/{id}`, `PUT /v3.0/api/sessions/{id}`, `DELETE /v3.0/api/sessions/{id}`, `PUT /v3.0/api/sessions/{id}/metadata`, `GET /v3.0/api/sessions/{id}/export`, `POST /v3.0/api/sessions/{id}/compact`, `POST /v3.0/api/sessions/{id}/retry` |
 | [Checkpoints](#checkpoints) | `GET /v3.0/api/checkpoints`, `POST /v3.0/api/checkpoints/undo`, `POST /v3.0/api/checkpoints/redo` |
 | [Prompts](#prompts) | `GET /v3.0/api/prompts`, `POST /v3.0/api/prompts`, `GET /v3.0/api/prompt-catalog`, `GET /v3.0/api/prompts/{id}`, `PUT /v3.0/api/prompts/{id}`, `DELETE /v3.0/api/prompts/{id}`, `POST /v3.0/api/prompts/{id}/activate`, `GET /v3.0/api/prompt-catalog/{key}`, `PUT /v3.0/api/prompt-catalog/{key}`, `DELETE /v3.0/api/prompt-catalog/{key}` |
 | [Subagents](#subagents) | `GET /v3.0/api/subagents`, `POST /v3.0/api/subagents`, `GET /v3.0/api/subagents/{id}`, `PUT /v3.0/api/subagents/{id}`, `DELETE /v3.0/api/subagents/{id}` |
@@ -2610,6 +2610,67 @@ curl -X POST "http://127.0.0.1:8710/v3.0/api/sessions/ses_mx975wvb_0yYLhParhw00X
   -H "Authorization: Bearer $MUX_KEY" \
   -H "Content-Type: application/json" \
   -d '{}'
+```
+
+### `POST /v3.0/api/sessions/{id}/retry`
+
+**Rewind the last turn to retry it.** Prepares `/retry` for a saved conversation: cuts the last turn (from the last typed user message on; a user message with an `origin`, such as a verify hand-back, is part of its turn) off the saved transcript, restores the files that turn changed when the session's working directory is a git work tree and the newest checkpoint belongs to that turn, and returns the prompt to run again (the body's `prompt` when given, else the original) with the shorter conversation. The server does not start the run: send the returned `prompt` through `POST /v3.0/api/chat/stream` with the session id (and the returned `messages` plus the prompt as `messages`). Viewers of the session get a `session_rewound` frame, then `transcript_changed` (see WEBSOCKETS_API.md). Returns 409 while a run for the session is in progress or when there is no turn to retry.
+
+Operation id: `retrySession`. Authentication: required.
+
+| Parameter | In | Type | Description |
+| --- | --- | --- | --- |
+| `id` | path | string | The session id. |
+
+Request (SessionRetryRequest, optional): Replacement prompt text, and whether to restore files.
+
+```json
+{
+  "prompt": "Fix the failing test, and keep the public API unchanged.",
+  "restoreFiles": true
+}
+```
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `prompt` | string or null | Replacement prompt text; null or blank reruns the last prompt. |
+| `restoreFiles` | bool or null | Restore the files the last turn changed (git work trees only). Null or omitted means `true`. |
+
+Response `200` (SessionRetryResult, `application/json`): Success.
+
+```json
+{
+  "sessionId": "ses_2Vh8yX0mQe3Lr7Tq9Wb1Kc5Nd4Fg6Hj",
+  "prompt": "Fix the failing test, and keep the public API unchanged.",
+  "originalPrompt": "Fix the failing test.",
+  "messagesBefore": 6,
+  "messagesAfter": 4,
+  "removedCount": 2,
+  "isRepository": true,
+  "filesRestored": true,
+  "filesSkipped": false,
+  "messages": [
+    { "role": "user", "content": "Read README.md" },
+    { "role": "assistant", "content": "It describes..." }
+  ]
+}
+```
+
+| Status | Code | When |
+| --- | --- | --- |
+| 200 |  | Success. |
+| 400 | `BadRequest` | The body is not valid JSON. |
+| 401 | `Unauthorized` | Authentication required: send the API key as a bearer token or the dashboard session cookie. |
+| 404 | `NotFound` | No session has the id. |
+| 409 | `Conflict` | A run for the session is in progress, or the conversation has no turn to retry. |
+
+Example:
+
+```bash
+curl -X POST "http://127.0.0.1:8710/v3.0/api/sessions/ses_2Vh8yX0mQe3Lr7Tq9Wb1Kc5Nd4Fg6Hj/retry" \
+  -H "Authorization: Bearer $MUX_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"prompt": null}'
 ```
 
 ## Checkpoints

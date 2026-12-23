@@ -29,6 +29,7 @@ namespace Mux.Desktop.Shell
         internal bool PlanMode { get; set; }
         internal bool AutoApprove { get; set; }
         internal CheckpointManager? Checkpoints { get; set; }
+        internal DesktopRewindController Rewind { get; }
         internal Task? CheckpointProbe { get; set; }
 
         /// <summary>
@@ -39,6 +40,7 @@ namespace Mux.Desktop.Shell
         internal TurnController(MainWindow shell)
         {
             _Shell = shell ?? throw new ArgumentNullException(nameof(shell));
+            Rewind = new DesktopRewindController(shell);
         }
 
         internal Task EnsureCheckpointManagerAsync()
@@ -137,7 +139,7 @@ namespace Mux.Desktop.Shell
                 }
                 else
                 {
-                    _Shell.Renderer.AddNotice("↷ " + string.Format(_Shell.L("main.redid"), restored.Label), isError: false);
+                    _Shell.Renderer.AddNotice("↷ " + string.Format(_Shell.L(Rewind.ApplyRedoConversation(restored) ? "main.redidConversation" : "main.redid"), restored.Label), isError: false);
                 }
             }
             catch (Exception ex)
@@ -270,6 +272,7 @@ namespace Mux.Desktop.Shell
                 _Shell.Renderer.UpdateEmptyState();
             });
             _Shell.TabsController.SetTabBusy(context, true);
+            context.LastTurn = new Mux.Core.Checkpoints.TurnMarker(prompt, conversation.History.Count);
 
             // All tabs share one working tree, so serialize git checkpoint recording to avoid index races.
             await EnsureCheckpointManagerAsync();
@@ -278,7 +281,7 @@ namespace Mux.Desktop.Shell
                 await _CheckpointGate.WaitAsync().ConfigureAwait(true);
                 try
                 {
-                    await Checkpoints.RecordAsync(MainWindowText.CheckpointLabel(prompt), context.TurnCts!.Token);
+                    await Checkpoints.RecordAsync(MainWindowText.CheckpointLabel(prompt), conversation.History.Count, context.TurnCts!.Token);
                     UpdateUndoRedoButtons();
                 }
                 catch (Exception)

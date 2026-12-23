@@ -10,6 +10,7 @@
   "tui.commands.export": "Exporter la session",
   "tui.commands.undo": "Annuler les modifications du dernier tour",
   "tui.commands.redo": "Rétablir les modifications annulées",
+  "tui.commands.retry": "Relancer le dernier tour (éventuellement avec un nouveau texte)",
   "tui.commands.queue": "Modifier la file",
   "tui.commands.prompts": "Invites",
   "tui.commands.promptCatalog": "Invites opérationnelles",

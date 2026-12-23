@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { mux, ApiError, type ChatMessage, type ChatStreamRequest } from '../../api';
 import type { SocketLike } from '../../lib/muxSocket';
 import { applyFrame, endRun, fromTranscript, initialState, nextId, setItem, type ChatItem, type ChatState } from './chatModel';
+import { cutLastTurn, lastUserIndex, retryNoticeKey, retryPrompt } from './retry';
 import { SessionSocket } from './sessionSocket';
 import type { StreamFrame } from './streamFrame';
 
@@ -38,6 +39,7 @@ export function useChat() {
   const abort = useRef<AbortController | null>(null);
   const streaming = useRef(false);
   const lastTurn = useRef<{ prompt: Prompt; options: TurnOptions } | null>(null);
+  const retrying = useRef(false);
 
   const setState = useCallback((change: (s: ChatState) => ChatState) => {
     setStateRaw((previous) => {
@@ -165,6 +167,41 @@ export function useChat() {
     [pushItem, sessionId, setState],
   );
 
+  /**
+   * Retry the last turn (`/retry [text]` and the Retry button): the server cuts it off the saved conversation and
+   * restores its files in a git work tree, then the prompt (or `edited`) runs again. A conversation that was never
+   * saved rewinds locally. Resolves false when there is no turn to retry.
+   */
+  const retryTurn = useCallback(
+    async (edited: string, options: TurnOptions): Promise<boolean> => {
+      if (streaming.current || retrying.current) return false;
+      const last = lastTurn.current?.prompt ?? null;
+      if (!sessionId) {
+        const text = edited.trim();
+        if (lastUserIndex(stateRef.current.items) < 0 || (!last && !text)) return false;
+        setState((s) => ({ ...s, items: cutLastTurn(s.items) }));
+        void send(text ? { display: text, prompt: text } : (last as Prompt), options);
+        return true;
+      }
+      retrying.current = true;
+      try {
+        const result = await mux.sessions.retrySession(sessionId, { prompt: edited.trim() || null, restoreFiles: true });
+        history.current = result.messages;
+        setState((s) => ({ ...s, items: fromTranscript(result.messages) }));
+        const notice = retryNoticeKey(result);
+        if (notice) pushItem({ kind: 'notice', id: nextId('n'), tone: 'info', text: { key: notice } });
+        void send(retryPrompt(result, edited, last), options);
+        return true;
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 409 && /no turn/i.test(error.message)) return false;
+        throw error;
+      } finally {
+        retrying.current = false;
+      }
+    },
+    [pushItem, send, sessionId, setState],
+  );
+
   /** Stop the running turn: ask the server to cancel it, then stop reading if it does not end promptly. */
   const stop = useCallback(() => {
     const run = stateRef.current.run;
@@ -185,8 +222,11 @@ export function useChat() {
       getUrl: () => mux.socketUrl(),
       socketFactory: (url) => new WebSocket(url) as unknown as SocketLike,
       onEvent: (event) => {
-        if (event.eventType === 'transcript_changed') {
-          if (!streaming.current && !stateRef.current.run) void loadSession(sessionId, true);
+        if (event.eventType === 'transcript_changed' || event.eventType === 'session_rewound') {
+          // A rewind elsewhere makes the page's last turn stale; this page's own retry is already redrawing.
+          if (streaming.current || retrying.current || stateRef.current.run) return;
+          if (event.eventType === 'session_rewound') lastTurn.current = null;
+          void loadSession(sessionId, true);
           return;
         }
         const runId = typeof event.runId === 'string' ? event.runId : '';
@@ -218,6 +258,7 @@ export function useChat() {
     busy: state.run !== null,
     lastTurn,
     send,
+    retryTurn,
     stop,
     reset,
     loadSession,

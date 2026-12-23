@@ -10,6 +10,7 @@
   "tui.commands.export": "تصدير الجلسة",
   "tui.commands.undo": "التراجع عن تغييرات الدور الأخير",
   "tui.commands.redo": "إعادة التغييرات المتراجع عنها",
+  "tui.commands.retry": "إعادة محاولة الدور الأخير (مع نص جديد اختياريًا)",
   "tui.commands.queue": "تعديل قائمة الانتظار",
   "tui.commands.prompts": "المطالبات",
   "tui.commands.promptCatalog": "المطالبات التشغيلية",

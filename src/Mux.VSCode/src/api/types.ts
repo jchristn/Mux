@@ -129,6 +129,9 @@ export type HistoryMessage = sdk.RequestBody<sdk.ChatMessageDto> & { role: strin
 /** A saved conversation with its transcript, as returned by `GET /v3.0/api/sessions/{id}`. */
 export type SessionDetail = sdk.SessionDetailDto;
 
+/** The answer of `POST /v3.0/api/sessions/{id}/retry`: the prompt to run again and the shorter conversation. */
+export type SessionRetryResult = sdk.SessionRetryResult;
+
 /** The answer of `GET /v3.0/api/health`. */
 export type HealthResponse = sdk.HealthResponse;
 

@@ -126,10 +126,16 @@ export const chat = {
       '**Último turno**\n\n- Modelo: `{{model}}`\n- Tempo até o primeiro token: {{ttft}}\n- Streaming: {{streaming}}\n- Total: {{total}}\n- Tokens: {{input}} de entrada, {{output}} de saída, {{tokens}} no total',
     compactNothing: 'Ainda não há conversa salva para compactar.',
     compactDone: 'A conversa foi compactada.',
+    retryTurn: 'Tentar de novo',
+    retryTurnTitle: 'Tentar este turno de novo: restaurar os arquivos e a conversa para antes dele e executá-lo outra vez',
+    retryNothing: 'Não há nenhum turno para tentar de novo.',
+    retryRestored: 'Arquivos e conversa restaurados para antes do último turno.',
+    retryConversationOnly: 'Não é um repositório git, então só a conversa foi rebobinada; os arquivos não mudaram.',
+    retryFilesSkipped: 'A conversa foi rebobinada; os arquivos não mudaram porque o checkpoint mais recente é de outro turno.',
     endpointList: 'Endpoints: {{names}}',
     endpointNotFound: 'Nenhum endpoint se chama {{name}}.',
     endpointSwitched: 'Agora usando {{name}}.',
     helpText:
-      '**Comandos do chat**\n\n- `/?`, `/help`: mostra esta lista\n- `/new`, `/clear`: inicia uma nova conversa\n- `/stats`, `/context`: tempo e tokens do último turno\n- `/compact`: resume turnos antigos para economizar contexto\n- `/endpoint <name>`: troca o endpoint\n- `/endpoints`, `/mcp`, `/prompts`, `/skills`, `/subagents`, `/hooks`, `/commands`, `/keybindings`, `/pricing`, `/usage`, `/sessions`, `/settings`: abre essa página\n- `/<skill> <arguments>`: executa uma skill, por exemplo `/code-review main`\n\nDigite `@` para anexar um arquivo da pasta da conversa.',
+      '**Comandos do chat**\n\n- `/?`, `/help`: mostra esta lista\n- `/new`, `/clear`: inicia uma nova conversa\n- `/stats`, `/context`: tempo e tokens do último turno\n- `/compact`: resume turnos antigos para economizar contexto\n- `/retry [text]`: executar o último turno outra vez (com texto novo, se informado), restaurando seus arquivos\n- `/endpoint <name>`: troca o endpoint\n- `/endpoints`, `/mcp`, `/prompts`, `/skills`, `/subagents`, `/hooks`, `/commands`, `/keybindings`, `/pricing`, `/usage`, `/sessions`, `/settings`: abre essa página\n- `/<skill> <arguments>`: executa uma skill, por exemplo `/code-review main`\n\nDigite `@` para anexar um arquivo da pasta da conversa.',
   },
 };

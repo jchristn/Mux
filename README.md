@@ -112,6 +112,7 @@ mobile app for iPhone, iPad, and Android.
 - Local session export: `/export` (or `mux export <id>`) renders a session to a self-contained HTML file and Markdown — server-free, no network
 - Custom keybindings: rebind or unbind any command's key chord in `~/.mux/keybindings.json`
 - Undo/redo: in a git repository, mux snapshots the working tree before each turn so `/undo` and `/redo` roll a turn's file changes back and forward (git plumbing only — your branch, history, and stash are untouched)
+- Retry and rewind: `/retry [new text]` rolls the last turn back (its files in a git repository, and the conversation) and runs it again, or runs the new text in its place; outside git it rewinds the conversation only and says so. `/undo --conversation` (or `-c`) also removes the undone turn from the conversation, and `/redo` puts it back. Every surface has it: the terminal, the desktop app (a Retry button, menu item, and palette entry), the dashboard and VS Code (a Retry button on the last turn), and `POST /v3.0/api/sessions/{id}/retry`; other open windows follow through the `session_rewound` event
 - Plugin system: out-of-process event hooks (`session-start`, `user-prompt-submit`, `session-end`, and the tool-level `pre-tool-use`, `post-tool-use`, and `stop`) and custom `/<name>` slash commands configured in `~/.mux/hooks.json`; inspect with `mux plugin list`. Tool hooks follow Claude Code's payload and exit-code contract (exit 2 blocks a call, appends feedback, or makes the model continue), take an optional tool-name `matcher`, and run on every surface
 - Interaction: `@path` mentions attach files to a prompt (with path completion in the terminal); persistent memory (`remember`, `recall`, `forget`, `#` quick-add, `/memory`, `mux memory`) carries facts across sessions per project and globally; plan mode (`/plan`, Shift+Tab, `mux print --plan`) explores read-only and then executes an approved plan; and the model can ask a multiple-choice or yes/no question with `ask_user`
 - MCP server: `mux mcp serve` exposes mux to Claude Code, Codex, or any MCP client over stdio or Streamable HTTP (`--http <port>`, optional bearer key), with a `run` tool for headless turns plus read-only session, endpoint, and skill tools; built on Voltaic. Runs are recorded in usage telemetry, and stdio logs show message summaries instead of prompts (`--log-messages` for the full log). `scripts/<os>/run-mcp-server.sh` serves a source checkout. See `archive/MCP_SERVER_PLAN.md` and USAGE.md
@@ -625,6 +626,8 @@ Every command is also reachable by key binding and the `F1` menu (one catalog, t
 /save                             Save the current session
 /export, /share                   Export the session to HTML + Markdown (server-free)
 /undo, /redo                      Roll the working tree back/forward a turn (git repos)
+/undo --conversation              Also remove the undone turn from the conversation
+/retry [new text]                 Roll the last turn back and run it again (or the new text)
 /theme, /palette                  Pick a color palette (14 built-in or your own; shared by every surface)
 /sidebar                          Toggle the sidebar
 /borders                          Toggle the boundary lines (off by default)

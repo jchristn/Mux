@@ -128,10 +128,16 @@ export const chat = {
       '**Último turno**\n\n- Modelo: `{{model}}`\n- Tiempo hasta el primer token: {{ttft}}\n- Streaming: {{streaming}}\n- Total: {{total}}\n- Tokens: {{input}} de entrada, {{output}} de salida, {{tokens}} en total',
     compactNothing: 'Aún no hay ninguna conversación guardada que compactar.',
     compactDone: 'Se compactó la conversación.',
+    retryTurn: 'Reintentar',
+    retryTurnTitle: 'Reintentar este turno: restaurar sus archivos y la conversación a como estaban antes y ejecutarlo de nuevo',
+    retryNothing: 'No hay ningún turno que reintentar.',
+    retryRestored: 'Archivos y conversación restaurados a antes del último turno.',
+    retryConversationOnly: 'No es un repositorio git, así que solo se rebobinó la conversación; los archivos no cambiaron.',
+    retryFilesSkipped: 'Se rebobinó la conversación; los archivos no cambiaron porque el punto de control más reciente es de otro turno.',
     endpointList: 'Endpoints: {{names}}',
     endpointNotFound: 'Ningún endpoint se llama {{name}}.',
     endpointSwitched: 'Ahora se usa {{name}}.',
     helpText:
-      '**Comandos del chat**\n\n- `/?`, `/help`: muestra esta lista\n- `/new`, `/clear`: inicia una conversación nueva\n- `/stats`, `/context`: tiempos y tokens del último turno\n- `/compact`: resume los turnos más antiguos para ahorrar contexto\n- `/endpoint <name>`: cambia de endpoint\n- `/endpoints`, `/mcp`, `/prompts`, `/skills`, `/subagents`, `/hooks`, `/commands`, `/keybindings`, `/pricing`, `/usage`, `/sessions`, `/settings`: abre esa página\n- `/<skill> <arguments>`: ejecuta una skill, por ejemplo `/code-review main`\n\nEscribe `@` para adjuntar un archivo de la carpeta de la conversación.',
+      '**Comandos del chat**\n\n- `/?`, `/help`: muestra esta lista\n- `/new`, `/clear`: inicia una conversación nueva\n- `/stats`, `/context`: tiempos y tokens del último turno\n- `/compact`: resume los turnos más antiguos para ahorrar contexto\n- `/retry [text]`: ejecutar de nuevo el último turno (con texto nuevo si se indica) y restaurar sus archivos\n- `/endpoint <name>`: cambia de endpoint\n- `/endpoints`, `/mcp`, `/prompts`, `/skills`, `/subagents`, `/hooks`, `/commands`, `/keybindings`, `/pricing`, `/usage`, `/sessions`, `/settings`: abre esa página\n- `/<skill> <arguments>`: ejecuta una skill, por ejemplo `/code-review main`\n\nEscribe `@` para adjuntar un archivo de la carpeta de la conversación.',
   },
 };

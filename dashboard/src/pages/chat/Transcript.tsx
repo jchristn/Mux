@@ -11,6 +11,7 @@ import { formatDuration, formatNumber } from '../../lib/format';
 import { ApiError } from '../../api';
 import { ApprovalCard, type Decision } from './ApprovalCard';
 import type { ChatItem } from './chatModel';
+import { lastUserIndex } from './retry';
 import { AskUserCard, PlanCard, TaskPlanCard, type Answer } from './InteractionCards';
 import { ToolCallCard } from './ToolCallCard';
 
@@ -20,6 +21,8 @@ export interface TranscriptHandlers {
   onAcceptPlan: (item: Extract<ChatItem, { kind: 'plan' }>) => void;
   onRevisePlan: (item: Extract<ChatItem, { kind: 'plan' }>) => void;
   onRetry: () => void;
+  /** Retry the last turn: restore its files and the conversation to before it, then run it again. */
+  onRetryTurn: () => void;
 }
 
 /** The conversation: user and assistant turns, tool calls, and the cards that ask the user something. */
@@ -50,6 +53,7 @@ export function Transcript({
   }, [items]);
 
   const lastError = [...items].reverse().find((i) => i.kind === 'error');
+  const lastUser = lastUserIndex(items);
   return (
     <div
       className="chat-transcript"
@@ -65,7 +69,7 @@ export function Transcript({
     >
       <div className="chat-column">
         {items.length === 0 ? empty : null}
-        {items.map((item) => {
+        {items.map((item, index) => {
           switch (item.kind) {
             case 'user':
               return (
@@ -82,6 +86,20 @@ export function Transcript({
                     ) : null}
                     <div className="chat-user-text">{item.text}</div>
                   </div>
+                  {index === lastUser && !busy ? (
+                    <div className="chat-meta muted small">
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-ghost"
+                        title={t('chat.retryTurnTitle')}
+                        onClick={handlers.onRetryTurn}
+                        data-testid="chat-retry-turn"
+                      >
+                        <Icon name="refresh" size={14} />
+                        {t('chat.retryTurn')}
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
               );
             case 'assistant':

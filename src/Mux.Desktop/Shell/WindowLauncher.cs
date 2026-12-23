@@ -49,6 +49,7 @@ namespace Mux.Desktop.Shell
                 new PaletteCommand(_Shell.L("main.palette.keybindings"), _Shell.L("main.palette.keybindings.desc"), OpenKeybindingsWindow),
                 new PaletteCommand(_Shell.L("main.palette.undo"), _Shell.L("main.palette.undo.desc"), () => _ = _Shell.TurnController.UndoLastTurnAsync()),
                 new PaletteCommand(_Shell.L("main.palette.redo"), _Shell.L("main.palette.redo.desc"), () => _ = _Shell.TurnController.RedoLastUndoAsync()),
+                new PaletteCommand(_Shell.L("main.palette.retry"), _Shell.L("main.palette.retry.desc"), () => _ = _Shell.TurnController.Rewind.RetryAsync(string.Empty)),
                 new PaletteCommand(_Shell.L("main.palette.reasoning"), _Shell.L("main.palette.reasoning.desc"), _Shell.ModelController.OpenEffortPicker),
                 new PaletteCommand(_Shell.L("main.palette.settings"), _Shell.L("main.palette.settings.desc"), OpenSettingsWindow),
                 new PaletteCommand(_Shell.L("main.palette.about"), _Shell.L("main.palette.about.desc"), OpenAboutWindow)

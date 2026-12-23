@@ -121,10 +121,16 @@ export const chat = {
       '**Last turn**\n\n- Model: `{{model}}`\n- Time to first token: {{ttft}}\n- Streaming: {{streaming}}\n- Total: {{total}}\n- Tokens: {{input}} in, {{output}} out, {{tokens}} total',
     compactNothing: 'There is no saved conversation to compact yet.',
     compactDone: 'The conversation was compacted.',
+    retryTurn: 'Retry',
+    retryTurnTitle: 'Retry this turn: restore its files and the conversation to before it, then run it again',
+    retryNothing: 'There is no turn to retry.',
+    retryRestored: 'Files and conversation restored to before the last turn.',
+    retryConversationOnly: 'Not a git repository, so only the conversation was rewound; files are unchanged.',
+    retryFilesSkipped: 'The conversation was rewound; files are unchanged because the newest checkpoint is from a different turn.',
     endpointList: 'Endpoints: {{names}}',
     endpointNotFound: 'No endpoint is named {{name}}.',
     endpointSwitched: 'Now using {{name}}.',
     helpText:
-      "**Chat commands**\n\n- `/?`, `/help`: show this list\n- `/new`, `/clear`: start a new conversation\n- `/stats`, `/context`: the last turn's timing and tokens\n- `/compact`: summarize older turns to save context\n- `/endpoint <name>`: switch the endpoint\n- `/endpoints`, `/mcp`, `/prompts`, `/skills`, `/subagents`, `/hooks`, `/commands`, `/keybindings`, `/pricing`, `/usage`, `/sessions`, `/settings`: open that page\n- `/<skill> <arguments>`: run a skill, for example `/code-review main`\n\nType `@` to attach a file from the conversation folder.",
+      "**Chat commands**\n\n- `/?`, `/help`: show this list\n- `/new`, `/clear`: start a new conversation\n- `/stats`, `/context`: the last turn's timing and tokens\n- `/compact`: summarize older turns to save context\n- `/retry [text]`: run the last turn again (with new text if given), restoring its files\n- `/endpoint <name>`: switch the endpoint\n- `/endpoints`, `/mcp`, `/prompts`, `/skills`, `/subagents`, `/hooks`, `/commands`, `/keybindings`, `/pricing`, `/usage`, `/sessions`, `/settings`: open that page\n- `/<skill> <arguments>`: run a skill, for example `/code-review main`\n\nType `@` to attach a file from the conversation folder.",
   },
 };

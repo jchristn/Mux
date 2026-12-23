@@ -101,6 +101,26 @@ namespace Mux.Server.Documentation
                 ["endpoint"] = PstrNullable("The endpoint that writes the summary; null uses the session's endpoint, then the default.")
             }, new Dictionary<string, object?> { ["endpoint"] = "ollama-local" });
 
+            s["SessionRetryRequest"] = Obj(new Dictionary<string, M>
+            {
+                ["prompt"] = PstrNullable("Replacement prompt text; null or blank reruns the last prompt."),
+                ["restoreFiles"] = PboolNullable("Restore the files the last turn changed (git work trees only). Null or omitted means true.")
+            }, new Dictionary<string, object?> { ["prompt"] = "Fix the failing test, and keep the public API unchanged.", ["restoreFiles"] = true });
+
+            s["SessionRetryResult"] = Obj(new Dictionary<string, M>
+            {
+                ["sessionId"] = Pstr("The session."),
+                ["prompt"] = Pstr("The prompt to run again: the edited text, or the original."),
+                ["originalPrompt"] = Pstr("The last turn's prompt as it was saved."),
+                ["messagesBefore"] = Pint("Messages before the rewind."),
+                ["messagesAfter"] = Pint("Messages after the rewind."),
+                ["removedCount"] = Pint("Messages cut."),
+                ["isRepository"] = Pbool("Whether the working directory is a git work tree, so files can be restored."),
+                ["filesRestored"] = Pbool("Whether the files were restored to the state before the last turn."),
+                ["filesSkipped"] = Pbool("True when the newest checkpoint belongs to a different turn, so the files were left alone."),
+                ["messages"] = Parr(Ref("ChatMessageDto"), "The conversation after the rewind, oldest first: send it with the prompt.")
+            }, new Dictionary<string, object?> { ["sessionId"] = "ses_2Vh8yX0mQe3Lr7Tq9Wb1Kc5Nd4Fg6Hj", ["prompt"] = "Fix the failing test.", ["originalPrompt"] = "Fix the failing test.", ["messagesBefore"] = 6, ["messagesAfter"] = 4, ["removedCount"] = 2, ["isRepository"] = true, ["filesRestored"] = true, ["filesSkipped"] = false, ["messages"] = new object[0] });
+
             s["SessionCompactResult"] = Obj(new Dictionary<string, M>
             {
                 ["compacted"] = Pbool("Whether the conversation changed."),

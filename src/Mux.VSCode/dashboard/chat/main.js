@@ -263,6 +263,18 @@
         });
     }
 
+    // Puts the one Retry button on the last user message while idle (retry rewinds that turn and runs it again).
+    function refreshRetry() {
+        transcript.querySelectorAll('.retry-turn').forEach(function (b) { b.remove(); });
+        const users = transcript.querySelectorAll('.msg.role-user');
+        if (busy || users.length === 0) return;
+        const b = button(t('retry.label'), 'retry-turn', function () {
+            if (!busy) vscode.postMessage({ type: 'retry' });
+        });
+        b.title = t('retry.title');
+        users[users.length - 1].appendChild(b);
+    }
+
     function setBusy(value) {
         busy = value;
         if (!value) transcript.querySelectorAll('.approval:not(.resolved)').forEach(e => {
@@ -275,6 +287,7 @@
         if (!value) {
             assistant = null;
         }
+        refreshRetry();
     }
 
     // ---- helpers ----
@@ -372,6 +385,7 @@
                     addHistoryMessage(m);
                 });
                 renderEmpty();
+                refreshRetry();
                 break;
             case 'echo':
                 addMessage('user', message.text);

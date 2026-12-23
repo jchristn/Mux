@@ -4,7 +4,7 @@ import type { MuxHttp, RequestBody, RequestOptions } from "../../http.ts";
 import type { Page } from "../../page.ts";
 import type { DeletedCountResponse } from "../models/audit.ts";
 import type { SessionSummary } from "../models/overview.ts";
-import type { SessionCompactRequest, SessionCompactResult, SessionDeleteRequest, SessionDetailDto, SessionMetadataPatch, SessionSaveRequest, WorkspaceDto } from "../models/sessions.ts";
+import type { SessionCompactRequest, SessionCompactResult, SessionDeleteRequest, SessionDetailDto, SessionMetadataPatch, SessionRetryRequest, SessionRetryResult, SessionSaveRequest, WorkspaceDto } from "../models/sessions.ts";
 
 /** Query parameters of `listSessions` (`GET /v3.0/api/sessions`). */
 export interface ListSessionsQuery {
@@ -153,5 +153,16 @@ export class SessionsApi {
    */
   compactSession(id: string, body: RequestBody<SessionCompactRequest>, options?: RequestOptions): Promise<SessionCompactResult> {
     return this.http.request<SessionCompactResult>({ method: "POST", path: `/v3.0/api/sessions/${encodeURIComponent(id)}/compact`, body }, options);
+  }
+
+  /**
+   * Rewind the last turn to retry it
+   *
+   * Prepares `/retry` for a saved conversation: cuts the last turn (from the last typed user message on) off the saved transcript, restores the files that turn changed when the session's working directory is a git work tree and the newest checkpoint belongs to that turn, and returns the prompt to run again (the body's `prompt` when given, else the original) with the shorter conversation. Send the returned `prompt` through `POST /v3.0/api/chat/stream` with the session id to run it. Viewers of the session get `session_rewound`, then `transcript_changed`. Returns 409 while a run for the session is in progress or when there is no turn to retry.
+   *
+   * `POST /v3.0/api/sessions/{id}/retry` (operation `retrySession`).
+   */
+  retrySession(id: string, body: RequestBody<SessionRetryRequest>, options?: RequestOptions): Promise<SessionRetryResult> {
+    return this.http.request<SessionRetryResult>({ method: "POST", path: `/v3.0/api/sessions/${encodeURIComponent(id)}/retry`, body }, options);
   }
 }

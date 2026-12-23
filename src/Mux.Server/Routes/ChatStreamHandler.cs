@@ -312,7 +312,7 @@ namespace Mux.Server.Routes
                         Mux.Core.Checkpoints.CheckpointManager? checkpointManager = await _Checkpoints.GetOrCreateAsync(runDirectory, runHandle.Token).ConfigureAwait(false);
                         if (checkpointManager != null)
                         {
-                            await checkpointManager.RecordAsync(CheckpointLabel(prompt), runHandle.Token).ConfigureAwait(false);
+                            await checkpointManager.RecordAsync(CheckpointLabel(prompt), await TurnStartLengthAsync(sessionId, history.Count, runHandle.Token).ConfigureAwait(false), runHandle.Token).ConfigureAwait(false);
                         }
                     }
                     catch (Exception)
@@ -478,6 +478,22 @@ namespace Mux.Server.Routes
         }
 
         // Builds a short checkpoint label from the user's prompt.
+        // The conversation length the turn starts at, as the persister will save it: the stored transcript when the
+        // session exists (the persister prefers it), else the request's prior messages. -1 when the store cannot say.
+        private async Task<int> TurnStartLengthAsync(string sessionId, int requestLength, System.Threading.CancellationToken cancellationToken)
+        {
+            if (_SessionStore == null) return requestLength;
+            try
+            {
+                SessionSnapshot? stored = await _SessionStore.LoadAsync(sessionId, cancellationToken).ConfigureAwait(false);
+                return stored != null && stored.ConversationHistory.Count > 0 ? stored.ConversationHistory.Count : requestLength;
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException))
+            {
+                return Mux.Core.Checkpoints.Checkpoint.UnknownConversationLength;
+            }
+        }
+
         private static string CheckpointLabel(string prompt)
         {
             string trimmed = (prompt ?? string.Empty).Trim().Replace('\n', ' ');

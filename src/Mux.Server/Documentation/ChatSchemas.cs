@@ -32,6 +32,7 @@ namespace Mux.Server.Documentation
                 ["toolCallId"] = PstrNullable("The id of the tool call this message answers, or null."),
                 ["providerState"] = AnyObject("Opaque provider continuation state, retained for resumed tool conversations; send it back unchanged.", true),
                 ["displayOnly"] = Pbool("A transcript-only notice, never included in model context."),
+                ["origin"] = PstrNullable("For a user message mux added inside a turn, where it came from: `verify`, `stop_hook`, or `steering`. Omitted for a typed prompt and for other roles. A rewind starts the last turn at the last user message without one."),
                 ["model"] = PstrNullable("The model that produced this message, when known."),
                 ["stats"] = Ref("ChatStats")
             }, new Dictionary<string, object?> { ["role"] = "user", ["content"] = "Explain this function." },
