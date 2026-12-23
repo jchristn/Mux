@@ -81,48 +81,57 @@ This installs the CLI only. The desktop app and tray agent still come from the n
 
 **Script behavior**
 
-- [ ] Write `installers/scripts/install.sh` in POSIX `sh` (it must not need bash):
-  - [ ] Work out the OS and architecture and map them to a RID: `osx-arm64`, `osx-x64`, `linux-x64`, `linux-arm64`. Also detect musl and pick `linux-musl-x64` if that is published. If not, stop with a clear message.
-  - [ ] Resolve the version. The default is the latest release. `MUX_VERSION=3.1.0` pins a version.
-  - [ ] `MUX_INSTALL_BASE_URL` overrides the download source for tests and mirrors.
-  - [ ] Download `mux-<version>-<rid>.tar.gz` and `SHA256SUMS` into a temporary directory that is removed on exit.
-  - [ ] Check the hash with `sha256sum` on Linux or `shasum -a 256` on macOS. Refuse to install if the hash does not match.
-  - [ ] Install to `${MUX_INSTALL_DIR:-$HOME/.local/bin}/mux`. Keep the extracted tree under `~/.mux/cli/<version>` and point a symlink at it, so self-update (item 9) can switch versions atomically.
-  - [ ] If the directory is not on PATH, print the exact line to add to `~/.zshrc`, `~/.bashrc` or the fish config. Do not edit shell profiles without being asked.
-  - [ ] Support `--dry-run`, `--version <v>`, `--dir <path>` and `-h`.
-  - [ ] Refuse to run as root unless `--allow-root` is given.
-  - [ ] Finish by running `mux --version` and printing next steps (`mux setup`, or `mux probe`).
-  - [ ] The script is LF only, and `.gitattributes` keeps it that way.
-- [ ] Write `installers/scripts/install.ps1` for both Windows PowerShell 5.1 and PowerShell 7:
-  - [ ] Force TLS 1.2 on 5.1.
-  - [ ] Detect `win-x64` or `win-arm64`.
-  - [ ] Download the `.zip` and `SHA256SUMS`, and check the hash with `Get-FileHash`.
-  - [ ] Install to `%LOCALAPPDATA%\Programs\mux` and add it once to the **user** PATH. Reinstalling must not add it a second time.
-  - [ ] Use `throw`, not `exit`, so a terminal running `iex` stays open.
-  - [ ] Support `-Version`, `-Dir` and `-DryRun`.
-- [ ] Check that a binary fetched with curl on macOS runs with no Gatekeeper prompt, as `INSTALLERS.md` says it should. Write down the result.
+- [x] Write `scripts/install/install.sh` in POSIX `sh` (it must not need bash): (Claude 2026-12-22)
+  Note: Moved from installers/scripts to scripts/install: /installers/ is the gitignored build output folder.
+  - [x] Work out the OS and architecture and map them to a RID: `osx-arm64`, `osx-x64`, `linux-x64`, `linux-arm64`. Also detect musl and pick `linux-musl-x64` if that is published. If not, stop with a clear message. (Claude 2026-12-22)
+    Note: No musl build is published; musl Linux stops with a clear message. Rosetta shells on Apple silicon get the native arm64 build.
+  - [x] Resolve the version. The default is the latest release. `MUX_VERSION=3.1.0` pins a version. (Claude 2026-12-22)
+  - [x] `MUX_INSTALL_BASE_URL` overrides the download source for tests and mirrors. (Claude 2026-12-22)
+  - [x] Download `mux-<version>-<rid>.tar.gz` and `SHA256SUMS` into a temporary directory that is removed on exit. (Claude 2026-12-22)
+  - [x] Check the hash with `sha256sum` on Linux or `shasum -a 256` on macOS. Refuse to install if the hash does not match. (Claude 2026-12-22)
+  - [x] Install to `${MUX_INSTALL_DIR:-$HOME/.local/bin}/mux`. Keep the extracted tree under `~/.mux/cli/<version>` and point a symlink at it, so self-update (item 9) can switch versions atomically. (Claude 2026-12-22)
+    Note: The symlink swap is one rename. install.json in ~/.mux/cli records method install-script for item 9. The previous version is kept; older ones are pruned. A mux in the target folder that the script did not install is refused unless --force.
+  - [x] If the directory is not on PATH, print the exact line to add to `~/.zshrc`, `~/.bashrc` or the fish config. Do not edit shell profiles without being asked. (Claude 2026-12-22)
+  - [x] Support `--dry-run`, `--version <v>`, `--dir <path>` and `-h`. (Claude 2026-12-22)
+  - [x] Refuse to run as root unless `--allow-root` is given. (Claude 2026-12-22)
+  - [x] Finish by running `mux --version` and printing next steps (`mux setup`, or `mux probe`). (Claude 2026-12-22)
+    Note: There is no mux setup verb; the script suggests mux and mux probe.
+  - [x] The script is LF only, and `.gitattributes` keeps it that way. (Claude 2026-12-22)
+- [x] Write `scripts/install/install.ps1` for both Windows PowerShell 5.1 and PowerShell 7: (Claude 2026-12-22)
+  - [x] Force TLS 1.2 on 5.1. (Claude 2026-12-22)
+  - [x] Detect `win-x64` or `win-arm64`. (Claude 2026-12-22)
+  - [x] Download the `.zip` and `SHA256SUMS`, and check the hash with `Get-FileHash`. (Claude 2026-12-22)
+  - [x] Install to `%LOCALAPPDATA%\Programs\mux` and add it once to the **user** PATH. Reinstalling must not add it a second time. (Claude 2026-12-22)
+    Note: Installs to %LOCALAPPDATA%\Programs\mux-cli instead, so it never collides with a per-user Inno install in Programs\mux. -NoPath skips the PATH change. A running mux.exe is renamed aside, not blocked on.
+  - [x] Use `throw`, not `exit`, so a terminal running `iex` stays open. (Claude 2026-12-22)
+  - [x] Support `-Version`, `-Dir` and `-DryRun`. (Claude 2026-12-22)
+- [x] Check that a binary fetched with curl on macOS runs with no Gatekeeper prompt, as `INSTALLERS.md` says it should. Write down the result. (Claude 2026-12-22)
+  Note: Verified 2026-12-22 on macOS (Apple silicon): installed the real v3.0.0 osx-arm64 archive with install.sh, mux --version ran with no Gatekeeper prompt (no quarantine attribute on curl downloads).
 
 **Release and hosting** (the script is hosted in both places)
 
-- [ ] Check that `release.yml` publishes a portable `.tar.gz` or `.zip` for every RID the scripts can pick. Add any that are missing.
-- [ ] Attach `install.sh` and `install.ps1` to each release so that `https://github.com/jchristn/Mux/releases/latest/download/install.sh` works. Include both in `SHA256SUMS`.
-- [ ] The usemux.ai copies are taken from the repo files, never edited by hand. Add a check that fails if `~/Websites/usemux.ai/install.sh` or `install.ps1` differs from the release copy.
+- [x] Check that `release.yml` publishes a portable `.tar.gz` or `.zip` for every RID the scripts can pick. Add any that are missing. (Claude 2026-12-22)
+  Note: All six RIDs already ship (cli-archive: linux-x64/arm64; homebrew: osx-x64/arm64; scoop: win-x64; cli-archive-windows: win-arm64). A test asserts publisher.json keeps producing each.
+- [x] Attach `install.sh` and `install.ps1` to each release so that `https://github.com/jchristn/Mux/releases/latest/download/install.sh` works. Include both in `SHA256SUMS`. (Claude 2026-12-22)
+- [x] The usemux.ai copies are taken from the repo files, never edited by hand. Add a check that fails if `~/Websites/usemux.ai/install.sh` or `install.ps1` differs from the release copy. (Claude 2026-12-22)
 - [ ] Wait for the owner's go-ahead before deploying to the site, because usemux.ai is production.
 
 **Tests**
 
-- [ ] Add a test under `scripts/tests/` that serves a fake release over `127.0.0.1` and checks four cases:
+- [x] Add a test under `scripts/tests/` that serves a fake release over `127.0.0.1` and checks four cases: (Claude 2026-12-22)
+  Note: scripts/tests/test-install-scripts.py: 85 cases (install.sh, install.ps1 including the irm | iex form, the site check, static checks).
   - a normal install
   - a checksum mismatch, which must be refused
   - a pinned version
   - PATH guidance
-- [ ] Run that test in CI on `ubuntu-latest`, `macos-latest` and `windows-latest`.
-- [ ] Add a release-check step that runs both scripts with `--dry-run` against the real release.
+- [x] Run that test in CI on `ubuntu-latest`, `macos-latest` and `windows-latest`. (Claude 2026-12-22)
+- [x] Add a release-check step that runs both scripts with `--dry-run` against the real release. (Claude 2026-12-22)
+  Note: Stronger than a dry run: the verify job runs both scripts against the build's own archives on 127.0.0.1 before publishing, and a one-liner job installs from the published release on all three OSes after.
 
 **Website and docs**
 
 - [ ] On `~/Websites/usemux.ai/index.html`, add an "Install in one line" block before "Clone & install". It has tabs for macOS/Linux and Windows, uses the existing copy button, and links to the native installers for the desktop app.
-- [ ] Add the one-liners to `README.md` "Getting Started", `INSTALL.md` and `docs/GETTING_STARTED.md`, with a "read the script first" link to each script.
+- [x] Add the one-liners to `README.md` "Getting Started", `INSTALL.md` and `docs/GETTING_STARTED.md`, with a "read the script first" link to each script. (Claude 2026-12-22)
 
 **Done when**
 

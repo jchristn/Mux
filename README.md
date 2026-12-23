@@ -136,6 +136,26 @@ same `mux` engine and the same configuration under `~/.mux`. Install the CLI onc
 your endpoints, sessions, and settings. Pick the surface (or surfaces) you want below; they are not mutually
 exclusive, and a conversation started in one resumes in another.
 
+### Install the command in one line
+
+For the `mux` command alone (the terminal UI, `mux print`, and `mux serve`), with no admin rights:
+
+```bash
+curl -fsSL https://usemux.ai/install.sh | sh        # macOS and Linux
+```
+
+```powershell
+irm https://usemux.ai/install.ps1 | iex             # Windows (PowerShell)
+```
+
+The script picks the archive for your machine from the latest release, checks it against the release's
+`SHA256SUMS`, and installs it for your user: `~/.local/bin/mux` on macOS and Linux (it prints the line to add to your
+`PATH` if needed), `%LOCALAPPDATA%\Programs\mux-cli` on Windows (added to your user `PATH`). Pin a version with
+`sh -s -- --version 3.1.0` or `$env:MUX_VERSION = '3.1.0'`, and preview with `--dry-run` / `-DryRun`. Read the scripts
+first if you like: [install.sh](scripts/install/install.sh) and [install.ps1](scripts/install/install.ps1); every
+release also attaches them, at `https://github.com/jchristn/Mux/releases/latest/download/install.sh` and `install.ps1`.
+For the desktop app and tray agent, use an installer below.
+
 ### Download an installer
 
 Installers for macOS, Windows, and Linux are on the

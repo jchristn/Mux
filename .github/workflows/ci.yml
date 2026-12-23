@@ -423,3 +423,35 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./scripts/smoke-serve.ps1 -Command dotnet -Arguments src/Mux.Cli/bin/Release/net10.0/Mux.Cli.dll
+
+  # The one-line installers (scripts/install/install.sh and install.ps1) against a fake release on 127.0.0.1:
+  # install.sh on macOS and Linux (with dash and shellcheck on Linux), install.ps1 under pwsh everywhere and under
+  # Windows PowerShell 5.1 on Windows, including the user PATH change.
+  install-scripts:
+    name: One-line installers (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install dash and shellcheck (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y dash shellcheck
+
+      - name: Installer tests
+        run: python scripts/tests/test-install-scripts.py -v
+
+      - name: Installer tests under Windows PowerShell 5.1
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          MUX_TEST_POWERSHELL: powershell
+        run: python scripts/tests/test-install-scripts.py -v InstallPs1Tests

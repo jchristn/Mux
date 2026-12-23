@@ -14,6 +14,35 @@ connection). To build from source instead, see [GETTING_STARTED.md](docs/GETTING
 > choose not to pass on. The steps to allow mux are below. To confirm a file is the one published here, check it
 > against `SHA256SUMS`.
 
+## One line, the command only
+
+To install just the `mux` command for your user, with no admin rights and no installer:
+
+```bash
+curl -fsSL https://usemux.ai/install.sh | sh        # macOS and Linux
+```
+
+```powershell
+irm https://usemux.ai/install.ps1 | iex             # Windows (PowerShell)
+```
+
+The script works out your OS and CPU (x64 or arm64), downloads the matching `mux-<version>-<rid>` archive from the
+latest release, refuses to install it unless it matches the release's `SHA256SUMS`, and then:
+
+- **macOS and Linux:** unpacks it under `~/.mux/cli/<version>` and links `~/.local/bin/mux` to it. It never edits your
+  shell profile; if `~/.local/bin` is not on your `PATH` it prints the line to add. It refuses to run as root unless
+  you pass `--allow-root`, and it will not replace a `mux` in that folder that it did not install unless you pass
+  `--force`. A `curl` download is not quarantined, so macOS shows no Gatekeeper prompt for the command.
+- **Windows:** unpacks it into `%LOCALAPPDATA%\Programs\mux-cli` and adds that folder to your user `PATH` once.
+
+Options: `--version <v>` (or `MUX_VERSION`), `--dir <path>` (or `MUX_INSTALL_DIR`), and `--dry-run` on macOS and Linux,
+passed as `curl -fsSL https://usemux.ai/install.sh | sh -s -- --version 3.1.0`; `-Version`, `-Dir`, `-DryRun`, and
+`-NoPath` on Windows, or the same environment variables before `irm ... | iex`. Musl-based Linux (Alpine) is not
+supported; the Linux builds need glibc. The scripts are in [scripts/install](scripts/install) and are attached to
+every release, so `https://github.com/jchristn/Mux/releases/latest/download/install.sh` works too. Run the same line
+again to update. To uninstall, delete `~/.local/bin/mux` and `~/.mux/cli` (macOS and Linux) or
+`%LOCALAPPDATA%\Programs\mux-cli` and its `PATH` entry (Windows).
+
 ## Which file to download
 
 | Platform | File |
