@@ -317,22 +317,22 @@ This installs the CLI only. The desktop app and tray agent still come from the n
 
 **Goal.** Bring MCP servers already set up in other tools into `mcp-servers.json`.
 
-- [ ] Add an `McpImportSource` for each tool, each knowing its config paths per OS:
+- [x] Add an `McpImportSource` for each tool, each knowing its config paths per OS (cc 2026-12-22):
   - Claude Desktop
   - Claude Code (`~/.claude.json`, project `.mcp.json`)
   - Cursor
   - VS Code (`mcp.json` and user settings)
   - Codex (`config.toml`)
   - Gemini CLI
-- [ ] Add a parser for each format that turns it into `McpServerDefinition`. Keep environment variable references (`${VAR}`) as references. Never copy secret values unless the user agrees for that one server.
-- [ ] `mux mcp import`:
-  - [ ] It lists what it found, grouped by source, and asks once for each source.
-  - [ ] `--source <name>`, `--all` and `--dry-run` change which sources are offered.
-  - [ ] Duplicates are skipped by name and command.
-  - [ ] A project's `.mcp.json` is asked about separately and defaults to no.
-- [ ] Remember each answer in `~/.mux/mcp-import.json` so mux never asks twice. Mux never scans on its own: import runs only when the user asks.
-- [ ] Add an Import button in the `/mcp` TUI view, in the desktop MCP manager and in the dashboard. REST: `GET /v3.0/api/mcp/import/candidates` and `POST /v3.0/api/mcp/import`.
-- [ ] Add an `McpImportSuite` with fixture config files for each source and OS, covering secret handling, duplicate skipping and the remembered answers.
+- [x] Add a parser for each format that turns it into `McpServerDefinition`. Keep environment variable references (`${VAR}`) as references. Never copy secret values unless the user agrees for that one server. (cc 2026-12-22)
+- [x] `mux mcp import` (cc 2026-12-22):
+  - [x] It lists what it found, grouped by source, and asks once for each source. (cc 2026-12-22)
+  - [x] `--source <name>`, `--all` and `--dry-run` change which sources are offered. (cc 2026-12-22)
+  - [x] Duplicates are skipped by name and command. (cc 2026-12-22)
+  - [x] A project's `.mcp.json` is asked about separately and defaults to no. (cc 2026-12-22)
+- [x] Remember each answer in `~/.mux/mcp-import.json` so mux never asks twice. Mux never scans on its own: import runs only when the user asks. (cc 2026-12-22)
+- [x] Add an Import button in the `/mcp` TUI view, in the desktop MCP manager and in the dashboard. REST: `GET /v3.0/api/mcp/import/candidates` and `POST /v3.0/api/mcp/import`. (cc 2026-12-22)
+- [x] Add an `McpImportSuite` with fixture config files for each source and OS, covering secret handling, duplicate skipping and the remembered answers. Split by area to stay under the size budget: `McpImportSources`, `McpImportToml`, `McpImportSecrets`, `McpImportService`, `McpImportCli`, `McpImportRoutes`. (cc 2026-12-22)
 
 **Done when**
 

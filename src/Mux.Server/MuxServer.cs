@@ -407,6 +407,7 @@ namespace Mux.Server
             new ApprovalRulesRoutes(_Admin).Register(routes);
             new PaletteRoutes().Register(routes);
             new McpRoutes().Register(routes);
+            new McpImportRoutes().Register(routes);
             new ConfigRoutes().Register(routes);
             new PromptCatalogRoutes().Register(routes);
             new ContextRoutes(apiKey, _EndpointsProvider).Register(routes);

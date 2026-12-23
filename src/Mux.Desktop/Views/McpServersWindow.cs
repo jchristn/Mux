@@ -148,6 +148,12 @@ namespace Mux.Desktop.Views
             DockPanel.SetDock(add, Dock.Right);
             header.Children.Add(add);
 
+            Button import = new Button { Content = Localizer.T("mcpImport.desktop.open"), HorizontalAlignment = HorizontalAlignment.Right, Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 0, 8, 0) };
+            import.Tip(Localizer.T("mcpImport.desktop.open.tip"));
+            import.Click += (sender, args) => OnImport();
+            DockPanel.SetDock(import, Dock.Right);
+            header.Children.Add(import);
+
             DockPanel.SetDock(header, Dock.Top);
             root.Children.Add(header);
 
@@ -213,6 +219,14 @@ namespace Mux.Desktop.Views
             if (await new McpServerFormDialog(server, isNew: true).ShowDialog<bool>(this))
             {
                 Persist(() => _Editor.Add(server));
+            }
+        }
+
+        private async void OnImport()
+        {
+            if (await new McpImportDialog().ShowDialog<bool>(this))
+            {
+                ReloadFromDisk();
             }
         }
 

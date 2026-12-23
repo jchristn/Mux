@@ -250,6 +250,12 @@ namespace Test.Shared
 
                     // Mux.Cli interactive MCP-server management (list / add / edit / remove).
                     McpManagementSuite.Create(),
+                    McpImportTomlSuite.Create(),
+                    McpImportSourcesSuite.Create(),
+                    McpImportSecretsSuite.Create(),
+                    McpImportServiceSuite.Create(),
+                    McpImportCliSuite.Create(),
+                    McpImportRoutesSuite.Create(),
 
                     // Mux.Cli optional dark-grey boundary lines (/borders toggle + rendering).
                     BoundaryLinesSuite.Create(),

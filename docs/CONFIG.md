@@ -44,6 +44,7 @@ If the directory does not exist, `mux` creates it. If `endpoints.json` is missin
 |---|---|---|
 | `endpoints.json` | Endpoint definitions | No, if CLI endpoint flags are sufficient |
 | `mcp-servers.json` | MCP server definitions | No |
+| `mcp-import.json` | Remembered answers of `mux mcp import` (which other tools' files you imported or declined) | Created on demand |
 | `settings.json` | Global mux settings | No |
 | `system-prompt.md` | Custom default system prompt | No |
 | `prompts.json` | Named, switchable prompt profiles (system + internal prompts) | No |
@@ -241,6 +242,30 @@ Fields:
 Notes:
 - `stdio` launches a local subprocess and communicates over stdin/stdout
 - HTTP MCP currently uses streamable HTTP and does not currently expose per-server auth/header configuration in mux
+
+## `mcp-import.json`
+
+Written by `mux mcp import` (and the Import action of the TUI, desktop app, dashboard, and REST API) so you are never
+asked twice about the same file. It lives in the configuration directory, so `MUX_CONFIG_DIR` moves it. Delete it, or
+run `mux mcp import --forget [--source <id>]`, to be asked again.
+
+```json
+{
+  "decisions": [
+    { "source": "cursor", "path": "/home/ada/.cursor/mcp.json", "decision": "accepted", "decidedUtc": "2026-12-22T10:00:00Z" },
+    { "source": "claude-code", "path": "/home/ada/src/app/.mcp.json", "decision": "declined", "decidedUtc": "2026-12-22T10:00:05Z" }
+  ]
+}
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `source` | string | The tool: `claude-code`, `claude-desktop`, `cursor`, `vscode`, `codex`, or `gemini` |
+| `path` | string | The file the answer applies to |
+| `decision` | string | `accepted` or `declined` |
+| `decidedUtc` | string | When the answer was given (UTC) |
+
+An unreadable file is treated as empty and rewritten on the next answer.
 
 ## `settings.json`
 

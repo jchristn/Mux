@@ -424,6 +424,22 @@
     "hasQuery": false
   },
   {
+    "operationId": "listMcpImportCandidates",
+    "method": "GET",
+    "path": "/v3.0/api/mcp/import/candidates",
+    "group": "mcpServers",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "importMcpServers",
+    "method": "POST",
+    "path": "/v3.0/api/mcp/import",
+    "group": "mcpServers",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
     "operationId": "deleteMemory",
     "method": "DELETE",
     "path": "/v3.0/api/memories/{id}",

@@ -125,6 +125,7 @@ namespace Mux.Server.Documentation
             PluginsSchemas.Register(settings.Schemas);
             KeybindingsSchemas.Register(settings.Schemas);
             McpSchemas.Register(settings.Schemas);
+            McpImportSchemas.Register(settings.Schemas);
             SkillsSchemas.Register(settings.Schemas);
             SettingsSchemas.Register(settings.Schemas);
             UsageSchemas.Register(settings.Schemas);

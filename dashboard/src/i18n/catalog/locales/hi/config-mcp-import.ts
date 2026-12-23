@@ -1,0 +1,30 @@
+/** Hindi strings: importing MCP servers from other tools. */
+export const mcpImport = {
+  open: 'इम्पोर्ट',
+  openHint: 'इस मशीन पर Claude Desktop, Claude Code, Cursor, VS Code, Codex और Gemini CLI से MCP सर्वर इम्पोर्ट करें',
+  title: 'दूसरे टूल से MCP सर्वर इम्पोर्ट करें',
+  intro:
+    'इस मशीन पर Claude Desktop, Claude Code, Cursor, VS Code, Codex और Gemini CLI में कॉन्फ़िगर किए गए सर्वर। जब तक आप कॉपी करना न चुनें, सीक्रेट एनवायरनमेंट रेफ़रेंस के रूप में सहेजे जाते हैं।',
+  scanning: 'MCP सर्वर खोजे जा रहे हैं...',
+  none: 'इस मशीन पर दूसरे टूल के कॉन्फ़िगरेशन में कोई MCP सर्वर नहीं मिला।',
+  nothingNew: 'इम्पोर्ट करने को कुछ नया नहीं है: मिला हर सर्वर पहले से mux में है या इम्पोर्ट नहीं किया जा सकता।',
+  projectDirectory: 'प्रोजेक्ट डायरेक्टरी',
+  projectDirectoryHint:
+    'वैकल्पिक। इस मशीन पर एक पूर्ण पाथ जिसकी चेक-इन की गई फ़ाइलें (.mcp.json और अन्य) शामिल की जाती हैं। प्रोजेक्ट में कमिट कर सकने वाला कोई भी उन्हें बदल सकता है।',
+  scan: 'फिर से खोजें',
+  projectFile: '{{source}} प्रोजेक्ट फ़ाइल',
+  unreadable: 'पढ़ा नहीं जा सका: {{error}}',
+  skipped: 'छोड़ा गया',
+  copySecrets: 'इसके सीक्रेट कॉपी करें ({{keys}})',
+  import: 'चुने हुए इम्पोर्ट करें',
+  done: 'इम्पोर्ट किए गए: {{imported}}. छोड़े गए: {{skipped}}.',
+  setEnv: 'एनवायरनमेंट में {{names}} सेट करें ताकि इम्पोर्ट किए गए सर्वर शुरू हो सकें।',
+  reasonDuplicateName: 'mux में इस नाम का सर्वर पहले से है।',
+  reasonDuplicateDefinition: 'mux में वही कमांड या URL चलाने वाला सर्वर पहले से है।',
+  reasonDuplicateInScan: 'कोई दूसरा टूल वही सर्वर देता है, और उसकी जगह वही इम्पोर्ट होता है।',
+  reasonSseUnsupported: 'यह पुराने SSE ट्रांसपोर्ट का उपयोग करता है, जिसे mux सपोर्ट नहीं करता।',
+  reasonUnknownTransport: 'यह ऐसे ट्रांसपोर्ट का उपयोग करता है जिसे mux सपोर्ट नहीं करता।',
+  reasonDisabled: 'यह जिस टूल से आया है उसमें बंद है।',
+  reasonIncomplete: 'इसका कोई नाम, कमांड या URL नहीं है।',
+  reasonBadUrl: 'इसका URL कोई पूर्ण http या https URL नहीं है।',
+};

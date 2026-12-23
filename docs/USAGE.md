@@ -1249,6 +1249,43 @@ Important:
 - `--no-mcp` is interactive-only and, in `print`/`probe`, returns a structured configuration error rather than silently implying MCP support
 - an MCP tool result marked `isError: true` (the tool failed, or its arguments did not match the tool's input schema) is recorded as a failed tool call; the transcript shows the server's message as the failure reason, and the model still receives the full result so it can correct itself and retry
 
+## Importing MCP Servers from Other Tools (`mux mcp import`)
+
+`mux mcp import` brings MCP servers you already set up in Claude Desktop, Claude Code, Cursor, VS Code, Codex, or
+Gemini CLI into `mcp-servers.json`. It reads only when you run it; mux never scans on its own.
+
+```bash
+mux mcp import                          # list what is found, grouped by source, and ask once per source
+mux mcp import --source cursor          # import Cursor's new servers without asking
+mux mcp import --all --dry-run          # show what every source would import, save nothing
+mux mcp import --all --project          # also import the current project's checked-in files
+mux mcp import --output-format json     # list sources and candidates as JSON (never prompts)
+mux mcp import --forget --source cursor # forget the remembered answer for Cursor
+```
+
+| Option | Meaning |
+|---|---|
+| `--source <id>[:project]`, `-s` | Import from a source (repeatable, or comma separated): `claude-code`, `claude-desktop`, `cursor`, `vscode`, `codex`, `gemini`. A bare id means your own file; add `:project` for the project's file. |
+| `--all` | Every source of your own with something new. Project files only with `--project`. |
+| `--project` | With `--all`, include the project's files (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.gemini/settings.json`). |
+| `--include-secrets <server>\|all` | Copy the literal secrets of the named server (or all) instead of saving environment references. |
+| `--dry-run` | Show what would be imported; save and remember nothing. |
+| `--list` | Only list what was found. |
+| `--forget` | Forget remembered answers (for the named sources, or all). |
+| `--cwd <dir>` | The project directory (default: the current directory). |
+| `--output-format text\|json` | Output format. JSON never prompts. |
+
+How it decides:
+- Where it looks: Claude Desktop `claude_desktop_config.json`; Claude Code `~/.claude.json` (top-level and the current project's entry) and the project's `.mcp.json`; Cursor `~/.cursor/mcp.json`; VS Code `mcp.json` and `settings.json` (`mcp.servers`) for stable and Insiders; Codex `$CODEX_HOME/config.toml` (`[mcp_servers.*]`); Gemini CLI `~/.gemini/settings.json`. The application-data folder is `~/Library/Application Support` on macOS, `%APPDATA%` on Windows, and `$XDG_CONFIG_HOME` or `~/.config` on Linux.
+- In a terminal it asks once per source: Enter means yes for your own files and no for a project file, which anyone who can commit to the project can change. Answers are remembered in `mcp-import.json` in the configuration directory, so it never asks twice.
+- A server is skipped when mux already has one with the same name, or the same command and arguments, or the same URL, and when an earlier source offers the same server. Disabled servers, the legacy SSE transport, and incomplete entries are listed with the reason and skipped.
+- `${VAR}` references are kept. VS Code's `${env:VAR}` becomes `${VAR}`, `${input:id}` becomes `${ID}`, and `${userHome}` and (in project files) `${workspaceFolder}` are expanded.
+- A literal secret (a value under a name like `TOKEN`, `API_KEY`, or `PASSWORD`, or a value shaped like a token) is saved as an environment reference such as `${GITHUB_TOKEN}` unless you agree to copy it for that one server. mux tells you which variables to set.
+
+The same import is in the TUI (`/mcp`, then **Import from other tools**), the desktop app's MCP servers window
+(**Import...**), the dashboard's MCP servers page (**Import**), and the REST API
+(`GET /v3.0/api/mcp/import/candidates`, `POST /v3.0/api/mcp/import`).
+
 ## mux as an MCP Server (`mux mcp serve`)
 
 `mux mcp serve` turns mux into an MCP server, so Claude Code, Codex, an editor, or another mux can hand it a task.

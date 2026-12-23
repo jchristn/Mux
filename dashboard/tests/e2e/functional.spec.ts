@@ -20,7 +20,10 @@ test.beforeEach(async ({ page }) => {
 
 test('offers the setup wizard on first run and records a skip', async ({ page }) => {
   const fields = fixture('/v3.0/api/settings/fields')!.body as { fields: { path: string; value: unknown }[] };
-  const firstRun = { ...fields, fields: fields.fields.map((f) => (f.path === 'setupCompleted' ? { ...f, value: false } : f)) };
+  const firstRun = {
+    ...fields,
+    fields: fields.fields.map((f) => (f.path === 'setupCompleted' ? { ...f, value: false } : f)),
+  };
   const seedOnly = { items: [], pageNumber: 1, pageSize: 100, totalCount: 0, totalPages: 0 };
   const mock = await mockServer(page, {
     overrides: {
@@ -99,7 +102,11 @@ test('creates an endpoint with POST and edits it with PATCH and If-Match', async
   await page.route(/\/v3\.0\/api\/endpoints\/[^/]+$/, async (route) => {
     if (route.request().method() !== 'PATCH') return route.fallback();
     ifMatch = route.request().headers()['if-match'] ?? null;
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...route.request().postDataJSON(), id: 'ep_x', revision: 'r3' }) });
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ...route.request().postDataJSON(), id: 'ep_x', revision: 'r3' }),
+    });
   });
   await page.goto(at('/endpoints'));
   await page.getByRole('button', { name: 'Add endpoint' }).first().click();
@@ -128,4 +135,91 @@ test('the Home page shows the external services card', async ({ page }) => {
   await page.goto(at('/'));
   await expect(page.getByTestId('home-external')).toBeVisible();
   await expect(page.getByTestId('home-kpis')).toBeVisible();
+});
+
+test('imports MCP servers from other tools: user servers checked, project and secrets opt-in', async ({ page }) => {
+  const server = (name: string, command: string) => ({
+    name,
+    transport: 'stdio',
+    command,
+    args: [],
+    env: [],
+    authType: 'none',
+    authSecretSet: false,
+  });
+  const cand = (id: string, extra: Record<string, unknown>) => ({
+    id,
+    source: 'cursor',
+    sourceName: 'Cursor',
+    scope: 'user',
+    sourceKey: 'cursor:user',
+    path: '/home/u/.cursor/mcp.json',
+    name: id.split(':')[2],
+    status: 'new',
+    reasonCode: null,
+    reason: null,
+    importable: true,
+    warnings: [],
+    secrets: [],
+    server: server(id.split(':')[2], 'npx'),
+    ...extra,
+  });
+  const report = (sourceKey: string, scope: string, path: string) => ({
+    source: 'cursor',
+    sourceName: 'Cursor',
+    scope,
+    sourceKey,
+    path,
+    exists: true,
+    error: null,
+    serverCount: 1,
+    importableCount: 1,
+    decision: null,
+    decidedUtc: null,
+  });
+  const scan = {
+    projectDirectory: null,
+    sources: [
+      report('cursor:user', 'user', '/home/u/.cursor/mcp.json'),
+      report('cursor:project', 'project', '/repo/.cursor/mcp.json'),
+    ],
+    candidates: [
+      cand('cursor:user:github', { secrets: [{ field: 'env', key: 'GITHUB_TOKEN', reference: '${GITHUB_TOKEN}' }] }),
+      cand('cursor:user:old', { status: 'duplicate', reasonCode: 'duplicate-name', reason: 'dup', importable: false }),
+      cand('cursor:project:repo', { scope: 'project', sourceKey: 'cursor:project', path: '/repo/.cursor/mcp.json' }),
+    ],
+  };
+  let posted: Record<string, unknown> | null = null;
+  const mock = await mockServer(page, {
+    overrides: {
+      '/v3.0/api/mcp/import/candidates': { status: 200, body: scan },
+      'POST /v3.0/api/mcp/import': async (route) => {
+        posted = route.request().postDataJSON() as Record<string, unknown>;
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            dryRun: false,
+            imported: [scan.candidates[0]],
+            skipped: [],
+            declined: [],
+            errors: [],
+          }),
+        });
+      },
+    },
+  });
+  await page.goto(at('/mcp-servers'));
+  await page.getByTestId('mcp-import-open').click();
+  const modal = page.getByTestId('mcp-import');
+  await expect(modal.getByText('mux already has a server with this name.')).toBeVisible();
+  await expect(modal.locator('#mcp-import-cursor\\:user\\:github')).toBeChecked();
+  await expect(modal.locator('#mcp-import-cursor\\:user\\:old')).toBeDisabled();
+  await expect(modal.locator('#mcp-import-cursor\\:project\\:repo')).not.toBeChecked();
+  await expect(modal.locator('#mcp-import-secrets-cursor\\:user\\:github')).not.toBeChecked();
+  await modal.locator('#mcp-import-cursor\\:project\\:repo').check();
+  await page.getByRole('button', { name: 'Import selected' }).click();
+  await expect(modal).toHaveCount(0);
+  expect(posted).toEqual({ candidates: ['cursor:user:github', 'cursor:project:repo'], includeSecrets: [] });
+  expect(mock.requests).toContain('POST /v3.0/api/mcp/import');
 });

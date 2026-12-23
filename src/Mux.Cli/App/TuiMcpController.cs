@@ -2,8 +2,10 @@ namespace Mux.Cli.App
 {
     using System;
     using System.Collections.Generic;
+    using System.Threading;
     using System.Threading.Tasks;
     using Mux.Core.Enums;
+    using Mux.Core.McpImport;
     using Mux.Core.Models;
     using Mux.Core.Settings;
     using Mux.Localization;
@@ -38,6 +40,12 @@ namespace Mux.Cli.App
         #endregion
 
         #region Internal-Members
+
+        /// <summary>
+        /// Builds the service behind "Import from other tools", or null for the active configuration and this process's
+        /// environment. Tests set it to scan fixture directories.
+        /// </summary>
+        internal Func<McpImportService>? ImportServiceFactory { get; set; }
 
         /// <summary>
         /// Opens the MCP server manager.
@@ -104,6 +112,10 @@ namespace Mux.Cli.App
                 options.Add(Loc.T("tui.mcp.menuRemove"));
                 actions.Add(McpMenuAction.Remove);
             }
+
+            hotkeys['i'] = options.Count;
+            options.Add(Loc.T("tui.mcp.menuImport"));
+            actions.Add(McpMenuAction.Import);
 
             bool anyErrors = false;
             foreach (McpServerStatus status in statusByName.Values)
@@ -177,6 +189,10 @@ namespace Mux.Cli.App
                     break;
                 case McpMenuAction.Details:
                     WriteMcpErrorDetails();
+                    break;
+                case McpMenuAction.Import:
+                    await new TuiMcpImportFlow(_Shell, ImportServiceFactory ?? TuiMcpImportFlow.DefaultFactory(_Context.HookWorkingDirectory), RefreshMcpRuntime)
+                        .RunAsync(CancellationToken.None).ConfigureAwait(false);
                     break;
                 case McpMenuAction.None:
                 default:

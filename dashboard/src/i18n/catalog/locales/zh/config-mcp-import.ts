@@ -1,0 +1,30 @@
+/** Chinese strings: importing MCP servers from other tools. */
+export const mcpImport = {
+  open: '导入',
+  openHint: '从本机的 Claude Desktop、Claude Code、Cursor、VS Code、Codex 和 Gemini CLI 导入 MCP 服务器',
+  title: '从其他工具导入 MCP 服务器',
+  intro:
+    '本机 Claude Desktop、Claude Code、Cursor、VS Code、Codex 和 Gemini CLI 中配置的服务器。除非你选择复制，否则机密将保存为环境变量引用。',
+  scanning: '正在查找 MCP 服务器...',
+  none: '在本机其他工具的配置中未找到 MCP 服务器。',
+  nothingNew: '没有可导入的新内容：找到的每个服务器都已在 mux 中，或无法导入。',
+  projectDirectory: '项目目录',
+  projectDirectoryHint:
+    '可选。本机上的绝对路径，将包含其中已签入的文件（.mcp.json 等）。任何能向该项目提交的人都能修改它们。',
+  scan: '重新查找',
+  projectFile: '{{source}} 项目文件',
+  unreadable: '无法读取：{{error}}',
+  skipped: '已跳过',
+  copySecrets: '复制其机密（{{keys}}）',
+  import: '导入所选项',
+  done: '已导入：{{imported}}。已跳过：{{skipped}}。',
+  setEnv: '请在环境中设置 {{names}}，以便导入的服务器能够启动。',
+  reasonDuplicateName: 'mux 中已有同名服务器。',
+  reasonDuplicateDefinition: 'mux 中已有运行相同命令或 URL 的服务器。',
+  reasonDuplicateInScan: '另一个工具提供了相同的服务器，将改为导入那个。',
+  reasonSseUnsupported: '它使用 mux 不支持的旧版 SSE 传输。',
+  reasonUnknownTransport: '它使用 mux 不支持的传输方式。',
+  reasonDisabled: '它在来源工具中已关闭。',
+  reasonIncomplete: '它没有名称、命令或 URL。',
+  reasonBadUrl: '它的 URL 不是绝对的 http 或 https URL。',
+};
