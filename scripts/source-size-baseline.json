@@ -14,7 +14,7 @@
     "src/Mux.Core/Telemetry/UsageQueryService.cs": 908,
     "src/Mux.Core/Tools/McpToolManager.cs": 880,
     "src/Mux.Desktop/Views/UsageDashboardWindow.cs": 1891,
-    "src/Mux.VSCode/src/manage/UsagePanel.ts": 1429,
+    "src/Mux.VSCode/src/manage/UsagePanel.ts": 1329,
     "src/Mux.VSCode/src/manage/usageCharts.ts": 896,
     "src/Test.Shared/Suites/ComposerSuite.cs": 804,
     "src/Test.Shared/Suites/ImportedSkillsSuite.cs": 834,

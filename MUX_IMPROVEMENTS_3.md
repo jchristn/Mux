@@ -264,7 +264,7 @@ This installs the CLI only. The desktop app and tray agent still come from the n
   - Postman, SDK and docs updates
 - [x] Dashboard Pricing page: a source picker, a Refresh button, the last refresh time, a source badge on each row, and an "Override" action that writes to `pricing.json`. (Claude 2026-12-22)
 - [x] Desktop `PricingWindow`: the same controls. (Claude 2026-12-22)
-- [ ] VS Code: `Mux: Refresh pricing` and `Mux: Choose pricing source` commands, and the source in the usage view. Commands done (Claude 2026-12-22); the source in the usage view is open, because `UsagePanel.ts` is on the size baseline and may not grow.
+- [x] VS Code: `Mux: Refresh pricing` and `Mux: Choose pricing source` commands, and the source in the usage view. Commands done (Claude 2026-12-22); the usage view shows the source line (warning color when stale, failed, or falling back to pricing.json) with a Refresh button (cc 2026-12-23). `UsagePanel.ts` shrank from 1429 to 1329 lines by moving its message types to `usagePanelTypes.ts`, and its baseline was lowered.
 - [ ] Mux Cloud web and mobile apps: the machine's pricing source and last refresh, plus a Refresh action, through the tunnel. Open: lives in MuxCloud; the machine side (REST routes and `pricing_refreshed` through the tunnel) is ready.
 
 **Tests**

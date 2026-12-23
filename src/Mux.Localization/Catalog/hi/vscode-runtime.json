@@ -441,6 +441,7 @@
   "vscode.pricingRefreshing": "मूल्य रीफ़्रेश हो रहे हैं…",
   "vscode.pricingCurrent": "(वर्तमान)",
   "vscode.pricingChoose": "मूल्य स्रोत चुनें",
+  "vscode.pricingRefreshButton": "मूल्य रीफ़्रेश करें",
   "vscode.alwaysAllow": "{0} को हमेशा अनुमति दें",
   "vscode.approvalRules": "स्वीकृति नियम",
   "vscode.approvalRulesNone": "कोई स्वीकृति नियम नहीं",

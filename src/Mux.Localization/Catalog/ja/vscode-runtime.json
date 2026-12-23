@@ -441,6 +441,7 @@
   "vscode.pricingRefreshing": "料金を更新しています…",
   "vscode.pricingCurrent": "(現在)",
   "vscode.pricingChoose": "料金ソースを選択",
+  "vscode.pricingRefreshButton": "料金を更新",
   "vscode.alwaysAllow": "{0} を常に許可",
   "vscode.approvalRules": "承認ルール",
   "vscode.approvalRulesNone": "承認ルールはありません",

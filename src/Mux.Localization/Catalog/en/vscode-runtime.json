@@ -441,6 +441,7 @@
   "vscode.pricingRefreshing": "Refreshing prices…",
   "vscode.pricingCurrent": "(current)",
   "vscode.pricingChoose": "Choose pricing source",
+  "vscode.pricingRefreshButton": "Refresh prices",
   "vscode.alwaysAllow": "Always allow {0}",
   "vscode.approvalRules": "Approval rules",
   "vscode.approvalRulesNone": "No approval rules",

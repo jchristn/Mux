@@ -441,6 +441,7 @@
   "vscode.pricingRefreshing": "正在刷新价格…",
   "vscode.pricingCurrent": "(当前)",
   "vscode.pricingChoose": "选择价格来源",
+  "vscode.pricingRefreshButton": "刷新价格",
   "vscode.alwaysAllow": "始终允许 {0}",
   "vscode.approvalRules": "审批规则",
   "vscode.approvalRulesNone": "没有审批规则",

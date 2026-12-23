@@ -60,7 +60,7 @@ additive. The work is tracked in [MUX_IMPROVEMENTS_3.md](MUX_IMPROVEMENTS_3.md).
   `pricing.json` stay as overrides (`overridesWin`). New surfaces: `mux pricing status|source|refresh|show|providers|
   estimate` (with `--output-format json`), `/pricing` in the terminal, a source picker, Refresh button, freshness line,
   and per-price origin badges on the dashboard Pricing page and in the desktop Pricing window, **mux: Refresh pricing**
-  and **mux: Choose pricing source** in VS Code, and the REST routes `GET`/`PUT /v3.0/api/pricing/source`,
+  and **mux: Choose pricing source** in VS Code (plus the source line and a Refresh button in its usage view), and the REST routes `GET`/`PUT /v3.0/api/pricing/source`,
   `POST /v3.0/api/pricing/refresh`, and `GET /v3.0/api/pricing/providers` with a `pricing_refreshed` WebSocket event.
   `GET /v3.0/api/pricing/models` now lists the effective table and adds `origin` and `upstream` to each price. The
   TypeScript SDK has the four new methods. A provider is one class implementing `IPricingProvider` plus one

@@ -441,6 +441,7 @@
   "vscode.pricingRefreshing": "Preise werden aktualisiert…",
   "vscode.pricingCurrent": "(aktuell)",
   "vscode.pricingChoose": "Preisquelle wählen",
+  "vscode.pricingRefreshButton": "Preise aktualisieren",
   "vscode.alwaysAllow": "{0} immer erlauben",
   "vscode.approvalRules": "Freigaberegeln",
   "vscode.approvalRulesNone": "Keine Freigaberegeln",

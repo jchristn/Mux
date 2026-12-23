@@ -39,3 +39,27 @@ export function refreshMessage(result: PricingRefreshResult): { text: string; fa
     }
     return { text: vscode.l10n.t('Pricing refresh failed: {0} The last good prices stay in use.', result.message), failed: true };
 }
+
+/** The pricing source line of the usage view. */
+export interface PricingSourceLine {
+    /** The localized summary (see {@link pricingSummary}). */
+    text: string;
+    /** True when the prices are stale, the last refresh failed, or pricing.json stands in for the configured provider. */
+    warning: boolean;
+    /** True when the source is a provider that a refresh fetches from; false for pricing.json. */
+    refreshable: boolean;
+}
+
+/**
+ * The usage view's pricing source line: the summary, whether it needs attention, and whether Refresh applies.
+ *
+ * @param status The pricing source status from `GET /v3.0/api/pricing/source`.
+ * @returns The line.
+ */
+export function pricingSourceLine(status: PricingSourceStatus): PricingSourceLine {
+    return {
+        text: pricingSummary(status),
+        warning: status.stale || status.usingFallback || !!status.lastError,
+        refreshable: status.remote,
+    };
+}

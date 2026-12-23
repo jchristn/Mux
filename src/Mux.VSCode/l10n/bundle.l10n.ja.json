@@ -441,6 +441,7 @@
   "Refreshing prices…": "料金を更新しています…",
   "(current)": "(現在)",
   "Choose pricing source": "料金ソースを選択",
+  "Refresh prices": "料金を更新",
   "Always allow {0}": "{0} を常に許可",
   "Approval rules": "承認ルール",
   "No approval rules": "承認ルールはありません",

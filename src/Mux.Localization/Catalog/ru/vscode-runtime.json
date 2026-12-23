@@ -441,6 +441,7 @@
   "vscode.pricingRefreshing": "Обновление цен…",
   "vscode.pricingCurrent": "(текущий)",
   "vscode.pricingChoose": "Выбрать источник цен",
+  "vscode.pricingRefreshButton": "Обновить цены",
   "vscode.alwaysAllow": "Всегда разрешать {0}",
   "vscode.approvalRules": "Правила подтверждения",
   "vscode.approvalRulesNone": "Нет правил подтверждения",
