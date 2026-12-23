@@ -82,6 +82,8 @@ namespace Mux.Server.Administration
                 Int("maxAgentIterations", Live, 1, 1024, s => s.MaxAgentIterations, (s, v) => s.MaxAgentIterations = v, "Most model turns in one run."),
                 Int("maxConcurrency", Live, 1, 32, s => s.MaxConcurrency, (s, v) => s.MaxConcurrency = v, "Most concurrent jobs."),
                 Int("maxTokenBudget", Live, 0, 1000000000, s => s.MaxTokenBudget ?? 0, (s, v) => s.MaxTokenBudget = v > 0 ? v : (int?)null, "Token budget per run; 0 means no budget."),
+                Real("limits.maxRunUsd", Live, 0.0, 1000000.0, s => s.Limits.MaxRunUsd ?? 0, (s, v) => s.Limits.MaxRunUsd = v > 0 ? v : (double?)null, "Spend cap per run in US dollars; 0 means no cap. A run that reaches it stops with budget_exceeded."),
+                Real("limits.maxDailyUsd", Live, 0.0, 1000000.0, s => s.Limits.MaxDailyUsd ?? 0, (s, v) => s.Limits.MaxDailyUsd = v > 0 ? v : (double?)null, "Spend cap per local day in US dollars across all runs; 0 means no cap."),
                 Int("toolTimeoutMs", Live, 1000, 300000, s => s.ToolTimeoutMs, (s, v) => s.ToolTimeoutMs = v, "Per-tool timeout in milliseconds."),
                 Int("processTimeoutMs", Live, 1000, 3600000, s => s.ProcessTimeoutMs, (s, v) => s.ProcessTimeoutMs = v, "Per-process timeout in milliseconds."),
                 Flag("autoCompactEnabled", Live, s => s.AutoCompactEnabled, (s, v) => s.AutoCompactEnabled = v, "Compact the conversation automatically near the context limit.", null),

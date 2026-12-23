@@ -166,6 +166,7 @@ namespace Mux.Server.Documentation
                 ["tokensPerSecond"] = new M { Type = "number", Nullable = true, Description = "Output tokens per second, or null." },
                 ["finishReason"] = PstrNullable("The provider finish reason, or null."),
                 ["appliedReasoningEffort"] = PstrNullable("The reasoning-effort value sent to the provider, or null."),
+                ["routingRule"] = PstrNullable("The routing rule that chose the endpoint (its name, `rule N`, or `default`), or null when routing was off."),
                 ["success"] = Pbool("Whether the call succeeded."),
                 ["errorCode"] = PstrNullable("The error code when the call failed, or null."),
                 ["costUsd"] = Pnum("Estimated cost in USD, computed at read time from the pricing table.")
