@@ -409,5 +409,16 @@
   "vscode.yes": "Да",
   "vscode.no": "Нет",
   "vscode.otherAnswer": "Другое...",
-  "vscode.typeYourAnswer": "Введите ответ"
+  "vscode.typeYourAnswer": "Введите ответ",
+  "vscode.pricingSourceFile": "Источник цен: {0}. Цены берутся из pricing.json.",
+  "vscode.pricingSourceFetched": "Источник цен: {0}. Цен: {1}, получены {2}.",
+  "vscode.pricingSourceNever": "Источник цен: {0}. Ещё не получены; применяется pricing.json.",
+  "vscode.pricingStale": "Цены старше интервала обновления.",
+  "vscode.pricingLastError": "Последнее обновление не удалось: {0}",
+  "vscode.pricingNothingToRefresh": "Источник цен: pricing.json; обновлять нечего.",
+  "vscode.pricingRefreshed": "{0} обновлён, цен моделей: {1}.",
+  "vscode.pricingRefreshFailed": "Обновление цен не удалось: {0} Используются последние действительные цены.",
+  "vscode.pricingRefreshing": "Обновление цен…",
+  "vscode.pricingCurrent": "(текущий)",
+  "vscode.pricingChoose": "Выбрать источник цен"
 }

@@ -351,6 +351,16 @@
         "category": "mux"
       },
       {
+        "command": "mux.pricing.refresh",
+        "title": "%cmd.pricingRefresh%",
+        "category": "mux"
+      },
+      {
+        "command": "mux.pricing.source",
+        "title": "%cmd.pricingSource%",
+        "category": "mux"
+      },
+      {
         "command": "mux.cloud",
         "title": "%cmd.cloud%",
         "category": "mux",

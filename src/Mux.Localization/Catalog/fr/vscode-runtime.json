@@ -409,5 +409,16 @@
   "vscode.yes": "Oui",
   "vscode.no": "Non",
   "vscode.otherAnswer": "Autre...",
-  "vscode.typeYourAnswer": "Saisissez votre réponse"
+  "vscode.typeYourAnswer": "Saisissez votre réponse",
+  "vscode.pricingSourceFile": "Source des prix : {0}. Les prix viennent de pricing.json.",
+  "vscode.pricingSourceFetched": "Source des prix : {0}. {1} prix, récupérés {2}.",
+  "vscode.pricingSourceNever": "Source des prix : {0}. Pas encore récupérés ; pricing.json s'applique.",
+  "vscode.pricingStale": "Les prix sont plus anciens que l'intervalle d'actualisation.",
+  "vscode.pricingLastError": "La dernière actualisation a échoué : {0}",
+  "vscode.pricingNothingToRefresh": "La source des prix est pricing.json ; il n'y a rien à actualiser.",
+  "vscode.pricingRefreshed": "{0} actualisé : {1} prix de modèles.",
+  "vscode.pricingRefreshFailed": "L'actualisation des prix a échoué : {0} Les derniers prix valides restent utilisés.",
+  "vscode.pricingRefreshing": "Actualisation des prix…",
+  "vscode.pricingCurrent": "(actuelle)",
+  "vscode.pricingChoose": "Choisir la source des prix"
 }

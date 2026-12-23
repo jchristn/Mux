@@ -70,5 +70,7 @@
   "cmd.manage.importModels": "استيراد النماذج…",
   "config.colorPalette": "ألوان واجهات الويب في mux (الدردشة والاستخدام والنماذج). `editor` يتبع سمة VS Code؛ و`mux` يستخدم اللوحة المختارة في أي واجهة mux (الطرفية وتطبيق سطح المكتب ولوحة الويب)، وتُشارك عبر settings.json.",
   "config.colorPalette.editor": "اتباع سمة ألوان VS Code.",
-  "config.colorPalette.mux": "استخدام لوحة ألوان mux المشتركة."
+  "config.colorPalette.mux": "استخدام لوحة ألوان mux المشتركة.",
+  "cmd.pricingRefresh": "تحديث الأسعار",
+  "cmd.pricingSource": "اختيار مصدر الأسعار"
 }

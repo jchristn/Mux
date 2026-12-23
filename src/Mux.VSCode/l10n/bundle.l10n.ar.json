@@ -409,5 +409,16 @@
   "Yes": "نعم",
   "No": "لا",
   "Other...": "أخرى...",
-  "Type your answer": "اكتب إجابتك"
+  "Type your answer": "اكتب إجابتك",
+  "Pricing source: {0}. Prices come from pricing.json.": "مصدر الأسعار: {0}. الأسعار من pricing.json.",
+  "Pricing source: {0}. {1} prices, fetched {2}.": "مصدر الأسعار: {0}. {1} من الأسعار، جُلبت {2}.",
+  "Pricing source: {0}. Not fetched yet; pricing.json applies.": "مصدر الأسعار: {0}. لم تُجلب بعد؛ يُطبَّق pricing.json.",
+  "The prices are older than the refresh interval.": "الأسعار أقدم من فترة التحديث.",
+  "Last refresh failed: {0}": "فشل آخر تحديث: {0}",
+  "The pricing source is pricing.json; there is nothing to refresh.": "مصدر الأسعار هو pricing.json؛ لا يوجد ما يُحدَّث.",
+  "Refreshed {0}: {1} model prices.": "تم تحديث {0}: {1} من أسعار النماذج.",
+  "Pricing refresh failed: {0} The last good prices stay in use.": "فشل تحديث الأسعار: {0} تبقى آخر الأسعار الصالحة قيد الاستخدام.",
+  "Refreshing prices…": "جارٍ تحديث الأسعار…",
+  "(current)": "(الحالي)",
+  "Choose pricing source": "اختيار مصدر الأسعار"
 }

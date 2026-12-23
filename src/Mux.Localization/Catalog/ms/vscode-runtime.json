@@ -409,5 +409,16 @@
   "vscode.yes": "Ya",
   "vscode.no": "Tidak",
   "vscode.otherAnswer": "Lain-lain...",
-  "vscode.typeYourAnswer": "Taip jawapan anda"
+  "vscode.typeYourAnswer": "Taip jawapan anda",
+  "vscode.pricingSourceFile": "Sumber harga: {0}. Harga datang daripada pricing.json.",
+  "vscode.pricingSourceFetched": "Sumber harga: {0}. {1} harga, diambil {2}.",
+  "vscode.pricingSourceNever": "Sumber harga: {0}. Belum diambil; pricing.json digunakan.",
+  "vscode.pricingStale": "Harga lebih lama daripada selang penyegaran.",
+  "vscode.pricingLastError": "Penyegaran terakhir gagal: {0}",
+  "vscode.pricingNothingToRefresh": "Sumber harga ialah pricing.json; tiada apa untuk disegarkan.",
+  "vscode.pricingRefreshed": "{0} disegarkan: {1} harga model.",
+  "vscode.pricingRefreshFailed": "Penyegaran harga gagal: {0} Harga sah terakhir terus digunakan.",
+  "vscode.pricingRefreshing": "Menyegarkan harga…",
+  "vscode.pricingCurrent": "(semasa)",
+  "vscode.pricingChoose": "Pilih sumber harga"
 }

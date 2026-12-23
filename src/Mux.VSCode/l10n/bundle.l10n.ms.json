@@ -409,5 +409,16 @@
   "Yes": "Ya",
   "No": "Tidak",
   "Other...": "Lain-lain...",
-  "Type your answer": "Taip jawapan anda"
+  "Type your answer": "Taip jawapan anda",
+  "Pricing source: {0}. Prices come from pricing.json.": "Sumber harga: {0}. Harga datang daripada pricing.json.",
+  "Pricing source: {0}. {1} prices, fetched {2}.": "Sumber harga: {0}. {1} harga, diambil {2}.",
+  "Pricing source: {0}. Not fetched yet; pricing.json applies.": "Sumber harga: {0}. Belum diambil; pricing.json digunakan.",
+  "The prices are older than the refresh interval.": "Harga lebih lama daripada selang penyegaran.",
+  "Last refresh failed: {0}": "Penyegaran terakhir gagal: {0}",
+  "The pricing source is pricing.json; there is nothing to refresh.": "Sumber harga ialah pricing.json; tiada apa untuk disegarkan.",
+  "Refreshed {0}: {1} model prices.": "{0} disegarkan: {1} harga model.",
+  "Pricing refresh failed: {0} The last good prices stay in use.": "Penyegaran harga gagal: {0} Harga sah terakhir terus digunakan.",
+  "Refreshing prices…": "Menyegarkan harga…",
+  "(current)": "(semasa)",
+  "Choose pricing source": "Pilih sumber harga"
 }

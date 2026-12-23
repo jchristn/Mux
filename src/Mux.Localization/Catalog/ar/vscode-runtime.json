@@ -409,5 +409,16 @@
   "vscode.yes": "نعم",
   "vscode.no": "لا",
   "vscode.otherAnswer": "أخرى...",
-  "vscode.typeYourAnswer": "اكتب إجابتك"
+  "vscode.typeYourAnswer": "اكتب إجابتك",
+  "vscode.pricingSourceFile": "مصدر الأسعار: {0}. الأسعار من pricing.json.",
+  "vscode.pricingSourceFetched": "مصدر الأسعار: {0}. {1} من الأسعار، جُلبت {2}.",
+  "vscode.pricingSourceNever": "مصدر الأسعار: {0}. لم تُجلب بعد؛ يُطبَّق pricing.json.",
+  "vscode.pricingStale": "الأسعار أقدم من فترة التحديث.",
+  "vscode.pricingLastError": "فشل آخر تحديث: {0}",
+  "vscode.pricingNothingToRefresh": "مصدر الأسعار هو pricing.json؛ لا يوجد ما يُحدَّث.",
+  "vscode.pricingRefreshed": "تم تحديث {0}: {1} من أسعار النماذج.",
+  "vscode.pricingRefreshFailed": "فشل تحديث الأسعار: {0} تبقى آخر الأسعار الصالحة قيد الاستخدام.",
+  "vscode.pricingRefreshing": "جارٍ تحديث الأسعار…",
+  "vscode.pricingCurrent": "(الحالي)",
+  "vscode.pricingChoose": "اختيار مصدر الأسعار"
 }

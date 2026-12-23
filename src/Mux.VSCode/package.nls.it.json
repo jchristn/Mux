@@ -70,5 +70,7 @@
   "cmd.manage.importModels": "Importa modelli…",
   "config.colorPalette": "Colori delle webview di mux (chat, utilizzo, moduli). `editor` segue il tema di VS Code; `mux` usa la tavolozza scelta su qualsiasi superficie mux (terminale, app desktop, dashboard web), condivisa tramite settings.json.",
   "config.colorPalette.editor": "Segui il tema colori di VS Code.",
-  "config.colorPalette.mux": "Usa la tavolozza di colori condivisa di mux."
+  "config.colorPalette.mux": "Usa la tavolozza di colori condivisa di mux.",
+  "cmd.pricingRefresh": "Aggiorna prezzi",
+  "cmd.pricingSource": "Scegli la fonte dei prezzi"
 }

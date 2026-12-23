@@ -409,5 +409,16 @@
   "Yes": "हाँ",
   "No": "नहीं",
   "Other...": "अन्य...",
-  "Type your answer": "अपना उत्तर लिखें"
+  "Type your answer": "अपना उत्तर लिखें",
+  "Pricing source: {0}. Prices come from pricing.json.": "मूल्य स्रोत: {0}। मूल्य pricing.json से आते हैं।",
+  "Pricing source: {0}. {1} prices, fetched {2}.": "मूल्य स्रोत: {0}। {1} मूल्य, {2} को प्राप्त।",
+  "Pricing source: {0}. Not fetched yet; pricing.json applies.": "मूल्य स्रोत: {0}। अभी प्राप्त नहीं हुए; pricing.json लागू है।",
+  "The prices are older than the refresh interval.": "मूल्य रीफ़्रेश अंतराल से पुराने हैं।",
+  "Last refresh failed: {0}": "पिछला रीफ़्रेश विफल रहा: {0}",
+  "The pricing source is pricing.json; there is nothing to refresh.": "मूल्य स्रोत pricing.json है; रीफ़्रेश करने को कुछ नहीं है।",
+  "Refreshed {0}: {1} model prices.": "{0} रीफ़्रेश हुआ: {1} मॉडल मूल्य।",
+  "Pricing refresh failed: {0} The last good prices stay in use.": "मूल्य रीफ़्रेश विफल: {0} पिछले मान्य मूल्य उपयोग में रहेंगे।",
+  "Refreshing prices…": "मूल्य रीफ़्रेश हो रहे हैं…",
+  "(current)": "(वर्तमान)",
+  "Choose pricing source": "मूल्य स्रोत चुनें"
 }

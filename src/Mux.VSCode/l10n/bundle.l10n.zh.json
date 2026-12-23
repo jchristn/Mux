@@ -409,5 +409,16 @@
   "Yes": "是",
   "No": "否",
   "Other...": "其他...",
-  "Type your answer": "输入你的回答"
+  "Type your answer": "输入你的回答",
+  "Pricing source: {0}. Prices come from pricing.json.": "价格来源: {0}。价格来自 pricing.json。",
+  "Pricing source: {0}. {1} prices, fetched {2}.": "价格来源: {0}。{1} 个价格，获取于 {2}。",
+  "Pricing source: {0}. Not fetched yet; pricing.json applies.": "价格来源: {0}。尚未获取；使用 pricing.json。",
+  "The prices are older than the refresh interval.": "价格已超过刷新间隔。",
+  "Last refresh failed: {0}": "上次刷新失败: {0}",
+  "The pricing source is pricing.json; there is nothing to refresh.": "价格来源是 pricing.json；无需刷新。",
+  "Refreshed {0}: {1} model prices.": "已刷新 {0}: {1} 个模型价格。",
+  "Pricing refresh failed: {0} The last good prices stay in use.": "价格刷新失败: {0} 继续使用上次有效的价格。",
+  "Refreshing prices…": "正在刷新价格…",
+  "(current)": "(当前)",
+  "Choose pricing source": "选择价格来源"
 }

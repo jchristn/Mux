@@ -409,5 +409,16 @@
   "vscode.yes": "Yes",
   "vscode.no": "No",
   "vscode.otherAnswer": "Other...",
-  "vscode.typeYourAnswer": "Type your answer"
+  "vscode.typeYourAnswer": "Type your answer",
+  "vscode.pricingSourceFile": "Pricing source: {0}. Prices come from pricing.json.",
+  "vscode.pricingSourceFetched": "Pricing source: {0}. {1} prices, fetched {2}.",
+  "vscode.pricingSourceNever": "Pricing source: {0}. Not fetched yet; pricing.json applies.",
+  "vscode.pricingStale": "The prices are older than the refresh interval.",
+  "vscode.pricingLastError": "Last refresh failed: {0}",
+  "vscode.pricingNothingToRefresh": "The pricing source is pricing.json; there is nothing to refresh.",
+  "vscode.pricingRefreshed": "Refreshed {0}: {1} model prices.",
+  "vscode.pricingRefreshFailed": "Pricing refresh failed: {0} The last good prices stay in use.",
+  "vscode.pricingRefreshing": "Refreshing prices…",
+  "vscode.pricingCurrent": "(current)",
+  "vscode.pricingChoose": "Choose pricing source"
 }

@@ -409,5 +409,16 @@
   "Yes": "Ja",
   "No": "Nein",
   "Other...": "Andere...",
-  "Type your answer": "Antwort eingeben"
+  "Type your answer": "Antwort eingeben",
+  "Pricing source: {0}. Prices come from pricing.json.": "Preisquelle: {0}. Preise stammen aus pricing.json.",
+  "Pricing source: {0}. {1} prices, fetched {2}.": "Preisquelle: {0}. {1} Preise, abgerufen {2}.",
+  "Pricing source: {0}. Not fetched yet; pricing.json applies.": "Preisquelle: {0}. Noch nicht abgerufen; pricing.json gilt.",
+  "The prices are older than the refresh interval.": "Die Preise sind älter als das Aktualisierungsintervall.",
+  "Last refresh failed: {0}": "Letzte Aktualisierung fehlgeschlagen: {0}",
+  "The pricing source is pricing.json; there is nothing to refresh.": "Die Preisquelle ist pricing.json; es gibt nichts zu aktualisieren.",
+  "Refreshed {0}: {1} model prices.": "{0} aktualisiert: {1} Modellpreise.",
+  "Pricing refresh failed: {0} The last good prices stay in use.": "Preisaktualisierung fehlgeschlagen: {0} Die letzten gültigen Preise bleiben in Gebrauch.",
+  "Refreshing prices…": "Preise werden aktualisiert…",
+  "(current)": "(aktuell)",
+  "Choose pricing source": "Preisquelle wählen"
 }
