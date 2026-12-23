@@ -66,6 +66,12 @@ namespace Test.Shared.Suites.Spend
                 MuxAssert.IsNull(guard.RecordCall("mystery-model", Usage(1))!.UnpricedModel, "only once");
                 MuxAssert.IsNull(guard.CheckBeforeCall(), "never stops on unpriced calls");
             });
+            add("UnpricedWithoutCapsIsSilent", "Without caps an unpriced model raises no warning, since nothing is capped", () =>
+            {
+                SpendCapGuard guard = new SpendCapGuard(new LimitsSettings(), null, RoutingTestSupport.Pricing());
+                MuxAssert.IsNull(guard.RecordCall("mystery-model", Usage(1000)), "no event");
+                MuxAssert.IsFalse(guard.HadUnpricedCall, "not flagged");
+            });
             add("NoCapsNoEvents", "With no caps and every model priced the guard emits nothing and never stops", () =>
             {
                 SpendCapGuard guard = new SpendCapGuard(null, null, RoutingTestSupport.Pricing());

@@ -272,7 +272,7 @@ Spend caps are settings: `limits.maxRunUsd` (per run) and `limits.maxDailyUsd` (
 this machine, read from usage telemetry). Both are off by default. Before each model call the run checks them and,
 once one is reached, stops cleanly with the error `spend_cap_reached` and status `budget_exceeded` (`mux print`
 exits `3`). Cost comes from the effective pricing table; a model with no price counts as $0 and the run shows a
-warning once.
+warning once while a cap is set.
 
 ### Sessions
 

@@ -103,7 +103,7 @@ namespace Mux.Core.Agent
         /// </summary>
         /// <param name="model">The model that answered.</param>
         /// <param name="usage">The call's token usage; null adds nothing.</param>
-        /// <returns>A status event when a cap is set or the model is unpriced (first time only); otherwise null.</returns>
+        /// <returns>A status event when a cap is set (carrying the model the first time it has no price); otherwise null.</returns>
         public SpendStatusEvent? RecordCall(string? model, LlmUsage? usage)
         {
             string? unpriced = null;
@@ -114,13 +114,13 @@ namespace Mux.Core.Agent
                     double cost = _Pricing.ComputeCostUsd(model, usage.InputTokens, usage.CachedTokens, usage.OutputTokens);
                     if (!double.IsNaN(cost) && cost > 0) _RunUsd += cost;
                 }
-                else if (_Pricing != null && !String.IsNullOrEmpty(model) && _UnpricedReported.Add(model!))
+                else if (Enabled && _Pricing != null && !String.IsNullOrEmpty(model) && _UnpricedReported.Add(model!))
                 {
                     unpriced = model;
                 }
             }
 
-            if (!Enabled && unpriced == null) return null;
+            if (!Enabled) return null;
             return new SpendStatusEvent
             {
                 RunUsd = _RunUsd,

@@ -35,6 +35,23 @@ namespace Test.Shared.Suites.Routing
                 MuxAssert.AreEqual("p", decision.ProfileName, "profile name");
                 MuxAssert.IsTrue(decision.Matched, "matched");
             });
+            add("LocalForSubagentsAndCompactionHostedForPlanning", "One profile sends subagents and compaction to a local model and planning (and the rest) to a hosted one", () =>
+            {
+                EndpointConfig local = RoutingTestSupport.Endpoint("local", "qwen-local", "http://127.0.0.1:11434");
+                EndpointConfig hosted = RoutingTestSupport.Endpoint("hosted", RoutingTestSupport.BigModel);
+                RoutingProfile profile = RoutingTestSupport.Profile("hybrid",
+                    RoutingTestSupport.Rule("local", new RoutingCondition { Subagent = "*" }, "subagents"),
+                    RoutingTestSupport.Rule("local", new RoutingCondition { CallKind = "compaction" }, "compaction"),
+                    RoutingTestSupport.Rule("hosted", new RoutingCondition { Mode = "plan" }, "planning"),
+                    RoutingTestSupport.Rule("hosted"));
+                EndpointRouter router = EndpointRouter.ForEndpoints(profile, new[] { local, hosted });
+                MuxAssert.AreEqual("local", router.Route(new RoutingContext { Subagent = "explore" }, hosted).Endpoint.Name, "subagent local");
+                MuxAssert.AreEqual("local", router.Route(new RoutingContext { Subagent = "explore", PlanMode = true }, hosted).Endpoint.Name, "subagent in plan mode still local");
+                MuxAssert.AreEqual("local", router.Route(new RoutingContext { CallKind = "compaction", PlanMode = true }, hosted).Endpoint.Name, "compaction local");
+                MuxAssert.AreEqual("planning", router.Route(new RoutingContext { PlanMode = true }, local).RuleLabel, "planning hosted");
+                MuxAssert.AreEqual("hosted", router.Route(new RoutingContext { PlanMode = true }, local).Endpoint.Name, "planning endpoint");
+                MuxAssert.AreEqual("hosted", router.Route(new RoutingContext(), local).Endpoint.Name, "normal main call hosted");
+            });
             add("CatchAllCatchesTheRest", "A final rule with no conditions catches every call the earlier rules miss", () =>
             {
                 RoutingProfile profile = RoutingTestSupport.Profile("p", RoutingTestSupport.Rule("cheap", new RoutingCondition { Mode = "plan" }), RoutingTestSupport.Rule("mid"));
