@@ -44,6 +44,7 @@ namespace Test.Shared.Suites
             RoutingConfigCases.Register(AddSync);
             RoutingAgentRunCases.Register(Add);
             RoutingSurfaceCases.Register(Add, AddSync);
+            RoutingTerminalCases.Register(AddSync);
 
             return new TestSuiteDescriptor(SuiteId, "Model routing rules and profiles", cases);
         }
