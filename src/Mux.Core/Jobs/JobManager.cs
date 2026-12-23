@@ -1007,7 +1007,7 @@ namespace Mux.Core.Jobs
                 ReviewPlanFunc = templateOptions.ReviewPlanFunc,
                 PlanMode = job.PlanMode,
                 Hooks = templateOptions.Hooks,
-                Verify = templateOptions.Verify, Routing = templateOptions.Routing,
+                Verify = templateOptions.Verify, Routing = job.Routing ?? templateOptions.Routing,
                 ExternalToolExecutor = templateOptions.ExternalToolExecutor,
                 OnRetry = templateOptions.OnRetry,
                 MuxSettings = templateOptions.MuxSettings,

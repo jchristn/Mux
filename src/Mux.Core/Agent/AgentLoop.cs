@@ -800,8 +800,8 @@ namespace Mux.Core.Agent
                 // 3g. Loop back
             }
 
-            // 4. Check if we exhausted iterations
-            if (conversation.Count > 0)
+            // 4. Check if we exhausted iterations (a budget or spend cap stop is not an exhausted loop)
+            if (conversation.Count > 0 && !budgetExceeded)
             {
                 ConversationMessage lastMessage = conversation[conversation.Count - 1];
                 if (lastMessage.Role == RoleEnum.Tool)

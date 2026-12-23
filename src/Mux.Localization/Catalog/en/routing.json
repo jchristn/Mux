@@ -1,0 +1,22 @@
+{
+  "routing.event.route": "Routing: profile {0}, rule {1}: {2} ({3})",
+  "routing.event.routeWarning": "Warning: {0}",
+  "routing.event.unpriced": "No price for {0}: its calls count as $0 toward spend caps. Add it to pricing.json or change the pricing source.",
+  "routing.cmd.title": "Model routing",
+  "routing.cmd.usage": "Usage: /routing [list | <profile> | off]",
+  "routing.cmd.none": "No routing profiles yet. Add them to routing.json, or in the web dashboard or the desktop app.",
+  "routing.cmd.header": "Routing profiles (active: {0}):",
+  "routing.cmd.off": "off",
+  "routing.cmd.profileLine": "{0}{1}",
+  "routing.cmd.ruleLine": "    {0}. {1}: when {2}, use {3}",
+  "routing.cmd.catchAll": "every call",
+  "routing.cmd.selected": "Routing profile {0} is now active (saved to routing.json); it applies from the next turn.",
+  "routing.cmd.turnedOff": "Routing is off (saved to routing.json).",
+  "routing.cmd.unknown": "No routing profile is named '{0}'. Run /routing to list them.",
+  "routing.cmd.limits": "Spend caps: {0} per run, {1} per day. Spent today: {2}.",
+  "routing.cmd.capOff": "none",
+  "routing.cmd.error": "Routing: {0}",
+  "routing.cmd.warning": "  Warning: {0}",
+  "tui.sidebar.routing": "ROUTING",
+  "tui.sidebar.spentToday": "TODAY"
+}

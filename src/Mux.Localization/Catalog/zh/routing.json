@@ -1,0 +1,22 @@
+{
+  "routing.event.route": "路由：配置 {0}，规则 {1}：{2}（{3}）",
+  "routing.event.routeWarning": "警告：{0}",
+  "routing.event.unpriced": "{0} 没有价格：它的调用按 $0 计入支出上限。请将其添加到 pricing.json 或更换价格来源。",
+  "routing.cmd.title": "模型路由",
+  "routing.cmd.usage": "用法：/routing [list | <配置> | off]",
+  "routing.cmd.none": "尚无路由配置。请在 routing.json、网页仪表板或桌面应用中添加。",
+  "routing.cmd.header": "路由配置（当前：{0}）：",
+  "routing.cmd.off": "关闭",
+  "routing.cmd.profileLine": "{0}{1}",
+  "routing.cmd.ruleLine": "    {0}. {1}：当 {2} 时，使用 {3}",
+  "routing.cmd.catchAll": "所有调用",
+  "routing.cmd.selected": "路由配置 {0} 已启用（已保存到 routing.json），从下一轮开始生效。",
+  "routing.cmd.turnedOff": "路由已关闭（已保存到 routing.json）。",
+  "routing.cmd.unknown": "没有名为“{0}”的路由配置。运行 /routing 查看列表。",
+  "routing.cmd.limits": "支出上限：每次运行 {0}，每天 {1}。今日已花费：{2}。",
+  "routing.cmd.capOff": "无",
+  "routing.cmd.error": "路由：{0}",
+  "routing.cmd.warning": "  警告：{0}",
+  "tui.sidebar.routing": "路由",
+  "tui.sidebar.spentToday": "今日"
+}

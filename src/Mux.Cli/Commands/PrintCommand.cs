@@ -718,6 +718,14 @@ namespace Mux.Cli.Commands
                             if (plan.Format == OutputFormatEnum.Text) Console.Error.WriteLine(ConsoleMessageStyler.Notification(VerifyEventText.Started(verifyStartedEvent)));
                             break;
 
+                        case RouteSelectedEvent routeSelectedEvent:
+                            if (plan.Format == OutputFormatEnum.Text) Console.Error.WriteLine(ConsoleMessageStyler.Notification(RoutingEventText.Route(routeSelectedEvent)));
+                            break;
+
+                        case SpendStatusEvent spendStatusEvent:
+                            if (plan.Format == OutputFormatEnum.Text && RoutingEventText.Spend(spendStatusEvent) is string spendLine) Console.Error.WriteLine(ConsoleMessageStyler.Notification(spendLine));
+                            break;
+
                         case VerifyCompletedEvent verifyCompletedEvent:
                             if (plan.Format == OutputFormatEnum.Text) Console.Error.WriteLine(verifyCompletedEvent.Passed ? ConsoleMessageStyler.Notification(VerifyEventText.Completed(verifyCompletedEvent)) : ConsoleMessageStyler.Failure(VerifyEventText.Completed(verifyCompletedEvent)));
                             break;

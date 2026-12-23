@@ -117,6 +117,16 @@ namespace Mux.Cli.Rendering
                             wasToolCall = false;
                             break;
 
+                        case RouteSelectedEvent routeSelectedEvent:
+                            AnsiConsole.MarkupLine((String.IsNullOrEmpty(routeSelectedEvent.Warning) ? "[dim]" : "[yellow]") + Markup.Escape(RoutingEventText.Route(routeSelectedEvent)) + "[/]");
+                            wasToolCall = false;
+                            break;
+
+                        case SpendStatusEvent spendStatusEvent:
+                            if (RoutingEventText.Spend(spendStatusEvent) is string spendLine) AnsiConsole.MarkupLine("[yellow]" + Markup.Escape(spendLine) + "[/]");
+                            wasToolCall = false;
+                            break;
+
                         case TaskPlanUpdatedEvent taskPlanEvent:
                             RenderTaskPlanUpdate(taskPlanEvent);
                             wasToolCall = false;

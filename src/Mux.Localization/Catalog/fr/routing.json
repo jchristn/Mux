@@ -1,0 +1,22 @@
+{
+  "routing.event.route": "Routage : profil {0}, règle {1} : {2} ({3})",
+  "routing.event.routeWarning": "Avertissement : {0}",
+  "routing.event.unpriced": "Aucun prix pour {0} : ses appels comptent pour 0 $ dans les plafonds de dépense. Ajoutez-le à pricing.json ou changez la source des prix.",
+  "routing.cmd.title": "Routage des modèles",
+  "routing.cmd.usage": "Utilisation : /routing [list | <profil> | off]",
+  "routing.cmd.none": "Aucun profil de routage pour l'instant. Ajoutez-en dans routing.json, dans le tableau de bord web ou dans l'application de bureau.",
+  "routing.cmd.header": "Profils de routage (actif : {0}) :",
+  "routing.cmd.off": "désactivé",
+  "routing.cmd.profileLine": "{0}{1}",
+  "routing.cmd.ruleLine": "    {0}. {1} : si {2}, utiliser {3}",
+  "routing.cmd.catchAll": "tous les appels",
+  "routing.cmd.selected": "Le profil de routage {0} est actif (enregistré dans routing.json) ; il s'applique dès le prochain tour.",
+  "routing.cmd.turnedOff": "Le routage est désactivé (enregistré dans routing.json).",
+  "routing.cmd.unknown": "Aucun profil de routage ne s'appelle '{0}'. Lancez /routing pour les lister.",
+  "routing.cmd.limits": "Plafonds de dépense : {0} par exécution, {1} par jour. Dépensé aujourd'hui : {2}.",
+  "routing.cmd.capOff": "aucun",
+  "routing.cmd.error": "Routage : {0}",
+  "routing.cmd.warning": "  Avertissement : {0}",
+  "tui.sidebar.routing": "ROUTAGE",
+  "tui.sidebar.spentToday": "AUJOURD'HUI"
+}

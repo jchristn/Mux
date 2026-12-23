@@ -1,0 +1,22 @@
+{
+  "routing.event.route": "Enrutamiento: perfil {0}, regla {1}: {2} ({3})",
+  "routing.event.routeWarning": "Aviso: {0}",
+  "routing.event.unpriced": "No hay precio para {0}: sus llamadas cuentan como $0 para los límites de gasto. Añádalo a pricing.json o cambie la fuente de precios.",
+  "routing.cmd.title": "Enrutamiento de modelos",
+  "routing.cmd.usage": "Uso: /routing [list | <perfil> | off]",
+  "routing.cmd.none": "Todavía no hay perfiles de enrutamiento. Añádalos en routing.json, en el panel web o en la aplicación de escritorio.",
+  "routing.cmd.header": "Perfiles de enrutamiento (activo: {0}):",
+  "routing.cmd.off": "desactivado",
+  "routing.cmd.profileLine": "{0}{1}",
+  "routing.cmd.ruleLine": "    {0}. {1}: cuando {2}, usar {3}",
+  "routing.cmd.catchAll": "todas las llamadas",
+  "routing.cmd.selected": "El perfil de enrutamiento {0} está activo (guardado en routing.json); se aplica desde el siguiente turno.",
+  "routing.cmd.turnedOff": "El enrutamiento está desactivado (guardado en routing.json).",
+  "routing.cmd.unknown": "No hay ningún perfil de enrutamiento llamado '{0}'. Ejecute /routing para verlos.",
+  "routing.cmd.limits": "Límites de gasto: {0} por ejecución, {1} por día. Gastado hoy: {2}.",
+  "routing.cmd.capOff": "ninguno",
+  "routing.cmd.error": "Enrutamiento: {0}",
+  "routing.cmd.warning": "  Aviso: {0}",
+  "tui.sidebar.routing": "ENRUTAMIENTO",
+  "tui.sidebar.spentToday": "HOY"
+}

@@ -101,11 +101,26 @@ namespace Mux.Core.Agent
             };
 
             RoutingDecision decision = _Runtime.Router.Route(context, _Options.Endpoint);
-            bool endpointChanged = !String.Equals(decision.Endpoint.Name, _ActiveEndpoint.Name, StringComparison.OrdinalIgnoreCase)
-                || !String.Equals(decision.Endpoint.Model, _ActiveEndpoint.Model, StringComparison.Ordinal);
+            string? warning = decision.Warning;
+            LlmClient? next = null;
+            if (!IsActive(decision.Endpoint))
+            {
+                try
+                {
+                    next = new LlmClient(decision.Endpoint, _Options.IgnoreCertErrors);
+                }
+                catch (Exception ex) when (ex is InvalidOperationException || ex is ArgumentException || ex is NotSupportedException)
+                {
+                    // An endpoint that cannot be used (a missing key, a bad URL) never stops the run: stay put.
+                    warning = "Routing rule '" + decision.RuleLabel + "' chose endpoint '" + decision.Endpoint.Name + "', which cannot be used (" + ex.Message + "); staying on '" + _ActiveEndpoint.Name + "'.";
+                    decision = new RoutingDecision(_ActiveEndpoint, decision.ProfileName, decision.RuleIndex, decision.RuleLabel, true, warning);
+                }
+            }
+
+            bool endpointChanged = next != null;
             bool ruleChanged = !String.Equals(decision.RuleLabel, _RuleLabel, StringComparison.Ordinal);
             _RuleLabel = decision.RuleLabel;
-            if (endpointChanged) SwitchTo(decision.Endpoint, conversation);
+            if (next != null) SwitchTo(decision.Endpoint, next, conversation);
             if (_Announced && !endpointChanged && !ruleChanged) return null;
             _Announced = true;
             return new RouteSelectedEvent
@@ -115,7 +130,7 @@ namespace Mux.Core.Agent
                 EndpointName = decision.Endpoint.Name,
                 Model = decision.Endpoint.Model,
                 CallKind = RoutingCallKinds.Main,
-                Warning = decision.Warning
+                Warning = warning
             };
         }
 
@@ -151,7 +166,13 @@ namespace Mux.Core.Agent
 
         #region Private-Methods
 
-        private void SwitchTo(EndpointConfig endpoint, List<ConversationMessage> conversation)
+        private bool IsActive(EndpointConfig endpoint)
+        {
+            return String.Equals(endpoint.Name, _ActiveEndpoint.Name, StringComparison.OrdinalIgnoreCase)
+                && String.Equals(endpoint.Model, _ActiveEndpoint.Model, StringComparison.Ordinal);
+        }
+
+        private void SwitchTo(EndpointConfig endpoint, LlmClient next, List<ConversationMessage> conversation)
         {
             if (endpoint.AdapterType != _ActiveEndpoint.AdapterType)
             {
@@ -161,7 +182,6 @@ namespace Mux.Core.Agent
 
             _RetiredUsage.Add(_Client.CumulativeUsage);
             _Retired.Add(_Client);
-            LlmClient next = new LlmClient(endpoint, _Options.IgnoreCertErrors);
             next.OnRetry = _Options.OnRetry;
             _Client = next;
             _ActiveEndpoint = endpoint;

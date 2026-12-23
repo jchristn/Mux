@@ -162,6 +162,11 @@ namespace Mux.Core.Jobs
         public bool PlanMode { get; set; }
 
         /// <summary>
+        /// Routing rules and spend caps for this job's turn, or null (the default) to use the manager's template.
+        /// </summary>
+        public Mux.Core.Endpoints.Routing.RoutingRuntime? Routing { get; set; }
+
+        /// <summary>
         /// The approval policy scoped to this job.
         /// </summary>
         public ApprovalPolicyEnum ApprovalPolicy

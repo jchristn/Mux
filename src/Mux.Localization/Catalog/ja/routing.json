@@ -1,0 +1,22 @@
+{
+  "routing.event.route": "ルーティング: プロファイル {0}、ルール {1}: {2}（{3}）",
+  "routing.event.routeWarning": "警告: {0}",
+  "routing.event.unpriced": "{0} の価格がありません。この呼び出しは支出上限で $0 として数えます。pricing.json に追加するか、価格ソースを変更してください。",
+  "routing.cmd.title": "モデルルーティング",
+  "routing.cmd.usage": "使い方: /routing [list | <プロファイル> | off]",
+  "routing.cmd.none": "ルーティングプロファイルはまだありません。routing.json、Web ダッシュボード、またはデスクトップアプリで追加してください。",
+  "routing.cmd.header": "ルーティングプロファイル（有効: {0}）:",
+  "routing.cmd.off": "オフ",
+  "routing.cmd.profileLine": "{0}{1}",
+  "routing.cmd.ruleLine": "    {0}. {1}: {2} のとき {3} を使用",
+  "routing.cmd.catchAll": "すべての呼び出し",
+  "routing.cmd.selected": "ルーティングプロファイル {0} を有効にしました（routing.json に保存）。次のターンから適用されます。",
+  "routing.cmd.turnedOff": "ルーティングをオフにしました（routing.json に保存）。",
+  "routing.cmd.unknown": "'{0}' という名前のルーティングプロファイルはありません。/routing で一覧を表示します。",
+  "routing.cmd.limits": "支出上限: 実行ごと {0}、1 日 {1}。本日の支出: {2}。",
+  "routing.cmd.capOff": "なし",
+  "routing.cmd.error": "ルーティング: {0}",
+  "routing.cmd.warning": "  警告: {0}",
+  "tui.sidebar.routing": "ルーティング",
+  "tui.sidebar.spentToday": "本日"
+}

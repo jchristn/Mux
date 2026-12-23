@@ -48,6 +48,9 @@ namespace Mux.Cli.App
             catalog.Add(new CommandDescriptor("mux.loop", Loc.T("tui.commands.loop"), null, () => controllers.Loops.HandleLoopArgument(string.Empty), Loc.T("tui.commands.groupSession"), new[] { "loop" }, controllers.Loops.HandleLoopArgument));
             TuiPermissionsCommands permissions = new TuiPermissionsCommands(shell);
             catalog.Add(new CommandDescriptor("mux.permissions", Loc.T("tui.commands.permissions"), null, () => permissions.Handle(string.Empty), Loc.T("tui.commands.groupModel"), new[] { "permissions", "approval-rules" }, permissions.Handle));
+            TuiRoutingCommands routing = new TuiRoutingCommands(shell);
+            _ = routing.RefreshAsync();
+            catalog.Add(new CommandDescriptor("mux.routing", Loc.T("routing.cmd.title"), null, () => routing.Handle(string.Empty), Loc.T("tui.commands.groupModel"), new[] { "routing" }, routing.Handle));
             catalog.Add(new CommandDescriptor("mux.memory", Loc.T("tui.commands.memory"), null, () => controllers.Memory.HandleMemoryArgument(string.Empty), Loc.T("tui.commands.groupSession"), new[] { "memory", "memories" }, controllers.Memory.HandleMemoryArgument));
             catalog.Add(new CommandDescriptor("mux.cloud", Loc.T("tui.commands.cloud"), null, () => controllers.Cloud.HandleCloudArgument(string.Empty), Loc.T("tui.commands.groupSession"), new[] { "cloud" }, controllers.Cloud.HandleCloudArgument));
             catalog.Add(new CommandDescriptor("mux.worktrees", Loc.T("tui.commands.worktrees"), null, () => controllers.Processes.HandleWorktreesArgument(string.Empty), Loc.T("tui.commands.groupSession"), new[] { "worktrees", "worktree" }, controllers.Processes.HandleWorktreesArgument));

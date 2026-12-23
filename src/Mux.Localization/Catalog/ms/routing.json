@@ -1,0 +1,22 @@
+{
+  "routing.event.route": "Penghalaan: profil {0}, peraturan {1}: {2} ({3})",
+  "routing.event.routeWarning": "Amaran: {0}",
+  "routing.event.unpriced": "Tiada harga untuk {0}: panggilannya dikira $0 dalam had perbelanjaan. Tambahkannya ke pricing.json atau tukar sumber harga.",
+  "routing.cmd.title": "Penghalaan model",
+  "routing.cmd.usage": "Penggunaan: /routing [list | <profil> | off]",
+  "routing.cmd.none": "Belum ada profil penghalaan. Tambahkannya dalam routing.json, papan pemuka web atau aplikasi desktop.",
+  "routing.cmd.header": "Profil penghalaan (aktif: {0}):",
+  "routing.cmd.off": "mati",
+  "routing.cmd.profileLine": "{0}{1}",
+  "routing.cmd.ruleLine": "    {0}. {1}: apabila {2}, guna {3}",
+  "routing.cmd.catchAll": "setiap panggilan",
+  "routing.cmd.selected": "Profil penghalaan {0} kini aktif (disimpan dalam routing.json); ia berkuat kuasa mulai giliran seterusnya.",
+  "routing.cmd.turnedOff": "Penghalaan dimatikan (disimpan dalam routing.json).",
+  "routing.cmd.unknown": "Tiada profil penghalaan bernama '{0}'. Jalankan /routing untuk menyenaraikannya.",
+  "routing.cmd.limits": "Had perbelanjaan: {0} setiap larian, {1} sehari. Dibelanjakan hari ini: {2}.",
+  "routing.cmd.capOff": "tiada",
+  "routing.cmd.error": "Penghalaan: {0}",
+  "routing.cmd.warning": "  Amaran: {0}",
+  "tui.sidebar.routing": "PENGHALAAN",
+  "tui.sidebar.spentToday": "HARI INI"
+}

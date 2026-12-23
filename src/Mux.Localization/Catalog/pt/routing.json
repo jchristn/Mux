@@ -1,0 +1,22 @@
+{
+  "routing.event.route": "Roteamento: perfil {0}, regra {1}: {2} ({3})",
+  "routing.event.routeWarning": "Aviso: {0}",
+  "routing.event.unpriced": "Sem preço para {0}: suas chamadas contam como $0 para os limites de gasto. Adicione-o ao pricing.json ou mude a fonte de preços.",
+  "routing.cmd.title": "Roteamento de modelos",
+  "routing.cmd.usage": "Uso: /routing [list | <perfil> | off]",
+  "routing.cmd.none": "Ainda não há perfis de roteamento. Adicione-os em routing.json, no painel web ou no aplicativo desktop.",
+  "routing.cmd.header": "Perfis de roteamento (ativo: {0}):",
+  "routing.cmd.off": "desligado",
+  "routing.cmd.profileLine": "{0}{1}",
+  "routing.cmd.ruleLine": "    {0}. {1}: quando {2}, usar {3}",
+  "routing.cmd.catchAll": "todas as chamadas",
+  "routing.cmd.selected": "O perfil de roteamento {0} está ativo (salvo em routing.json); vale a partir do próximo turno.",
+  "routing.cmd.turnedOff": "O roteamento está desligado (salvo em routing.json).",
+  "routing.cmd.unknown": "Nenhum perfil de roteamento se chama '{0}'. Execute /routing para listá-los.",
+  "routing.cmd.limits": "Limites de gasto: {0} por execução, {1} por dia. Gasto hoje: {2}.",
+  "routing.cmd.capOff": "nenhum",
+  "routing.cmd.error": "Roteamento: {0}",
+  "routing.cmd.warning": "  Aviso: {0}",
+  "tui.sidebar.routing": "ROTEAMENTO",
+  "tui.sidebar.spentToday": "HOJE"
+}

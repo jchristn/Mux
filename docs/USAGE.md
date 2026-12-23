@@ -132,7 +132,7 @@ also reachable by key and the menu (one catalog, three surfaces):
 `/endpoint` (`/model`), `/effort` (`/reasoning`), `/settings` (`/config`, `/preferences`, `/prefs`),
 `/help` (`/?`), `/clear`, `/sidebar`, `/save`, `/export` (`/share`), `/undo`, `/redo`, `/sessions`, `/rename` (`/title`),
 `/label` (`/labels`), `/tag` (`/tags`), `/tasks`, `/usage` (`/stats`, `/spend`), `/theme`, `/mouse`,
-`/menu`, `/quit` (`/exit`), `/trust`, `/permissions` (`/approval-rules`), `/loop`, `/loops`, `/processes` (`/ps`), `/memory`, `/plan`. Any custom commands from `hooks.json` also appear here as `/<name>`.
+`/menu`, `/quit` (`/exit`), `/trust`, `/permissions` (`/approval-rules`), `/routing`, `/loop`, `/loops`, `/processes` (`/ps`), `/memory`, `/plan`. Any custom commands from `hooks.json` also appear here as `/<name>`.
 Anything else that names an enabled skill runs that skill: `/code-review main` submits the skill's
 instructions with `main` as its arguments (see [Skills](#skills)). Built-in commands win, then custom
 commands, then skills.
@@ -249,6 +249,30 @@ last matching rule wins; a hard deny always wins.
 `test` shows the subject the call is matched on and the rule that decides it. Project rules from
 `.mux/settings.json` are listed read-only; their allow rules apply only after `/trust all`. The desktop app has the
 same `/permissions` command, which opens its **Permissions** window.
+
+### Model routing and spend caps
+
+Routing rules send each model call to an endpoint picked by what the call is. Profiles live in `routing.json` in the
+config directory (see `docs/CONFIG.md`, Model routing); the first rule whose `when` conditions all hold wins, and a
+final rule with no conditions catches the rest. A rule can match the mode (`plan` or `normal`), a subagent name
+glob, the call kind (`main`, `compaction`, `summary`, `title`), context use over a percent, or today's spend over an
+amount.
+
+```
+/routing                 list the profiles and their rules, the spend caps, and today's spend
+/routing frugal          make the frugal profile active (saved to routing.json)
+/routing off             turn routing off
+mux --routing frugal     use a profile for this session only (mux print --routing frugal for one run)
+```
+
+When the endpoint changes the transcript shows `Routing: profile frugal, rule 2: haiku (claude-haiku)`, and every
+usage record carries the rule. The sidebar shows the active profile and today's spend while routing or a cap is on.
+
+Spend caps are settings: `limits.maxRunUsd` (per run) and `limits.maxDailyUsd` (per local day, across every run on
+this machine, read from usage telemetry). Both are off by default. Before each model call the run checks them and,
+once one is reached, stops cleanly with the error `spend_cap_reached` and status `budget_exceeded` (`mux print`
+exits `3`). Cost comes from the effective pricing table; a model with no price counts as $0 and the run shows a
+warning once.
 
 ### Sessions
 
@@ -789,6 +813,8 @@ Current event types:
 - `task_plan_updated`
 - `hook` (a `pre-tool-use`, `post-tool-use`, or `stop` hook blocked a call, added to a result, made the model continue, or failed)
 - `verify_started` and `verify_completed` (the verify command ran after the run changed files; see [Verify after changes](#verify-after-changes))
+- `route_selected` (a routing rule chose the endpoint for the next model call: `profile`, `rule`, `endpointName`, `model`, `callKind`, and a `warning` when the rule's endpoint could not be used; see [Model routing and spend caps](#model-routing-and-spend-caps))
+- `spend_status` (after each model call while a spend cap is set: `runUsd`, `todayUsd`, `maxRunUsd`, `maxDailyUsd`; and once with `unpricedModel` when a model has no price and counts as $0)
 
 A `task_plan_updated` event carries `changeKind` (`plan_created`, `plan_replaced`, `task_status_changed`,
 `task_note_updated`, or `plan_cleared`), an optional `changedTaskId`, `totalCount`/`completedCount`, and a
@@ -834,7 +860,7 @@ Notes:
 | `completed_with_errors` | The model answered, but something along the way failed, for example a denied or hook-blocked tool call. | `1`, or `2` when a tool call was denied |
 | `failed` | The run ended on an error before the model answered: a failed model request (an authentication error, a timeout, a dropped stream), a context limit that compaction could not get under, or a model stuck repeating itself (`degenerate_output`, see below). | `1` |
 | `max_iterations_reached` | The iteration limit stopped the run while tool calls were still pending. | `1` |
-| `budget_exceeded` | `--max-token-budget` stopped the run. | `1` |
+| `budget_exceeded` | `--max-token-budget` stopped the run (error code `budget_exceeded`), or a spend cap did (`limits.maxRunUsd` or `limits.maxDailyUsd`, error code `spend_cap_reached`). | `1` for the token budget, `3` for a spend cap |
 
 The exit code is the primary signal: any non-zero exit means the run did not produce a result you should
 trust, whatever the status says. Errors that stop `mux print` before the run starts (bad flags, an unknown
@@ -854,6 +880,7 @@ by default everywhere; turn it off with `"repetitionGuardEnabled": false` in `se
 - `0`: success
 - `1`: config, runtime, backend, or command failure
 - `2`: tool call denied
+- `3`: a spend cap stopped the run (`spend_cap_reached`; see [Model routing and spend caps](#model-routing-and-spend-caps))
 
 `mux probe`:
 - `0`: probe succeeded

@@ -1,0 +1,22 @@
+{
+  "routing.event.route": "रूटिंग: प्रोफ़ाइल {0}, नियम {1}: {2} ({3})",
+  "routing.event.routeWarning": "चेतावनी: {0}",
+  "routing.event.unpriced": "{0} की कोई कीमत नहीं: इसकी कॉल खर्च सीमा में $0 गिनी जाती हैं। इसे pricing.json में जोड़ें या मूल्य स्रोत बदलें।",
+  "routing.cmd.title": "मॉडल रूटिंग",
+  "routing.cmd.usage": "उपयोग: /routing [list | <प्रोफ़ाइल> | off]",
+  "routing.cmd.none": "अभी कोई रूटिंग प्रोफ़ाइल नहीं है। इन्हें routing.json, वेब डैशबोर्ड या डेस्कटॉप ऐप में जोड़ें।",
+  "routing.cmd.header": "रूटिंग प्रोफ़ाइल (सक्रिय: {0}):",
+  "routing.cmd.off": "बंद",
+  "routing.cmd.profileLine": "{0}{1}",
+  "routing.cmd.ruleLine": "    {0}. {1}: जब {2}, तब {3} उपयोग करें",
+  "routing.cmd.catchAll": "हर कॉल",
+  "routing.cmd.selected": "रूटिंग प्रोफ़ाइल {0} अब सक्रिय है (routing.json में सहेजी गई); यह अगले टर्न से लागू होगी।",
+  "routing.cmd.turnedOff": "रूटिंग बंद है (routing.json में सहेजा गया)।",
+  "routing.cmd.unknown": "'{0}' नाम की कोई रूटिंग प्रोफ़ाइल नहीं है। सूची देखने के लिए /routing चलाएँ।",
+  "routing.cmd.limits": "खर्च सीमा: प्रति रन {0}, प्रति दिन {1}। आज खर्च: {2}।",
+  "routing.cmd.capOff": "कोई नहीं",
+  "routing.cmd.error": "रूटिंग: {0}",
+  "routing.cmd.warning": "  चेतावनी: {0}",
+  "tui.sidebar.routing": "रूटिंग",
+  "tui.sidebar.spentToday": "आज"
+}
