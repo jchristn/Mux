@@ -70,5 +70,9 @@
   "cmd.manage.importModels": "导入模型…",
   "config.colorPalette": "mux 网页视图（聊天、用量、表单）的颜色。`editor` 跟随 VS Code 主题；`mux` 使用在任一 mux 界面（终端、桌面应用、网页仪表板）中选择的调色板，通过 settings.json 共享。",
   "config.colorPalette.editor": "跟随 VS Code 颜色主题。",
-  "config.colorPalette.mux": "使用共享的 mux 调色板。"
+  "config.colorPalette.mux": "使用共享的 mux 调色板。",
+  "cmd.pricingRefresh": "刷新价格",
+  "cmd.pricingSource": "选择价格来源",
+  "cmd.openApprovalRules": "在仪表板中编辑审批规则",
+  "cmd.routing": "选择模型路由配置"
 }

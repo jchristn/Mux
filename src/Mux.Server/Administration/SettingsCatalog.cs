@@ -82,6 +82,8 @@ namespace Mux.Server.Administration
                 Int("maxAgentIterations", Live, 1, 1024, s => s.MaxAgentIterations, (s, v) => s.MaxAgentIterations = v, "Most model turns in one run."),
                 Int("maxConcurrency", Live, 1, 32, s => s.MaxConcurrency, (s, v) => s.MaxConcurrency = v, "Most concurrent jobs."),
                 Int("maxTokenBudget", Live, 0, 1000000000, s => s.MaxTokenBudget ?? 0, (s, v) => s.MaxTokenBudget = v > 0 ? v : (int?)null, "Token budget per run; 0 means no budget."),
+                Real("limits.maxRunUsd", Live, 0.0, 1000000.0, s => s.Limits.MaxRunUsd ?? 0, (s, v) => s.Limits.MaxRunUsd = v > 0 ? v : (double?)null, "Spend cap per run in US dollars; 0 means no cap. A run that reaches it stops with budget_exceeded."),
+                Real("limits.maxDailyUsd", Live, 0.0, 1000000.0, s => s.Limits.MaxDailyUsd ?? 0, (s, v) => s.Limits.MaxDailyUsd = v > 0 ? v : (double?)null, "Spend cap per local day in US dollars across all runs; 0 means no cap."),
                 Int("toolTimeoutMs", Live, 1000, 300000, s => s.ToolTimeoutMs, (s, v) => s.ToolTimeoutMs = v, "Per-tool timeout in milliseconds."),
                 Int("processTimeoutMs", Live, 1000, 3600000, s => s.ProcessTimeoutMs, (s, v) => s.ProcessTimeoutMs = v, "Per-process timeout in milliseconds."),
                 Flag("autoCompactEnabled", Live, s => s.AutoCompactEnabled, (s, v) => s.AutoCompactEnabled = v, "Compact the conversation automatically near the context limit.", null),
@@ -118,6 +120,12 @@ namespace Mux.Server.Administration
                 Flag("context.summaryCacheEnabled", Live, s => s.Context.SummaryCacheEnabled, (s, v) => s.Context.SummaryCacheEnabled = v, "Cache large-file summaries.", null),
                 Int("context.summaryCacheRetentionDays", Live, 1, 365, s => s.Context.SummaryCacheRetentionDays, (s, v) => s.Context.SummaryCacheRetentionDays = v, "Days a cached summary is kept."),
 
+                Text("verify.command", Live, s => s.Verify.Command ?? String.Empty, (s, v) => s.Verify.Command = v, "Command run after a run that changed files (for example dotnet test); empty turns verify off.", SettingsTextFormatEnum.Any, null),
+                Int("verify.maxAttempts", Live, 0, VerifySettings.MaxAttemptsLimit, s => s.Verify.MaxAttempts, (s, v) => s.Verify.MaxAttempts = v, "Times a failing verify is handed back to the model in one run; 0 only reports it."),
+                Int("verify.timeoutMs", Live, VerifySettings.MinTimeoutMs, VerifySettings.MaxTimeoutMs, s => s.Verify.TimeoutMs, (s, v) => s.Verify.TimeoutMs = v, "How long the verify command may run, in milliseconds."),
+                Int("verify.outputBytes", Live, VerifySettings.MinOutputBytes, VerifySettings.MaxOutputBytes, s => s.Verify.OutputBytes, (s, v) => s.Verify.OutputBytes = v, "Most verify output handed to the model, in characters."),
+                Choice("update.autoCheck", Live, new[] { UpdateSettings.AutoCheckAuto, UpdateSettings.AutoCheckOn, UpdateSettings.AutoCheckOff }, s => s.Update.AutoCheck, (s, v) => s.Update.AutoCheck = v, "When mux looks for a new release once a day: auto (one-line installs only), on, or off. MUX_NO_UPDATE=1 turns it off."),
+
                 Text("rest.hostname", Restart, s => s.Rest.Hostname, (s, v) => s.Rest.Hostname = v.Trim(), "Bind address; 127.0.0.1 keeps the server on this machine.", SettingsTextFormatEnum.Hostname, "MUX_REST_HOST"),
                 new SettingsField("rest.port", SettingsFieldTypeEnum.Integer, Restart, s => (long)s.Rest.Port, (s, v) => s.Rest.Port = (int)Convert.ToInt64(v, System.Globalization.CultureInfo.InvariantCulture), "Listener port.", minimum: 1, maximum: 65535, environmentVariable: "MUX_REST_PORT"),
                 Flag("rest.ssl", Restart, s => s.Rest.Ssl, (s, v) => s.Rest.Ssl = v, "Whether the listener uses TLS.", null),
@@ -131,6 +139,15 @@ namespace Mux.Server.Administration
                 Flag("telemetry.enabled", Restart, s => s.Telemetry.Enabled, (s, v) => s.Telemetry.Enabled = v, "Record usage telemetry in usage.db.", "MUX_TELEMETRY_ENABLED"),
                 Int("telemetry.retentionDays", Restart, 0, 3650, s => s.Telemetry.RetentionDays, (s, v) => s.Telemetry.RetentionDays = v, "Days usage is kept; 0 keeps it forever."),
                 Flag("telemetry.pricingEnabled", Restart, s => s.Telemetry.PricingEnabled, (s, v) => s.Telemetry.PricingEnabled = v, "Estimate cost from the pricing table.", null),
+
+                Choice("pricing.source", Live, Mux.Core.Pricing.PricingProviderRegistry.Default.Names.ToArray(), s => s.Pricing.Source, (s, v) => s.Pricing.Source = v, "Where usage cost comes from: file (pricing.json) or a pricing provider such as weathertop."),
+                Int("pricing.refreshHours", Live, PricingSettings.MinRefreshHours, PricingSettings.MaxRefreshHours, s => s.Pricing.RefreshHours, (s, v) => s.Pricing.RefreshHours = v, "Hours before a provider's cached prices are refreshed."),
+                Flag("pricing.overridesWin", Live, s => s.Pricing.OverridesWin, (s, v) => s.Pricing.OverridesWin = v, "Let prices you set in pricing.json win over the provider's.", null),
+                Flag("pricing.autoRefresh", Live, s => s.Pricing.AutoRefresh, (s, v) => s.Pricing.AutoRefresh = v, "Refresh stale provider prices in the background.", null),
+                Text("pricing.weathertop.baseUrl", Live, s => s.Pricing.Weathertop.BaseUrl, (s, v) => s.Pricing.Weathertop.BaseUrl = v, "Weathertop service URL (self-hosted instances work).", SettingsTextFormatEnum.Url, null),
+                new SettingsField("pricing.weathertop.providers", SettingsFieldTypeEnum.StringList, Live, s => new List<string>(s.Pricing.Weathertop.Providers), (s, v) => s.Pricing.Weathertop.Providers = new List<string>((List<string>)v!), "Weathertop providers to read, in preference order."),
+                Int("pricing.weathertop.timeoutSeconds", Live, 1, 300, s => s.Pricing.Weathertop.TimeoutSeconds, (s, v) => s.Pricing.Weathertop.TimeoutSeconds = v, "Seconds one Weathertop request may take."),
+                Int("pricing.weathertop.maxRetryAfterSeconds", Live, 0, 120, s => s.Pricing.Weathertop.MaxRetryAfterSeconds, (s, v) => s.Pricing.Weathertop.MaxRetryAfterSeconds = v, "Longest Retry-After wait honored on a 429, in seconds."),
 
                 Flag("observability.enabled", Restart, s => s.Observability.Enabled, (s, v) => s.Observability.Enabled = v, "Export OpenTelemetry signals.", "MUX_OBSERVABILITY_ENABLED"),
                 Text("observability.serviceName", Restart, s => s.Observability.ServiceName, (s, v) => s.Observability.ServiceName = v, "OpenTelemetry service name.", SettingsTextFormatEnum.NotBlank, "MUX_OTEL_SERVICE_NAME"),

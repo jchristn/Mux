@@ -8,6 +8,19 @@
 
 ## Install
 
+The quickest way, with no .NET SDK needed (it installs a released build of the `mux` command for your user):
+
+```bash
+curl -fsSL https://usemux.ai/install.sh | sh        # macOS and Linux
+```
+
+```powershell
+irm https://usemux.ai/install.ps1 | iex             # Windows (PowerShell)
+```
+
+See [INSTALL.md](../INSTALL.md) for what the script does, its options, and the full installers (desktop app and tray
+agent included).
+
 From source:
 
 ```bash
@@ -133,7 +146,7 @@ mux print --output-format json --yolo "read README.md and summarize it" | jq
 
 Rules worth knowing up front:
 
-- **Text answers stay clean on `stdout`** — they never include statistics inline. Add `--stats` to print a
+- **Text answers stay clean on `stdout`**: they never include statistics inline. Add `--stats` to print a
   one-line token summary to **stderr** (`stdout` remains exactly the answer, safe to pipe).
 - **`json` and `jsonl` include token usage by default**; add `--no-stats` to omit it.
 - `--buffer` (alias `--no-stream`) only affects `text`; `json` is always one object, `jsonl` always streams.

@@ -103,6 +103,7 @@ namespace Mux.Server.Runs
             Action<RunHandle>? watcher = null;
             Action<string>? sessionsListener = null;
             Action<string>? transcriptListener = null;
+            Action<SessionRewoundNotice>? rewindListener = null;
             Action<string>? configListener = null;
 
             void Attach(RunHandle handle, bool closeOnComplete)
@@ -152,6 +153,12 @@ namespace Mux.Server.Runs
                         _Runs.NotifyTranscriptChanged(changed);
                         _Runs.NotifySessionsChanged(changed);
                     }
+                    else if (action == "notify_rewound")
+                    {
+                        // An in-process surface cut a session's conversation back (/retry, /undo --conversation).
+                        // session_rewound reaches the session's viewers, then transcript_changed and sessions_changed.
+                        _Runs.NotifySessionRewound(new SessionRewoundNotice { SessionId = frame.SessionId ?? string.Empty, MessageCount = frame.MessageCount, RemovedCount = frame.RemovedCount, FilesRestored = frame.FilesRestored });
+                    }
                     else if (action == "subscribe" && frame.All && sessionsListener == null)
                     {
                         // Global list-change notifications: refresh a surface's conversation list whenever any
@@ -181,7 +188,7 @@ namespace Mux.Server.Runs
                         else if (!string.IsNullOrWhiteSpace(frame.SessionId))
                         {
                             // Session-scoped ("mirror on by default"): attach to any run already in flight for
-                            // the session, and to future runs as they start — without erroring when the session
+                            // the session, and to future runs as they start, without erroring when the session
                             // is idle. The socket stays open across runs until the client disconnects.
                             subscribed = true;
                             string targetSession = frame.SessionId!;
@@ -199,7 +206,7 @@ namespace Mux.Server.Runs
                             };
                             _Runs.RunRegistered += watcher;
 
-                            // Also reload on a transcript change that carried no run through this hub — an
+                            // Also reload on a transcript change that carried no run through this hub, an
                             // in-process surface's turn, or a bare session upsert. This is the signal a viewer
                             // needs when the writer did not stream a run here.
                             transcriptListener = sid =>
@@ -210,6 +217,16 @@ namespace Mux.Server.Runs
                                 }
                             };
                             _Runs.AddTranscriptListener(transcriptListener);
+
+                            // A rewind (a shorter conversation) is announced before its transcript_changed.
+                            rewindListener = notice =>
+                            {
+                                if (string.Equals(notice.SessionId, targetSession, StringComparison.Ordinal))
+                                {
+                                    _ = SafeSendAsync(session, sendLock, notice.ToFrameJson(), ctx.Token);
+                                }
+                            };
+                            _Runs.AddRewindListener(rewindListener);
                         }
                     }
                     else if (action == "approve" && _Policy != null && !_Policy.AllowsApprovalDecision(relayed))
@@ -259,6 +276,18 @@ namespace Mux.Server.Runs
                             materialized.ApplyEnvelope(frame.Frame);
                         }
                     }
+                    else if (action == "steer")
+                    {
+                        // Same rules as POST /v3.0/api/runs/{runId}/steer; a refusal comes back as an error frame.
+                        try
+                        {
+                            new Mux.Server.Routes.RunSteerRoutes(_Runs).Post(frame.RunId ?? string.Empty, frame.Text, "websocket");
+                        }
+                        catch (MuxApiException ex)
+                        {
+                            await SafeSendAsync(session, sendLock, ErrorFrame(ex.ErrorCode, ex.Message, requestId, ex.DetailCode), ctx.Token).ConfigureAwait(false);
+                        }
+                    }
                     else if (action != "subscribe" && action != "approve" && action != "publish")
                     {
                         await SafeSendAsync(session, sendLock, ErrorFrame(ErrorCodes.BadRequest, "Unknown action '" + action + "'.", requestId, null), ctx.Token).ConfigureAwait(false);
@@ -288,6 +317,11 @@ namespace Mux.Server.Runs
                 if (transcriptListener != null)
                 {
                     _Runs.RemoveTranscriptListener(transcriptListener);
+                }
+
+                if (rewindListener != null)
+                {
+                    _Runs.RemoveRewindListener(rewindListener);
                 }
 
                 if (configListener != null)
@@ -377,7 +411,7 @@ namespace Mux.Server.Runs
             }
             catch (Exception)
             {
-                // Best-effort — the connection may already be gone.
+                // Best-effort, the connection may already be gone.
             }
             finally
             {
@@ -399,8 +433,7 @@ namespace Mux.Server.Runs
 
         private static string NormalizeDecision(string? decision)
         {
-            string verdict = (decision ?? "n").Trim().ToLowerInvariant();
-            return verdict == "y" || verdict == "always" ? verdict : "n";
+            return Mux.Core.Approvals.ApprovalResponseParser.NormalizeRemote(decision);
         }
 
         private string ConnectedFrame()

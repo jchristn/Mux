@@ -21,6 +21,7 @@ import { useLiveReload } from '../../hooks/useLiveReload';
 import { useLocale } from '../../i18n/runtime';
 import { rangeToParams, type RangeId } from '../../lib/activityRange';
 import { formatDuration, formatNumber, formatRelativeTime } from '../../lib/format';
+import { UpdateBanner } from './UpdateBanner';
 
 interface Panel<T> {
   data: T | null;
@@ -80,6 +81,7 @@ export function HomePage() {
   return (
     <div className="page home">
       <PageHeader title={t('home.title')} subtitle={t('home.subtitle')} />
+      <UpdateBanner />
       {anyFailed ? <ErrorBanner title={t('home.partialFailure')} error={overview.error ?? summary.error ?? failures.error ?? day.error} onRetry={load} /> : null}
 
       <div className="kpis" data-testid="home-kpis">

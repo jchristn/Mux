@@ -4,6 +4,7 @@ namespace Mux.Cli.Commands
     using System.Collections.Generic;
     using System.Globalization;
     using System.IO;
+    using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using Mux.Core.Enums;
@@ -154,6 +155,11 @@ namespace Mux.Cli.Commands
         /// <returns>The exit code.</returns>
         public async Task<int> RunAsync(string[] args, CancellationToken cancellationToken)
         {
+            if (args.Length > 0 && string.Equals(args[0], "import", StringComparison.OrdinalIgnoreCase))
+            {
+                return await new McpImportCommand().RunAsync(args.Skip(1).ToArray(), cancellationToken).ConfigureAwait(false);
+            }
+
             if (!TryParse(args, out McpServeArguments? parsed, out string error) || parsed == null)
             {
                 Console.Error.WriteLine(error);

@@ -67,6 +67,38 @@ export interface SessionMetadataPatch {
   removeTagKeys?: string[] | null;
 }
 
+/** SessionRetryRequest (schema `SessionRetryRequest`). */
+export interface SessionRetryRequest {
+  /** Replacement prompt text; null or blank reruns the last prompt. */
+  prompt?: string | null;
+  /** Restore the files the last turn changed (git work trees only). Null or omitted means true. */
+  restoreFiles?: boolean | null;
+}
+
+/** SessionRetryResult (schema `SessionRetryResult`). */
+export interface SessionRetryResult {
+  /** The session. */
+  sessionId: string;
+  /** The prompt to run again: the edited text, or the original. */
+  prompt: string;
+  /** The last turn's prompt as it was saved. */
+  originalPrompt: string;
+  /** Messages before the rewind. */
+  messagesBefore: number;
+  /** Messages after the rewind. */
+  messagesAfter: number;
+  /** Messages cut. */
+  removedCount: number;
+  /** Whether the working directory is a git work tree, so files can be restored. */
+  isRepository: boolean;
+  /** Whether the files were restored to the state before the last turn. */
+  filesRestored: boolean;
+  /** True when the newest checkpoint belongs to a different turn, so the files were left alone. */
+  filesSkipped: boolean;
+  /** The conversation after the rewind, oldest first: send it with the prompt. */
+  messages: ChatMessageDto[];
+}
+
 /** A saved conversation to create or replace. */
 export interface SessionSaveRequest {
   /** On create only: an id to use instead of a new `ses_` id. Ignored on replace. */

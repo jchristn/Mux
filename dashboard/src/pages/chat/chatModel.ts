@@ -34,7 +34,7 @@ export interface Attachment {
 }
 
 export type ChatItem =
-  | { kind: 'user'; id: string; text: string; files?: string[] }
+  | { kind: 'user'; id: string; text: string; files?: string[]; steering?: boolean }
   | {
       kind: 'assistant';
       id: string;
@@ -63,7 +63,11 @@ export type ChatItem =
       toolName: string;
       args: string;
       seconds: number;
-      status: 'pending' | 'y' | 'always' | 'n' | 'closed';
+      /** The approval-rule pattern an "always allow this pattern" answer saves, or null when the tool has none. */
+      suggestedPattern: string | null;
+      /** The approval rule that asked for this prompt, for example `#2 ask read_file ".env*" (user)`, or null. */
+      matchedRule: string | null;
+      status: 'pending' | 'y' | 'always' | 'always-tool' | 'always-pattern' | 'n' | 'closed';
     }
   | {
       kind: 'question';
@@ -89,7 +93,13 @@ export type ChatItem =
       status: 'pending' | 'accepted' | 'rejected';
     }
   | { kind: 'tasks'; id: string; runId: string; tasks: TaskItem[]; completed: number; total: number }
-  | { kind: 'attachments'; id: string; runId: string; attached: Attachment[]; skipped: { path: string; reason: string }[] }
+  | {
+      kind: 'attachments';
+      id: string;
+      runId: string;
+      attached: Attachment[];
+      skipped: { path: string; reason: string }[];
+    }
   | { kind: 'notice'; id: string; tone: 'info' | 'warning'; text: NoticeText }
   | { kind: 'raw'; id: string; text: string }
   | { kind: 'error'; id: string; runId: string; code: string; message: string; retryable: boolean };
@@ -169,7 +179,8 @@ function closeRun(items: ChatItem[], runId: string): ChatItem[] {
     if (item.kind === 'assistant' && item.streaming) return { ...item, streaming: false };
     if (item.kind === 'approval' && item.status === 'pending') return { ...item, status: 'closed' };
     if (item.kind === 'question' && item.status === 'pending') return { ...item, status: 'closed' };
-    if (item.kind === 'tool' && (item.status === 'proposed' || item.status === 'running')) return { ...item, status: 'failed' };
+    if (item.kind === 'tool' && (item.status === 'proposed' || item.status === 'running'))
+      return { ...item, status: 'failed' };
     return item;
   });
 }
@@ -188,33 +199,65 @@ export function applyFrame(state: ChatState, frame: StreamFrame, fallbackRunId: 
     case 'tool_call_proposed': {
       const call = (frame.toolCall ?? {}) as Record<string, unknown>;
       const id = str(call.id) || nextId('t');
-      const closed = update(items, 'assistant', (a) => a.runId === runId && a.streaming, (a) => ({ ...a, streaming: false }));
+      const closed = update(
+        items,
+        'assistant',
+        (a) => a.runId === runId && a.streaming,
+        (a) => ({ ...a, streaming: false }),
+      );
       const base = closed ?? items;
       if (base.some((i) => i.kind === 'tool' && i.id === id)) return { ...state, items: base };
       return {
         ...state,
-        items: [...base, { kind: 'tool', id, runId, name: str(call.name), args: parseArgs(call.arguments), status: 'proposed' }],
+        items: [
+          ...base,
+          { kind: 'tool', id, runId, name: str(call.name), args: parseArgs(call.arguments), status: 'proposed' },
+        ],
       };
     }
     case 'tool_call_approved': {
-      const next = update(items, 'tool', (t) => t.id === str(frame.toolCallId), (t) => ({ ...t, status: 'running' }));
+      const next = update(
+        items,
+        'tool',
+        (t) => t.id === str(frame.toolCallId),
+        (t) => ({ ...t, status: 'running' }),
+      );
       return next ? { ...state, items: next } : state;
     }
     case 'tool_call_completed': {
       const result = (frame.result ?? {}) as Record<string, unknown>;
       const status = result.success === false ? 'failed' : 'succeeded';
       const id = str(frame.toolCallId);
-      const next = update(items, 'tool', (t) => t.id === id, (t) => ({
-        ...t,
-        status,
-        result: result.content,
-        elapsedMs: num(frame.elapsedMs),
-      }));
+      const next = update(
+        items,
+        'tool',
+        (t) => t.id === id,
+        (t) => ({
+          ...t,
+          status,
+          result: result.content,
+          elapsedMs: num(frame.elapsedMs),
+        }),
+      );
       const done = next ?? [
         ...items,
-        { kind: 'tool', id, runId, name: str(frame.toolName), args: null, status, result: result.content, elapsedMs: num(frame.elapsedMs) },
+        {
+          kind: 'tool',
+          id,
+          runId,
+          name: str(frame.toolName),
+          args: null,
+          status,
+          result: result.content,
+          elapsedMs: num(frame.elapsedMs),
+        },
       ];
-      const settled = update(done, 'approval', (a) => a.toolCallId === id && a.status === 'pending', (a) => ({ ...a, status: 'closed' }));
+      const settled = update(
+        done,
+        'approval',
+        (a) => a.toolCallId === id && a.status === 'pending',
+        (a) => ({ ...a, status: 'closed' }),
+      );
       return { ...state, items: settled ?? done };
     }
     case 'approval_requested':
@@ -230,6 +273,8 @@ export function applyFrame(state: ChatState, frame: StreamFrame, fallbackRunId: 
             toolName: str(frame.toolName),
             args: str(frame.arguments),
             seconds: num(frame.toolAutoApproveSeconds),
+            suggestedPattern: typeof frame.suggestedPattern === 'string' && frame.suggestedPattern ? frame.suggestedPattern : null,
+            matchedRule: typeof frame.matchedRule === 'string' && frame.matchedRule ? frame.matchedRule : null,
             status: 'pending',
           },
         ],
@@ -283,7 +328,12 @@ export function applyFrame(state: ChatState, frame: StreamFrame, fallbackRunId: 
           }))
         : [];
       const change = { tasks, completed: num(frame.completedCount), total: num(frame.totalCount) };
-      const next = update(items, 'tasks', (t) => t.runId === runId, (t) => ({ ...t, ...change }));
+      const next = update(
+        items,
+        'tasks',
+        (t) => t.runId === runId,
+        (t) => ({ ...t, ...change }),
+      );
       return { ...state, items: next ?? [...items, { kind: 'tasks', id: nextId('tp'), runId, ...change }] };
     }
     case 'attachments_resolved': {
@@ -312,16 +362,56 @@ export function applyFrame(state: ChatState, frame: StreamFrame, fallbackRunId: 
             kind: 'notice',
             id: nextId('n'),
             tone: 'info',
-            text: { key: 'chat.compacted', values: { before: num(frame.messagesBefore), after: num(frame.messagesAfter) } },
+            text: {
+              key: 'chat.compacted',
+              values: { before: num(frame.messagesBefore), after: num(frame.messagesAfter) },
+            },
           },
         ],
       };
+    case 'run_steered':
+      // A message sent into the running turn reached the model: show it where the model read it.
+      return { ...state, items: [...items, { kind: 'user', id: nextId('u'), text: str(frame.text), steering: true }] };
+    case 'verify_started':
+      return {
+        ...state,
+        items: [
+          ...items,
+          {
+            kind: 'notice',
+            id: nextId('n'),
+            tone: 'info',
+            text: { key: 'chat.verifyStarted', values: { command: str(frame.command), attempt: num(frame.attempt) } },
+          },
+        ],
+      };
+    case 'verify_completed': {
+      const outcome = str(frame.outcome);
+      const key =
+        outcome === 'passed'
+          ? 'chat.verifyPassed'
+          : outcome === 'handed_back'
+            ? 'chat.verifyHandedBack'
+            : outcome === 'limit_reached'
+              ? 'chat.verifyLimitReached'
+              : 'chat.verifyReported';
+      const values = { command: str(frame.command), exitCode: num(frame.exitCode), attempt: num(frame.attempt) };
+      return {
+        ...state,
+        items: [
+          ...items,
+          { kind: 'notice', id: nextId('n'), tone: outcome === 'passed' ? 'info' : 'warning', text: { key, values } },
+        ],
+      };
+    }
     case 'error': {
       const code = str(frame.code) || str(frame.errorCode) || 'UpstreamError';
       const message = str(frame.message);
       const item: ChatItem = { kind: 'error', id: nextId('e'), runId, code, message, retryable: true };
       // The stream repeats a failed run's agent error as its terminal error ("The model backend failed: ...").
-      const repeat = items.findIndex((i) => i.kind === 'error' && i.runId === runId && !!i.message && message.endsWith(i.message));
+      const repeat = items.findIndex(
+        (i) => i.kind === 'error' && i.runId === runId && !!i.message && message.endsWith(i.message),
+      );
       if (repeat >= 0) {
         const next = items.slice();
         next[repeat] = item;
@@ -333,11 +423,30 @@ export function applyFrame(state: ChatState, frame: StreamFrame, fallbackRunId: 
       const stats = (frame.stats ?? null) as ChatStats | null;
       const model = str(frame.model);
       // Errors inside a turn that still completed (a denied tool, a failed call the model recovered from) are warnings.
-      let closed = closeRun(items, runId).map((i) => (i.kind === 'error' && i.runId === runId ? { ...i, retryable: false } : i));
-      const withStats = update(closed, 'assistant', (a) => a.runId === runId, (a) => ({ ...a, model, stats }));
+      let closed = closeRun(items, runId).map((i) =>
+        i.kind === 'error' && i.runId === runId ? { ...i, retryable: false } : i,
+      );
+      const withStats = update(
+        closed,
+        'assistant',
+        (a) => a.runId === runId,
+        (a) => ({ ...a, model, stats }),
+      );
       if (withStats) closed = withStats;
       else if (str(frame.content)) {
-        closed = [...closed, { kind: 'assistant', id: nextId('a'), runId, text: str(frame.content), thinking: '', streaming: false, model, stats }];
+        closed = [
+          ...closed,
+          {
+            kind: 'assistant',
+            id: nextId('a'),
+            runId,
+            text: str(frame.content),
+            thinking: '',
+            streaming: false,
+            model,
+            stats,
+          },
+        ];
       }
       return { ...state, items: closed, run: null, lastStats: stats ? { model, stats } : state.lastStats };
     }
@@ -348,7 +457,10 @@ export function applyFrame(state: ChatState, frame: StreamFrame, fallbackRunId: 
     case 'run_canceled':
       return {
         ...state,
-        items: [...closeRun(items, runId), { kind: 'notice', id: nextId('n'), tone: 'info', text: { key: 'chat.stopped' } }],
+        items: [
+          ...closeRun(items, runId),
+          { kind: 'notice', id: nextId('n'), tone: 'info', text: { key: 'chat.stopped' } },
+        ],
         run: null,
       };
     case 'run_started':
@@ -377,7 +489,7 @@ export function fromTranscript(messages: ChatMessageDto[]): ChatItem[] {
   for (const m of messages) {
     const role = (m.role || '').toLowerCase();
     if (role === 'user') {
-      items.push({ kind: 'user', id: nextId('u'), text: m.content });
+      items.push(m.steering ? { kind: 'user', id: nextId('u'), text: m.content, steering: true } : { kind: 'user', id: nextId('u'), text: m.content });
     } else if (role === 'assistant') {
       if (m.content || m.reasoning) {
         items.push({
@@ -393,7 +505,14 @@ export function fromTranscript(messages: ChatMessageDto[]): ChatItem[] {
       }
       for (const call of m.toolCalls ?? []) {
         tools.set(call.id, items.length);
-        items.push({ kind: 'tool', id: call.id, runId: '', name: call.name, args: parseArgs(call.arguments), status: 'succeeded' });
+        items.push({
+          kind: 'tool',
+          id: call.id,
+          runId: '',
+          name: call.name,
+          args: parseArgs(call.arguments),
+          status: 'succeeded',
+        });
       }
     } else if (role === 'tool') {
       const index = m.toolCallId ? tools.get(m.toolCallId) : undefined;
@@ -414,4 +533,12 @@ export function historyFromItems(items: ChatItem[]): ChatMessage[] {
     else if (item.kind === 'assistant' && item.text) out.push({ role: 'assistant', content: item.text });
   }
   return out;
+}
+
+/** A decision on an approval card: once, for the run, save a tool rule, save a pattern rule, or deny. */
+export type Decision = 'y' | 'always' | 'always-tool' | 'always-pattern' | 'n';
+
+/** The verdict a decision sends: `always-pattern` carries the suggested pattern so the machine saves exactly what was shown. */
+export function verdictFor(decision: Decision, suggestedPattern: string | null): string {
+  return decision === 'always-pattern' && suggestedPattern ? 'always-pattern:' + suggestedPattern : decision;
 }

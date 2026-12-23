@@ -944,9 +944,8 @@ namespace Mux.Core.Jobs
 
         private static void ApplyLeaseWaitState(Job job, bool waiting)
         {
-            // Conditional transitions so a lease-wait flip can never clobber a concurrent
-            // cancellation/terminal state. Not published as a manager event; the transition is
-            // observable via Job.State and the lease's holder/waiter lists.
+            // Conditional transitions so a lease-wait flip never clobbers a concurrent cancellation or terminal
+            // state. Not a manager event; observable via Job.State and the lease's holder and waiter lists.
             if (waiting)
             {
                 job.TrySetAwaitingWriteLease();
@@ -976,11 +975,11 @@ namespace Mux.Core.Jobs
 
         private static AgentLoopOptions CloneOptionsForJob(AgentLoopOptions templateOptions, Job job)
         {
-            AgentLoopOptions options = new AgentLoopOptions(templateOptions.Endpoint)
+            return new AgentLoopOptions(templateOptions.Endpoint)
             {
                 ConversationHistory = job.ConversationHistory,
                 SystemPrompt = templateOptions.SystemPrompt,
-                ApprovalPolicy = job.ApprovalPolicy,
+                ApprovalPolicy = job.ApprovalPolicy, ApprovalRules = templateOptions.ApprovalRules, ApprovalRulePersister = templateOptions.ApprovalRulePersister,
                 WorkingDirectory = templateOptions.WorkingDirectory,
                 MaxIterations = templateOptions.MaxIterations,
                 Verbose = templateOptions.Verbose,
@@ -1008,6 +1007,8 @@ namespace Mux.Core.Jobs
                 ReviewPlanFunc = templateOptions.ReviewPlanFunc,
                 PlanMode = job.PlanMode,
                 Hooks = templateOptions.Hooks,
+                Verify = templateOptions.Verify, Routing = job.Routing ?? templateOptions.Routing,
+                Steering = job.Steering,
                 ExternalToolExecutor = templateOptions.ExternalToolExecutor,
                 OnRetry = templateOptions.OnRetry,
                 MuxSettings = templateOptions.MuxSettings,
@@ -1016,8 +1017,6 @@ namespace Mux.Core.Jobs
                 UsageCallKind = templateOptions.UsageCallKind,
                 SessionId = job.EffectiveSessionId
             };
-
-            return options;
         }
 
         private static async IAsyncEnumerable<AgentEvent> RunAgentLoopAsync(

@@ -29,6 +29,10 @@ export interface MirrorHandlers {
      * one that did not stream a run through this hub). Reload the open transcript. */
     onTranscriptChanged?: () => void;
 
+    /** The subscribed session's conversation was cut back by a rewind (`session_rewound`: `/retry` or
+     * `/undo --conversation` on any surface). Replace the open transcript. */
+    onSessionRewound?: () => void;
+
     /** The hub reported a configuration change (`endpoints_changed` or `config_changed`; only in `all` mode).
      * Reload what shows that configuration. */
     onConfigChanged?: (event: ConfigChangeEvent) => void;
@@ -138,6 +142,11 @@ export class MirrorClient {
 
         if (obj.eventType === 'sessions_changed') {
             this.handlers?.onSessionsChanged?.(typeof obj.sessionId === 'string' ? obj.sessionId : '');
+            return;
+        }
+
+        if (obj.eventType === 'session_rewound') {
+            this.handlers?.onSessionRewound?.();
             return;
         }
 

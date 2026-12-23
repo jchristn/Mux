@@ -153,6 +153,12 @@ namespace Mux.Core.Telemetry
         public string? AppliedReasoningEffort { get; set; }
 
         /// <summary>
+        /// The routing rule that chose the endpoint for this call (its name, <c>rule N</c>, or <c>default</c>), or null
+        /// when routing was off.
+        /// </summary>
+        public string? RoutingRule { get; set; }
+
+        /// <summary>
         /// Whether the call succeeded.
         /// </summary>
         public bool Success { get; set; } = true;
@@ -190,7 +196,7 @@ namespace Mux.Core.Telemetry
 
         /// <summary>
         /// Builds a usage event for one completed (or errored) model call from the endpoint plus the client's
-        /// last-call metrics and usage — the mapping the agent loop and the server chat routes previously each
+        /// last-call metrics and usage, the mapping the agent loop and the server chat routes previously each
         /// hand-rolled. Callers set any additional context (run/session/job ids, project, iteration, error
         /// code) on the returned instance.
         /// </summary>

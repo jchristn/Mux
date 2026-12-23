@@ -59,6 +59,8 @@ export const core = {
     hooks: '钩子',
     commands: '命令',
     keybindings: '快捷键',
+    approvalRules: '审批规则',
+    routing: '模型路由',
     skills: '技能',
     memory: '记忆',
     worktrees: '工作树',

@@ -41,8 +41,7 @@ export const workspaceSessions = {
     settings: 'Impostazioni della memoria',
     enabled: 'Memoria attiva',
     disabled: 'Memoria disattivata',
-    disabledHint:
-      'La memoria è disattivata in Impostazioni, quindi le memorie salvate non vengono offerte al modello.',
+    disabledHint: 'La memoria è disattivata in Impostazioni, quindi le memorie salvate non vengono offerte al modello.',
     projectFolder: 'Cartella del progetto',
     projectKey: 'Chiave del progetto',
     add: 'Aggiungi memoria',
@@ -63,7 +62,8 @@ export const workspaceSessions = {
     descriptionHint: 'Una riga mostrata al modello. Lascia vuoto per usare la prima riga del contenuto.',
     contentRequired: 'Inserisci il contenuto o una descrizione.',
     empty: 'Ancora nessuna memoria',
-    emptyBody: "Aggiungi un'informazione che mux deve ricordare, oppure chiedi a mux di ricordare qualcosa durante una chat.",
+    emptyBody:
+      "Aggiungi un'informazione che mux deve ricordare, oppure chiedi a mux di ricordare qualcosa durante una chat.",
     deleteBody: "mux non ricorderà più {{name}}. L'operazione non può essere annullata.",
   },
 };

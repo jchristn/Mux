@@ -6,6 +6,7 @@ namespace Mux.Desktop.Shell
     using System.Threading.Tasks;
     using Mux.Core.Models;
     using Mux.Core.Settings;
+    using Mux.Core.Setup;
     using Mux.Desktop.Services;
     using Mux.Desktop.Views;
 
@@ -47,10 +48,14 @@ namespace Mux.Desktop.Shell
                 new PaletteCommand(_Shell.L("main.palette.localServer"), _Shell.L("main.palette.localServer.desc"), OpenLocalServerWindow),
                 new PaletteCommand(_Shell.L("main.palette.muxCloud"), _Shell.L("main.palette.muxCloud.desc"), OpenMuxCloudWindow),
                 new PaletteCommand(_Shell.L("main.palette.keybindings"), _Shell.L("main.palette.keybindings.desc"), OpenKeybindingsWindow),
+                new PaletteCommand(_Shell.L("main.palette.permissions"), _Shell.L("main.palette.permissions.desc"), OpenApprovalRulesWindow),
+                new PaletteCommand(_Shell.L("main.palette.routing"), _Shell.L("main.palette.routing.desc"), OpenRoutingWindow),
                 new PaletteCommand(_Shell.L("main.palette.undo"), _Shell.L("main.palette.undo.desc"), () => _ = _Shell.TurnController.UndoLastTurnAsync()),
                 new PaletteCommand(_Shell.L("main.palette.redo"), _Shell.L("main.palette.redo.desc"), () => _ = _Shell.TurnController.RedoLastUndoAsync()),
+                new PaletteCommand(_Shell.L("main.palette.retry"), _Shell.L("main.palette.retry.desc"), () => _ = _Shell.TurnController.Rewind.RetryAsync(string.Empty)),
                 new PaletteCommand(_Shell.L("main.palette.reasoning"), _Shell.L("main.palette.reasoning.desc"), _Shell.ModelController.OpenEffortPicker),
                 new PaletteCommand(_Shell.L("main.palette.settings"), _Shell.L("main.palette.settings.desc"), OpenSettingsWindow),
+                new PaletteCommand(_Shell.L("main.palette.checkUpdates"), _Shell.L("main.palette.checkUpdates.desc"), CheckForUpdates),
                 new PaletteCommand(_Shell.L("main.palette.about"), _Shell.L("main.palette.about.desc"), OpenAboutWindow)
             };
 
@@ -244,9 +249,47 @@ namespace Mux.Desktop.Shell
             _Shell.ReloadKeybindings();
         }
 
+        internal void OpenApprovalRulesWindow()
+        {
+            ApprovalRulesWindow window = new ApprovalRulesWindow();
+            _Shell.ConfigWatch.Track(window, "settings", window.ReloadFromDisk);
+            _ = window.ShowDialog(_Shell);
+        }
+
+        internal void OpenRoutingWindow()
+        {
+            RoutingWindow window = new RoutingWindow();
+            _Shell.ConfigWatch.Track(window, "routing", window.ReloadFromDisk);
+            _Shell.ConfigWatch.Track(window, "settings", window.ReloadFromDisk);
+            _ = window.ShowDialog(_Shell);
+        }
+
         internal void OpenAboutWindow()
         {
             _ = new AboutWindow(_Shell.Localization).ShowDialog(_Shell);
+        }
+
+        // Help, Check for Updates: checks the release feed now and offers the release page. The desktop app never
+        // installs; the page (or the dialog) says how this copy updates.
+        internal void CheckForUpdates()
+        {
+            _ = CheckForUpdatesAsync();
+        }
+
+        private async Task CheckForUpdatesAsync()
+        {
+            try
+            {
+                UpdateCheckResult result = await UpdateNotifier.ForCurrentProcess().CheckNowAsync(CancellationToken.None).ConfigureAwait(true);
+                UpdatePrompt prompt = UpdatePrompt.For(result, _Shell.Localization);
+                string button = prompt.Url != null ? _Shell.L("update.openRelease") : _Shell.L("main.ok");
+                bool confirmed = await new ConfirmDialog(prompt.Title, prompt.Message, button, destructive: false).ShowDialog<bool>(_Shell).ConfigureAwait(true);
+                if (confirmed && prompt.Url != null) BrowserLauncher.OpenUrl(prompt.Url);
+            }
+            catch (Exception ex)
+            {
+                await new ConfirmDialog(_Shell.L("update.failedTitle"), ex.Message, _Shell.L("main.ok"), destructive: false).ShowDialog<bool>(_Shell).ConfigureAwait(true);
+            }
         }
     }
 }

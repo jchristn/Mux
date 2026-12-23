@@ -1,7 +1,7 @@
 {
   "name": "mux-dashboard",
   "private": true,
-  "version": "3.0.0",
+  "version": "3.1.0",
   "type": "module",
   "description": "The mux local web dashboard, embedded in Mux.Server and served at /dashboard.",
   "scripts": {

@@ -16,6 +16,9 @@ namespace Mux.Core.Conversation
         /// <summary>The number of prompts queued behind the running turn.</summary>
         public int Queued { get; set; }
 
+        /// <summary>The number of steering messages waiting to reach the running turn.</summary>
+        public int Steering { get; set; }
+
         /// <summary>The number of completed turns this session.</summary>
         public int Turns { get; set; }
 

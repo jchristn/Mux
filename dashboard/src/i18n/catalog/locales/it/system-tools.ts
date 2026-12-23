@@ -96,8 +96,7 @@ export const systemTools = {
   },
   sync: {
     title: 'Sincronizzazione endpoint',
-    subtitle:
-      "Mantieni uguali gli endpoint dei modelli su ogni macchina collegata al tuo account Mux Cloud.",
+    subtitle: 'Mantieni uguali gli endpoint dei modelli su ogni macchina collegata al tuo account Mux Cloud.',
     notYetTitle: 'La sincronizzazione degli endpoint non è ancora disponibile',
     notYetBody:
       'Questa pagina mostra come funzionerà la sincronizzazione e quali endpoint condividerebbe. I controlli si attiveranno in una versione successiva.',
@@ -109,7 +108,7 @@ export const systemTools = {
     stateOffMeaning: 'La sincronizzazione è disattivata.',
     stateLocked: 'Bloccata',
     stateLockedMeaning:
-      "La sincronizzazione è attiva, ma questa macchina non ha ancora una chiave. Inserisci la passphrase o sbloccala da un altro dispositivo.",
+      'La sincronizzazione è attiva, ma questa macchina non ha ancora una chiave. Inserisci la passphrase o sbloccala da un altro dispositivo.',
     stateSyncing: 'Sincronizzazione',
     stateSyncingMeaning: 'Le modifiche vengono inviate o ricevute.',
     stateUpToDate: 'Aggiornata',

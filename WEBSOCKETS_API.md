@@ -95,6 +95,24 @@ Sent to sockets subscribed to that session. Reload with `GET /v3.0/api/sessions/
 | --- | --- | --- |
 | `sessionId` | string | The session |
 
+### `session_rewound`
+
+A session's conversation was cut back by a rewind: `/retry` or `/undo --conversation` on any surface, or
+`POST /v3.0/api/sessions/{id}/retry`. Sent to sockets subscribed to that session, just before the
+`transcript_changed` that follows every rewind. Replace the shown transcript with `GET /v3.0/api/sessions/{id}`: the
+saved conversation is now shorter than what the client shows, so a client that only appends must drop the cut turn.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `sessionId` | string | The session |
+| `messageCount` | int | Messages in the conversation after the rewind |
+| `removedCount` | int | Messages the rewind cut |
+| `filesRestored` | bool | Whether the files were restored to the state before the cut turn (git work trees only) |
+
+```json
+{ "eventType": "session_rewound", "sessionId": "9f1c...", "messageCount": 4, "removedCount": 2, "filesRestored": true }
+```
+
 ### `endpoints_changed`
 
 The endpoint list in `endpoints.json` changed on disk, whoever changed it: a REST call, the terminal or desktop app,
@@ -124,12 +142,31 @@ matching resource.
 | Field | Type | Description |
 | --- | --- | --- |
 | `change` | string | `changed` or `removed` |
-| `section` | string | `settings`, `mcpServers`, `prompts`, `subagents`, `hooks` (hooks and commands), `keybindings`, `pricing`, or `skills` |
+| `section` | string | `settings`, `mcpServers`, `prompts`, `subagents`, `hooks` (hooks and commands), `keybindings`, `pricing`, `skills`, or `routing` |
 | `file` | string | The file name: `settings.json`, `mcp-servers.json`, `prompts.json`, `system-prompt.md`, `subagents.json`, `hooks.json`, `keybindings.json`, `pricing.json`, or `skills.json` |
 | `recordIds` | string[] | Present only for the files with record ids: the ids of the records added, changed, or removed since the previous frame (compared against a snapshot taken when the first `all` subscriber connected). Empty when the file does not parse or nothing changed. Never carries values |
 
 ```json
 { "eventType": "config_changed", "change": "changed", "section": "mcpServers", "file": "mcp-servers.json", "recordIds": ["mcp_01J..."] }
+```
+
+### `pricing_refreshed`
+
+A pricing refresh finished in the server process: an on-demand `POST /v3.0/api/pricing/refresh`, a switch through
+`PUT /v3.0/api/pricing/source`, or a background refresh of stale provider prices. Sent to sockets that subscribed with
+`all: true`, on success and on failure. The frame carries the outcome only, never prices: reload
+`GET /v3.0/api/pricing/source` and `GET /v3.0/api/pricing/models`.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `source` | string | The pricing source that was refreshed, for example `weathertop` |
+| `success` | boolean | Whether new prices were fetched and cached; on failure the last good prices stay in use |
+| `modelCount` | integer | How many models the new snapshot prices; 0 on failure |
+| `fetchedUtc` | string or null | When the new snapshot was fetched (ISO 8601 UTC); null on failure |
+| `errorCode` | string or null | On failure: `network`, `timeout`, `rate_limited`, `malformed`, `empty`, `http_error`, `io`, `unknown_source`, or a Weathertop code such as `not_ready` |
+
+```json
+{ "eventType": "pricing_refreshed", "source": "weathertop", "success": true, "modelCount": 190, "fetchedUtc": "2026-12-22T09:00:00.0000000Z", "errorCode": null }
 ```
 
 ### `error`
@@ -162,17 +199,22 @@ the `runId` on every frame below is the id the run routes (`/v3.0/api/runs/{runI
 | `assistant_text` | `text` | A token delta of the reply |
 | `assistant_thinking` | `text` | A reasoning delta, when the model streams reasoning |
 | `tool_call_proposed` | `toolCall: { id, name, arguments }` | The model proposed a tool call |
-| `approval_requested` | `runId`, `sessionId`, `toolCallId`, `toolName`, `arguments`, `toolAutoApproveSeconds` | The run is waiting for a decision on a tool call (section 6) |
-| `approval_resolved` | `runId`, `sessionId`, `toolCallId`, `decision` | The pending approval was decided: `y`, `always`, or `n` |
+| `approval_requested` | `runId`, `sessionId`, `toolCallId`, `toolName`, `arguments`, `toolAutoApproveSeconds`, `suggestedPattern`, `matchedRule` | The run is waiting for a decision on a tool call (section 6). `suggestedPattern` is the approval-rule pattern an "always allow this pattern" answer saves, or null; `matchedRule` names the ask rule that asked (`#2 ask read_file ".env*" (user)`), or null |
+| `approval_resolved` | `runId`, `sessionId`, `toolCallId`, `decision` | The pending approval was decided: `y`, `always`, `always-tool`, `always-pattern[:<glob>]`, or `n` |
 | `ask_user` | `runId`, `sessionId`, `questionId`, `question`, `kind` (`choice` or `confirm`), `options: [ { label, description } ]`, `multiSelect`, `allowOther`, `allowSkip`, `timeoutSeconds` | The model asked the user a question and the run is waiting (section 6a) |
 | `ask_user_resolved` | `runId`, `sessionId`, `questionId`, `dismissed` | The question was answered, skipped, or timed out |
-| `tool_call_approved` | `toolCallId` | The tool call will run |
+| `tool_call_approved` | `toolCallId`, and when present `matchedRule`, `savedRule`, `saveError` | The tool call will run. `matchedRule` names the approval rule that decided it (`#2 allow run_process "dotnet test *" (user)`), `savedRule` the rule an always answer saved, `saveError` why saving failed |
 | `tool_call_completed` | `toolCallId`, `toolName`, `elapsedMs`, `result: { success, ... }` | The tool finished |
 | `heartbeat` | `stepNumber` | Progress marker while tools run |
 | `context_status` | `estimatedTokens`, `usableInputLimit`, `remainingTokens`, `remainingPercent`, `warningLevel` | Context window usage |
 | `context_compacted` | `strategy`, `messagesBefore`, `messagesAfter`, `estimatedTokensBefore`, `estimatedTokensAfter` | History was compacted |
 | `task_plan_updated` | `changeKind`, `changedTaskId`, `totalCount`, `completedCount`, `tasks` | The run's task plan changed |
 | `hook` | `hookEvent`, `hookName`, `outcome`, `exitCode` | A configured hook ran |
+| `run_steered` | `steeringId`, `text`, `source` (`tui`, `desktop`, `rest`, `websocket`), `iteration`, `receivedUtc` | A message sent into the running turn was added to the conversation before the next model call |
+| `verify_started` | `command`, `attempt` | The configured verify command started after a run changed files (`settings.json` `verify`) |
+| `verify_completed` | `command`, `attempt`, `passed`, `exitCode`, `timedOut`, `durationMs`, `output`, `outcome` (`passed`, `handed_back`, `limit_reached`, or `reported`) | The verify command finished; on `handed_back` its output went back to the model and the run continues |
+| `route_selected` | `profile`, `rule`, `endpointName`, `model`, `callKind` (`main`, `compaction`, `summary`, or `title`), `warning` (omitted when null) | A routing rule (`routing.json`) sent a model call to a different endpoint than the previous call; see USAGE.md, Model routing and spend caps |
+| `spend_status` | `runUsd`, `todayUsd`, `maxRunUsd`, `maxDailyUsd` (null caps are omitted), `unpricedModel` (omitted unless a model has no price) | Spend after each model call while a spend cap is set; when a cap (`settings.json` `limits`) is reached the run stops with an `error` whose `errorCode` is `spend_cap_reached` and the run status is `budget_exceeded` |
 | `error` | `code`, `errorCode`, `message` | A run error |
 | `run_completed` | `runId`, `sessionId`, `status`, `iterationsCompleted`, `toolCallCount`, `errorCount`, `durationMs`, `usage`, optional `modelCallCount`, `firstModelCallTtftMs`, `modelStreamingMs` | The run ended. Terminal. |
 
@@ -212,8 +254,8 @@ Only one run or session subscription is allowed per socket; a second one is igno
 { "action": "subscribe", "all": true }
 ```
 
-Receive `sessions_changed` for every conversation-list change, and `endpoints_changed` and `config_changed` for
-every configuration change. It combines with one run or session subscription on the same socket.
+Receive `sessions_changed` for every conversation-list change, `endpoints_changed` and `config_changed` for
+every configuration change, and `pricing_refreshed` for every pricing refresh. It combines with one run or session subscription on the same socket.
 
 ### `approve`
 
@@ -221,8 +263,10 @@ every configuration change. It combines with one run or session subscription on 
 { "action": "approve", "runId": "8b2f...", "toolCallId": "call_1", "decision": "y" }
 ```
 
-Resolve a pending tool approval. `decision` is `y` (approve once), `always` (approve and remember for this tool),
-or anything else (deny). When `runId` is present, the approval resolves on that run, whether or not this socket
+Resolve a pending tool approval. `decision` is `y` (approve once), `always` (approve for the rest of the run),
+`always-tool` (approve and save an allow rule for the tool to settings.json), `always-pattern` or
+`always-pattern:<glob>` (approve and save an allow rule for the frame's `suggestedPattern`, or for the glob given), or
+anything else (deny). When `runId` is present, the approval resolves on that run, whether or not this socket
 subscribed to it. Without `runId`, it resolves on the most recently attached run that has not ended. This
 resolves the same pending approval as `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}`.
 
@@ -236,6 +280,19 @@ Answer a pending `ask_user` question: `answers` are choice labels (one unless `m
 `confirm` question), `other` is free text,
 and `skip: true` skips. Run targeting works like `approve`. Not gated by `cloud.allowRemoteToolApproval`, because a
 question has no side effects of its own. This resolves the same question as `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer`.
+
+### `steer`
+
+```json
+{ "action": "steer", "runId": "8b2f...", "text": "Use the v2 client instead." }
+```
+
+Send a message into a running turn (steering), with the same rules as `POST /v3.0/api/runs/{runId}/steer`: it is added
+to the conversation as a user message before the run's next model call, never during a tool call, and the run emits
+`run_steered` when it is delivered. A refusal comes back as an `error` frame whose `reason` is the REST `detailCode`:
+`RunFinished` (send the text as a new prompt), `RunNotSteerable` (the run is mirrored from a terminal or desktop process),
+or `SteeringFull`; an unknown run is `NotFound`. Not gated by `cloud.allowRemoteToolApproval`, because steering only adds
+words.
 
 ### `publish`
 
@@ -267,6 +324,15 @@ A surface changed the conversation list out of band (rename, duplicate, delete).
 An in-process surface persisted a turn without streaming a run through the hub. The hub broadcasts
 `transcript_changed` to the session's subscribers and `sessions_changed` to list subscribers.
 
+### `notify_rewound`
+
+```json
+{ "action": "notify_rewound", "sessionId": "9f1c...", "messageCount": 4, "removedCount": 2, "filesRestored": true }
+```
+
+An in-process surface (the terminal or desktop app) cut a session's conversation back and saved it. The hub broadcasts
+`session_rewound` and `transcript_changed` to the session's subscribers and `sessions_changed` to list subscribers.
+
 ## 6. Tool approvals
 
 A run started through `POST /v3.0/api/chat/stream` uses the `AutoSafe` policy. Read-only tools run
@@ -284,6 +350,10 @@ immediately. A tool that would prompt (writing a file, running a process) behave
 - A run started with `autoApproveTools: true` (the dashboard's **Auto-approve tools** switch) approves these tools
   itself, so no `approval_requested` is emitted. It applies only when the caller could approve interactively.
 - While a run waits, `GET /v3.0/api/runs/{runId}` reports status `awaiting_approval`.
+- Approval rules (`approvalRules` in settings.json and `.mux/settings.json`, see `docs/CONFIG.md`) are checked first:
+  a deny rule refuses the call, an ask rule always prompts, and an allow rule approves it with no
+  `approval_requested`. Rules apply to every caller alike; a run whose caller cannot approve (no interactive
+  approvals, or relayed while `cloud.allowRemoteToolApproval` is false) denies whatever would otherwise prompt.
 
 For a run relayed from Mux Cloud while `cloud.allowRemoteToolApproval` is false, prompting tools are denied as if
 interactive approvals were off, and `autoApproveTools` is ignored.
@@ -333,7 +403,7 @@ between the chat stream and a run or session subscription.
 | --- | --- | --- |
 | `run_accepted` | `runId`, `sessionId` | First event. Its `runId` is the run's id, the same id every later event and frame of the run carries (`run_started`, `approval_requested`, `ask_user`, `run_completed`, `run_canceled`): use it to cancel (`POST /v3.0/api/runs/{runId}/cancel`), to answer approvals and questions, to read `GET /v3.0/api/runs/{runId}`, and to `subscribe` here |
 | `attachments_resolved` | `attached: [ { path, kind, bytes, lines, inlined } ]`, `skipped: [ { path, reason } ]`, `notes`, `totalBytes` | What the prompt's `@path` mentions attached |
-| run envelopes | as in section 4 | `run_started`, `assistant_text`, `assistant_thinking`, `tool_call_proposed`, `tool_call_approved`, `tool_call_completed`, `heartbeat`, `context_status`, `context_compacted`, `task_plan_updated`, `hook`, `error` (with `contractVersion`; the run may continue), `run_completed` |
+| run envelopes | as in section 4 | `run_started`, `assistant_text`, `assistant_thinking`, `tool_call_proposed`, `tool_call_approved`, `tool_call_completed`, `heartbeat`, `context_status`, `context_compacted`, `task_plan_updated`, `hook`, `verify_started`, `verify_completed`, `run_steered`, `route_selected`, `spend_status`, `error` (with `contractVersion`; the run may continue), `run_completed` |
 | `approval_requested` | as in section 4 | A tool waits for a decision (section 6) |
 | `ask_user` | as in section 4 | A question waits for an answer (section 6a) |
 | `plan_proposed` | `plan`, `steps`, `text`, `executionPrompt` | The plan a plan-mode run presented |

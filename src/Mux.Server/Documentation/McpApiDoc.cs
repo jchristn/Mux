@@ -37,5 +37,25 @@ namespace Mux.Server.Documentation
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized())
             .WithResponse(404, NotFound());
+
+        /// <summary>Metadata for <c>GET /v3.0/api/mcp/import/candidates</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> ImportCandidates = m => Sec(Init(m, ApiDocTags.Mcp,
+            "List MCP servers to import from other tools",
+            "Reads the MCP configuration of Claude Desktop, Claude Code (`~/.claude.json`, `.mcp.json`), Cursor, VS Code (stable and Insiders, JSONC), Codex (`config.toml`), and Gemini CLI on this machine and lists every server they define. Changes nothing. `sources` has one report per file mux knows of (`exists`, `error`, `serverCount`, `importableCount`, and the remembered `decision`). Each candidate has a `status`: `new`, or skipped as `duplicate` (same name, same command and arguments, or same URL as a server mux has, or an earlier source in the scan), `unsupported` (for example the legacy SSE transport), `disabled`, or `invalid`, with a stable `reasonCode`. Literal secrets are never returned: `secrets` names each one and `server` carries the environment reference mux would store instead. Project files are listed only when `projectDirectory` is given.",
+            operationId: "listMcpImportCandidates"))
+            .WithParameter(Query("projectDirectory", "An absolute project directory whose checked-in files (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.gemini/settings.json`) to include.", false))
+            .WithResponse(200, Ok("McpImportCandidatesResponseDto"))
+            .WithResponse(400, BadRequest())
+            .WithResponse(401, Unauthorized());
+
+        /// <summary>Metadata for <c>POST /v3.0/api/mcp/import</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> Import = m => Sec(Init(m, ApiDocTags.Mcp,
+            "Import MCP servers from other tools",
+            "Imports the new servers of the named `sources` (source keys such as `cursor:user` or `claude-code:project`, or bare ids, which mean the user scope) or only the listed `candidates`, into `mcp-servers.json`. Servers are saved with environment references in place of literal secrets unless their id is in `includeSecrets`. Sources in `decline` are remembered as declined, and imported files as accepted, in `mcp-import.json` (unless `remember` is false), so clients never ask twice. `dryRun` saves and remembers nothing. A project file is imported only when named explicitly.",
+            operationId: "importMcpServers"))
+            .WithRequestBody(Body("McpImportRequestDto", "The sources or servers to import, the secrets to copy, and the sources declined."))
+            .WithResponse(200, Ok("McpImportResponseDto"))
+            .WithResponse(400, BadRequest())
+            .WithResponse(401, Unauthorized());
     }
 }

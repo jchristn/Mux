@@ -6,7 +6,8 @@ export const endpoints = {
       'Pelayan model yang boleh dihubungi oleh mux, tempatan dan dihoskan. Titik akhir lalai digunakan apabila larian tidak menamakannya.',
     add: 'Tambah titik akhir',
     empty: 'Belum ada titik akhir',
-    emptyBody: 'Tambah pelayan model yang patut digunakan oleh mux: pelayan Ollama atau vLLM tempatan, atau penyedia yang dihoskan.',
+    emptyBody:
+      'Tambah pelayan model yang patut digunakan oleh mux: pelayan Ollama atau vLLM tempatan, atau penyedia yang dihoskan.',
     colName: 'Nama',
     colAdapter: 'Penyesuai',
     colModel: 'Model',
@@ -33,7 +34,8 @@ export const endpoints = {
     renamed: 'Dinamakan semula kepada {{name}}.',
     duplicateName: 'Salinan {{name}}',
     export: 'Eksport',
-    exportHint: 'Muat turun endpoints.json dengan setiap rahsia disembunyikan sebagai ditetapkan atau tidak ditetapkan.',
+    exportHint:
+      'Muat turun endpoints.json dengan setiap rahsia disembunyikan sebagai ditetapkan atau tidak ditetapkan.',
     createTitle: 'Tambah titik akhir',
     editTitle: 'Sunting {{name}}',
     duplicateTitle: 'Duplikasi {{name}}',
@@ -86,7 +88,8 @@ export const endpoints = {
     reasoningEffortHint: 'Untuk model yang menyokongnya. Kosong membiarkan model membuat keputusan.',
     effortDefault: 'Lalai model',
     authPlacement: 'Kedudukan kunci API',
-    authPlacementHint: 'Hantar kunci sebagai token pembawa, dalam pengepala tersuai, atau sebagai parameter rentetan pertanyaan.',
+    authPlacementHint:
+      'Hantar kunci sebagai token pembawa, dalam pengepala tersuai, atau sebagai parameter rentetan pertanyaan.',
     placementBearer: 'Authorization: Bearer',
     placementHeader: 'Pengepala tersuai',
     placementQuery: 'Parameter pertanyaan',
@@ -104,7 +107,8 @@ export const endpoints = {
     apiVersion: 'Versi API',
     apiVersionHint: 'Versi API Azure OpenAI, contohnya 2024-10-21.',
     headers: 'Pengepala',
-    headersHint: 'Dihantar bersama setiap permintaan. Pengepala yang disimpan mengekalkan nilainya apabila anda membiarkan nilai kosong.',
+    headersHint:
+      'Dihantar bersama setiap permintaan. Pengepala yang disimpan mengekalkan nilainya apabila anda membiarkan nilai kosong.',
     headerName: 'Nama pengepala',
     headerValue: 'Nilai pengepala',
     headerValueSet: 'Disimpan (tidak berubah)',

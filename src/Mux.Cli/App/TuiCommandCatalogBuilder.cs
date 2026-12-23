@@ -34,8 +34,10 @@ namespace Mux.Cli.App
             catalog.Add(new CommandDescriptor("mux.sidebar.toggle", Loc.T("tui.commands.sidebarToggle"), "ctrl+b", shell.ToggleSidebar, Loc.T("tui.commands.groupView"), new[] { "sidebar" }));
             catalog.Add(new CommandDescriptor("mux.save", Loc.T("tui.commands.save"), "ctrl+s", controllers.Session.SaveSession, Loc.T("tui.commands.groupSession"), new[] { "save" }));
             catalog.Add(new CommandDescriptor("mux.export", Loc.T("tui.commands.export"), null, controllers.Session.ExportSession, Loc.T("tui.commands.groupSession"), new[] { "export", "share" }));
-            catalog.Add(new CommandDescriptor("mux.undo", Loc.T("tui.commands.undo"), null, controllers.Session.UndoLastTurn, Loc.T("tui.commands.groupSession"), new[] { "undo" }));
+            catalog.Add(new CommandDescriptor("mux.undo", Loc.T("tui.commands.undo"), null, controllers.Session.UndoLastTurn, Loc.T("tui.commands.groupSession"), new[] { "undo" }, controllers.Session.HandleUndoArgument));
+            catalog.Add(new CommandDescriptor("mux.retry", Loc.T("tui.commands.retry"), null, () => controllers.Session.Retry(string.Empty), Loc.T("tui.commands.groupSession"), new[] { "retry" }, controllers.Session.Retry));
             catalog.Add(new CommandDescriptor("mux.redo", Loc.T("tui.commands.redo"), null, controllers.Session.RedoLastUndo, Loc.T("tui.commands.groupSession"), new[] { "redo" }));
+            catalog.Add(new CommandDescriptor(TuiSteerKey.CommandId, Loc.T("tui.commands.steer"), TuiSteerKey.DefaultChord, controllers.Turns.Steering.SendComposerText, Loc.T("tui.commands.groupSession"), new[] { "steer", "now" }, controllers.Turns.Steering.SteerOrRun));
             catalog.Add(new CommandDescriptor("mux.queue", Loc.T("tui.commands.queue"), "ctrl+g", controllers.Turns.OpenQueueEditor, Loc.T("tui.commands.groupSession"), new[] { "queue", "edit queue", "pending" }));
             catalog.Add(new CommandDescriptor("mux.prompts", Loc.T("tui.commands.prompts"), "ctrl+p", controllers.ModelSettings.OpenPromptEditor, Loc.T("tui.commands.groupModel"), new[] { "prompts", "prompt", "system prompt" }));
             catalog.Add(new CommandDescriptor("mux.prompt-catalog", Loc.T("tui.commands.promptCatalog"), null, controllers.ModelSettings.OpenPromptCatalog, Loc.T("tui.commands.groupModel"), new[] { "operational-prompts", "prompt-catalog", "catalog" }));
@@ -45,6 +47,11 @@ namespace Mux.Cli.App
             catalog.Add(new CommandDescriptor("mux.trust", Loc.T("tui.commands.trust"), null, () => controllers.Skills.HandleTrustArgument(string.Empty), Loc.T("tui.commands.groupModel"), new[] { "trust" }, controllers.Skills.HandleTrustArgument));
             catalog.Add(new CommandDescriptor("mux.plan", Loc.T("tui.commands.plan"), null, () => controllers.Turns.HandlePlanArgument(string.Empty), Loc.T("tui.commands.groupSession"), new[] { "plan" }, controllers.Turns.HandlePlanArgument));
             catalog.Add(new CommandDescriptor("mux.loop", Loc.T("tui.commands.loop"), null, () => controllers.Loops.HandleLoopArgument(string.Empty), Loc.T("tui.commands.groupSession"), new[] { "loop" }, controllers.Loops.HandleLoopArgument));
+            TuiPermissionsCommands permissions = new TuiPermissionsCommands(shell);
+            catalog.Add(new CommandDescriptor("mux.permissions", Loc.T("tui.commands.permissions"), null, () => permissions.Handle(string.Empty), Loc.T("tui.commands.groupModel"), new[] { "permissions", "approval-rules" }, permissions.Handle));
+            TuiRoutingCommands routing = new TuiRoutingCommands(shell);
+            _ = routing.RefreshAsync();
+            catalog.Add(new CommandDescriptor("mux.routing", Loc.T("routing.cmd.title"), null, () => routing.Handle(string.Empty), Loc.T("tui.commands.groupModel"), new[] { "routing" }, routing.Handle));
             catalog.Add(new CommandDescriptor("mux.memory", Loc.T("tui.commands.memory"), null, () => controllers.Memory.HandleMemoryArgument(string.Empty), Loc.T("tui.commands.groupSession"), new[] { "memory", "memories" }, controllers.Memory.HandleMemoryArgument));
             catalog.Add(new CommandDescriptor("mux.cloud", Loc.T("tui.commands.cloud"), null, () => controllers.Cloud.HandleCloudArgument(string.Empty), Loc.T("tui.commands.groupSession"), new[] { "cloud" }, controllers.Cloud.HandleCloudArgument));
             catalog.Add(new CommandDescriptor("mux.worktrees", Loc.T("tui.commands.worktrees"), null, () => controllers.Processes.HandleWorktreesArgument(string.Empty), Loc.T("tui.commands.groupSession"), new[] { "worktrees", "worktree" }, controllers.Processes.HandleWorktreesArgument));
@@ -57,6 +64,8 @@ namespace Mux.Cli.App
             catalog.Add(new CommandDescriptor("mux.tag", Loc.T("tui.commands.tag"), null, controllers.SessionMetadata.ShowSessionTags, Loc.T("tui.commands.groupSession"), new[] { "tag", "tags" }, controllers.SessionMetadata.HandleTagArgument));
             catalog.Add(new CommandDescriptor("mux.tasks", Loc.T("tui.commands.tasks"), null, controllers.Turns.OpenTasksModal, Loc.T("tui.commands.groupView"), new[] { "tasks", "task", "todo" }));
             catalog.Add(new CommandDescriptor("mux.usage", Loc.T("tui.commands.usage"), null, controllers.Usage.OpenUsageView, Loc.T("tui.commands.groupView"), new[] { "usage", "stats", "spend" }, controllers.Usage.OpenUsageViewFiltered));
+            TuiPricingCommands pricing = new TuiPricingCommands(shell);
+            catalog.Add(new CommandDescriptor("mux.pricing", Loc.T("tui.commands.pricing"), null, () => pricing.Run(string.Empty), Loc.T("tui.commands.groupView"), new[] { "pricing", "prices" }, pricing.Run));
             catalog.Add(new CommandDescriptor("mux.effort", Loc.T("tui.commands.effort"), null, controllers.ModelSettings.OpenEffortSelector, Loc.T("tui.commands.groupModel"), new[] { "effort", "reasoning", "reasoning-effort" }));
             catalog.Add(new CommandDescriptor("mux.compact", Loc.T("tui.commands.compact"), null, controllers.Session.CompactConversation, Loc.T("tui.commands.groupSession"), new[] { "compact", "compress", "summarize" }));
             catalog.Add(new CommandDescriptor("mux.settings", Loc.T("tui.commands.settings"), null, controllers.ModelSettings.OpenSettingsModal, Loc.T("tui.commands.groupModel"), new[] { "settings", "config", "preferences", "prefs" }));

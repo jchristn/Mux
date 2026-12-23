@@ -16,8 +16,8 @@ namespace Mux.Core.Subagents
     /// with a fresh, empty conversation so the child is fully isolated from the parent's history. The child
     /// inherits the parent's runtime posture (settings, approval policy, sandbox, deny-list) from a template,
     /// but takes its own system prompt, optional endpoint, optional tool allow-list, and optional iteration
-    /// cap from the <see cref="SubagentDefinition"/>. Nested subagents are not offered — the child template
-    /// never carries a registry or executor — so a subagent cannot spawn further subagents.
+    /// cap from the <see cref="SubagentDefinition"/>. Nested subagents are not offered, the child template
+    /// never carries a registry or executor, so a subagent cannot spawn further subagents.
     /// </summary>
     public sealed class AgentLoopSubagentExecutor : ISubagentExecutor
     {
@@ -108,6 +108,8 @@ namespace Mux.Core.Subagents
                 CompactionSystemPrompt = parent.CompactionSystemPrompt,
                 ApprovalPolicy = parent.ApprovalPolicy,
                 AutoSafeApprovalAllowlist = parent.AutoSafeApprovalAllowlist,
+                ApprovalRules = parent.ApprovalRules,
+                ApprovalRulePersister = parent.ApprovalRulePersister,
                 PromptUserFunc = parent.PromptUserFunc,
                 InteractiveApprovalPrompt = parent.InteractiveApprovalPrompt,
                 PermissionPrompt = parent.PermissionPrompt,
@@ -128,7 +130,9 @@ namespace Mux.Core.Subagents
                 AdditionalDirectories = parent.AdditionalDirectories == null ? null : new List<string>(parent.AdditionalDirectories),
                 MaxTokenBudget = parent.MaxTokenBudget,
                 UsageRecorder = parent.UsageRecorder,
-                UsageCallKind = UsageCallKindEnum.Subagent
+                UsageCallKind = UsageCallKindEnum.Subagent,
+                Routing = parent.Routing,
+                SubagentName = definition.Name
             };
 
             // A subagent's allow-list, when present, tightly scopes the child's tools; otherwise it inherits

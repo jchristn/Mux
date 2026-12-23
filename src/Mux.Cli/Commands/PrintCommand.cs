@@ -25,147 +25,6 @@ namespace Mux.Cli.Commands
     using Mux.Localization;
 
     /// <summary>
-    /// Settings specific to the print (single-shot) command.
-    /// </summary>
-    public class PrintSettings : CommonSettings
-    {
-        #region Public-Members
-
-        /// <summary>
-        /// The prompt to send to the agent. If omitted, input is read from stdin.
-        /// </summary>
-        [Description("The prompt to send to the agent.")]
-        [CommandArgument(0, "[prompt]")]
-        public string? Prompt { get; set; }
-
-        /// <summary>
-        /// Flag indicating single-shot print mode (enables piping via <c>--print</c>).
-        /// </summary>
-        [Description("Run in single-shot print mode.")]
-        [CommandOption("-p|--print")]
-        public bool Print { get; set; }
-
-        /// <summary>
-        /// Optional file path that receives only the final assistant-visible response text.
-        /// </summary>
-        [Description("Write only the final assistant response text to the specified file.")]
-        [CommandOption("--output-last-message")]
-        public string? OutputLastMessage { get; set; }
-
-        /// <summary>
-        /// Resume a persisted session by its id or (failing that) its title, continuing its history.
-        /// </summary>
-        [Description("Resume a persisted session by id or title.")]
-        [CommandOption("--resume")]
-        public string? Resume { get; set; }
-
-        /// <summary>
-        /// Continue the most recently updated persisted session in the active config directory.
-        /// </summary>
-        [Description("Continue the most recently updated persisted session.")]
-        [CommandOption("--continue")]
-        public bool Continue { get; set; }
-
-        /// <summary>
-        /// Run under a specific session id, creating it if it does not exist.
-        /// </summary>
-        [Description("Run under a specific session id, creating it if absent.")]
-        [CommandOption("--session-id")]
-        public string? SessionId { get; set; }
-
-        /// <summary>
-        /// When resuming or continuing, persist the updated history under a new session id instead of
-        /// overwriting the source session.
-        /// </summary>
-        [Description("Persist the resumed run under a new session id.")]
-        [CommandOption("--fork-session")]
-        public bool ForkSession { get; set; }
-
-        /// <summary>
-        /// Do not persist the session to disk for this run.
-        /// </summary>
-        [Description("Do not persist the session to disk for this run.")]
-        [CommandOption("--no-session-persistence")]
-        public bool NoSessionPersistence { get; set; }
-
-        /// <summary>
-        /// Path to a JSON Schema file the final response must conform to.
-        /// </summary>
-        [Description("Path to a JSON Schema file the final response must conform to.")]
-        [CommandOption("--output-schema")]
-        public string? OutputSchema { get; set; }
-
-        /// <summary>
-        /// Tri-state control over run statistics and token usage in the output. Null selects the per-format
-        /// default (off for text, on for json/jsonl); true forces stats on (adding a stderr footer in text
-        /// mode); false forces them off. Set by <c>--stats</c> / <c>--no-stats</c>.
-        /// </summary>
-        [Description("Include (--stats) or omit (--no-stats) run statistics and token usage.")]
-        [CommandOption("--stats")]
-        public bool? Stats { get; set; }
-
-        /// <summary>
-        /// Hold text output until the run completes and emit it in one write, instead of streaming it as it
-        /// is produced. Applies to <c>--output-format text</c> only. Set by <c>--buffer</c> / <c>--no-stream</c>.
-        /// </summary>
-        [Description("Buffer text output and emit it once at the end instead of streaming.")]
-        [CommandOption("--buffer")]
-        public bool Buffer { get; set; }
-
-        /// <summary>
-        /// Repeats the prompt as a loop: an interval such as <c>5m</c> or <c>90s</c>, or <c>self</c> to let the model
-        /// pace each next iteration with <c>schedule_next</c>. The command exits when the loop stops. Set by
-        /// <c>--loop</c>.
-        /// </summary>
-        [Description("Repeat the prompt on an interval (for example 5m) or self-paced (self) until the loop stops.")]
-        [CommandOption("--loop")]
-        public string? Loop { get; set; }
-
-        /// <summary>
-        /// Runs in plan mode: read-only exploration that ends with the model presenting a plan through
-        /// <c>exit_plan</c>; the plan is printed as the result and nothing is executed. Set by <c>--plan</c>.
-        /// </summary>
-        [Description("Plan mode: explore read-only and print the model's plan as the result, without executing it.")]
-        [CommandOption("--plan")]
-        public bool Plan { get; set; }
-
-        /// <summary>
-        /// The iteration cap for <c>--loop</c>. Defaults to the <c>loopMaxIterations</c> setting, which also caps it.
-        /// Set by <c>--loop-max</c>.
-        /// </summary>
-        [Description("The most iterations --loop runs (default and maximum: the loopMaxIterations setting).")]
-        [CommandOption("--loop-max")]
-        public int? LoopMax { get; set; }
-
-        /// <summary>
-        /// An MCP tool (from <c>--mcp-config</c>) that decides tool calls needing approval, with the contract of Claude
-        /// Code's <c>--permission-prompt-tool</c>. Accepts "server.tool" or "mcp__server__tool". Enables the <c>ask</c>
-        /// approval policy (the default when this is set and no other policy is given): read-only tools run, other tools
-        /// are sent to the prompt tool, and an error, timeout, or unrecognized answer denies the call.
-        /// </summary>
-        [Description("MCP tool (server.tool or mcp__server__tool) that approves or denies tool calls under the ask policy.")]
-        [CommandOption("--permission-prompt-tool")]
-        public string? PermissionPromptTool { get; set; }
-
-        /// <summary>
-        /// Seconds a call to <see cref="PermissionPromptTool"/> may wait for its answer (10 to 86400, default 900).
-        /// </summary>
-        [Description("Seconds to wait for the permission prompt tool's answer (10-86400, default 900).")]
-        [CommandOption("--permission-prompt-timeout")]
-        public int? PermissionPromptTimeout { get; set; }
-
-        /// <summary>
-        /// Tools that run without asking the permission prompt tool: names or globs (<c>*</c>, <c>?</c>), separated by
-        /// commas or <c>|</c>. Needs <see cref="PermissionPromptTool"/>.
-        /// </summary>
-        [Description("Tools (names or globs, comma or | separated) that run without asking the permission prompt tool.")]
-        [CommandOption("--auto-approve-tools")]
-        public string? AutoApproveTools { get; set; }
-
-        #endregion
-    }
-
-    /// <summary>
     /// Single-shot command that runs a prompt through the agent and prints the result to stdout.
     /// Designed for use in pipelines and non-interactive contexts.
     /// </summary>
@@ -195,7 +54,7 @@ namespace Mux.Cli.Commands
             }
             catch (Exception ex)
             {
-                EmitBootstrapError(settings, ex.Message);
+                PrintErrorReporter.EmitBootstrapError(settings, ex.Message);
                 return 1;
             }
 
@@ -215,7 +74,7 @@ namespace Mux.Cli.Commands
                     jsonlInput = true;
                     break;
                 default:
-                    EmitBootstrapError(settings, $"Unsupported input format '{settings.InputFormat}'. Supported values: text, jsonl."); // i18n: ignore
+                    PrintErrorReporter.EmitBootstrapError(settings, $"Unsupported input format '{settings.InputFormat}'. Supported values: text, jsonl."); // i18n: ignore
                     return 1;
             }
 
@@ -226,7 +85,7 @@ namespace Mux.Cli.Commands
             {
                 if (jsonlInput)
                 {
-                    EmitBootstrapError(settings, "--loop cannot be combined with --input-format jsonl.");
+                    PrintErrorReporter.EmitBootstrapError(settings, "--loop cannot be combined with --input-format jsonl.");
                     return 1;
                 }
 
@@ -235,7 +94,7 @@ namespace Mux.Cli.Commands
                 {
                     if (!LoopCommand.TryParseInterval(pacing, out TimeSpan parsedInterval))
                     {
-                        EmitBootstrapError(settings, $"Invalid --loop '{settings.Loop}'. Use an interval such as 30s, 5m, or 1h30m, or 'self' for a self-paced loop."); // i18n: ignore
+                        PrintErrorReporter.EmitBootstrapError(settings, $"Invalid --loop '{settings.Loop}'. Use an interval such as 30s, 5m, or 1h30m, or 'self' for a self-paced loop."); // i18n: ignore
                         return 1;
                     }
 
@@ -244,13 +103,13 @@ namespace Mux.Cli.Commands
 
                 if (settings.LoopMax.HasValue && settings.LoopMax.Value < 1)
                 {
-                    EmitBootstrapError(settings, "--loop-max must be at least 1.");
+                    PrintErrorReporter.EmitBootstrapError(settings, "--loop-max must be at least 1.");
                     return 1;
                 }
             }
             else if (settings.LoopMax.HasValue)
             {
-                EmitBootstrapError(settings, "--loop-max needs --loop.");
+                PrintErrorReporter.EmitBootstrapError(settings, "--loop-max needs --loop.");
                 return 1;
             }
 
@@ -261,19 +120,19 @@ namespace Mux.Cli.Commands
             {
                 if (string.IsNullOrWhiteSpace(settings.McpConfig) || settings.NoMcp)
                 {
-                    EmitBootstrapError(settings, "--permission-prompt-tool needs --mcp-config (and not --no-mcp) to reach the prompt tool's server.");
+                    PrintErrorReporter.EmitBootstrapError(settings, "--permission-prompt-tool needs --mcp-config (and not --no-mcp) to reach the prompt tool's server.");
                     return 1;
                 }
 
                 if (permissionPromptTimeoutSeconds < 10 || permissionPromptTimeoutSeconds > 86400)
                 {
-                    EmitBootstrapError(settings, "--permission-prompt-timeout must be between 10 and 86400 seconds.");
+                    PrintErrorReporter.EmitBootstrapError(settings, "--permission-prompt-timeout must be between 10 and 86400 seconds.");
                     return 1;
                 }
             }
             else if (settings.PermissionPromptTimeout.HasValue || !string.IsNullOrWhiteSpace(settings.AutoApproveTools))
             {
-                EmitBootstrapError(settings, "--permission-prompt-timeout and --auto-approve-tools need --permission-prompt-tool.");
+                PrintErrorReporter.EmitBootstrapError(settings, "--permission-prompt-timeout and --auto-approve-tools need --permission-prompt-tool.");
                 return 1;
             }
 
@@ -286,7 +145,7 @@ namespace Mux.Cli.Commands
                 prompt = ResolvePrompt(settings);
                 if (string.IsNullOrWhiteSpace(prompt))
                 {
-                    EmitBootstrapError(settings, "No prompt provided. Pass a prompt argument or pipe input via stdin."); // i18n: ignore
+                    PrintErrorReporter.EmitBootstrapError(settings, "No prompt provided. Pass a prompt argument or pipe input via stdin."); // i18n: ignore
                     return 1;
                 }
             }
@@ -304,12 +163,12 @@ namespace Mux.Cli.Commands
             }
             catch (UnresolvedEnvironmentReferenceException ex)
             {
-                EmitBootstrapError(settings, UnresolvedEnvironmentReferenceException.ErrorCode, ex.Message);
+                PrintErrorReporter.EmitBootstrapError(settings, UnresolvedEnvironmentReferenceException.ErrorCode, ex.Message);
                 return 1;
             }
             catch (Exception ex)
             {
-                EmitBootstrapError(settings, ex.Message);
+                PrintErrorReporter.EmitBootstrapError(settings, ex.Message);
                 return 1;
             }
 
@@ -319,7 +178,7 @@ namespace Mux.Cli.Commands
                 loopScheduler = new LoopScheduler(runtime.MuxSettings.LoopMaxIterations, runtime.MuxSettings.LoopMinIntervalSeconds);
                 if (loopInterval.HasValue && loopInterval.Value.TotalSeconds < loopScheduler.MinIntervalSeconds)
                 {
-                    EmitBootstrapError(settings, $"--loop interval must be at least {LoopCommand.FormatInterval(TimeSpan.FromSeconds(loopScheduler.MinIntervalSeconds))} (setting loopMinIntervalSeconds).");
+                    PrintErrorReporter.EmitBootstrapError(settings, $"--loop interval must be at least {LoopCommand.FormatInterval(TimeSpan.FromSeconds(loopScheduler.MinIntervalSeconds))} (setting loopMinIntervalSeconds).");
                     return 1;
                 }
             }
@@ -331,7 +190,7 @@ namespace Mux.Cli.Commands
             }
             catch (Exception ex)
             {
-                EmitBootstrapError(settings, $"Invalid --output-last-message path: {ex.Message}"); // i18n: ignore
+                PrintErrorReporter.EmitBootstrapError(settings, $"Invalid --output-last-message path: {ex.Message}"); // i18n: ignore
                 return 1;
             }
 
@@ -354,16 +213,16 @@ namespace Mux.Cli.Commands
                 sessionStore = new SessionStore(Path.Combine(SettingsLoader.GetConfigDirectory(), "sessions"));
                 try
                 {
-                    loadedSnapshot = await ResolveSessionSnapshotAsync(sessionStore, settings, cancellationToken).ConfigureAwait(false);
+                    loadedSnapshot = await PrintSessionResolver.ResolveSessionSnapshotAsync(sessionStore, settings, cancellationToken).ConfigureAwait(false);
                 }
                 catch (InvalidOperationException ex)
                 {
-                    EmitBootstrapError(settings, ex.Message);
+                    PrintErrorReporter.EmitBootstrapError(settings, ex.Message);
                     return 1;
                 }
 
                 persistSession = !settings.NoSessionPersistence;
-                sessionId = ResolveEffectiveSessionId(settings, loadedSnapshot);
+                sessionId = PrintSessionResolver.ResolveEffectiveSessionId(settings, loadedSnapshot);
             }
 
             // Load and validate the optional output schema up front, and fold its directive into the system
@@ -378,13 +237,13 @@ namespace Mux.Cli.Commands
                 }
                 catch (Exception ex)
                 {
-                    EmitBootstrapError(settings, $"Invalid --output-schema path: {ex.Message}"); // i18n: ignore
+                    PrintErrorReporter.EmitBootstrapError(settings, $"Invalid --output-schema path: {ex.Message}"); // i18n: ignore
                     return 1;
                 }
 
                 if (!OutputSchemaValidator.IsValidSchemaDocument(outputSchemaJson, out string schemaError))
                 {
-                    EmitBootstrapError(settings, $"--output-schema is not valid JSON: {schemaError}");
+                    PrintErrorReporter.EmitBootstrapError(settings, $"--output-schema is not valid JSON: {schemaError}");
                     return 1;
                 }
             }
@@ -403,7 +262,7 @@ namespace Mux.Cli.Commands
                 }
                 catch (Exception ex)
                 {
-                    EmitBootstrapError(settings, $"Invalid --mcp-config: {ex.Message}"); // i18n: ignore
+                    PrintErrorReporter.EmitBootstrapError(settings, $"Invalid --mcp-config: {ex.Message}"); // i18n: ignore
                     return 1;
                 }
             }
@@ -417,7 +276,8 @@ namespace Mux.Cli.Commands
                 MuxSettings = runtime.MuxSettings,
                 IgnoreCertErrors = runtime.MuxSettings.IgnoreCertErrors,
                 UsageRecorder = usageTelemetry.Recorder,
-                Pricing = SettingsLoader.LoadPricing(),
+                Pricing = SettingsLoader.LoadPricing(runtime.Endpoint.AdapterType),
+                Routing = runtime.Routing,
                 // Resumable only when the run is written to a session (a session flag without --no-session-persistence).
                 SessionResumable = persistSession,
                 SystemPrompt = effectiveSystemPrompt,
@@ -427,6 +287,7 @@ namespace Mux.Cli.Commands
                 WorkingDirectory = runtime.WorkingDirectory,
                 SessionId = sessionId,
                 MaxTokenBudget = runtime.MuxSettings.MaxTokenBudget,
+                Verify = settings.ResolveVerify(runtime.MuxSettings.Verify), ProjectVerify = string.IsNullOrWhiteSpace(settings.Verify),
                 SandboxPosture = runtime.SandboxPosture,
                 PlanMode = settings.Plan,
                 AllowedTools = runtime.AllowedTools,
@@ -561,9 +422,9 @@ namespace Mux.Cli.Commands
                             }
                             catch (Exception ex)
                             {
-                                EmitRuntimeError(
+                                PrintErrorReporter.EmitRuntimeError(
                                     outputFormat,
-                                    CreateRuntimeError("invalid_input_record", ex.Message, runtime),
+                                    PrintErrorReporter.CreateRuntimeError("invalid_input_record", ex.Message, runtime),
                                     runtime.MuxSettings.IgnoreCertErrors);
                                 exitCode = 1;
                                 continue;
@@ -591,7 +452,7 @@ namespace Mux.Cli.Commands
 
                         if (turnCount == 0)
                         {
-                            EmitBootstrapError(settings, "No input records were provided on stdin for --input-format jsonl."); // i18n: ignore
+                            PrintErrorReporter.EmitBootstrapError(settings, "No input records were provided on stdin for --input-format jsonl."); // i18n: ignore
                             exitCode = 1;
                         }
                     }
@@ -649,7 +510,7 @@ namespace Mux.Cli.Commands
                     // re-adds it from the system prompt on the next resume.
                     if (persistSession && sessionStore != null && latestConversation.Count > 0)
                     {
-                        await PersistSessionAsync(
+                        await PrintSessionResolver.PersistSessionAsync(
                             sessionStore,
                             sessionId,
                             loadedSnapshot,
@@ -663,9 +524,9 @@ namespace Mux.Cli.Commands
                 }
                 catch (OperationCanceledException)
                 {
-                    EmitRuntimeError(
+                    PrintErrorReporter.EmitRuntimeError(
                         outputFormat,
-                        CreateRuntimeError("cancelled", "Operation was cancelled.", runtime), // i18n: ignore
+                        PrintErrorReporter.CreateRuntimeError("cancelled", "Operation was cancelled.", runtime), // i18n: ignore
                         runtime.MuxSettings.IgnoreCertErrors);
                     exitCode = 1;
                 }
@@ -674,9 +535,9 @@ namespace Mux.Cli.Commands
                     string errorCode = ex is IOException || ex is UnauthorizedAccessException
                         ? "artifact_write_error"
                         : "print_error";
-                    EmitRuntimeError(
+                    PrintErrorReporter.EmitRuntimeError(
                         outputFormat,
-                        CreateRuntimeError(errorCode, ex.Message, runtime),
+                        PrintErrorReporter.CreateRuntimeError(errorCode, ex.Message, runtime),
                         runtime.MuxSettings.IgnoreCertErrors);
                     exitCode = 1;
                 }
@@ -785,6 +646,7 @@ namespace Mux.Cli.Commands
         {
             int exitCode = 0;
             int stepCount = 0;
+            string lastProposedTool = string.Empty;
             StringBuilder finalAssistantResponse = new StringBuilder();
             RunCompletedEvent? completedForSummary = null;
             List<ConversationMessage> finalConversation = new List<ConversationMessage>();
@@ -796,7 +658,7 @@ namespace Mux.Cli.Commands
                 {
                     if (agentEvent is ErrorEvent structuredErrorEvent)
                     {
-                        EnrichErrorEvent(structuredErrorEvent, runtime);
+                        PrintErrorReporter.EnrichErrorEvent(structuredErrorEvent, runtime);
                     }
 
                     if (agentEvent is RunCompletedEvent runCompletedForSummary)
@@ -852,6 +714,22 @@ namespace Mux.Cli.Commands
                             }
                             break;
 
+                        case VerifyStartedEvent verifyStartedEvent:
+                            if (plan.Format == OutputFormatEnum.Text) Console.Error.WriteLine(ConsoleMessageStyler.Notification(VerifyEventText.Started(verifyStartedEvent)));
+                            break;
+
+                        case RouteSelectedEvent routeSelectedEvent:
+                            if (plan.Format == OutputFormatEnum.Text) Console.Error.WriteLine(ConsoleMessageStyler.Notification(RoutingEventText.Route(routeSelectedEvent)));
+                            break;
+
+                        case SpendStatusEvent spendStatusEvent:
+                            if (plan.Format == OutputFormatEnum.Text && RoutingEventText.Spend(spendStatusEvent) is string spendLine) Console.Error.WriteLine(ConsoleMessageStyler.Notification(spendLine));
+                            break;
+
+                        case VerifyCompletedEvent verifyCompletedEvent:
+                            if (plan.Format == OutputFormatEnum.Text) Console.Error.WriteLine(verifyCompletedEvent.Passed ? ConsoleMessageStyler.Notification(VerifyEventText.Completed(verifyCompletedEvent)) : ConsoleMessageStyler.Failure(VerifyEventText.Completed(verifyCompletedEvent)));
+                            break;
+
                         case ContextCompactedEvent contextCompactedEvent:
                             if (plan.Format == OutputFormatEnum.Text)
                             {
@@ -862,6 +740,11 @@ namespace Mux.Cli.Commands
                             break;
 
                         case ErrorEvent errorEvent:
+                            // Under Deny a refused call is reported as such; an approval rule may have allowed others.
+                            if (plan.Format == OutputFormatEnum.Text && errorEvent.Code == "tool_call_denied" && runtime.ApprovalPolicy == ApprovalPolicyEnum.Deny)
+                            {
+                                Console.Error.WriteLine(ConsoleMessageStyler.Failure(ToolCallRenderer.FormatToolLogLine(Loc.T("cli.print.toolCallDenied", lastProposedTool), isTerminal: true)));
+                            }
                             if (plan.Format == OutputFormatEnum.Text)
                             {
                                 Console.Error.WriteLine(ConsoleMessageStyler.Failure(Loc.T("cli.print.errorWithCode", errorEvent.Code, errorEvent.Message)));
@@ -872,7 +755,7 @@ namespace Mux.Cli.Commands
                             }
                             if (exitCode == 0 || errorEvent.Code != "tool_call_denied")
                             {
-                                exitCode = errorEvent.Code == "tool_call_denied" ? 2 : 1;
+                                exitCode = errorEvent.Code == "tool_call_denied" ? 2 : errorEvent.Code == "spend_cap_reached" ? 3 : 1;
                             }
                             break;
 
@@ -890,21 +773,7 @@ namespace Mux.Cli.Commands
                                         ConsoleMessageStyler.Notification(ToolCallRenderer.FormatToolCallLine(summary)));
                                 }
                             }
-                            // ask_user and exit_plan talk to the user and never need approval, so Deny does not refuse them.
-                            if (runtime.ApprovalPolicy == ApprovalPolicyEnum.Deny
-                                && !string.Equals(proposedEvent.ToolCall.Name, Mux.Core.Interaction.InteractionToolProvider.AskUserToolName, StringComparison.OrdinalIgnoreCase)
-                                && !string.Equals(proposedEvent.ToolCall.Name, Mux.Core.Interaction.InteractionToolProvider.ExitPlanToolName, StringComparison.OrdinalIgnoreCase))
-                            {
-                                if (plan.Format == OutputFormatEnum.Text)
-                                {
-                                    Console.Error.WriteLine(
-                                        ConsoleMessageStyler.Failure(
-                                            ToolCallRenderer.FormatToolLogLine(
-                                                Loc.T("cli.print.toolCallDenied", proposedEvent.ToolCall.Name),
-                                                isTerminal: true)));
-                                }
-                                if (exitCode == 0) exitCode = 2;
-                            }
+                            lastProposedTool = proposedEvent.ToolCall.Name;
                             break;
 
                         case ToolCallCompletedEvent completedEvent:
@@ -961,9 +830,9 @@ namespace Mux.Cli.Commands
                     string? schemaViolation = OutputSchemaValidator.Validate(outputSchemaJson, resultText);
                     if (schemaViolation != null)
                     {
-                        EmitRuntimeError(
+                        PrintErrorReporter.EmitRuntimeError(
                             plan.Format,
-                            CreateRuntimeError("schema_validation_failed", $"Output did not conform to --output-schema: {schemaViolation}", runtime), // i18n: ignore
+                            PrintErrorReporter.CreateRuntimeError("schema_validation_failed", $"Output did not conform to --output-schema: {schemaViolation}", runtime), // i18n: ignore
                             runtime.MuxSettings.IgnoreCertErrors);
                         exitCode = 1;
                         schemaFailed = true;
@@ -1090,7 +959,7 @@ namespace Mux.Cli.Commands
         private static string BuildSchemaDirective(string schemaJson)
         {
             return "You must respond with a single JSON value that strictly conforms to the following JSON " // i18n: ignore
-                + "Schema. Output only the JSON value — no prose, no explanation, and no Markdown code fences." // i18n: ignore
+                + "Schema. Output only the JSON value: no prose, no explanation, and no Markdown code fences." // i18n: ignore
                 + Environment.NewLine + Environment.NewLine
                 + "JSON Schema:" + Environment.NewLine + schemaJson; // i18n: ignore
         }
@@ -1108,348 +977,6 @@ namespace Mux.Cli.Commands
             }
 
             return string.Empty;
-        }
-
-        /// <summary>
-        /// Resolves the source session snapshot for a resume/continue/session-id/fork request. Returns null
-        /// when a specific <c>--session-id</c> does not yet exist (a fresh session is created under it).
-        /// </summary>
-        /// <param name="store">The session store. Must not be null.</param>
-        /// <param name="settings">The parsed print settings. Must not be null.</param>
-        /// <param name="cancellationToken">A token to observe for cancellation.</param>
-        /// <returns>The resolved snapshot, or null when starting a fresh session under an explicit id.</returns>
-        /// <exception cref="InvalidOperationException">Thrown when a requested session cannot be found.</exception>
-        private static async Task<SessionSnapshot?> ResolveSessionSnapshotAsync(
-            SessionStore store,
-            PrintSettings settings,
-            CancellationToken cancellationToken)
-        {
-            if (!string.IsNullOrWhiteSpace(settings.Resume))
-            {
-                string key = settings.Resume!.Trim();
-                SessionSnapshot? byId = await TryLoadByIdAsync(store, key, cancellationToken).ConfigureAwait(false);
-                if (byId != null)
-                {
-                    return byId;
-                }
-
-                SessionSnapshot? byTitle = await FindByTitleAsync(store, key, cancellationToken).ConfigureAwait(false);
-                if (byTitle != null)
-                {
-                    return byTitle;
-                }
-
-                throw new InvalidOperationException($"No session found matching id or title '{key}'.");
-            }
-
-            if (settings.Continue)
-            {
-                SessionSnapshot? mostRecent = await FindMostRecentAsync(store, cancellationToken).ConfigureAwait(false);
-                if (mostRecent == null)
-                {
-                    throw new InvalidOperationException("No sessions to continue in the active config directory.");
-                }
-
-                return mostRecent;
-            }
-
-            if (!string.IsNullOrWhiteSpace(settings.SessionId))
-            {
-                return await TryLoadByIdAsync(store, settings.SessionId!.Trim(), cancellationToken).ConfigureAwait(false);
-            }
-
-            throw new InvalidOperationException(
-                "--fork-session requires --resume, --continue, or --session-id to identify the source session.");
-        }
-
-        /// <summary>
-        /// Computes the session id the run persists under, honoring forking and explicit ids.
-        /// </summary>
-        /// <param name="settings">The parsed print settings. Must not be null.</param>
-        /// <param name="loaded">The resolved source snapshot, or null.</param>
-        /// <returns>The effective session id.</returns>
-        private static string ResolveEffectiveSessionId(PrintSettings settings, SessionSnapshot? loaded)
-        {
-            if (settings.ForkSession)
-            {
-                return Guid.NewGuid().ToString("N");
-            }
-
-            if (loaded != null)
-            {
-                return loaded.Id;
-            }
-
-            if (!string.IsNullOrWhiteSpace(settings.SessionId))
-            {
-                return settings.SessionId!.Trim();
-            }
-
-            return Guid.NewGuid().ToString("N");
-        }
-
-        private static async Task<SessionSnapshot?> TryLoadByIdAsync(SessionStore store, string id, CancellationToken cancellationToken)
-        {
-            try
-            {
-                return await store.LoadAsync(id, cancellationToken).ConfigureAwait(false);
-            }
-            catch (ArgumentException)
-            {
-                // The key is not a valid on-disk id (e.g. a title with spaces); fall back to a title search.
-                return null;
-            }
-        }
-
-        private static async Task<SessionSnapshot?> FindByTitleAsync(SessionStore store, string title, CancellationToken cancellationToken)
-        {
-            IReadOnlyList<SessionSnapshot> all = await store.ListAsync(cancellationToken).ConfigureAwait(false);
-            return all
-                .Where((SessionSnapshot s) => string.Equals(s.Title, title, StringComparison.OrdinalIgnoreCase))
-                .OrderByDescending((SessionSnapshot s) => s.UpdatedUtc)
-                .FirstOrDefault();
-        }
-
-        private static async Task<SessionSnapshot?> FindMostRecentAsync(SessionStore store, CancellationToken cancellationToken)
-        {
-            IReadOnlyList<SessionSnapshot> all = await store.ListAsync(cancellationToken).ConfigureAwait(false);
-            return all
-                .OrderByDescending((SessionSnapshot s) => s.UpdatedUtc)
-                .FirstOrDefault();
-        }
-
-        private static async Task PersistSessionAsync(
-            SessionStore store,
-            string sessionId,
-            SessionSnapshot? source,
-            ResolvedRuntime runtime,
-            string prompt,
-            IReadOnlyList<ConversationMessage> finalConversation,
-            IReadOnlyList<string> launchLabels,
-            IReadOnlyList<string> launchTags,
-            CancellationToken cancellationToken)
-        {
-            DateTime nowUtc = DateTime.UtcNow;
-
-            List<ConversationMessage> history = finalConversation
-                .Where((ConversationMessage m) => m.Role != RoleEnum.System)
-                .ToList();
-
-            List<string> promptHistory = source?.PromptHistory != null
-                ? new List<string>(source.PromptHistory)
-                : new List<string>();
-            promptHistory.Add(prompt);
-
-            SessionSnapshot snapshot = new SessionSnapshot
-            {
-                Id = sessionId,
-                Title = !string.IsNullOrWhiteSpace(source?.Title)
-                    ? source!.Title
-                    : SessionTitleHelper.Normalize(prompt),
-                EndpointName = runtime.Endpoint.Name,
-                Model = runtime.Endpoint.Model,
-                ConversationHistory = history,
-                PromptHistory = promptHistory,
-                CreatedUtc = source?.CreatedUtc ?? nowUtc,
-                UpdatedUtc = nowUtc
-            };
-
-            // Preserve labels/tags from a resumed session, then apply any supplied at launch (--label/--tag),
-            // normalized through the shared rules so a headless run annotates identically to every surface.
-            if (source != null)
-            {
-                snapshot.Labels = new List<string>(source.Labels);
-                foreach (SessionTag tag in source.Tags) snapshot.Tags.Add(new SessionTag(tag.Key, tag.Value));
-            }
-
-            foreach (string raw in launchLabels)
-            {
-                if (SessionMetadataNormalizer.TryNormalizeLabel(raw, out string label, out _)
-                    && !snapshot.Labels.Exists(l => string.Equals(l, label, StringComparison.OrdinalIgnoreCase)))
-                {
-                    snapshot.Labels.Add(label);
-                }
-            }
-
-            foreach (string raw in launchTags)
-            {
-                if (SessionMetadataNormalizer.TryParseTag(raw, out SessionTag? tag, out _) && tag != null)
-                {
-                    SessionTag? existing = snapshot.Tags.Find(t => string.Equals(t.Key, tag.Key, StringComparison.OrdinalIgnoreCase));
-                    if (existing != null) existing.Value = tag.Value;
-                    else snapshot.Tags.Add(tag);
-                }
-            }
-
-            await store.SaveAsync(snapshot, cancellationToken).ConfigureAwait(false);
-        }
-
-        private static void EmitBootstrapError(PrintSettings settings, string message)
-        {
-            EmitBootstrapError(settings, ClassifyBootstrapErrorCode(message), message);
-        }
-
-        private static void EmitBootstrapError(PrintSettings settings, string code, string message)
-        {
-            OutputFormatEnum format = string.Equals(settings.OutputFormat, "jsonl", StringComparison.OrdinalIgnoreCase)
-                ? OutputFormatEnum.Jsonl
-                : OutputFormatEnum.Text;
-
-            ErrorEvent errorEvent = StructuredOutputFormatter.CreateErrorEvent(code, message);
-            errorEvent.CommandName = "print";
-            errorEvent.FailureCategory = "configuration";
-
-            TryPopulateBootstrapMetadata(errorEvent, settings);
-
-            EmitRuntimeError(format, errorEvent, settings.IgnoreCertErrors);
-        }
-
-        private static void EmitRuntimeError(OutputFormatEnum outputFormat, ErrorEvent errorEvent, bool ignoreCertErrors)
-        {
-            if (outputFormat == OutputFormatEnum.Jsonl)
-            {
-                Console.WriteLine(StructuredOutputFormatter.FormatEvent(errorEvent));
-            }
-            else
-            {
-                Console.Error.WriteLine(ConsoleMessageStyler.Failure(Loc.T("cli.print.error", errorEvent.Message)));
-                CertificateWarningHint.WriteIfNeeded(errorEvent.Code, errorEvent.Message, ignoreCertErrors);
-            }
-        }
-
-        private static ErrorEvent CreateRuntimeError(string code, string message, ResolvedRuntime runtime)
-        {
-            ErrorEvent errorEvent = StructuredOutputFormatter.CreateErrorEvent(code, message);
-            EnrichErrorEvent(errorEvent, runtime);
-            return errorEvent;
-        }
-
-        private static void EnrichErrorEvent(ErrorEvent errorEvent, ResolvedRuntime runtime)
-        {
-            errorEvent.FailureCategory = string.IsNullOrWhiteSpace(errorEvent.FailureCategory)
-                ? ClassifyFailureCategory(errorEvent.Code)
-                : errorEvent.FailureCategory;
-            errorEvent.EndpointName = string.IsNullOrWhiteSpace(errorEvent.EndpointName) ? runtime.Endpoint.Name : errorEvent.EndpointName;
-            errorEvent.AdapterType = string.IsNullOrWhiteSpace(errorEvent.AdapterType) ? runtime.Endpoint.AdapterType.ToString() : errorEvent.AdapterType;
-            errorEvent.BaseUrl = string.IsNullOrWhiteSpace(errorEvent.BaseUrl) ? runtime.Endpoint.BaseUrl : errorEvent.BaseUrl;
-            errorEvent.Model = string.IsNullOrWhiteSpace(errorEvent.Model) ? runtime.Endpoint.Model : errorEvent.Model;
-            errorEvent.CommandName = string.IsNullOrWhiteSpace(errorEvent.CommandName) ? runtime.Metadata.CommandName : errorEvent.CommandName;
-            errorEvent.ConfigDirectory = string.IsNullOrWhiteSpace(errorEvent.ConfigDirectory) ? runtime.Metadata.ConfigDirectory : errorEvent.ConfigDirectory;
-            errorEvent.EndpointSelectionSource = string.IsNullOrWhiteSpace(errorEvent.EndpointSelectionSource)
-                ? runtime.Metadata.EndpointSelectionSource
-                : errorEvent.EndpointSelectionSource;
-            if (errorEvent.CliOverridesApplied.Count == 0)
-            {
-                errorEvent.CliOverridesApplied = new List<string>(runtime.Metadata.CliOverridesApplied);
-            }
-        }
-
-        private static void TryPopulateBootstrapMetadata(ErrorEvent errorEvent, PrintSettings settings)
-        {
-            try
-            {
-                SettingsLoader.EnsureConfigDirectory();
-                errorEvent.ConfigDirectory = SettingsLoader.GetConfigDirectory();
-                errorEvent.CliOverridesApplied = GetCliOverrides(settings);
-                if (!string.IsNullOrWhiteSpace(settings.Endpoint))
-                {
-                    errorEvent.EndpointSelectionSource = "named_endpoint";
-                    errorEvent.EndpointName = settings.Endpoint!;
-                }
-
-                if (!string.IsNullOrWhiteSpace(settings.Model))
-                {
-                    errorEvent.Model = settings.Model!;
-                }
-
-                if (!string.IsNullOrWhiteSpace(settings.BaseUrl))
-                {
-                    errorEvent.BaseUrl = settings.BaseUrl!;
-                }
-
-                if (!string.IsNullOrWhiteSpace(settings.AdapterType))
-                {
-                    errorEvent.AdapterType = settings.AdapterType!;
-                }
-            }
-            catch
-            {
-                // Best-effort only. Bootstrap error emission should not fail while collecting metadata.
-            }
-        }
-
-        private static List<string> GetCliOverrides(CommonSettings settings)
-        {
-            List<string> overrides = new List<string>();
-
-            if (!string.IsNullOrWhiteSpace(settings.Endpoint)) overrides.Add("endpoint");
-            if (!string.IsNullOrWhiteSpace(settings.ConfigDir)) overrides.Add("configDir");
-            if (!string.IsNullOrWhiteSpace(settings.Model)) overrides.Add("model");
-            if (!string.IsNullOrWhiteSpace(settings.BaseUrl)) overrides.Add("baseUrl");
-            if (!string.IsNullOrWhiteSpace(settings.AdapterType)) overrides.Add("adapterType");
-            if (settings.Temperature.HasValue) overrides.Add("temperature");
-            if (settings.MaxTokens.HasValue) overrides.Add("maxTokens");
-            if (!string.IsNullOrWhiteSpace(settings.WorkingDirectory)) overrides.Add("workingDirectory");
-            if (!string.IsNullOrWhiteSpace(settings.SystemPrompt)) overrides.Add("systemPrompt");
-            if (!string.IsNullOrWhiteSpace(settings.AppendSystemPrompt)) overrides.Add("appendSystemPrompt");
-            if (settings.MaxTurns.HasValue) overrides.Add("maxTurns");
-            if (settings.MaxTokenBudget.HasValue) overrides.Add("maxTokenBudget");
-            if (settings.Yolo) overrides.Add("yolo");
-            if (!string.IsNullOrWhiteSpace(settings.ApprovalPolicy)) overrides.Add("approvalPolicy");
-            if (!string.IsNullOrWhiteSpace(settings.CompactionStrategy)) overrides.Add("compactionStrategy");
-            if (settings.IgnoreCertErrors) overrides.Add("ignoreCertErrors");
-
-            return overrides;
-        }
-
-        private static string ClassifyBootstrapErrorCode(string message)
-        {
-            if (message.Contains("No endpoint named", StringComparison.OrdinalIgnoreCase))
-            {
-                return "endpoint_not_found";
-            }
-
-            if (message.Contains("--no-mcp", StringComparison.OrdinalIgnoreCase)
-                || message.Contains("Approval policy 'ask' is not supported", StringComparison.OrdinalIgnoreCase))
-            {
-                return "unsupported_option";
-            }
-
-            if (message.Contains("Unsupported output format", StringComparison.OrdinalIgnoreCase)
-                || message.Contains("Unsupported approval policy", StringComparison.OrdinalIgnoreCase)
-                || message.Contains("No prompt provided", StringComparison.OrdinalIgnoreCase))
-            {
-                return "invalid_argument";
-            }
-
-            return "print_error";
-        }
-
-        private static string ClassifyFailureCategory(string code)
-        {
-            return code switch
-            {
-                "endpoint_not_found" => "configuration",
-                "unsupported_option" => "configuration",
-                "invalid_argument" => "configuration",
-                "config_error" => "configuration",
-                "config_unresolved_env" => "configuration",
-                "cancelled" => "cancellation",
-                "tool_call_denied" => "approval",
-                "approval_error" => "approval",
-                "tool_execution_error" => "tool",
-                "artifact_write_error" => "filesystem",
-                "llm_connection_error" => "network",
-                "llm_error" => "backend",
-                "llm_stream_error" => "backend",
-                "context_limit_exceeded" => "runtime",
-                "degenerate_output" => "backend",
-                "max_iterations_reached" => "runtime",
-                "budget_exceeded" => "runtime",
-                "schema_validation_failed" => "validation",
-                "print_error" => "unknown",
-                _ => "unknown"
-            };
         }
 
         private static string? PrepareOutputLastMessagePath(string? path)

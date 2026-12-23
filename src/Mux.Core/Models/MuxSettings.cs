@@ -2,7 +2,6 @@ namespace Mux.Core.Models
 {
     using System;
     using System.Collections.Generic;
-    using System.Linq;
     using System.Text.Json.Serialization;
 
     /// <summary>
@@ -39,7 +38,7 @@ namespace Mux.Core.Models
         private int _SkillRefreshIntervalSeconds = 30;
         private string? _SkillsDirectory = null;
         private bool _ProjectSkillsEnabled = true;
-        private List<string> _ProjectSkillRoots = DefaultProjectSkillRoots();
+        private List<string> _ProjectSkillRoots = MuxSettingsRules.DefaultProjectSkillRoots();
         private string _SkillListingMode = "relevant";
         private bool _ProjectInstructionsEnabled = true;
         private int _ProjectInstructionsMaxBytes = 32768;
@@ -60,7 +59,12 @@ namespace Mux.Core.Models
         private RestServerSettings _Rest = new RestServerSettings();
         private TelemetrySettings _Telemetry = new TelemetrySettings();
         private ObservabilitySettings _Observability = new ObservabilitySettings();
+        private VerifySettings _Verify = new VerifySettings();
+        private UpdateSettings _Update = new UpdateSettings();
         private CloudSettings _Cloud = new CloudSettings();
+        private List<Mux.Core.Approvals.Rules.ApprovalRule> _ApprovalRules = new List<Mux.Core.Approvals.Rules.ApprovalRule>();
+        private PricingSettings _Pricing = new PricingSettings();
+        private LimitsSettings _Limits = new LimitsSettings();
 
         #endregion
 
@@ -182,7 +186,7 @@ namespace Mux.Core.Models
             get => _CompactionStrategy;
             set
             {
-                _CompactionStrategy = TryNormalizeCompactionStrategy(value, out string normalized)
+                _CompactionStrategy = MuxSettingsRules.TryNormalizeCompactionStrategy(value, out string normalized)
                     ? normalized
                     : "summary";
             }
@@ -245,7 +249,7 @@ namespace Mux.Core.Models
             get => _DefaultEnqueueBehavior;
             set
             {
-                _DefaultEnqueueBehavior = TryNormalizeDefaultEnqueueBehavior(value, out string normalized)
+                _DefaultEnqueueBehavior = MuxSettingsRules.TryNormalizeDefaultEnqueueBehavior(value, out string normalized)
                     ? normalized
                     : "ask";
             }
@@ -398,7 +402,7 @@ namespace Mux.Core.Models
         public List<string> ProjectSkillRoots
         {
             get => _ProjectSkillRoots;
-            set => _ProjectSkillRoots = NormalizeProjectSkillRoots(value);
+            set => _ProjectSkillRoots = MuxSettingsRules.NormalizeProjectSkillRoots(value);
         }
 
         /// <summary>
@@ -411,7 +415,7 @@ namespace Mux.Core.Models
         public string SkillListingMode
         {
             get => _SkillListingMode;
-            set => _SkillListingMode = TryNormalizeSkillListingMode(value, out string normalized) ? normalized : "relevant";
+            set => _SkillListingMode = MuxSettingsRules.TryNormalizeSkillListingMode(value, out string normalized) ? normalized : "relevant";
         }
 
         /// <summary>
@@ -430,7 +434,7 @@ namespace Mux.Core.Models
         public string SkillProdPattern
         {
             get => _SkillProdPattern;
-            set => _SkillProdPattern = IsValidPattern(value) ? value!.Trim() : DefaultSkillProdPattern;
+            set => _SkillProdPattern = MuxSettingsRules.IsValidPattern(value) ? value!.Trim() : DefaultSkillProdPattern;
         }
 
         /// <summary>
@@ -653,6 +657,26 @@ namespace Mux.Core.Models
         }
 
         /// <summary>
+        /// The verify command run after a run that changed files. Never null; a null value assigns defaults (off).
+        /// </summary>
+        [JsonPropertyName("verify")]
+        public VerifySettings Verify
+        {
+            get => _Verify;
+            set => _Verify = value ?? new VerifySettings();
+        }
+
+        /// <summary>
+        /// Background update checks (<c>update.autoCheck</c>). Never null; a null value assigns defaults.
+        /// </summary>
+        [JsonPropertyName("update")]
+        public UpdateSettings Update
+        {
+            get => _Update;
+            set => _Update = value ?? new UpdateSettings();
+        }
+
+        /// <summary>
         /// Mux Cloud connection: whether this machine keeps an outbound tunnel to Mux Cloud, its enrolled machine
         /// credential, and whether remote users may approve tools. See <c>WEBSOCKETS_API.md</c>.
         /// </summary>
@@ -662,6 +686,25 @@ namespace Mux.Core.Models
             get => _Cloud;
             set => _Cloud = value ?? new CloudSettings();
         }
+
+        /// <summary>
+        /// The user's approval rules, in order: each matches tool calls by tool name and an optional subject pattern and
+        /// allows, asks, or denies them. The last match wins and a hard deny always wins. Project rules from
+        /// <c>.mux/settings.json</c> are evaluated after these. Never null; empty by default. See <c>docs/CONFIG.md</c>.
+        /// </summary>
+        [JsonPropertyName("approvalRules"), JsonConverter(typeof(Mux.Core.Approvals.Rules.ApprovalRuleListConverter))]
+        public List<Mux.Core.Approvals.Rules.ApprovalRule> ApprovalRules
+        {
+            get => _ApprovalRules;
+            set => _ApprovalRules = value ?? new List<Mux.Core.Approvals.Rules.ApprovalRule>();
+        }
+        /// <summary>Where usage cost comes from: the pricing provider (<c>file</c> by default, or <c>weathertop</c>), its refresh interval, and whether <c>pricing.json</c> overrides win. Never null.</summary>
+        [JsonPropertyName("pricing")]
+        public PricingSettings Pricing { get => _Pricing; set => _Pricing = value ?? new PricingSettings(); }
+
+        /// <summary>Spend caps: <c>maxRunUsd</c> per run and <c>maxDailyUsd</c> per local day, both off (null) by default. Never null.</summary>
+        [JsonPropertyName("limits")]
+        public LimitsSettings Limits { get => _Limits; set => _Limits = value ?? new LimitsSettings(); }
 
         #endregion
 
@@ -676,152 +719,6 @@ namespace Mux.Core.Models
         public int GetEffectiveMaxAgentIterations(EndpointConfig? endpoint)
         {
             return endpoint?.MaxAgentIterations ?? MaxAgentIterations;
-        }
-
-        /// <summary>
-        /// Normalizes a compaction strategy string.
-        /// </summary>
-        /// <param name="value">The raw strategy value.</param>
-        /// <param name="normalized">The normalized value when successful.</param>
-        /// <returns>True if the input matched a supported strategy; otherwise false.</returns>
-        public static bool TryNormalizeCompactionStrategy(string? value, out string normalized)
-        {
-            string candidate = (value ?? string.Empty).Trim().ToLowerInvariant();
-
-            switch (candidate)
-            {
-                case "summary":
-                    normalized = "summary";
-                    return true;
-                case "trim":
-                    normalized = "trim";
-                    return true;
-                default:
-                    normalized = "summary";
-                    return false;
-            }
-        }
-
-        /// <summary>
-        /// Normalizes a skill listing mode string.
-        /// </summary>
-        /// <param name="value">The raw mode value.</param>
-        /// <param name="normalized">The normalized value (<c>relevant</c>, <c>all</c>, or <c>none</c>).</param>
-        /// <returns>True if the input matched a supported mode; otherwise false.</returns>
-        public static bool TryNormalizeSkillListingMode(string? value, out string normalized)
-        {
-            switch ((value ?? string.Empty).Trim().ToLowerInvariant())
-            {
-                case "relevant":
-                    normalized = "relevant";
-                    return true;
-                case "all":
-                    normalized = "all";
-                    return true;
-                case "none":
-                case "off":
-                    normalized = "none";
-                    return true;
-                default:
-                    normalized = "relevant";
-                    return false;
-            }
-        }
-
-        private static bool IsValidPattern(string? value)
-        {
-            if (string.IsNullOrWhiteSpace(value))
-            {
-                return false;
-            }
-
-            try
-            {
-                _ = new System.Text.RegularExpressions.Regex(value);
-                return true;
-            }
-            catch (ArgumentException)
-            {
-                return false;
-            }
-        }
-
-        /// <summary>
-        /// Returns a new list holding the default project skill roots.
-        /// </summary>
-        /// <returns>The defaults: <c>.mux/skills</c>, <c>.claude/skills</c>, <c>.agents/skills</c>.</returns>
-        public static List<string> DefaultProjectSkillRoots()
-        {
-            return new List<string> { ".mux/skills", ".claude/skills", ".agents/skills" };
-        }
-
-        /// <summary>
-        /// Normalizes a list of project skill roots: trims entries, converts backslashes to forward slashes,
-        /// drops blank, rooted, and parent-escaping entries and duplicates, and restores the defaults when
-        /// nothing usable remains.
-        /// </summary>
-        /// <param name="roots">The raw roots. May be null.</param>
-        /// <returns>The normalized roots; never null or empty.</returns>
-        public static List<string> NormalizeProjectSkillRoots(List<string>? roots)
-        {
-            List<string> result = new List<string>();
-            if (roots != null)
-            {
-                foreach (string raw in roots)
-                {
-                    string candidate = (raw ?? string.Empty).Trim().Replace('\\', '/').TrimEnd('/');
-                    if (candidate.Length == 0
-                        || candidate.StartsWith("/", StringComparison.Ordinal)
-                        || System.IO.Path.IsPathRooted(candidate)
-                        || candidate.Split('/').Contains(".."))
-                    {
-                        continue;
-                    }
-
-                    if (!result.Contains(candidate))
-                    {
-                        result.Add(candidate);
-                    }
-                }
-            }
-
-            return result.Count > 0 ? result : DefaultProjectSkillRoots();
-        }
-
-        /// <summary>
-        /// Normalizes a default enqueue behavior string.
-        /// </summary>
-        /// <param name="value">The raw behavior value.</param>
-        /// <param name="normalized">The normalized value when successful.</param>
-        /// <returns>True if the input matched a supported behavior; otherwise false.</returns>
-        public static bool TryNormalizeDefaultEnqueueBehavior(string? value, out string normalized)
-        {
-            string candidate = (value ?? string.Empty).Trim().ToLowerInvariant().Replace("-", "_");
-
-            switch (candidate)
-            {
-                case "ask":
-                    normalized = "ask";
-                    return true;
-                case "run_now":
-                case "runnow":
-                case "parallel":
-                    normalized = "run_now";
-                    return true;
-                case "queue_after":
-                case "queueafter":
-                case "queue":
-                    normalized = "queue_after";
-                    return true;
-                case "add_to_focused":
-                case "addtofocused":
-                case "focused":
-                    normalized = "add_to_focused";
-                    return true;
-                default:
-                    normalized = "ask";
-                    return false;
-            }
         }
 
         #endregion

@@ -17,14 +17,16 @@ import { SetupWizard } from './setup/SetupWizard';
 import { readSettings } from './config/settings';
 import { ConnectionStatusBar } from './server/StatusBar';
 import { CloudStatusBar } from './cloud/CloudStatusBar';
+import { RoutingStatusBar } from './routing/RoutingStatusBar';
 import { runCloudCommand } from './cloud/cloudCommands';
+import { runChoosePricingSource, runRefreshPricing } from './pricing/pricingCommands';
 import { SessionNode, SessionTreeProvider } from './sessions/SessionTree';
 import { initLogger, log } from './util/logger';
 
 /**
  * Activates the extension: wires the server lifecycle, the chat panel, the session tree, the endpoint picker,
- * and every contributed command. Activation itself does no network work — the first run or view interaction
- * triggers the connection — so a missing server never blocks the editor from starting.
+ * and every contributed command. Activation itself does no network work, the first run or view interaction
+ * triggers the connection, so a missing server never blocks the editor from starting.
  *
  * @param context The extension context.
  */
@@ -81,6 +83,8 @@ export function activate(context: vscode.ExtensionContext): void {
     context.subscriptions.push(new ConnectionStatusBar(lifecycle));
     const cloudBar = new CloudStatusBar(lifecycle);
     context.subscriptions.push(cloudBar, vscode.commands.registerCommand('mux.cloud', () => runCloudCommand(lifecycle, cloudBar)));
+    const routingBar = new RoutingStatusBar(lifecycle);
+    context.subscriptions.push(routingBar, vscode.commands.registerCommand('mux.routing', () => routingBar.pick()));
 
     const manage = new ManageTreeProvider(lifecycle);
     context.subscriptions.push(vscode.window.registerTreeDataProvider('mux.manage', manage));
@@ -162,7 +166,18 @@ export function activate(context: vscode.ExtensionContext): void {
             const client = await lifecycle.getClient(new vscode.CancellationTokenSource().token);
             return signedInDashboardUrl(lifecycle.state.baseUrl, () => client.createBootstrapCode());
         })),
+        vscode.commands.registerCommand('mux.manage.openApprovalRules', async () => {
+            const fallback = `${lifecycle.state.baseUrl.replace(/\/+$/, '')}/dashboard/approval-rules`;
+            try {
+                const client = await lifecycle.getClient(new vscode.CancellationTokenSource().token);
+                await vscode.env.openExternal(vscode.Uri.parse(await signedInDashboardUrl(lifecycle.state.baseUrl, () => client.createBootstrapCode(), '/approval-rules')));
+            } catch {
+                await vscode.env.openExternal(vscode.Uri.parse(fallback));
+            }
+        }),
         vscode.commands.registerCommand('mux.usage', () => UsagePanel.show(lifecycle)),
+        vscode.commands.registerCommand('mux.pricing.refresh', () => runRefreshPricing(lifecycle)),
+        vscode.commands.registerCommand('mux.pricing.source', () => runChoosePricingSource(lifecycle)),
         vscode.commands.registerCommand('mux.setup', () => setupWizard.runManually()),
         vscode.commands.registerCommand('mux.selectEndpoint', () => endpointPicker.pick()),
         vscode.commands.registerCommand('mux.setWorkingDirectory', () => showWorkingDirectory()),

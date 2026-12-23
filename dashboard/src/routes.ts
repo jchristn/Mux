@@ -30,6 +30,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/hooks', key: 'nav.hooks', icon: 'hook' },
       { to: '/commands', key: 'nav.commands', icon: 'zap' },
       { to: '/keybindings', key: 'nav.keybindings', icon: 'keyboard' },
+      { to: '/approval-rules', key: 'nav.approvalRules', icon: 'shield' },
+      { to: '/routing', key: 'nav.routing', icon: 'branch' },
       { to: '/skills', key: 'nav.skills', icon: 'tool' },
     ],
   },

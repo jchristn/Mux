@@ -1,6 +1,39 @@
 # Third-Party Notices
 
-mux includes material adapted from the projects below. Each is distributed under the MIT License, whose notice is reproduced here as that license requires. mux's own code is under its own license; these notices cover only the files and text named in each section.
+mux includes material adapted from, or packages from, the projects below. Each is distributed under the MIT License, whose notice is reproduced here as that license requires. mux's own code is under its own license; these notices cover only the files and text named in each section. The Weathertop section describes an external service mux can call, not adapted material.
+
+## BouncyCastle.Cryptography
+
+`Mux.Core` uses the [BouncyCastle.Cryptography](https://www.bouncycastle.org/csharp/) NuGet package (version 2.6.2)
+for Ed25519 and BLAKE2b, to verify the minisign signature on a release's `SHA256SUMS` before `mux update` installs it
+(`src/Mux.Core/Setup/MinisignVerifier.cs`). It is distributed under the MIT License:
+
+```
+Copyright (c) 2000-2024 The Legion of the Bouncy Castle Inc. (https://www.bouncycastle.org).
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sub license, and/or sell copies of the Software, and
+to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+IN THE SOFTWARE.
+```
+
+## Weathertop (service)
+
+mux can read model prices from Weathertop (https://weathertop.info, source https://github.com/blakemartz/weathertop),
+when you set `pricing.source` to `weathertop`. mux includes none of Weathertop's code: it calls the service's public
+HTTP API (`GET /v1/providers`, `GET /v1/rates`, and, only from `mux pricing estimate`, `POST /v1/estimates`) and
+caches the responses locally. Weathertop's source and data are published under the Apache License, Version 2.0
+(https://www.apache.org/licenses/LICENSE-2.0); the prices it reports are each AI provider's published list prices.
+The recorded responses under `src/Test.Shared/Fixtures/Weathertop` are trimmed copies of that data, used only by the
+tests.
 
 ## alirezarezvani/claude-skills
 

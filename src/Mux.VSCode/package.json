@@ -2,7 +2,7 @@
   "name": "mux-ai",
   "displayName": "mux-ai",
   "description": "mux in your editor: chat, inline commands, native diffs, and shared sessions over the local mux agent.",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "icon": "dashboard/media/icon.png",
   "publisher": "LatticeAI",
   "vsce": {
@@ -351,10 +351,32 @@
         "category": "mux"
       },
       {
+        "command": "mux.pricing.refresh",
+        "title": "%cmd.pricingRefresh%",
+        "category": "mux"
+      },
+      {
+        "command": "mux.pricing.source",
+        "title": "%cmd.pricingSource%",
+        "category": "mux"
+      },
+      {
         "command": "mux.cloud",
         "title": "%cmd.cloud%",
         "category": "mux",
         "icon": "$(cloud)"
+      },
+      {
+        "command": "mux.routing",
+        "title": "%cmd.routing%",
+        "category": "mux",
+        "icon": "$(git-compare)"
+      },
+      {
+        "command": "mux.manage.openApprovalRules",
+        "title": "%cmd.openApprovalRules%",
+        "category": "mux",
+        "icon": "$(shield)"
       },
       {
         "command": "mux.about",

@@ -4,7 +4,7 @@ _Introduced in mux v0.10.0._
 
 `mux Desktop` is a cross-platform desktop client for the mux agent, built on [Avalonia](https://avaloniaui.net/). It is the third front end over the shared `Mux.Core` engine, alongside the interactive TUI and the `mux serve` web dashboard. It targets parity with the TUI's capability set and the dashboard's monitoring and reporting, plus a first-class conversation/thread experience. The full design and roadmap live in [`DESKTOP_APP.md`](../archive/DESKTOP_APP.md).
 
-The desktop app links `Mux.Core` in-process and drives the agent the same way the TUI does — it does **not** require `mux serve` to be running. It reads and writes the same `~/.mux` configuration and session store as the CLI and tray agent, so conversations, endpoints, MCP servers, skills, and usage telemetry are shared across all three surfaces.
+The desktop app links `Mux.Core` in-process and drives the agent the same way the TUI does, it does **not** require `mux serve` to be running. It reads and writes the same `~/.mux` configuration and session store as the CLI and tray agent, so conversations, endpoints, MCP servers, skills, and usage telemetry are shared across all three surfaces.
 
 ## Running from source
 
@@ -33,15 +33,15 @@ Only one desktop instance runs per config directory (a single-instance lock); la
 
 The shell has three regions:
 
-- **Sidebar** — your saved conversations, newest first. `+ New` starts a fresh thread; the `⟳` icon refreshes the list; each row has actions (rename, **Edit labels…**, **Edit tags…**, delete). Labels and tags attached here persist with the session and are filterable in the usage analytics on every surface. Threads created here are ordinary mux sessions, so the TUI and dashboard see them too. **Bulk delete** clears many at once.
-- **Header** — the active endpoint/model selector, the About / Help button, and access to the managers and analytics described below.
+- **Sidebar**: your saved conversations, newest first. `+ New` starts a fresh thread; the `⟳` icon refreshes the list; each row has actions (rename, **Edit labels…**, **Edit tags…**, delete). Labels and tags attached here persist with the session and are filterable in the usage analytics on every surface. Threads created here are ordinary mux sessions, so the TUI and dashboard see them too. **Bulk delete** clears many at once.
+- **Header**: the active endpoint/model selector, the About / Help button, and access to the managers and analytics described below.
 
 On launch the About window shows as a splash for about 2.5 seconds, then closes by itself (a click closes it sooner) before the first-run setup wizard, if any, opens.
-- **Workspace** — the transcript and the composer.
+- **Workspace**: the transcript and the composer.
 
 ### Chatting
 
-Type in the composer and press **Enter** to send (**Shift+Enter** inserts a newline). On launch, focus goes straight to the composer. While a turn is running the send button becomes a red **Stop** button that cancels the turn; a cancelled turn is dropped from the model-facing history so the next prompt is never mis-batched with an unanswered one. The transcript auto-scrolls to the newest content as it streams.
+Type in the composer and press **Enter** to send (**Shift+Enter** inserts a newline). On launch, focus goes straight to the composer. While a turn is running the send button becomes a red **Stop** button that cancels the turn; a cancelled turn is dropped from the model-facing history so the next prompt is never mis-batched with an unanswered one. The transcript auto-scrolls to the newest content as it streams. Next to it, **Send now** (or **Ctrl+Enter** while a turn runs) sends the composer text into the running turn: the model reads it before its next step, the transcript shows it as a steering line, and the button counts messages still waiting. If the turn ends first, the text runs as the next prompt.
 
 Desktop conversations start in your home directory (`~`), regardless of where the GUI launcher
 starts the process. Use `/cwd` to see the active directory or `/cwd /path/to/project` to change it.
@@ -53,7 +53,7 @@ streaming starts. Recursive skill relevance searches are skipped when the workin
 is your home directory or a filesystem root such as `/` or `C:\`; select your project with
 `/cwd` for project discovery. Direct marker checks and explicit skill invocation still work at home.
 
-- **Turn info** — the response's info button shows, for example, `357,549 tokens processed · 4 model calls`.
+- **Turn info**: the response's info button shows, for example, `357,549 tokens processed · 4 model calls`.
   This is input plus output summed across the primary model calls in that turn, including input
   resent on subsequent calls. It is not the size of the typed prompt or the current context window.
   Click for input/output totals, timing, model-call count, tool activity, and the separate estimated context size.
@@ -66,11 +66,11 @@ is your home directory or a filesystem root such as `/` or `C:\`; select your pr
   The call count excludes transport retries, compaction, and title generation; older completion
   events without a count omit it. MCP tool descriptions and parameter schemas remain available
   in tool definitions; the system prompt lists only their names to avoid repeating descriptions.
-- **Streaming & thinking** — assistant text streams token-by-token. Models that emit reasoning show a distinct thinking section.
-- **Markdown & code** — replies render as Markdown with syntax-highlighted code blocks.
-- **Copy** — hovering an assistant reply reveals a copy icon in its bottom-right corner; clicking it copies the raw text and briefly flips to a green checkmark.
-- **Tool calls** — each tool the model invokes is shown as a card with its name, arguments, status, and elapsed time.
-- **Prompt history** — with the caret on the first line of an empty-ish composer, **Up**/**Down** recalls your previous prompts (matching the TUI).
+- **Streaming & thinking**: assistant text streams token-by-token. Models that emit reasoning show a distinct thinking section.
+- **Markdown & code**: replies render as Markdown with syntax-highlighted code blocks.
+- **Copy**: hovering an assistant reply reveals a copy icon in its bottom-right corner; clicking it copies the raw text and briefly flips to a green checkmark.
+- **Tool calls**: each tool the model invokes is shown as a card with its name, arguments, status, and elapsed time.
+- **Prompt history**: with the caret on the first line of an empty-ish composer, **Up**/**Down** recalls your previous prompts (matching the TUI).
 
 ### Tools & approvals
 
@@ -94,19 +94,19 @@ Start a message with `#` to save the rest of the line as a memory for this proje
 
 Everything you can configure in the TUI is available here as a window, each backed by the same `Mux.Core` stores:
 
-- **Endpoints** — add, edit, validate, and remove LLM endpoints (adapter type, base URL, auth, model).
+- **Endpoints**: add, edit, validate, and remove LLM endpoints (adapter type, base URL, auth, model).
 - **MCP servers**: register stdio/HTTP MCP servers, edit them, and **validate connectivity** (a live probe of the server's tool list). When a server fails, Validate shows the cause on the first line (connection refused, host not found, TLS failure, timeout, an HTTP status such as 401, or a command not found on PATH) and the full diagnosis below it in selectable monospace text with a **Copy details** button: the URL, HTTP status, Content-Type, notable headers (WWW-Authenticate, Retry-After, Server, Mcp-Session-Id presence), the start of the response body, and for stdio servers the resolved command and the server's stderr. Auth secrets are never shown. Hovering a server's ✗ in the list shows the same text.
 - **Skills**: browse, scaffold, edit, and **import** skills from a folder. A Category column (`*` marks your own override) and a category filter group the list; **Set category…** on a row, or the Category field in the SKILL.md editor, sets or clears the override, which is stored in `skills.json`. **Packs** opens the opt-in skill packs: pick a pack, then install or remove single skills or the whole pack (your own skills with the same names are never touched).
-- **Subagents** — define and edit named subagents.
-- **Prompts** — manage system-prompt profiles.
-- **Custom commands**, **Hooks**, **Keybindings**, **Search providers**, **Pricing** — full CRUD over each, mirroring the CLI's configuration.
-- **Plugins** — view installed plugins.
-- **Command palette** — a searchable launcher for actions and managers.
+- **Subagents**: define and edit named subagents.
+- **Prompts**: manage system-prompt profiles.
+- **Custom commands**, **Hooks**, **Keybindings**, **Search providers**, **Pricing**, full CRUD over each, mirroring the CLI's configuration.
+- **Plugins**: view installed plugins.
+- **Command palette**: a searchable launcher for actions and managers.
 
 ## Analytics
 
-- **Usage dashboard** — durable usage analytics over the shared SQLite usage store, computed by the same query service as the web dashboard, VS Code, and the terminal, so the numbers match. Ranges: Hour, Day, Week, Month, Quarter, Year, All. Tabs: **Calls** (succeeded and failed per bucket, with a failure-reasons panel), **Tokens** (uncached, cached, output), **Metric by** dimension (tokens, calls, or cost; top 6 plus Other), **Cost**, box plots for **Latency**, **TTFT**, **Streaming**, and **Throughput**, **Usage by** dimension (up to 10 bars, sorted by the metric), and a token **Heatmap** on a labelled local-time grid. **Group by** (Model, Endpoint, Provider, Call kind) and the metric picker drive both "by" tabs. A toolbar switches the stacked charts between bars and lines and exports the chart as CSV or PNG. Clicking a column or heatmap cell narrows the call table to that bucket and shows a removable chip; click × or the same column again to clear it. The endpoint and conversation boxes match by "contains"; when the endpoint text matches several endpoints the results are combined, and p95/p99 are then sample-weighted approximations (the status line says so).
-- **Stats** — a JSON snapshot of the current conversation's statistics, with a copy button.
+- **Usage dashboard**: durable usage analytics over the shared SQLite usage store, computed by the same query service as the web dashboard, VS Code, and the terminal, so the numbers match. Ranges: Hour, Day, Week, Month, Quarter, Year, All. Tabs: **Calls** (succeeded and failed per bucket, with a failure-reasons panel), **Tokens** (uncached, cached, output), **Metric by** dimension (tokens, calls, or cost; top 6 plus Other), **Cost**, box plots for **Latency**, **TTFT**, **Streaming**, and **Throughput**, **Usage by** dimension (up to 10 bars, sorted by the metric), and a token **Heatmap** on a labelled local-time grid. **Group by** (Model, Endpoint, Provider, Call kind) and the metric picker drive both "by" tabs. A toolbar switches the stacked charts between bars and lines and exports the chart as CSV or PNG. Clicking a column or heatmap cell narrows the call table to that bucket and shows a removable chip; click × or the same column again to clear it. The endpoint and conversation boxes match by "contains"; when the endpoint text matches several endpoints the results are combined, and p95/p99 are then sample-weighted approximations (the status line says so).
+- **Stats**: a JSON snapshot of the current conversation's statistics, with a copy button.
 
 ## Local server
 
@@ -122,7 +122,7 @@ app runs it instead. See [CONFIG.md](CONFIG.md#mux-cloud-settingsjson-cloud).
 
 ## Configuration
 
-The desktop app reads the same configuration as the rest of mux, under `~/.mux/` by default. Set `MUX_CONFIG_DIR` before launching to point at an isolated config directory — endpoints, settings, sessions, and usage telemetry are all shared with the CLI and the tray agent. See [`CONFIG.md`](CONFIG.md).
+The desktop app reads the same configuration as the rest of mux, under `~/.mux/` by default. Set `MUX_CONFIG_DIR` before launching to point at an isolated config directory, endpoints, settings, sessions, and usage telemetry are all shared with the CLI and the tray agent. See [`CONFIG.md`](CONFIG.md).
 
 The color palette is set in **View > Theme** or the **Settings** window. The choices are System (follow the
 OS), the fourteen built-in palettes, or your own. **Customize palettes…** opens an editor where you can start
@@ -132,18 +132,18 @@ boxes draw their caret in the palette's cursor color. See [Color palettes](CONFI
 
 ## Parallel conversations
 
-Each open conversation runs in its own tab. Tabs are independent: you can start a turn in one, switch to another, and start a turn there too — both run at the same time, each streaming into its own transcript. Switching tabs never blocks, even while a turn is in flight. (All tabs share one working directory and git history, so undo/redo apply to the working tree as a whole and file-changing turns are checkpointed one at a time.)
+Each open conversation runs in its own tab. Tabs are independent: you can start a turn in one, switch to another, and start a turn there too, both run at the same time, each streaming into its own transcript. Switching tabs never blocks, even while a turn is in flight. (All tabs share one working directory and git history, so undo/redo apply to the working tree as a whole and file-changing turns are checkpointed one at a time.)
 
 ## Language
 
-The header has a language selector offering the same eleven languages as the `mux serve` dashboard: English, Spanish, Portuguese, French, Italian, German, Mandarin Chinese, Arabic, Russian, Malay, and Hindi. Switching language applies immediately — the shell re-renders in the chosen language, Arabic flips the interface to right-to-left, and the choice is remembered (persisted to `desktop.json`) for next launch. Localization is comprehensive: every window, form, dialog, label, button, and tooltip across the app is translated — the chat shell, all the managers (Endpoints, MCP, Skills, Subagents, Prompts, Pricing, Search, Plugins, Hooks, Commands, Keybindings), the Usage dashboard, Stats, Settings, and About. The desktop and dashboard share the same authored translations for the same interface strings. A few things stay in English by design: brand text ("mux"), technical tokens (URLs, `settings.json`, MCP), and the playful welcome one-liners.
+The header has a language selector offering the same eleven languages as the `mux serve` dashboard: English, Spanish, Portuguese, French, Italian, German, Mandarin Chinese, Arabic, Russian, Malay, and Hindi. Switching language applies immediately, the shell re-renders in the chosen language, Arabic flips the interface to right-to-left, and the choice is remembered (persisted to `desktop.json`) for next launch. Localization is comprehensive: every window, form, dialog, label, button, and tooltip across the app is translated, the chat shell, all the managers (Endpoints, MCP, Skills, Subagents, Prompts, Pricing, Search, Plugins, Hooks, Commands, Keybindings), the Usage dashboard, Stats, Settings, and About. The desktop and dashboard share the same authored translations for the same interface strings. A few things stay in English by design: brand text ("mux"), technical tokens (URLs, `settings.json`, MCP), and the playful welcome one-liners.
 
 ## Architecture
 
 The project is split into two assemblies so the logic is testable without a display:
 
-- **`Mux.Desktop`** — the Avalonia application: windows, controls, the transcript/composer, managers, and app lifecycle. Authored in code (no XAML), matching the tray agent's proven pattern.
-- **`Mux.Desktop.Core`** — UI-framework-agnostic logic with no Avalonia dependency: localization (`ILocalizationService`, the locale registry, `LocaleFormatters`), view models, and services over `Mux.Core` (`ThreadService`, `UsageAnalyticsService`, `ConversationService`, and the `AgentLoopTurnRunner`). This library is referenced by the app and by the test project, so its behavior is verified by Touchstone suites in `Test.Shared`.
+- **`Mux.Desktop`**: the Avalonia application: windows, controls, the transcript/composer, managers, and app lifecycle. Authored in code (no XAML), matching the tray agent's proven pattern.
+- **`Mux.Desktop.Core`**: UI-framework-agnostic logic with no Avalonia dependency: localization (`ILocalizationService`, the locale registry, `LocaleFormatters`), view models, and services over `Mux.Core` (`ThreadService`, `UsageAnalyticsService`, `ConversationService`, and the `AgentLoopTurnRunner`). This library is referenced by the app and by the test project, so its behavior is verified by Touchstone suites in `Test.Shared`.
 
 Logic shared across all three front ends (turn projection, conversation statistics, the system-prompt resolver, the external-tools binder, prompt history) lives in `Mux.Core` so the desktop, TUI, and dashboard behave identically. Both desktop assemblies target `net10.0` and are versioned in lockstep with the rest of mux.
 
@@ -174,8 +174,8 @@ Output lands in `dist/desktop/<RID>/`. Distribute the whole folder; the launcher
 
 These artifacts are **unsigned**. Shipping to end users additionally requires platform code-signing, which needs your own certificates and is not scripted here:
 
-- **Windows** — sign `Mux.Desktop.exe` with `signtool` and an Authenticode certificate.
-- **macOS** — codesign the `.app` with a Developer ID certificate and notarize it with `notarytool` before stapling.
-- **Linux** — no signing is required to run; package as AppImage/`.deb`/`.rpm` as desired.
+- **Windows**: sign `Mux.Desktop.exe` with `signtool` and an Authenticode certificate.
+- **macOS**: codesign the `.app` with a Developer ID certificate and notarize it with `notarytool` before stapling.
+- **Linux**: no signing is required to run; package as AppImage/`.deb`/`.rpm` as desired.
 
 Signing, notarization, per-OS installers, and auto-update are the remaining items in the packaging phase of [`DESKTOP_APP.md`](../archive/DESKTOP_APP.md).

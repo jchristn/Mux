@@ -22,6 +22,7 @@ const MAX_FILE_BYTES = 2 * 1024 * 1024;
 
 /**
  * The message box. Enter sends, Shift+Enter adds a line, Escape stops a running turn (or closes the suggestion list).
+ * While a turn runs, "Send now" (or Ctrl+Enter) sends the text into it; the model sees it before its next step.
  * Typing `/` offers commands and skills, `/endpoint ` offers endpoint names, and `@` offers files from the
  * conversation's folder on this machine. Files from this computer attach through `POST /context/file`.
  */
@@ -34,6 +35,7 @@ export function Composer({
   endpoint,
   onSend,
   onStop,
+  onSendNow,
   focusKey,
 }: {
   busy: boolean;
@@ -44,6 +46,8 @@ export function Composer({
   endpoint: string;
   onSend: (text: string, files: AttachedFile[]) => boolean | void;
   onStop: () => void;
+  /** Sends text into the running turn (steering). Omitted when the turn cannot be steered (a mirrored run). */
+  onSendNow?: (text: string) => void;
   /** Changing this value focuses the box (new chat, plan revise). */
   focusKey: number;
 }) {
@@ -142,8 +146,20 @@ export function Composer({
     setAttachError('');
   };
 
+  const sendNow = () => {
+    if (!busy || disabled || !onSendNow || !text.trim()) return;
+    onSendNow(text);
+    setText('');
+    setCaret(0);
+  };
+
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.nativeEvent.isComposing) return;
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && busy && onSendNow) {
+      e.preventDefault();
+      sendNow();
+      return;
+    }
     if (suggestions.length && !e.ctrlKey && !e.metaKey && !e.altKey) {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
@@ -279,6 +295,19 @@ export function Composer({
           disabled={disabled}
           data-testid="chat-input"
         />
+        {busy && onSendNow ? (
+          <button
+            type="button"
+            className="btn btn-primary chat-send"
+            onClick={sendNow}
+            disabled={disabled || !text.trim()}
+            title={t('chat.sendNowHint')}
+            data-testid="chat-send-now"
+          >
+            <Icon name="send" size={18} />
+            <span className="chat-send-label">{t('chat.sendNow')}</span>
+          </button>
+        ) : null}
         {busy ? (
           <button type="button" className="btn btn-danger chat-send" onClick={onStop} title={t('chat.stopHint')} data-testid="chat-stop">
             <Icon name="stop" size={18} />

@@ -127,6 +127,23 @@ namespace Mux.Server.Routes
         }
 
         /// <summary>
+        /// <c>steering_undelivered</c>: steering messages the run ended before delivering, for the client to send as prompts.
+        /// </summary>
+        /// <param name="runId">The run id.</param>
+        /// <param name="messages">The undelivered messages, oldest first.</param>
+        /// <returns>The event.</returns>
+        internal static ServerSentEvent ToSteeringUndeliveredEvent(string runId, IReadOnlyList<Mux.Core.Jobs.SteeringMessage> messages)
+        {
+            ChatSteeringUndeliveredEvent payload = new ChatSteeringUndeliveredEvent { RunId = runId };
+            foreach (Mux.Core.Jobs.SteeringMessage message in messages)
+            {
+                payload.Messages.Add(new RunSteerReply { RunId = runId, SteeringId = message.Id, Text = message.Text, ReceivedUtc = message.ReceivedUtc });
+            }
+
+            return Transport("steering_undelivered", payload);
+        }
+
+        /// <summary>
         /// <c>attachments_resolved</c>: the files the prompt's <c>@</c> mentions attached.
         /// </summary>
         /// <param name="mentions">The resolved mentions.</param>
@@ -150,10 +167,15 @@ namespace Mux.Server.Routes
         /// The terminal <c>error</c> event of a failed stream, carrying an <c>ErrorResponse</c>.
         /// </summary>
         /// <param name="message">What failed.</param>
+        /// <param name="runErrorCode">The run's own error code, or null. A run that stopped itself (a reached spend cap)
+        /// keeps its code and message; anything else is reported as a model backend failure.</param>
         /// <returns>The event.</returns>
-        internal static ServerSentEvent ToErrorEvent(string message)
+        internal static ServerSentEvent ToErrorEvent(string message, string? runErrorCode = null)
         {
-            ErrorResponse error = new ErrorResponse { Code = Exceptions.ErrorCodes.UpstreamError, Message = "The model backend failed: " + message, RequestId = Security.RequestIdScope.Current };
+            bool runStop = string.Equals(runErrorCode, "spend_cap_reached", System.StringComparison.Ordinal);
+            ErrorResponse error = runStop
+                ? new ErrorResponse { Code = runErrorCode!, Message = message, RequestId = Security.RequestIdScope.Current }
+                : new ErrorResponse { Code = Exceptions.ErrorCodes.UpstreamError, Message = "The model backend failed: " + message, RequestId = Security.RequestIdScope.Current };
             return Transport("error", error);
         }
 
@@ -165,14 +187,17 @@ namespace Mux.Server.Routes
         /// <param name="toolName">The tool name.</param>
         /// <param name="arguments">The arguments (JSON text).</param>
         /// <param name="seconds">The client-side auto-approve countdown.</param>
+        /// <param name="matchedRule">The approval rule that asked for this prompt, or null.</param>
         /// <returns>The event.</returns>
-        internal static ServerSentEvent ToApprovalEvent(RunHandle handle, string toolCallId, string toolName, string arguments, int seconds)
+        internal static ServerSentEvent ToApprovalEvent(RunHandle handle, string toolCallId, string toolName, string arguments, int seconds, string? matchedRule = null)
         {
             Dictionary<string, object?> frame = RunFrame("approval_requested", handle);
             frame["toolCallId"] = toolCallId;
             frame["toolName"] = toolName;
             frame["arguments"] = arguments;
             frame["toolAutoApproveSeconds"] = seconds < 0 ? 0 : seconds;
+            frame["suggestedPattern"] = Mux.Core.Approvals.Rules.ApprovalPatternSuggester.Suggest(toolName, arguments, null);
+            frame["matchedRule"] = matchedRule;
             return new ServerSentEvent { Event = "approval_requested", Data = JsonSerializer.Serialize(frame, _Json) };
         }
 

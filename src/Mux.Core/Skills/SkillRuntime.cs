@@ -49,7 +49,7 @@ namespace Mux.Core.Skills
         private bool _Disposed;
 
         private bool _ProjectSkillsEnabled = false;
-        private List<string> _ProjectSkillRoots = MuxSettings.DefaultProjectSkillRoots();
+        private List<string> _ProjectSkillRoots = MuxSettingsRules.DefaultProjectSkillRoots();
         private string _ListingMode = "relevant";
         private ProjectTrustStore? _TrustStore = null;
         private bool _TrustAllProjects = false;
@@ -155,12 +155,12 @@ namespace Mux.Core.Skills
         /// <summary>
         /// The project skill directories, relative to the project root, in precedence order. Defaults to
         /// <c>.mux/skills</c>, <c>.claude/skills</c>, <c>.agents/skills</c>. Normalized on assignment (see
-        /// <see cref="MuxSettings.NormalizeProjectSkillRoots"/>). Never null.
+        /// <see cref="MuxSettingsRules.NormalizeProjectSkillRoots"/>). Never null.
         /// </summary>
         public List<string> ProjectSkillRoots
         {
             get { lock (_Sync) { return new List<string>(_ProjectSkillRoots); } }
-            set { lock (_Sync) { _ProjectSkillRoots = MuxSettings.NormalizeProjectSkillRoots(value); _ProjectViews.Clear(); } }
+            set { lock (_Sync) { _ProjectSkillRoots = MuxSettingsRules.NormalizeProjectSkillRoots(value); _ProjectViews.Clear(); } }
         }
 
         /// <summary>
@@ -170,7 +170,7 @@ namespace Mux.Core.Skills
         public string ListingMode
         {
             get { lock (_Sync) { return _ListingMode; } }
-            set { lock (_Sync) { _ListingMode = MuxSettings.TryNormalizeSkillListingMode(value, out string normalized) ? normalized : "relevant"; } }
+            set { lock (_Sync) { _ListingMode = MuxSettingsRules.TryNormalizeSkillListingMode(value, out string normalized) ? normalized : "relevant"; } }
         }
 
         /// <summary>

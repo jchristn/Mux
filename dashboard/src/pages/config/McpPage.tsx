@@ -21,22 +21,48 @@ import {
   validateMcp,
   type McpForm,
 } from './configModel';
+import { McpImportModal } from './McpImportModal';
 import { McpValidateModal } from './McpValidateModal';
 import { RecordPage } from './RecordPage';
 
 /** Catalog keys of the transport and authentication labels (listed so the i18n gate sees every key in use). */
 const TRANSPORT_LABEL: Record<string, string> = { stdio: 'mcp.transport_stdio', http: 'mcp.transport_http' };
-const AUTH_LABEL: Record<string, string> = { none: 'mcp.auth_none', bearer: 'mcp.auth_bearer', apikey: 'mcp.auth_apikey' };
+const AUTH_LABEL: Record<string, string> = {
+  none: 'mcp.auth_none',
+  bearer: 'mcp.auth_bearer',
+  apikey: 'mcp.auth_apikey',
+};
 const authLabel = (type: string) => AUTH_LABEL[type] ?? AUTH_LABEL.none;
 
 /** MCP tool servers (`mcp-servers.json`): stdio processes or HTTP servers that give the agent extra tools. */
 export function McpPage() {
   const { t } = useTranslation();
   const [validating, setValidating] = useState<McpServerDto | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const columns: Column<McpServerDto>[] = [
-    { id: 'name', header: t('mcp.colName'), pinned: true, sortKey: 'name', mobile: 'title', render: (s) => <span className="cell-title">{s.name}</span> },
-    { id: 'transport', header: t('mcp.colTransport'), sortKey: 'transport', mobile: 'badge', render: (s) => <StatePill tone="neutral" label={s.transport} /> },
-    { id: 'target', header: t('mcp.colTarget'), className: 'mono', mobile: 'meta', render: (s) => <span className="truncate">{mcpTarget(s)}</span> },
+    {
+      id: 'name',
+      header: t('mcp.colName'),
+      pinned: true,
+      sortKey: 'name',
+      mobile: 'title',
+      render: (s) => <span className="cell-title">{s.name}</span>,
+    },
+    {
+      id: 'transport',
+      header: t('mcp.colTransport'),
+      sortKey: 'transport',
+      mobile: 'badge',
+      render: (s) => <StatePill tone="neutral" label={s.transport} />,
+    },
+    {
+      id: 'target',
+      header: t('mcp.colTarget'),
+      className: 'mono',
+      mobile: 'meta',
+      render: (s) => <span className="truncate">{mcpTarget(s)}</span>,
+    },
     {
       id: 'auth',
       header: t('mcp.colAuth'),
@@ -48,16 +74,34 @@ export function McpPage() {
           <span className="muted small">{t(AUTH_LABEL.none)}</span>
         ),
     },
-    { id: 'id', header: t('common.id'), defaultHidden: true, render: (s) => (s.id ? <CopyableId value={s.id} /> : null) },
+    {
+      id: 'id',
+      header: t('common.id'),
+      defaultHidden: true,
+      render: (s) => (s.id ? <CopyableId value={s.id} /> : null),
+    },
   ];
 
   return (
     <>
       <RecordPage<McpServerDto>
+        key={reloadKey}
         tableId="mcp"
         title={t('mcp.title')}
         subtitle={t('mcp.subtitle')}
         liveSection="mcpServers"
+        actions={
+          <button
+            type="button"
+            className="btn"
+            onClick={() => setImporting(true)}
+            title={t('mcpImport.openHint')}
+            data-testid="mcp-import-open"
+          >
+            <Icon name="download" size={16} />
+            {t('mcpImport.open')}
+          </button>
+        }
         columns={columns}
         fetchPage={(q) => mux.mcpServers.listMcpServers(q)}
         remove={(id) => mux.mcpServers.deleteMcpServer(id)}
@@ -78,7 +122,9 @@ export function McpPage() {
                     { label: t('mcp.url'), value: s.url, mono: true },
                     { label: t('mcp.mcpPath'), value: s.mcpPath, mono: true },
                     { label: t('mcp.authType'), value: t(authLabel(s.authType)) },
-                    ...(s.authType === 'apikey' ? [{ label: t('mcp.authHeader'), value: s.authHeader, mono: true }] : []),
+                    ...(s.authType === 'apikey'
+                      ? [{ label: t('mcp.authHeader'), value: s.authHeader, mono: true }]
+                      : []),
                     ...(s.authType !== 'none'
                       ? [{ label: t('mcp.authSecret'), value: s.authSecretSet ? t('common.set') : t('common.notSet') }]
                       : []),
@@ -94,6 +140,9 @@ export function McpPage() {
         form={(p) => <McpFormModal {...p} />}
       />
       {validating ? <McpValidateModal saved={validating} onClose={() => setValidating(null)} /> : null}
+      {importing ? (
+        <McpImportModal onClose={() => setImporting(false)} onImported={() => setReloadKey((n) => n + 1)} />
+      ) : null}
     </>
   );
 }
@@ -116,7 +165,15 @@ function McpFormModal({
   const [form, setForm] = useState<McpForm>(() => {
     if (!source) return blankMcp();
     const copy = mcpToForm(source);
-    return mode === 'edit' ? copy : { ...copy, name: copyName(source.name, rows.map((r) => r.name)) };
+    return mode === 'edit'
+      ? copy
+      : {
+          ...copy,
+          name: copyName(
+            source.name,
+            rows.map((r) => r.name),
+          ),
+        };
   });
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -136,7 +193,10 @@ function McpFormModal({
     setError(null);
     try {
       const body = mcpBody(form);
-      const saved = mode === 'edit' && source?.id ? await mux.mcpServers.replaceMcpServer(source.id, body) : await mux.mcpServers.createMcpServer(body);
+      const saved =
+        mode === 'edit' && source?.id
+          ? await mux.mcpServers.replaceMcpServer(source.id, body)
+          : await mux.mcpServers.createMcpServer(body);
       toast.success(mode === 'edit' ? t('mcp.saved', { name: saved.name }) : t('mcp.created', { name: saved.name }));
       onSaved();
     } catch (e) {
@@ -155,7 +215,13 @@ function McpFormModal({
     <>
       <FormModal
         id="mcp-form"
-        title={mode === 'edit' ? t('mcp.editTitle', { name: source?.name }) : source ? t('mcp.duplicateTitle', { name: source.name }) : t('mcp.createTitle')}
+        title={
+          mode === 'edit'
+            ? t('mcp.editTitle', { name: source?.name })
+            : source
+              ? t('mcp.duplicateTitle', { name: source.name })
+              : t('mcp.createTitle')
+        }
         subtitle={t('mcp.formSubtitle')}
         size="lg"
         busy={busy}
@@ -191,8 +257,26 @@ function McpFormModal({
         </FieldSection>
         {http ? (
           <FieldSection title={t('mcp.sectionHttp')}>
-            <TextField id="mcp-url" label={t('mcp.url')} hint={t('mcp.urlHint')} error={err('url')} value={form.url} onChange={(v) => set('url', v)} placeholder="http://127.0.0.1:3000" mono />
-            <TextField id="mcp-path" label={t('mcp.mcpPath')} hint={t('mcp.mcpPathHint')} error={err('mcpPath')} value={form.mcpPath} onChange={(v) => set('mcpPath', v)} placeholder="/mcp" mono />
+            <TextField
+              id="mcp-url"
+              label={t('mcp.url')}
+              hint={t('mcp.urlHint')}
+              error={err('url')}
+              value={form.url}
+              onChange={(v) => set('url', v)}
+              placeholder="http://127.0.0.1:3000"
+              mono
+            />
+            <TextField
+              id="mcp-path"
+              label={t('mcp.mcpPath')}
+              hint={t('mcp.mcpPathHint')}
+              error={err('mcpPath')}
+              value={form.mcpPath}
+              onChange={(v) => set('mcpPath', v)}
+              placeholder="/mcp"
+              mono
+            />
             <SelectField
               id="mcp-auth"
               label={t('mcp.authType')}
@@ -202,13 +286,27 @@ function McpFormModal({
               options={MCP_AUTH_TYPES.map((v) => [v, t(authLabel(v))])}
             />
             {form.authType === 'apikey' ? (
-              <TextField id="mcp-auth-header" label={t('mcp.authHeader')} hint={t('mcp.authHeaderHint')} error={err('authHeader')} value={form.authHeader} onChange={(v) => set('authHeader', v)} mono />
+              <TextField
+                id="mcp-auth-header"
+                label={t('mcp.authHeader')}
+                hint={t('mcp.authHeaderHint')}
+                error={err('authHeader')}
+                value={form.authHeader}
+                onChange={(v) => set('authHeader', v)}
+                mono
+              />
             ) : null}
             {form.authType !== 'none' ? (
               <SecretField
                 id="mcp-secret"
                 label={t('mcp.authSecret')}
-                hint={secretStored ? t('mcp.secretKeep') : source && mode === 'create' && source.authSecretSet ? t('mcp.secretNotCopied') : t('mcp.secretHint')}
+                hint={
+                  secretStored
+                    ? t('mcp.secretKeep')
+                    : source && mode === 'create' && source.authSecretSet
+                      ? t('mcp.secretNotCopied')
+                      : t('mcp.secretHint')
+                }
                 error={err('authSecret')}
                 value={form.authSecret}
                 onChange={(v) => set('authSecret', v)}
@@ -220,9 +318,35 @@ function McpFormModal({
           </FieldSection>
         ) : (
           <FieldSection title={t('mcp.sectionStdio')}>
-            <TextField id="mcp-command" label={t('mcp.command')} hint={t('mcp.commandHint')} error={err('command')} value={form.command} onChange={(v) => set('command', v)} mono />
-            <TextField id="mcp-args" label={t('mcp.args')} hint={t('mcp.argsHint')} error={err('args')} value={form.args} onChange={(v) => set('args', v)} mono />
-            <TextAreaField id="mcp-env" label={t('mcp.env')} hint={t('mcp.envHint')} error={err('env')} value={form.env} onChange={(v) => set('env', v)} rows={4} mono placeholder="API_TOKEN=${API_TOKEN}" />
+            <TextField
+              id="mcp-command"
+              label={t('mcp.command')}
+              hint={t('mcp.commandHint')}
+              error={err('command')}
+              value={form.command}
+              onChange={(v) => set('command', v)}
+              mono
+            />
+            <TextField
+              id="mcp-args"
+              label={t('mcp.args')}
+              hint={t('mcp.argsHint')}
+              error={err('args')}
+              value={form.args}
+              onChange={(v) => set('args', v)}
+              mono
+            />
+            <TextAreaField
+              id="mcp-env"
+              label={t('mcp.env')}
+              hint={t('mcp.envHint')}
+              error={err('env')}
+              value={form.env}
+              onChange={(v) => set('env', v)}
+              rows={4}
+              mono
+              placeholder="API_TOKEN=${API_TOKEN}"
+            />
           </FieldSection>
         )}
       </FormModal>

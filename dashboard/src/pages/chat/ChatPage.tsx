@@ -12,7 +12,7 @@ import { useLiveReload } from '../../hooks/useLiveReload';
 import { usePersistentState } from '../../hooks/usePersistentState';
 import { useLocale } from '../../i18n/runtime';
 import { formatDuration, formatNumber } from '../../lib/format';
-import { nextId } from './chatModel';
+import { nextId, verdictFor } from './chatModel';
 import { ChatToolbar } from './ChatToolbar';
 import { Composer, type AttachedFile } from './Composer';
 import { BUILTIN_ACTIONS, BUILTIN_VIEWS, builtinEntries, parseCommand, type SlashEntry } from './slash';
@@ -161,6 +161,8 @@ export function ChatPage() {
           toast.error(error);
         }
       }
+    } else if (action === 'retry') {
+      await retry(command.arg);
     } else if (action === 'endpoint') {
       const match = endpoints.find((e) => e.name.toLowerCase() === command.arg.toLowerCase());
       if (!command.arg) local(t('chat.endpointList', { names: endpoints.map((e) => '`' + e.name + '`').join(', ') }));
@@ -189,6 +191,19 @@ export function ChatPage() {
     return true;
   };
 
+  const retry = async (edited: string) => {
+    if (!endpoint) {
+      toast.error(t('chat.noEndpointSelected'));
+      return;
+    }
+    const planned = chat.lastTurn.current?.options.planMode ?? planMode;
+    try {
+      if (!(await chat.retryTurn(edited, { ...options(), planMode: planned }))) toast.error(t('chat.retryNothing'));
+    } catch (error) {
+      toast.error(error);
+    }
+  };
+
   const onSend = (text: string, files: AttachedFile[]): boolean => {
     if (!files.length && text.trim().startsWith('/')) {
       void runCommand(text);
@@ -206,7 +221,7 @@ export function ChatPage() {
 
   const handlers: TranscriptHandlers = {
     onDecide: (item, decision) => {
-      mux.chat.decideRunApproval(item.runId, item.toolCallId, { runId: item.runId, toolCallId: item.toolCallId, decision }).then(
+      mux.chat.decideRunApproval(item.runId, item.toolCallId, { runId: item.runId, toolCallId: item.toolCallId, decision: verdictFor(decision, item.suggestedPattern) }).then(
         () => chat.update(item.id, { status: decision }),
         (error) => {
           toast.error(error);
@@ -243,6 +258,7 @@ export function ChatPage() {
       const last = chat.lastTurn.current;
       if (last) void chat.send(last.prompt, { ...last.options, endpoint });
     },
+    onRetryTurn: () => void retry(''),
   };
 
   const run = chat.state.run;
@@ -310,6 +326,7 @@ export function ChatPage() {
           endpoint={endpoint}
           onSend={onSend}
           onStop={chat.stop}
+          onSendNow={run && !run.mirrored ? (text) => void chat.steer(text) : undefined}
           focusKey={focusKey}
         />
       </div>

@@ -10,6 +10,7 @@ export const PAGES = [
   '/hooks',
   '/commands',
   '/keybindings',
+  '/approval-rules',
   '/skills',
   '/runs',
   '/memory',

@@ -45,16 +45,21 @@ namespace Mux.Cli.App
             _Shell = shell ?? throw new ArgumentNullException(nameof(shell));
             _Context = context ?? throw new ArgumentNullException(nameof(context));
             _Controllers = controllers ?? throw new ArgumentNullException(nameof(controllers));
+            Steering = new TuiSteering(shell, context, controllers);
         }
 
         #endregion
 
         #region Internal-Members
 
+        /// <summary>Steering the running turn: Ctrl+Enter and <c>/steer</c>.</summary>
+        internal TuiSteering Steering { get; }
+
         /// <summary>
         /// Presents a tool-approval modal and resolves to a response string understood by the agent
-        /// loop's approval mapping: <c>"y"</c> (approve once), <c>"n"</c> (deny), or <c>"always"</c>
-        /// (approve for the session). Intended to be used as the engine's <c>PromptUserFunc</c>; it runs
+        /// loop's approval mapping: <c>"y"</c> (approve once), <c>"n"</c> (deny), <c>"always"</c>
+        /// (approve for the session), <c>"always-tool"</c>, or <c>"always-pattern:&lt;glob&gt;"</c> (approve and save an
+        /// allow rule; see <see cref="Mux.Core.Approvals.ApprovalResponseParser"/>). Intended to be used as the engine's <c>PromptUserFunc</c>; it runs
         /// on the engine's worker thread and blocks that tool call until the user answers on the UI
         /// thread. Escaping the modal, or app shutdown, denies.
         /// </summary>
@@ -65,7 +70,8 @@ namespace Mux.Cli.App
         internal async Task<string> RequestApprovalAsync(ToolCall toolCall, int seconds = 0, CancellationToken cancellationToken = default)
         {
             string name = toolCall != null && !string.IsNullOrWhiteSpace(toolCall.Name) ? toolCall.Name : "tool";
-            ToolApprovalModal modal = new ToolApprovalModal(name, seconds);
+            string? pattern = toolCall == null ? null : Mux.Core.Approvals.Rules.ApprovalPatternSuggester.Suggest(toolCall.Name, toolCall.Arguments, System.IO.Directory.GetCurrentDirectory());
+            ToolApprovalModal modal = new ToolApprovalModal(name, seconds, null, pattern);
 
             using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(_Shell.ShutdownToken, cancellationToken);
             stop.Token.ThrowIfCancellationRequested();
@@ -75,7 +81,7 @@ namespace Mux.Cli.App
             {
                 object? result = await modal.Completion.ConfigureAwait(false);
                 int index = result is int value ? value : -1;
-                return index == 0 ? "y" : index == 2 ? "always" : "n";
+                return modal.ResponseFor(index);
             }
         }
 
@@ -192,7 +198,7 @@ namespace Mux.Cli.App
             {
                 try
                 {
-                    _Context.CheckpointManager.RecordAsync(TuiPresentation.Truncate(prompt, 60), _Shell.ShutdownToken).GetAwaiter().GetResult();
+                    _Context.CheckpointManager.RecordAsync(TuiPresentation.Truncate(prompt, 60), _Context.ConversationHistory.Count, _Shell.ShutdownToken).GetAwaiter().GetResult();
                 }
                 catch (Exception)
                 {
@@ -200,6 +206,7 @@ namespace Mux.Cli.App
                 }
             }
 
+            _Context.LastTurn = new Mux.Core.Checkpoints.TurnMarker(prompt, _Context.ConversationHistory.Count);
             // Echo the prompt into the transcript when the turn actually starts, so the transcript shows
             // real turns in order rather than prompts that are still waiting in the queue.
             EchoPrompt(prompt);
@@ -238,6 +245,8 @@ namespace Mux.Cli.App
                 _Context.ActiveJob = job;
                 _Context.TurnJobIds.Add(job.Id);
             }
+
+            job.Steering.Changed += (object? sender, EventArgs e) => _Shell.RefreshSidebar();
 
             _Shell.RefreshSidebar();
             _Controllers.Completion.RefreshFooter();
@@ -569,6 +578,7 @@ namespace Mux.Cli.App
 
             string? next;
             string? loopId;
+            List<string> undelivered;
             lock (_Shell.Sync)
             {
                 loopId = _Context.ActiveLoopId;
@@ -585,6 +595,7 @@ namespace Mux.Cli.App
                 {
                     string thinking = projector.CapturedThinkingText;
                     _Context.ConversationHistory.Add(new ConversationMessage { Role = RoleEnum.User, Content = prompt });
+                    foreach (Mux.Core.Agent.RunSteeredEvent steered in projector.SteeredEvents) _Context.ConversationHistory.Add(Mux.Core.Agent.SteeringDelivery.ToConversationMessage(steered.Text));
                     _Context.ConversationHistory.Add(new ConversationMessage
                     {
                         Role = RoleEnum.Assistant,
@@ -595,6 +606,9 @@ namespace Mux.Cli.App
 
                 _Context.StatsAggregator.RecordTurn(projector.LastRunCompleted, totalMs, ttftMs);
 
+                // Steering the turn ended before delivering runs next, ahead of anything already queued.
+                undelivered = TuiSteering.TakeUndelivered(_Context.ActiveJob);
+                _Context.PendingPrompts.InsertRange(0, undelivered);
                 _Context.ActiveJob = null;
 
                 // Start the next queued prompt in order, unless the queue is paused for editing, in which
@@ -614,6 +628,7 @@ namespace Mux.Cli.App
             }
 
             WriteEmptyTurnNoticeIfNeeded(projector);
+            if (undelivered.Count > 0) _Shell.PostNotice(Loc.Plural("tui.steer.undelivered", undelivered.Count));
             _Controllers.Loops.CompleteLoopIteration(loopId, projector);
 
             _Shell.UpdateQueueStrip();
@@ -640,6 +655,7 @@ namespace Mux.Cli.App
         private void ConfigureJob(Job job)
         {
             job.PlanMode = _Context.Mode == Mux.Core.Interaction.InteractionModeEnum.Plan;
+            job.Routing = TuiRoutingSession.ForTurn(); // reloaded each turn, so dashboard and desktop edits apply here
             // Attribute the job's run events, hooks, and usage telemetry to the session shown in the transcript , 
             // a resumed foreign session, or the launch session, not the terminal's immutable launch session id.
             job.SessionIdOverride = string.IsNullOrEmpty(_Context.ActiveSessionId) ? _Context.JobManager.SessionId : _Context.ActiveSessionId;

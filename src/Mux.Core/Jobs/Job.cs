@@ -162,6 +162,11 @@ namespace Mux.Core.Jobs
         public bool PlanMode { get; set; }
 
         /// <summary>
+        /// Routing rules and spend caps for this job's turn, or null (the default) to use the manager's template.
+        /// </summary>
+        public Mux.Core.Endpoints.Routing.RoutingRuntime? Routing { get; set; }
+
+        /// <summary>
         /// The approval policy scoped to this job.
         /// </summary>
         public ApprovalPolicyEnum ApprovalPolicy
@@ -388,6 +393,13 @@ namespace Mux.Core.Jobs
         public Mux.Core.Worktrees.WorktreeOutcome? WorktreeOutcome { get; set; }
 
         /// <summary>
+        /// Messages the user sends into this job's running turn (steering). Each run drains it before its model calls.
+        /// It stays open across the job's runs; the owner that submitted the job closes it when the job ends and queues
+        /// any undelivered message as a prompt. Never null.
+        /// </summary>
+        public SteeringInbox Steering { get; } = new SteeringInbox();
+
+        /// <summary>
         /// The number of queued follow-up prompts waiting behind the active turn.
         /// </summary>
         public int PendingFollowUpCount
@@ -447,8 +459,8 @@ namespace Mux.Core.Jobs
                 JobState previous = _State;
 
                 // Terminal states are final. Once a job has completed, failed, or been cancelled, a late or
-                // spurious transition — a scheduler re-evaluation, or a write-lease-wait callback that fires
-                // after the worker already finished — must not resurrect it to a running or queued state. This
+                // spurious transition, a scheduler re-evaluation, or a write-lease-wait callback that fires
+                // after the worker already finished, must not resurrect it to a running or queued state. This
                 // guards against a Completed→Running race being observed by callers that poll the state.
                 if (IsTerminalState(previous) && !IsTerminalState(state))
                 {
@@ -624,7 +636,8 @@ namespace Mux.Core.Jobs
                     Role = message.Role,
                     Content = message.Content,
                     ToolCallId = message.ToolCallId,
-                    ToolCalls = toolCalls
+                    ToolCalls = toolCalls,
+                    Steering = message.Steering
                 });
             }
 

@@ -54,6 +54,7 @@ const PATHS: Record<string, string> = {
   chevronsLeft: 'M11 17l-5-5 5-5M18 17l-5-5 5-5',
   chevronsRight: 'M13 17l5-5-5-5M6 17l5-5-5-5',
   chevronDown: 'M6 9l6 6 6-6',
+  chevronUp: 'M18 15l-6-6-6 6',
   menu: 'M4 6h16M4 12h16M4 18h16',
   external: 'M14 3h7v7M10 14L21 3M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5',
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5',

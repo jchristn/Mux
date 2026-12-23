@@ -59,6 +59,8 @@ export const core = {
     hooks: 'Hooks',
     commands: 'Comandos',
     keybindings: 'Atalhos de teclado',
+    approvalRules: 'Regras de aprovação',
+    routing: 'Roteamento de modelos',
     skills: 'Skills',
     memory: 'Memória',
     worktrees: 'Worktrees',

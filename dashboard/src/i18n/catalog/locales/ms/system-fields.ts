@@ -4,7 +4,8 @@
  */
 export const settingsFields = {
   defaultApprovalPolicy: 'Kelulusan alat lalai',
-  defaultApprovalPolicy_hint: 'Apa yang dilakukan oleh larian apabila model meminta untuk menggunakan alat, melainkan larian menyatakan sebaliknya.',
+  defaultApprovalPolicy_hint:
+    'Apa yang dilakukan oleh larian apabila model meminta untuk menggunakan alat, melainkan larian menyatakan sebaliknya.',
   toolAutoApproveSeconds: 'Kiraan detik kelulusan automatik (saat)',
   toolAutoApproveSeconds_hint:
     'Saat yang boleh dikira detik oleh klien sebelum meluluskan alat yang meminta kelulusan; 0 mematikan kiraan detik.',
@@ -69,12 +70,26 @@ export const settingsFields = {
   backgroundProcessMaxConcurrent_hint: 'Proses latar belakang yang boleh berjalan serentak.',
   backgroundProcessOutputBytes: 'Output disimpan setiap proses latar belakang (bait)',
   backgroundProcessOutputBytes_hint: 'Output lama dibuang apabila proses menulis lebih daripada ini.',
+  verify_command: 'Arahan pengesahan',
+  verify_command_hint:
+    'Dijalankan selepas larian yang mengubah fail, contohnya dotnet test. Kegagalan dihantar semula kepada model. Kosong mematikan pengesahan.',
+  verify_maxAttempts: 'Percubaan pengesahan setiap larian',
+  verify_maxAttempts_hint:
+    'Berapa kali pengesahan yang gagal dihantar semula kepada model dalam satu larian. 0 hanya melaporkannya.',
+  verify_timeoutMs: 'Had masa pengesahan (ms)',
+  verify_timeoutMs_hint: 'Berapa lama arahan pengesahan boleh berjalan sebelum dihentikan.',
+  verify_outputBytes: 'Output pengesahan disimpan (aksara)',
+  verify_outputBytes_hint: 'Hujung output yang diberikan kepada model apabila pengesahan gagal.',
+  update_autoCheck: 'Semak kemas kini',
+  update_autoCheck_hint:
+    'Bila mux mencari keluaran baharu, sekali sehari: auto (pemasangan satu baris sahaja), on atau off. MUX_NO_UPDATE=1 mematikannya. mux hanya memasang apabila anda menjalankan mux update.',
   context_largeFileMode: 'Fail besar',
   context_largeFileMode_hint: 'Apa yang berlaku apabila fail terlalu besar untuk disertakan sepenuhnya.',
   context_inlineThresholdBytes: 'Fail terbesar yang disertakan sepenuhnya (bait)',
   context_inlineThresholdBytes_hint: 'Digunakan apabila tetingkap konteks model tidak diketahui.',
   context_inlineContextWindowFraction: 'Bahagian konteks setiap fail',
-  context_inlineContextWindowFraction_hint: 'Bahagian tetingkap konteks yang boleh digunakan oleh satu fail, dari 0.05 hingga 0.9.',
+  context_inlineContextWindowFraction_hint:
+    'Bahagian tetingkap konteks yang boleh digunakan oleh satu fail, dari 0.05 hingga 0.9.',
   context_summaryChunkLines: 'Baris setiap cebisan ringkasan',
   context_summaryChunkLines_hint: 'Fail besar diringkaskan dalam cebisan sebanyak bilangan baris ini.',
   context_summaryCacheEnabled: 'Cache ringkasan fail',

@@ -69,6 +69,18 @@ export const settingsFields = {
   backgroundProcessMaxConcurrent_hint: 'Background processes that may run at once.',
   backgroundProcessOutputBytes: 'Output kept per background process (bytes)',
   backgroundProcessOutputBytes_hint: 'Older output is dropped once a process writes more than this.',
+  verify_command: 'Verify command',
+  verify_command_hint:
+    'Runs after a run that changed files, for example dotnet test. A failure goes back to the model. Empty turns verify off.',
+  verify_maxAttempts: 'Verify attempts per run',
+  verify_maxAttempts_hint: 'Times a failing verify goes back to the model in one run. 0 only reports it.',
+  verify_timeoutMs: 'Verify timeout (ms)',
+  verify_timeoutMs_hint: 'How long the verify command may run before it is stopped.',
+  verify_outputBytes: 'Verify output kept (characters)',
+  verify_outputBytes_hint: 'The end of the output handed to the model when verify fails.',
+  update_autoCheck: 'Check for updates',
+  update_autoCheck_hint:
+    'When mux looks for a new release, once a day: auto (one-line installs only), on, or off. MUX_NO_UPDATE=1 turns it off. mux only installs when you run mux update.',
   context_largeFileMode: 'Large files',
   context_largeFileMode_hint: 'What happens when a file is too large to include whole.',
   context_inlineThresholdBytes: 'Largest file included whole (bytes)',

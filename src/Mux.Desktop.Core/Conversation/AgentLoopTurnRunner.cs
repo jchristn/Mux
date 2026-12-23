@@ -122,6 +122,12 @@ namespace Mux.Desktop.Conversation
         /// </summary>
         public bool AutoApprove { get; set; }
 
+        /// <summary>
+        /// The steering inbox for the next turn: messages sent with "Send now" while the turn runs. Set by the shell
+        /// before each turn and closed by it afterwards. Null (the default) turns steering off.
+        /// </summary>
+        public Mux.Core.Jobs.SteeringInbox? Steering { get; set; }
+
         /// <summary>The session/thread id to tag usage telemetry with, so per-conversation stats can be queried.</summary>
         public string? SessionId
         {
@@ -157,6 +163,7 @@ namespace Mux.Desktop.Conversation
                 MuxSettings settings = SettingsLoader.LoadSettings();
                 List<EndpointConfig> endpoints = SettingsLoader.LoadEndpoints();
                 EndpointConfig endpoint = SettingsLoader.ResolveEndpoint(endpoints, _EndpointName, null, null, null, null, null);
+                endpoint = Mux.Core.Endpoints.Routing.RoutingRuntime.ResolveSideCall(settings, Mux.Core.Endpoints.Routing.RoutingCallKinds.Title, endpoint);
                 return await Mux.Core.Sessions.SessionTitleGenerator.GenerateAsync(endpoint, history, settings.IgnoreCertErrors, token).ConfigureAwait(false);
             }
             catch (Exception)
@@ -208,6 +215,9 @@ namespace Mux.Desktop.Conversation
                 WorkingDirectory = _WorkingDirectory,
                 MuxSettings = settings,
                 MaxIterations = settings.GetEffectiveMaxAgentIterations(endpoint),
+                Verify = settings.Verify,
+                Steering = Steering,
+                Routing = Mux.Core.Endpoints.Routing.RoutingRuntime.Load(settings, null, _ConfigDirectory),
                 ConfigDirectory = _ConfigDirectory,
                 CommandName = "desktop",
                 SessionId = _SessionId ?? string.Empty,
@@ -251,7 +261,7 @@ namespace Mux.Desktop.Conversation
             }
 
             // Publish this run to the hub so any surface can mirror it live (keyed by session id). Best-effort:
-            // if no hub is reachable the publisher stays disconnected and publishing is a no-op — the run is
+            // if no hub is reachable the publisher stays disconnected and publishing is a no-op, the run is
             // unaffected. The hub is the configured rest endpoint (the tray agent, or the desktop's own
             // embedded server when that is what bound the port).
             RestServerSettings rest = settings.Rest;

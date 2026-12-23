@@ -89,12 +89,12 @@ namespace Mux.Cli
                 || a == "serve"
                 || a == "export"
                 || a == "plugin"
-                || a == "worktree"
+                || a == "worktree" || a == "pricing"
                 || a == "memory"
                 || a == "mcp"
                 || a == "mirror"
                 || a == "cloud")
-                || (args.Length > 0 && string.Equals(args[0], "agent", StringComparison.OrdinalIgnoreCase));
+                || Mux.Cli.Commands.TopLevelVerbs.Handles(args);
 
             if (!isNonInteractiveCommand && !Console.IsOutputRedirected)
             {
@@ -115,6 +115,7 @@ namespace Mux.Cli
                 // so the dashboard and usage telemetry are available while the interactive session runs.
                 // Best-effort: never blocks or fails startup.
                 Mux.Core.Startup.AgentLauncher.EnsureRunning();
+                Mux.Cli.Commands.UpdateNotice.ShowAndRefresh();
             }
 
             return Dispatch(args);
@@ -182,14 +183,9 @@ namespace Mux.Cli
         {
             try
             {
-                if (args.Length > 0 && string.Equals(args[0], "agent", StringComparison.OrdinalIgnoreCase))
+                if (Mux.Cli.Commands.TopLevelVerbs.TryRun(args, out int verbExitCode))
                 {
-                    return Mux.Cli.Commands.AgentCommand.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
-                }
-
-                if (args.Length > 0 && string.Equals(args[0], "cloud", StringComparison.OrdinalIgnoreCase))
-                {
-                    return Mux.Cli.Commands.CloudCommand.Run(args.Skip(1).ToArray(), Console.In, Console.Out, Console.Error);
+                    return verbExitCode;
                 }
 
                 if (args.Length > 0 && string.Equals(args[0], "print", StringComparison.OrdinalIgnoreCase))
@@ -297,14 +293,8 @@ namespace Mux.Cli
                         .GetResult());
                 }
 
-                if (args.Length > 0 && string.Equals(args[0], "worktree", StringComparison.OrdinalIgnoreCase))
-                {
-                    string[] worktreeArgs = args.Skip(1).ToArray();
-                    return RunWrapped(() => new Mux.Cli.Commands.WorktreeCommand()
-                        .RunAsync(worktreeArgs, CancellationToken.None)
-                        .GetAwaiter()
-                        .GetResult());
-                }
+                if (args.Length > 0 && string.Equals(args[0], "worktree", StringComparison.OrdinalIgnoreCase)) return RunWrapped(() => new Mux.Cli.Commands.WorktreeCommand().RunAsync(args.Skip(1).ToArray(), CancellationToken.None).GetAwaiter().GetResult());
+                if (args.Length > 0 && string.Equals(args[0], "pricing", StringComparison.OrdinalIgnoreCase)) return RunWrapped(() => new Mux.Cli.Commands.PricingCommand().RunAsync(args.Skip(1).ToArray(), CancellationToken.None).GetAwaiter().GetResult());
 
                 // `mux mcp serve`: stdout carries the MCP protocol, so no banner and no spacing wrapper.
                 if (args.Length > 0 && string.Equals(args[0], "mcp", StringComparison.OrdinalIgnoreCase))
@@ -371,68 +361,6 @@ namespace Mux.Cli
         }
 
         /// <summary>
-        /// A pass-through <see cref="TextWriter"/> that forwards every write to an inner writer while
-        /// remembering whether the most recent write ended on a line break. Used to bracket command output
-        /// with consistent spacing regardless of whether the command's last write terminated its line.
-        /// </summary>
-        private sealed class OutputSpacingWriter : TextWriter
-        {
-            private readonly TextWriter _Inner;
-
-            /// <summary>
-            /// Initializes a new instance of the <see cref="OutputSpacingWriter"/> class.
-            /// </summary>
-            /// <param name="inner">The writer to forward output to.</param>
-            public OutputSpacingWriter(TextWriter inner)
-            {
-                _Inner = inner;
-            }
-
-            /// <summary>
-            /// True when the most recently written character was a line feed (or nothing has been written).
-            /// </summary>
-            public bool LastWriteEndedLine { get; private set; } = true;
-
-            /// <inheritdoc />
-            public override System.Text.Encoding Encoding => _Inner.Encoding;
-
-            /// <inheritdoc />
-            public override void Write(char value)
-            {
-                _Inner.Write(value);
-
-                // Ignore carriage returns so a "\r\n" sequence is still recognized as ending a line.
-                if (value != '\r')
-                {
-                    LastWriteEndedLine = value == '\n';
-                }
-            }
-
-            /// <inheritdoc />
-            public override void Write(string? value)
-            {
-                _Inner.Write(value);
-
-                if (string.IsNullOrEmpty(value))
-                {
-                    return;
-                }
-
-                char last = value[value.Length - 1];
-                if (last != '\r')
-                {
-                    LastWriteEndedLine = last == '\n';
-                }
-            }
-
-            /// <inheritdoc />
-            public override void Flush()
-            {
-                _Inner.Flush();
-            }
-        }
-
-        /// <summary>
         /// Resolves runtime configuration and runs the TUIKit interactive shell to completion.
         /// </summary>
         /// <param name="args">The command-line arguments.</param>
@@ -443,9 +371,8 @@ namespace Mux.Cli
             ResolvedRuntime runtime = CommandRuntimeResolver.ResolveRuntime(
                 settings, "interactive", supportsMcp: true, allowAskApproval: true);
 
-            // The default "ask" policy maps to AutoSafe: read-only tools run automatically and mutating
-            // tools escalate to the interactive approval modal (wired below). --yolo / --approval-policy
-            // auto auto-approves everything; deny blocks all tools.
+            // The default "ask" policy maps to AutoSafe: read-only tools run automatically and mutating tools escalate
+            // to the approval modal (wired below). --yolo or --approval-policy auto approves all; deny blocks all.
             ApprovalPolicyEnum effectivePolicy = runtime.ApprovalPolicy;
             if (effectivePolicy == ApprovalPolicyEnum.Ask)
             {
@@ -453,9 +380,10 @@ namespace Mux.Cli
             }
 
             AgentLoopOptions template = BuildInteractiveTemplate(runtime, settings, effectivePolicy, null);
+            Mux.Cli.App.TuiRoutingSession.LaunchProfile = settings.Routing;
 
             // Durable usage telemetry: one store/recorder per process, shared by every job (and, through
-            // the template, by subagents). Best-effort — a disabled or unopenable store yields a no-op
+            // the template, by subagents). Best-effort, a disabled or unopenable store yields a no-op
             // recorder and never affects the run. Disposed in the finally below to flush buffered events.
             Mux.Core.Telemetry.UsageTelemetry usageTelemetry = Mux.Core.Telemetry.UsageTelemetry.Create(
                 runtime.MuxSettings, runtime.Metadata.ConfigDirectory, null);
@@ -551,7 +479,7 @@ namespace Mux.Cli
                     : $"{runtime.Endpoint.Name} · {runtime.Endpoint.Model}";
 
                 // Resolve the sessions directory the same way every other surface does (serve, desktop, tray
-                // agent, export/print) so the interactive TUI reads and writes the SAME store — honoring
+                // agent, export/print) so the interactive TUI reads and writes the SAME store, honoring
                 // MUX_CONFIG_DIR. Using the bare default would pin the TUI to ~/.mux/sessions and hide sessions
                 // created by the other surfaces whenever the config directory is relocated.
                 SessionStore sessionStore = new SessionStore(
@@ -613,10 +541,10 @@ namespace Mux.Cli
                         // base prompt, then re-append the MCP section so the selected profile keeps MCP
                         // awareness.
                         bool toolsEnabled = template.Endpoint.Quirks?.SupportsTools ?? true;
-                        (string systemPrompt, string compactionPrompt) = CommandRuntimeResolver.ResolveProfilePrompts(
+                        ProfilePrompts prompts = CommandRuntimeResolver.ResolveProfilePrompts(
                             profile, toolsEnabled, template.WorkingDirectory, builtInTools,
                             LoadInteractiveInstructions(settings, runtime.MuxSettings, template.WorkingDirectory));
-                        toolBinder.SetProfilePrompt(systemPrompt, compactionPrompt);
+                        toolBinder.SetProfilePrompt(prompts.SystemPrompt, prompts.CompactionSystemPrompt);
                     },
                     onWorkingDirectoryChanged: (string newWorkingDirectory) =>
                     {
@@ -629,9 +557,9 @@ namespace Mux.Cli
                         PromptProfile activeProfile = SettingsLoader.GetActivePromptProfile();
                         Mux.Core.Prompting.ProjectInstructions instructions =
                             LoadInteractiveInstructions(settings, runtime.MuxSettings, newWorkingDirectory);
-                        (string systemPrompt, string compactionPrompt) = CommandRuntimeResolver.ResolveProfilePrompts(
+                        ProfilePrompts prompts = CommandRuntimeResolver.ResolveProfilePrompts(
                             activeProfile, toolsEnabled, newWorkingDirectory, builtInTools, instructions);
-                        toolBinder.SetProfilePrompt(systemPrompt, compactionPrompt);
+                        toolBinder.SetProfilePrompt(prompts.SystemPrompt, prompts.CompactionSystemPrompt);
                         PostProjectNotices(shell, instructions, skillRuntime, newWorkingDirectory);
                     },
                     onSettingsChanged: (MuxSettings changed) =>
@@ -813,6 +741,7 @@ namespace Mux.Cli
                 BuiltInToolCount = runtime.Capabilities.BuiltInToolCount,
                 EffectiveToolCount = runtime.Capabilities.EffectiveToolCount,
                 MaxTokenBudget = runtime.MuxSettings.MaxTokenBudget,
+                Verify = runtime.MuxSettings.Verify, Routing = runtime.Routing,
                 SandboxPosture = runtime.SandboxPosture,
                 AllowedTools = runtime.AllowedTools,
                 DeniedTools = runtime.DeniedTools,

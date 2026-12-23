@@ -20,8 +20,7 @@ export const observeRequests = {
     method: 'الطريقة',
     status: 'الحالة',
     statusPlaceholder: '500 أو 4xx أو 400-404',
-    statusInvalid:
-      'تقبل الحالة رمزًا (500)، أو فئة (5xx)، أو نطاقًا (400-404). يُتجاهل عامل تصفية الحالة حتى يصبح صالحًا.',
+    statusInvalid: 'تقبل الحالة رمزًا (500)، أو فئة (5xx)، أو نطاقًا (400-404). يُتجاهل عامل تصفية الحالة حتى يصبح صالحًا.',
     failedOnly: 'الفاشلة',
     pathContains: 'المسار يحتوي على',
     requestId: 'معرّف الطلب',
@@ -128,9 +127,7 @@ export const observeRequests = {
     deleteMatchingTitle_few: 'حذف {{count, number}} سجلات تدقيق مطابقة؟',
     deleteMatchingTitle_many: 'حذف {{count, number}} سجل تدقيق مطابقًا؟',
     deleteMatchingTitle_other: 'حذف {{count, number}} سجل تدقيق مطابق؟',
-    deleteMatchingBody:
-      'يُزال كل سجل يطابق عوامل التصفية الحالية. ويُسجَّل الحذف كحدث تدقيق جديد.',
-    deleteEverythingBody:
-      'لم يُعيَّن أي عامل تصفية، لذا تُزال كل سجلات التدقيق. ويُسجَّل الحذف كحدث تدقيق جديد.',
+    deleteMatchingBody: 'يُزال كل سجل يطابق عوامل التصفية الحالية. ويُسجَّل الحذف كحدث تدقيق جديد.',
+    deleteEverythingBody: 'لم يُعيَّن أي عامل تصفية، لذا تُزال كل سجلات التدقيق. ويُسجَّل الحذف كحدث تدقيق جديد.',
   },
 };

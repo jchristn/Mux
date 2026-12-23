@@ -166,6 +166,7 @@ namespace Mux.Server.Documentation
                 ["tokensPerSecond"] = new M { Type = "number", Nullable = true, Description = "Output tokens per second, or null." },
                 ["finishReason"] = PstrNullable("The provider finish reason, or null."),
                 ["appliedReasoningEffort"] = PstrNullable("The reasoning-effort value sent to the provider, or null."),
+                ["routingRule"] = PstrNullable("The routing rule that chose the endpoint (its name, `rule N`, or `default`), or null when routing was off."),
                 ["success"] = Pbool("Whether the call succeeded."),
                 ["errorCode"] = PstrNullable("The error code when the call failed, or null."),
                 ["costUsd"] = Pnum("Estimated cost in USD, computed at read time from the pricing table.")
@@ -180,8 +181,10 @@ namespace Mux.Server.Documentation
                 ["modelId"] = Pstr("The model id."),
                 ["inputPerMTok"] = Pnum("USD per million input tokens."),
                 ["cachedInputPerMTok"] = Pnum("USD per million cached input tokens."),
-                ["outputPerMTok"] = Pnum("USD per million output tokens.")
-            }, new Dictionary<string, object?> { ["modelId"] = "gpt-4o", ["inputPerMTok"] = 2.5, ["cachedInputPerMTok"] = 1.25, ["outputPerMTok"] = 10.0 }, description: "One model's pricing.");
+                ["outputPerMTok"] = Pnum("USD per million output tokens."),
+                ["origin"] = PstrNullable("Where the price came from: default, file, override, or provider. Ignored on writes."),
+                ["upstream"] = PstrNullable("For provider prices, the upstream provider whose rate applies, for example anthropic. Ignored on writes.")
+            }, new Dictionary<string, object?> { ["modelId"] = "gpt-4o", ["inputPerMTok"] = 2.5, ["cachedInputPerMTok"] = 1.25, ["outputPerMTok"] = 10.0, ["origin"] = "provider", ["upstream"] = "openai" }, description: "One model's effective price and where it came from.");
         }
     }
 }

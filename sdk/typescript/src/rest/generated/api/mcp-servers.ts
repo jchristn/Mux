@@ -2,7 +2,7 @@
 
 import type { MuxHttp, RequestBody, RequestOptions } from "../../http.ts";
 import type { Page } from "../../page.ts";
-import type { McpServerDto, McpValidateRequestDto, McpValidateResponseDto } from "../models/mcp-servers.ts";
+import type { McpImportCandidatesResponseDto, McpImportRequestDto, McpImportResponseDto, McpServerDto, McpValidateRequestDto, McpValidateResponseDto } from "../models/mcp-servers.ts";
 
 /** Query parameters of `listMcpServers` (`GET /v3.0/api/mcp-servers`). */
 export interface ListMcpServersQuery {
@@ -16,6 +16,12 @@ export interface ListMcpServersQuery {
   sortDir?: "asc" | "desc";
   /** Case-insensitive text search. */
   q?: string;
+}
+
+/** Query parameters of `listMcpImportCandidates` (`GET /v3.0/api/mcp/import/candidates`). */
+export interface ListMcpImportCandidatesQuery {
+  /** An absolute project directory whose checked-in files (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.gemini/settings.json`) to include. */
+  projectDirectory?: string;
 }
 
 /** The `MCP Servers` operations of the mux `/v3.0` REST API. */
@@ -58,6 +64,28 @@ export class McpServersApi {
    */
   validateMcpServer(body: RequestBody<McpValidateRequestDto>, options?: RequestOptions): Promise<McpValidateResponseDto> {
     return this.http.request<McpValidateResponseDto>({ method: "POST", path: "/v3.0/api/mcp-servers/validate", body }, options);
+  }
+
+  /**
+   * List MCP servers to import from other tools
+   *
+   * Reads the MCP configuration of Claude Desktop, Claude Code (`~/.claude.json`, `.mcp.json`), Cursor, VS Code (stable and Insiders, JSONC), Codex (`config.toml`), and Gemini CLI on this machine and lists every server they define. Changes nothing. `sources` has one report per file mux knows of (`exists`, `error`, `serverCount`, `importableCount`, and the remembered `decision`). Each candidate has a `status`: `new`, or skipped as `duplicate` (same name, same command and arguments, or same URL as a server mux has, or an earlier source in the scan), `unsupported` (for example the legacy SSE transport), `disabled`, or `invalid`, with a stable `reasonCode`. Literal secrets are never returned: `secrets` names each one and `server` carries the environment reference mux would store instead. Project files are listed only when `projectDirectory` is given.
+   *
+   * `GET /v3.0/api/mcp/import/candidates` (operation `listMcpImportCandidates`).
+   */
+  listMcpImportCandidates(query?: ListMcpImportCandidatesQuery, options?: RequestOptions): Promise<McpImportCandidatesResponseDto> {
+    return this.http.request<McpImportCandidatesResponseDto>({ method: "GET", path: "/v3.0/api/mcp/import/candidates", query }, options);
+  }
+
+  /**
+   * Import MCP servers from other tools
+   *
+   * Imports the new servers of the named `sources` (source keys such as `cursor:user` or `claude-code:project`, or bare ids, which mean the user scope) or only the listed `candidates`, into `mcp-servers.json`. Servers are saved with environment references in place of literal secrets unless their id is in `includeSecrets`. Sources in `decline` are remembered as declined, and imported files as accepted, in `mcp-import.json` (unless `remember` is false), so clients never ask twice. `dryRun` saves and remembers nothing. A project file is imported only when named explicitly.
+   *
+   * `POST /v3.0/api/mcp/import` (operation `importMcpServers`).
+   */
+  importMcpServers(body: RequestBody<McpImportRequestDto>, options?: RequestOptions): Promise<McpImportResponseDto> {
+    return this.http.request<McpImportResponseDto>({ method: "POST", path: "/v3.0/api/mcp/import", body }, options);
   }
 
   /**

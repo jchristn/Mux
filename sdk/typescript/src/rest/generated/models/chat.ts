@@ -20,7 +20,7 @@ export interface ChatApproveRequest {
   runId: string;
   /** The tool-call id from the approval prompt. */
   toolCallId: string;
-  /** `y` (approve once), `always` (approve and remember), or `n` (deny). */
+  /** `y` (approve once), `always` (approve for the rest of the run), `always-tool` or `always-pattern[:<glob>]` (approve and save an allow rule to settings.json; without a glob the suggested pattern is used), or `n` (deny). Anything else denies. */
   decision: string;
 }
 
@@ -52,6 +52,10 @@ export interface ChatMessageDto {
   providerState?: Record<string, unknown> | null;
   /** A transcript-only notice, never included in model context. */
   displayOnly: boolean;
+  /** For a user message mux added inside a turn, where it came from: `verify`, `stop_hook`, or `steering`. Omitted for a typed prompt and for other roles. A rewind starts the last turn at the last user message without one. */
+  origin?: string | null;
+  /** True for a user message sent into a running turn (steering) rather than as a new prompt; null or absent otherwise. */
+  steering?: boolean | null;
   /** The model that produced this message, when known. */
   model?: string | null;
   stats?: ChatStats;
@@ -126,8 +130,28 @@ export interface RunPromptReply {
   questionId?: string | null;
   /** The tool call id, for an approval. */
   toolCallId?: string | null;
-  /** The recorded decision for an approval: `y`, `n`, or `always`. */
+  /** The recorded decision for an approval: `y`, `n`, `always`, `always-tool`, or `always-pattern[:<glob>]`. */
   decision?: string | null;
   /** Always true; an unknown prompt answers 404. */
   accepted: boolean;
+}
+
+/** RunSteerReply (schema `RunSteerReply`). */
+export interface RunSteerReply {
+  /** The run id. */
+  runId: string;
+  /** The steering message id; the matching `run_steered` event carries it. */
+  steeringId: string;
+  /** The message, trimmed. */
+  text: string;
+  /** How many messages wait for delivery, including this one. */
+  pending: number;
+  /** When the run accepted the message. ISO 8601 UTC time. */
+  receivedUtc: string;
+}
+
+/** A message sent into a running turn. */
+export interface RunSteerRequest {
+  /** The message for the running turn; trimmed; at most 32768 characters. */
+  text: string;
 }

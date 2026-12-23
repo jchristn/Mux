@@ -9,7 +9,8 @@ const root = path.join(__dirname, '..', '..', '..');
 function load(relative: string, vscode: object): any {
     const text = fs.readFileSync(path.join(root, 'src', relative), 'utf8');
     const compiled = ts.transpileModule(text, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-    const sandbox = { exports: {}, require: (name: string) => name === 'vscode' ? vscode : {}, console, AbortController };
+    const local = (name: string) => name === './retryTurn' ? load('chat/retryTurn.ts', vscode) : {};
+    const sandbox = { exports: {}, require: (name: string) => name === 'vscode' ? vscode : local(name), console, AbortController };
     vm.runInNewContext(compiled, sandbox);
     return sandbox.exports;
 }

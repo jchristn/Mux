@@ -11,8 +11,8 @@ namespace Mux.Core.Conversation
     /// statuses, the terminal error (if any), and the run-completed summary. Feed each event to
     /// <see cref="Apply"/>; a front end reads the properties to render (the desktop rebuilds its view from
     /// this state) and/or subscribes to the streaming signals (the TUI dismisses and resumes its "thinking"
-    /// indicator from them). Pure and deterministic apart from those signal callbacks — no threading or UI
-    /// assumptions — so it is unit-testable with synthetic events and shared across both front ends.
+    /// indicator from them). Pure and deterministic apart from those signal callbacks, no threading or UI
+    /// assumptions, so it is unit-testable with synthetic events and shared across both front ends.
     /// </summary>
     /// <remarks>
     /// This is the single shared turn accumulator (§4.2). The desktop reads the state properties; the TUI's
@@ -30,6 +30,7 @@ namespace Mux.Core.Conversation
         private readonly StringBuilder _AssistantText = new StringBuilder();
         private readonly StringBuilder _ThinkingText = new StringBuilder();
         private readonly List<ToolCallRecord> _ToolCalls = new List<ToolCallRecord>();
+        private readonly List<RunSteeredEvent> _Steered = new List<RunSteeredEvent>();
         private bool _HasFirstToken;
         private bool _FirstTokenSignalled;
         private bool _ModelResponded;
@@ -55,7 +56,7 @@ namespace Mux.Core.Conversation
         public event Action? ModelResponded;
 
         /// <summary>
-        /// Raised on a heartbeat — the model is about to be called again after a step's tool calls, with
+        /// Raised on a heartbeat, the model is about to be called again after a step's tool calls, with
         /// nothing yet to show. Used to bring a "thinking" indicator back so a working turn never looks
         /// stalled between tool runs.
         /// </summary>
@@ -81,6 +82,12 @@ namespace Mux.Core.Conversation
         public IReadOnlyList<ToolCallRecord> ToolCalls
         {
             get => _ToolCalls;
+        }
+
+        /// <summary>The steering messages delivered to the turn, in order. Saved between the prompt and the answer.</summary>
+        public IReadOnlyList<RunSteeredEvent> Steered
+        {
+            get => _Steered;
         }
 
         /// <summary>True once the first assistant text chunk has arrived.</summary>
@@ -165,6 +172,9 @@ namespace Mux.Core.Conversation
                     break;
                 case RunCompletedEvent runCompleted:
                     _Completed = runCompleted;
+                    break;
+                case RunSteeredEvent steered:
+                    _Steered.Add(steered);
                     break;
                 default:
                     // Context status, run-started, and task-plan updates carry no projection state.

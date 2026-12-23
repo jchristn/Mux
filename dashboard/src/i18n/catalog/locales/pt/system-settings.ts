@@ -4,7 +4,8 @@ import { settingsFields, settingsValues } from './system-fields';
 export const systemSettings = {
   settings: {
     title: 'Configurações',
-    subtitle: 'Tudo o que está no settings.json deste servidor mux. As configurações ao vivo valem assim que você salva.',
+    subtitle:
+      'Tudo o que está no settings.json deste servidor mux. As configurações ao vivo valem assim que você salva.',
     sections: {
       general: 'Geral',
       context: 'Contexto',
@@ -25,6 +26,8 @@ export const systemSettings = {
     groupConversation: 'Conversa e contexto',
     groupSkills: 'Skills',
     groupProcesses: 'Processos em segundo plano',
+    groupVerify: 'Comando de verificação',
+    groupUpdate: 'Atualizações',
     groupOther: 'Outros',
     cloudConnection: 'Configurações de conexão',
     fields: settingsFields,
@@ -131,7 +134,8 @@ export const systemSettings = {
     signedIn: 'Esta máquina está conectada ao Mux Cloud.',
     signOut: 'Sair',
     signOutTitle: 'Desconectar esta máquina do Mux Cloud?',
-    signOutBody: 'A máquina se desconecta, e você não consegue mais acessá-la pelo Mux Cloud até que ela entre novamente.',
+    signOutBody:
+      'A máquina se desconecta, e você não consegue mais acessá-la pelo Mux Cloud até que ela entre novamente.',
     signOutBodyRelayed:
       'Você está usando esta página pelo Mux Cloud. Sair desconecta a máquina, e esta página para de funcionar até que alguém a conecte novamente na própria máquina.',
     signedOut: 'Esta máquina foi desconectada do Mux Cloud.',

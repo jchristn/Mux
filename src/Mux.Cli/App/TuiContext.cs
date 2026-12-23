@@ -74,6 +74,10 @@ namespace Mux.Cli.App
         /// <summary>The per-turn git checkpoint manager enabling <c>/undo</c> and <c>/redo</c>, or null.</summary>
         internal Mux.Core.Checkpoints.CheckpointManager? CheckpointManager { get; set; }
 
+        /// <summary>The last turn this shell started (typed prompt and conversation length at its start), or null. Lets
+        /// <c>/retry</c> rerun a turn that was cancelled or failed and never reached the conversation.</summary>
+        internal Mux.Core.Checkpoints.TurnMarker? LastTurn { get; set; }
+
         /// <summary>The plugin registry supplying hooks and custom commands, or null.</summary>
         internal Mux.Core.Plugins.PluginRegistry? PluginRegistry { get; set; }
 

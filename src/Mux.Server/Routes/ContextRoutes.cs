@@ -77,6 +77,7 @@ namespace Mux.Server.Routes
                     }
                     else
                     {
+                        endpoint = Mux.Core.Endpoints.Routing.RoutingRuntime.ResolveSideCall(mux, Mux.Core.Endpoints.Routing.RoutingCallKinds.Summary, endpoint);
                         modelKey = endpoint.Model ?? string.Empty;
                         bool ignoreCert = false;
                         try { ignoreCert = SettingsLoader.LoadSettings().IgnoreCertErrors; } catch (Exception) { }

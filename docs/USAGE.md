@@ -132,12 +132,12 @@ also reachable by key and the menu (one catalog, three surfaces):
 `/endpoint` (`/model`), `/effort` (`/reasoning`), `/settings` (`/config`, `/preferences`, `/prefs`),
 `/help` (`/?`), `/clear`, `/sidebar`, `/save`, `/export` (`/share`), `/undo`, `/redo`, `/sessions`, `/rename` (`/title`),
 `/label` (`/labels`), `/tag` (`/tags`), `/tasks`, `/usage` (`/stats`, `/spend`), `/theme`, `/mouse`,
-`/menu`, `/quit` (`/exit`), `/trust`, `/loop`, `/loops`, `/processes` (`/ps`), `/memory`, `/plan`. Any custom commands from `hooks.json` also appear here as `/<name>`.
+`/menu`, `/quit` (`/exit`), `/trust`, `/permissions` (`/approval-rules`), `/routing`, `/loop`, `/loops`, `/processes` (`/ps`), `/memory`, `/plan`. Any custom commands from `hooks.json` also appear here as `/<name>`.
 Anything else that names an enabled skill runs that skill: `/code-review main` submits the skill's
 instructions with `main` as its arguments (see [Skills](#skills)). Built-in commands win, then custom
 commands, then skills.
 
-Key chords for these commands can be rebound in `~/.mux/keybindings.json` — see
+Key chords for these commands can be rebound in `~/.mux/keybindings.json`, see
 [CONFIG.md](CONFIG.md#keybindingsjson-custom-key-chords). `/help` lists the current command ids.
 
 `/theme` (or `/palette`) opens the color palette picker: fourteen built-in palettes plus your own, with
@@ -154,8 +154,8 @@ environment fallback), key placement for the Chat Completions adapters, a region
 project for Vertex. **Import models from an endpoint…** asks an endpoint's backend which models its
 credentials can use and adds the ones you pick as copies of that endpoint.
 
-`/effort` (`/reasoning`) opens a reasoning-effort picker — Off, None, Minimal, Low, Medium, High, Extra
-high, Max — for the active endpoint. The choice persists to `endpoints.json` and applies to the next turn,
+`/effort` (`/reasoning`) opens a reasoning-effort picker, Off, None, Minimal, Low, Medium, High, Extra
+high, Max, for the active endpoint. The choice persists to `endpoints.json` and applies to the next turn,
 and the sidebar's `EFFORT` line shows the active level. Off sends no reasoning field; None asks the provider
 to turn reasoning off; Extra high and Max map to a provider's highest level where it lacks them. Selecting a
 level drives provider-appropriate defaults: OpenAI `reasoning.effort` (or `reasoning_effort` on Chat
@@ -175,10 +175,10 @@ kept separate from the answer and never fed back to the model. Headless runs sur
 the answer.
 
 `/settings` (`/config`, `/preferences`, `/prefs`) opens a global settings editor over `settings.json`.
-It covers the agent-loop run limits — **max agent iterations** (the 1–1024 cap on model turns per run, default 256; each iteration may issue several tool calls) and an optional **max token budget** — plus max concurrency, the default approval and enqueue behaviors, tool/process timeouts (`processTimeoutMs` is the default `run_process` timeout; an explicit per-call `timeout_ms` wins, both capped at one hour), the context and compaction tuning, the skills and task-planning toggles, and the cert-error and boundary-line flags. Save (Enter) persists to
+It covers the agent-loop run limits, **max agent iterations** (the 1–1024 cap on model turns per run, default 256; each iteration may issue several tool calls) and an optional **max token budget**, plus max concurrency, the default approval and enqueue behaviors, tool/process timeouts (`processTimeoutMs` is the default `run_process` timeout; an explicit per-call `timeout_ms` wins, both capped at one hour), the context and compaction tuning, the skills and task-planning toggles, and the cert-error and boundary-line flags. Save (Enter) persists to
 `settings.json`; the run-affecting values (iteration cap, token budget, compaction, context tuning, cert
 errors) apply on the next turn, while concurrency and startup-only wiring apply on the next launch. This
-editor sets the **global** defaults — a per-model iteration override lives in the endpoint Add/Edit form
+editor sets the **global** defaults, a per-model iteration override lives in the endpoint Add/Edit form
 (the **Max agent iterations (blank = global)** field) and wins over the global value for that endpoint.
 
 `/help` (`/?`) opens the keybinding/command reference in a modal; `F1` opens the command menu (the same
@@ -190,7 +190,7 @@ usual interactive shell. Quitting (`Ctrl+Q` / `/quit`) asks for confirmation.
 
 `/endpoint` (alias `/model`) opens a modal listing your configured endpoints; pick one to switch the
 active endpoint for subsequent prompts. The same modal offers **+ Add endpoint…** (a short wizard for
-name, adapter type, base URL, and model) and **- Remove endpoint…** (with a confirmation) — both persist
+name, adapter type, base URL, and model) and **- Remove endpoint…** (with a confirmation), both persist
 to `endpoints.json`. You can still select an endpoint at launch with `--endpoint <name>` or an ad-hoc
 `--base-url`/`--model`/`--adapter-type`, and inspect with `mux endpoint list` / `mux endpoint show`.
 
@@ -222,17 +222,79 @@ the desktop app, the web dashboard, and VS Code, whose chats are resolved by the
 Submitting while a turn is running queues the new prompt; queued prompts run in order as each turn
 finishes, like a chat client. The sidebar shows the current status and how many prompts are queued.
 
+### Steering a running turn
+
+To change what the agent does without stopping it, send the message into the running turn instead of queueing it:
+press `Ctrl+Enter` (the `mux.steer` command, rebindable in `keybindings.json`) or type `/steer <message>` (or
+`/now <message>`), which works on terminals that do not report modifiers. The message is added to the conversation as
+a user message before the agent's next model call, never in the middle of a tool call, and the transcript shows it as
+`↳ Steering: ...`. A message that arrives while the model writes its final answer keeps the run going so the model
+answers it. The sidebar shows how many steering messages are waiting. If the turn ends before a message reaches it (it
+was cancelled, failed, or hit the iteration limit), the message runs next as a queued prompt. Steering is saved in the
+session as a user message marked `steering: true`.
+
+The desktop app, the web dashboard, and the VS Code chat show a **Send now** button next to Stop while a run is busy
+(`Ctrl+Enter` does the same there). Other clients use `POST /v3.0/api/runs/{runId}/steer` or the WebSocket `steer`
+action; see [REST_API.md](REST_API.md). A run mirrored from another process (a terminal or desktop run shown in the
+dashboard) cannot be steered from there: steer it where it runs.
+
 ### Tool approval
 
 Under the default policy, read-only tools run automatically and mutating tools prompt with an approval
-modal (Approve once / Deny / Always this session). Use `--yolo` (or `--approval-policy auto`) to
-auto-approve, or `--approval-policy deny` to block all tools.
+modal (Approve once / Deny / Always this session / Always allow this tool / Always allow a suggested pattern such as
+`dotnet test *`). The last two save an approval rule to `settings.json`, so later calls are approved with no prompt,
+in every surface. Use `--yolo` (or `--approval-policy auto`) to auto-approve, or `--approval-policy deny` to block
+all tools.
+
+### Approval rules (`/permissions`)
+
+Approval rules decide tool calls by tool and pattern before any prompt (see `docs/CONFIG.md`, Approval rules). The
+last matching rule wins; a hard deny always wins.
+
+```
+/permissions                                  list user rules, project rules, and warnings
+/permissions add allow run_process dotnet test *
+/permissions add deny run_process git push*
+/permissions add hard-deny run_process rm -rf *
+/permissions add ask read_file .env*
+/permissions move 3 1                         move rule 3 to position 1
+/permissions remove 2
+/permissions test run_process git push origin main
+```
+
+`test` shows the subject the call is matched on and the rule that decides it. Project rules from
+`.mux/settings.json` are listed read-only; their allow rules apply only after `/trust all`. The desktop app has the
+same `/permissions` command, which opens its **Permissions** window.
+
+### Model routing and spend caps
+
+Routing rules send each model call to an endpoint picked by what the call is. Profiles live in `routing.json` in the
+config directory (see `docs/CONFIG.md`, Model routing); the first rule whose `when` conditions all hold wins, and a
+final rule with no conditions catches the rest. A rule can match the mode (`plan` or `normal`), a subagent name
+glob, the call kind (`main`, `compaction`, `summary`, `title`), context use over a percent, or today's spend over an
+amount.
+
+```
+/routing                 list the profiles and their rules, the spend caps, and today's spend
+/routing frugal          make the frugal profile active (saved to routing.json)
+/routing off             turn routing off
+mux --routing frugal     use a profile for this session only (mux print --routing frugal for one run)
+```
+
+When the endpoint changes the transcript shows `Routing: profile frugal, rule 2: haiku (claude-haiku)`, and every
+usage record carries the rule. The sidebar shows the active profile and today's spend while routing or a cap is on.
+
+Spend caps are settings: `limits.maxRunUsd` (per run) and `limits.maxDailyUsd` (per local day, across every run on
+this machine, read from usage telemetry). Both are off by default. Before each model call the run checks them and,
+once one is reached, stops cleanly with the error `spend_cap_reached` and status `budget_exceeded` (`mux print`
+exits `3`). Cost comes from the effective pricing table; a model with no price counts as $0 and the run shows a
+warning once while a cap is set.
 
 ### Sessions
 
 The session autosaves at each turn boundary. `Ctrl+S` / `/save` saves on demand; `/sessions` lists and
 resumes saved sessions (under `~/.mux/sessions`). A resumed session shows the completed conversation
-read-only and marks an interrupted turn as re-run-required — it never silently re-runs it.
+read-only and marks an interrupted turn as re-run-required, it never silently re-runs it.
 
 `/rename <name>` (or `/title <name>`) names the current session and shows the name in the terminal tab. A bare
 `/rename` asks for the name, and `/rename --reset` drops it and gives the tab its original title back. The name is
@@ -269,15 +331,15 @@ mux session <id> show          # or --json
 mux session --list             # id, labels, tags per session
 ```
 
-Tag **keys** are normalized — trimmed, lowercased, and slugified to `[a-z0-9._-]` (so `Env` and `env` are
-one facet) — while tag **values** and labels are free-form UTF-8. Labels dedupe case-insensitively. The
+Tag **keys** are normalized, trimmed, lowercased, and slugified to `[a-z0-9._-]` (so `Env` and `env` are
+one facet), while tag **values** and labels are free-form UTF-8. Labels dedupe case-insensitively. The
 same edits are available from the Desktop app and VS Code (right-click a session → Edit labels / Edit
 tags) and from the web dashboard's **Sessions** page.
 
 ### Exporting / sharing a session
 
 `/export` (`/share`) writes the current session to a self-contained **HTML** file and a **Markdown**
-file in the working directory — a local, server-free way to share a transcript. The HTML is a single
+file in the working directory, a local, server-free way to share a transcript. The HTML is a single
 file with inline styles and no external requests. From the command line, `mux export <session-id>`
 renders a saved session; `--format md|html` picks the format, `--output <path>` writes to a file (else
 stdout), and `mux export --list` lists saved session ids. Titles work in place of ids.
@@ -293,7 +355,7 @@ mux export "Refactor auth" --format md > transcript.md
 When the working directory is a git repository, mux snapshots the working tree before each turn, so
 `/undo` rolls the tree back to the state before the last turn and `/redo` re-applies it. A snapshot
 captures tracked and untracked (non-ignored) files: undo reverts modifications, restores deletions, and
-removes files created during the turn. It uses git plumbing only — it never touches your branch, commit
+removes files created during the turn. It uses git plumbing only, it never touches your branch, commit
 history, stash, or staged index. Its reach is the git working tree: it cannot reverse effects outside it
 (spawned processes, network calls, `.gitignore`d files). Outside a git repository the commands report the
 feature is unavailable.
@@ -302,8 +364,8 @@ feature is unavailable.
 
 For a request that spans several steps or files, the model decomposes the work into a plan of tasks
 (through the `plan_tasks` and `update_task` tools it calls on its own) and advances them as it goes. The
-transcript shows a live checklist that updates in place — `◻` pending, `◼` running, `✔` done, `✗` failed,
-`▦` blocked, `⊘` skipped — and the sidebar shows overall progress as `TASKS n/m`. The plan is saved with
+transcript shows a live checklist that updates in place, `◻` pending, `◼` running, `✔` done, `✗` failed,
+`▦` blocked, `⊘` skipped, and the sidebar shows overall progress as `TASKS n/m`. The plan is saved with
 the session and restored on resume.
 
 `/tasks` opens a viewer for the focused job's plan. Inside it, arrow keys move the selection and single
@@ -369,6 +431,48 @@ On approval the next turn starts with the plan as its prompt, and the plan's ste
 checklist and `/tasks`). `mux print --plan "<prompt>"` runs one plan-mode turn and prints the plan as the result
 (`result` in `--output-format json`) without carrying it out.
 
+### Verify after changes
+
+Set a verify command, such as `dotnet test` or `npm run lint && npm test`, and mux runs it when a run that changed
+files is about to finish. Set it in `settings.json` (`verify.command`), the TUI and desktop settings, or the
+dashboard's Settings page; `mux print --verify "<command>"` sets it for one run and `--no-verify` turns it off.
+
+- It runs only after a mutating tool succeeded in the run, never in plan mode or a read-only sandbox, in the run's
+  working directory, through `/bin/sh -c` (or `cmd.exe /c` on Windows), with no input.
+- It is your own configured command, so it runs without an approval prompt.
+- When it fails, its exit code and the last part of its output (`verify.outputBytes`) go back to the model, which
+  fixes the cause and finishes. After `verify.maxAttempts` hand-backs (default 2) a further failure is only
+  reported. With `maxAttempts` 0 a failure is reported and never handed back.
+- A command that runs past `verify.timeoutMs` (default 10 minutes) is killed and counts as a failure.
+- Every surface shows it: a notice line in the TUI, `mux print` text mode (stderr), the desktop app, the dashboard
+  chat, and the VS Code chat; `verify_started` and `verify_completed` events in JSONL, WebSocket, and SSE.
+- Stop hooks run after verify passes or gives up.
+- A project can check in its own command as `verify` in `.mux/settings.json`. It applies only after you trust the
+  project with `/trust all`, and then replaces your own `verify` settings in that project; `mux print --verify`
+  still wins.
+
+### Updating
+
+`mux update` brings the command up to date; `mux update --check` only reports (add `--json` for the details), and
+`mux update --version 3.1.0` installs that release, newer or older.
+
+- **One-line installs** (`curl ... | sh`, `irm ... | iex`) update themselves. mux downloads the release's
+  `SHA256SUMS` and `SHA256SUMS.minisig`, refuses the release unless the signature verifies against the key built into
+  mux ([SECURITY.md](../SECURITY.md#release-signatures)) and the archive matches its signed SHA-256, unpacks it to
+  `~/.mux/cli/<version>`, and switches `~/.local/bin/mux` to it (on Windows it swaps the files in
+  `%LOCALAPPDATA%\Programs\mux-cli`, moving the running ones aside). It keeps the previous version for a rollback
+  and changes nothing when any step fails.
+- **Everything else** is told how it updates: `brew upgrade mux`, `sudo apt install --only-upgrade mux`,
+  `sudo dnf upgrade mux`, `scoop update mux`, `choco upgrade mux`, `winget upgrade jchristn.mux`,
+  `dotnet tool update -g Mux.Cli`, or a download link for the installers and the macOS app.
+- **A daily check** looks for a new release, by default only on one-line installs, and the interactive terminal
+  prints one line when there is one. Set `update.autoCheck` to `on` or `off` in settings
+  ([CONFIG.md](CONFIG.md#update)), or set `MUX_NO_UPDATE=1`. A failed check (offline) is silent.
+- The tray agent, desktop app (Help, Check for Updates, or the command palette), and dashboard Home page show
+  "Update available" with a link to the release. They never install. The dashboard reads `GET /v3.0/api/update`.
+
+Exit codes: `0` done (or nothing to do), `1` the check or install failed, `2` a usage error.
+
 ### Questions from the model
 
 When a decision is genuinely yours, the model can ask with the `ask_user` tool: a question with 2 to 4 options, and
@@ -389,7 +493,7 @@ Set `MUX_BLOCK_ART=cells` or `MUX_BLOCK_ART=glyphs` to choose for any terminal.
 
 ### Usage analytics
 
-Every model call — interactive, `print`, subagent, or dashboard chat — is recorded to a local SQLite
+Every model call, interactive, `print`, subagent, or dashboard chat, is recorded to a local SQLite
 database (`~/.mux/usage.db`) with its token counts, time-to-first-token, streaming time, latency,
 throughput, and the reasoning effort actually sent (shown in the web dashboard's call details, as a tooltip on
 each row of the desktop app's call table, and in the REST call records). Mux 1.8 migrates an existing database
@@ -439,8 +543,29 @@ each usage row to its session's *current* metadata, so relabeling a session refi
 retroactively. A session that carries several labels counts under each in a label breakdown, so per-label
 totals can add up to more than the grand total. In the terminal, `/usage label <label>` or
 `/usage tag <key:value>` opens the charts scoped to that label or tag, including the drill-down lists.
-Cost is derived from `pricing.json` at read time, so correcting a rate re-values history. Disable capture with `telemetry.enabled: false` (or the
+Cost is derived from `pricing.json` at read time, so correcting a rate re-values history. To have prices kept
+current for you, switch the pricing source to a provider such as Weathertop (see [Pricing sources](#pricing-sources)). Disable capture with `telemetry.enabled: false` (or the
 `MUX_TELEMETRY_ENABLED` environment variable). See [CONFIG.md](CONFIG.md#usage-telemetry-settingsjson-telemetry).
+
+### Pricing sources
+
+By default usage cost comes from `pricing.json`. `mux pricing` shows and changes where prices come from:
+
+```bash
+mux pricing                              # source, freshness, model count, last error
+mux pricing providers                    # registered sources (file, weathertop)
+mux pricing source weathertop            # switch and fetch now (--no-refresh to skip the fetch)
+mux pricing refresh                      # fetch the configured provider's prices now
+mux pricing show claude-opus-5-5         # one model's effective price and where it came from
+mux pricing show --adapter Vertex        # the table as a Vertex endpoint sees it
+mux pricing estimate --provider anthropic --model claude-opus-5-5 --input 120000 --output 4000
+mux pricing source file                  # back to pricing.json only
+```
+
+Every verb takes `--output-format json`. In the terminal, `/pricing` (alias `/prices`) shows the status and
+`/pricing refresh` or `/pricing source <name>` act on it. Entries you add or edit in `pricing.json` stay as overrides
+on top of the provider's prices, and a refresh runs in the background so a turn never waits for it. See
+[CONFIG.md](CONFIG.md#pricing-sources-settingsjson-pricing).
 
 Interactively, the model works one job's plan at a time (it keeps a single task `in_progress`), so the
 checklist tracks progress rather than fanning out to concurrent jobs. The opt-in `taskParallelismEnabled`
@@ -451,8 +576,8 @@ write lease for programmatic orchestration; it is not yet wired into the interac
 
 Define named subagents in `~/.mux/subagents.json` (see
 [CONFIG.md](CONFIG.md#subagentsjson-subagent-delegation)) and the model can delegate a self-contained
-sub-task to one via the `spawn_subagent` tool. A subagent runs in an **isolated conversation** — it never
-sees or mutates the parent's history — and returns only its final answer, so delegating focused work (a
+sub-task to one via the `spawn_subagent` tool. A subagent runs in an **isolated conversation**, it never
+sees or mutates the parent's history, and returns only its final answer, so delegating focused work (a
 review, a scoped search, a mechanical change) keeps the primary agent's context clean. Each subagent can
 have its own system prompt, endpoint, tool allow-list, and iteration cap; the tool is offered only when
 at least one valid subagent is defined. A subagent cannot spawn further subagents.
@@ -526,7 +651,7 @@ A `matcher` (glob, `|` between alternatives) limits tool hooks to some tools, fo
 `tool_input`, and (after the call) `tool_response`. Any other exit code, a timeout, or a missing command is a
 warning and the turn continues. Outcomes appear as `hook` events in `jsonl` output. See
 [CONFIG.md](CONFIG.md#hooksjson-plugin-system-hooks--custom-commands) for the full schema. Custom commands register as `/<name>` and run an external command, posting its output. Both
-run as a literal argument vector — never through a shell. Inspect what is configured with
+run as a literal argument vector, never through a shell. Inspect what is configured with
 `mux plugin list` (add `--output-format json` for machine-readable output).
 
 ## Built-In Process Execution
@@ -576,7 +701,7 @@ Commands that keep running (a dev server, `docker compose up`, a watch-mode test
 
 | Tool | Kind | What it does |
 |---|---|---|
-| `process_start` | mutating | Starts `command` through the same shell as `run_process` and returns an id (`p1`, `p2`, ...) at once. With `wait_for` (a regular expression) and `timeout_ms` (default 30000, at most 3600000 — one hour; a wait that times out never stops the process) it first waits for a ready line, such as `Local:\s+(\S+)`. Optional `working_directory` and `name`. |
+| `process_start` | mutating | Starts `command` through the same shell as `run_process` and returns an id (`p1`, `p2`, ...) at once. With `wait_for` (a regular expression) and `timeout_ms` (default 30000, at most 3600000, one hour; a wait that times out never stops the process) it first waits for a ready line, such as `Local:\s+(\S+)`. Optional `working_directory` and `name`. |
 | `process_output` | read-only | Returns only the output produced since the previous read, with `running` and `exit_code`. With `wait_for` it waits until that pattern appears, the process exits, or the timeout passes (`matched`, `timed_out`). |
 | `process_list` | read-only | Lists every process with its id, command, pid, state, and unread output. |
 | `process_stop` | mutating | Stops a process and its children and returns its last output. `id: "all"` stops every one. |
@@ -728,6 +853,10 @@ Current event types:
 - `run_completed`
 - `task_plan_updated`
 - `hook` (a `pre-tool-use`, `post-tool-use`, or `stop` hook blocked a call, added to a result, made the model continue, or failed)
+- `verify_started` and `verify_completed` (the verify command ran after the run changed files; see [Verify after changes](#verify-after-changes))
+- `run_steered` (a message sent into the running turn was added before the next model call: `steeringId`, `text`, `source`, `iteration`, `receivedUtc`; see [Steering a running turn](#steering-a-running-turn))
+- `route_selected` (a routing rule chose the endpoint for the next model call: `profile`, `rule`, `endpointName`, `model`, `callKind`, and a `warning` when the rule's endpoint could not be used; see [Model routing and spend caps](#model-routing-and-spend-caps))
+- `spend_status` (after each model call while a spend cap is set: `runUsd`, `todayUsd`, `maxRunUsd`, `maxDailyUsd`; and once with `unpricedModel` when a model has no price and counts as $0)
 
 A `task_plan_updated` event carries `changeKind` (`plan_created`, `plan_replaced`, `task_status_changed`,
 `task_note_updated`, or `plan_cleared`), an optional `changedTaskId`, `totalCount`/`completedCount`, and a
@@ -773,7 +902,7 @@ Notes:
 | `completed_with_errors` | The model answered, but something along the way failed, for example a denied or hook-blocked tool call. | `1`, or `2` when a tool call was denied |
 | `failed` | The run ended on an error before the model answered: a failed model request (an authentication error, a timeout, a dropped stream), a context limit that compaction could not get under, or a model stuck repeating itself (`degenerate_output`, see below). | `1` |
 | `max_iterations_reached` | The iteration limit stopped the run while tool calls were still pending. | `1` |
-| `budget_exceeded` | `--max-token-budget` stopped the run. | `1` |
+| `budget_exceeded` | `--max-token-budget` stopped the run (error code `budget_exceeded`), or a spend cap did (`limits.maxRunUsd` or `limits.maxDailyUsd`, error code `spend_cap_reached`). | `1` for the token budget, `3` for a spend cap |
 
 The exit code is the primary signal: any non-zero exit means the run did not produce a result you should
 trust, whatever the status says. Errors that stop `mux print` before the run starts (bad flags, an unknown
@@ -793,6 +922,7 @@ by default everywhere; turn it off with `"repetitionGuardEnabled": false` in `se
 - `0`: success
 - `1`: config, runtime, backend, or command failure
 - `2`: tool call denied
+- `3`: a spend cap stopped the run (`spend_cap_reached`; see [Model routing and spend caps](#model-routing-and-spend-caps))
 
 `mux probe`:
 - `0`: probe succeeded
@@ -815,6 +945,10 @@ Notes:
 - interactive mode typically uses ask semantics
 - interactive mode also honors endpoint-scoped `autoApproveTools` unless CLI approval flags override it
 - `mux print` and `mux probe` reject `--approval-policy ask`, except `mux print` with `--permission-prompt-tool` (below)
+- approval rules apply in every mode: under `deny` (the `mux print` default), a matching allow rule is the only way a
+  call runs, so a rule list such as `{"tool": "run_process", "pattern": "dotnet test *", "action": "allow"}` gives a
+  headless run a safe list; under `--yolo` only hard deny rules apply. A call refused by a rule fails with
+  `tool_call_denied` and a message naming the rule (`denied by approval rule #2 ...`)
 
 ### Permission prompt tool (`--permission-prompt-tool`)
 
@@ -847,13 +981,13 @@ mux print --mcp-config ./mcp-servers.json --strict-mcp-config \
 
 `mux print --output-schema <path>` points at a JSON Schema file. mux folds a directive into the system
 prompt telling the model to return a single JSON value conforming to that schema, and after the run it
-validates the response recursively. It enforces the widely-used keywords — `type` (including union type
+validates the response recursively. It enforces the widely-used keywords, `type` (including union type
 arrays and `integer`), `enum`, `required`, `properties` (validated recursively into nested objects), and
-array `items` (validated recursively per element) — reporting the first violation with a JSON path (for
+array `items` (validated recursively per element), reporting the first violation with a JSON path (for
 example `$.user.id`). Value-level constraints such as numeric bounds, string patterns, and formats are not
 enforced. mux does not use provider-native structured-output APIs: its LLM layer (PolyPrompt) does not
 expose a `response_format`/`json_schema` request field, so mux stays backend-agnostic by constraining via
-the prompt and validating the result itself — which works identically against any model.
+the prompt and validating the result itself, which works identically against any model.
 
 ```bash
 mux print --yolo --output-schema ./person.schema.json "extract the person from bio.txt" | jq .
@@ -918,7 +1052,7 @@ active posture is reported as `sandboxPosture` on the `run_started` event, and g
 ## Multi-Turn Input (`--input-format jsonl`)
 
 By default `mux print` runs one prompt. With `--input-format jsonl`, stdin becomes a stream of turn
-records — one JSON value per line — and each runs as a turn against the accumulating conversation, so turn
+records, one JSON value per line, and each runs as a turn against the accumulating conversation, so turn
 N sees turns 1..N-1. A record is an object with a `prompt` (or `text`, or `content`) string, or a bare
 JSON string. Blank lines are skipped; a malformed record is reported and skipped without ending the stream.
 
@@ -1017,7 +1151,7 @@ When config isolation is used:
 
 ### Ollama
 
-Mux's `ollama` adapter speaks Ollama's **native** API (`/api/chat`), which lives at the server root, so the base URL is just `http://localhost:11434` — no `/v1`. (A trailing `/v1` targets Ollama's separate OpenAI-compatible surface and is tolerated — mux strips it for this adapter — but the canonical form omits it. If you specifically want Ollama's OpenAI-compatible surface, use `adapterType: "openai-compatible"` with `http://localhost:11434/v1`.)
+Mux's `ollama` adapter speaks Ollama's **native** API (`/api/chat`), which lives at the server root, so the base URL is just `http://localhost:11434`, no `/v1`. (A trailing `/v1` targets Ollama's separate OpenAI-compatible surface and is tolerated, mux strips it for this adapter, but the canonical form omits it. If you specifically want Ollama's OpenAI-compatible surface, use `adapterType: "openai-compatible"` with `http://localhost:11434/v1`.)
 
 ```json
 {
@@ -1204,6 +1338,43 @@ Important:
 - interactive mode loads MCP servers from `mcp-servers.json` automatically; `mux print` loads them only when `--mcp-config` is supplied (see [Headless MCP](#headless-mcp---mcp-config)); `mux probe` never loads MCP
 - `--no-mcp` is interactive-only and, in `print`/`probe`, returns a structured configuration error rather than silently implying MCP support
 - an MCP tool result marked `isError: true` (the tool failed, or its arguments did not match the tool's input schema) is recorded as a failed tool call; the transcript shows the server's message as the failure reason, and the model still receives the full result so it can correct itself and retry
+
+## Importing MCP Servers from Other Tools (`mux mcp import`)
+
+`mux mcp import` brings MCP servers you already set up in Claude Desktop, Claude Code, Cursor, VS Code, Codex, or
+Gemini CLI into `mcp-servers.json`. It reads only when you run it; mux never scans on its own.
+
+```bash
+mux mcp import                          # list what is found, grouped by source, and ask once per source
+mux mcp import --source cursor          # import Cursor's new servers without asking
+mux mcp import --all --dry-run          # show what every source would import, save nothing
+mux mcp import --all --project          # also import the current project's checked-in files
+mux mcp import --output-format json     # list sources and candidates as JSON (never prompts)
+mux mcp import --forget --source cursor # forget the remembered answer for Cursor
+```
+
+| Option | Meaning |
+|---|---|
+| `--source <id>[:project]`, `-s` | Import from a source (repeatable, or comma separated): `claude-code`, `claude-desktop`, `cursor`, `vscode`, `codex`, `gemini`. A bare id means your own file; add `:project` for the project's file. |
+| `--all` | Every source of your own with something new. Project files only with `--project`. |
+| `--project` | With `--all`, include the project's files (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.gemini/settings.json`). |
+| `--include-secrets <server>\|all` | Copy the literal secrets of the named server (or all) instead of saving environment references. |
+| `--dry-run` | Show what would be imported; save and remember nothing. |
+| `--list` | Only list what was found. |
+| `--forget` | Forget remembered answers (for the named sources, or all). |
+| `--cwd <dir>` | The project directory (default: the current directory). |
+| `--output-format text\|json` | Output format. JSON never prompts. |
+
+How it decides:
+- Where it looks: Claude Desktop `claude_desktop_config.json`; Claude Code `~/.claude.json` (top-level and the current project's entry) and the project's `.mcp.json`; Cursor `~/.cursor/mcp.json`; VS Code `mcp.json` and `settings.json` (`mcp.servers`) for stable and Insiders; Codex `$CODEX_HOME/config.toml` (`[mcp_servers.*]`); Gemini CLI `~/.gemini/settings.json`. The application-data folder is `~/Library/Application Support` on macOS, `%APPDATA%` on Windows, and `$XDG_CONFIG_HOME` or `~/.config` on Linux.
+- In a terminal it asks once per source: Enter means yes for your own files and no for a project file, which anyone who can commit to the project can change. Answers are remembered in `mcp-import.json` in the configuration directory, so it never asks twice.
+- A server is skipped when mux already has one with the same name, or the same command and arguments, or the same URL, and when an earlier source offers the same server. Disabled servers, the legacy SSE transport, and incomplete entries are listed with the reason and skipped.
+- `${VAR}` references are kept. VS Code's `${env:VAR}` becomes `${VAR}`, `${input:id}` becomes `${ID}`, and `${userHome}` and (in project files) `${workspaceFolder}` are expanded.
+- A literal secret (a value under a name like `TOKEN`, `API_KEY`, or `PASSWORD`, or a value shaped like a token) is saved as an environment reference such as `${GITHUB_TOKEN}` unless you agree to copy it for that one server. mux tells you which variables to set.
+
+The same import is in the TUI (`/mcp`, then **Import from other tools**), the desktop app's MCP servers window
+(**Import...**), the dashboard's MCP servers page (**Import**), and the REST API
+(`GET /v3.0/api/mcp/import/candidates`, `POST /v3.0/api/mcp/import`).
 
 ## mux as an MCP Server (`mux mcp serve`)
 

@@ -4,12 +4,13 @@ import * as vscode from 'vscode';
 import { PALETTE_UPDATE_SCRIPT, paletteStyleTag } from '../theme/palette';
 import { PaletteService } from '../theme/PaletteService';
 import { ApiClient } from '../api/ApiClient';
-import { UsageBreakdownRow, UsageBucket, UsageDistribution, UsageErrorCount, UsageEventRow, UsageHeatmap, UsageSeries, UsageSummary } from '../api/types';
+import { UsageBreakdownRow, UsageBucket, UsageDistribution, UsageErrorCount, UsageEventRow, UsageHeatmap, UsageSeries } from '../api/types';
 import { MuxServerLifecycle } from '../server/lifecycle';
+import { runRefreshPricing } from '../pricing/pricingCommands';
+import { PricingSourceLine, pricingSourceLine } from '../pricing/pricingText';
 import { logError } from '../util/logger';
 import {
     AxisLabelKind,
-    FailureReason,
     SPLIT_TOP,
     USAGE_DIMENSIONS,
     USAGE_SPLIT_METRICS,
@@ -47,136 +48,7 @@ import {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** A min/avg/p95/p99/max distribution passed to the chart. */
-interface Dist {
-    min: number;
-    avg: number;
-    p95: number;
-    p99: number;
-    max: number;
-    count: number;
-}
-
-/** A per-bucket series point sent to the webview for charting. */
-interface SeriesPoint {
-    label: string;
-    xlabel: string;
-    from: number;
-    to: number;
-    ok: number;
-    failed: number;
-    errorRate: string;
-    input: number;
-    cached: number;
-    output: number;
-    tokens: number;
-    cost: number;
-    latency: Dist;
-    ttft: Dist;
-    streaming: Dist;
-    throughput: Dist;
-}
-
-/** One stacked series of the "<Metric> by" chart. */
-interface SplitPayload {
-    label: string;
-    color: number;
-    values: number[];
-}
-
-/** One bar of the "Usage by" chart. */
-interface BreakdownPayload {
-    label: string;
-    input: number;
-    cached: number;
-    output: number;
-    tokens: number;
-    calls: number;
-    cost: number;
-    text: string;
-}
-
-/** The token heatmap: the clock-aligned grid (columns the x-axis, rows the y-axis), its axis labels, and its captions. */
-interface HeatmapPayload {
-    rows: number;
-    cols: number;
-    /** One label per row (the y-axis). */
-    rowLabels: string[];
-    /** One label per column (the x-axis); the webview thins them to the width it has. */
-    colLabels: string[];
-    /** The columns that may carry a label; whether they are evenly spaced (thinned by stride) or not (month starts). */
-    anchors: number[];
-    evenAnchors: boolean;
-    /** Consecutive columns sharing one label (2 for half-days: each weekday labeled once, over its AM column). */
-    colGroup: number;
-    cells: { row: number; col: number; level: number; label: string; from: number; to: number; future: boolean; blank: boolean }[];
-    max: number;
-    caption: string;
-    note: string;
-}
-
-/** The payload the host posts to the usage webview. */
-interface UsagePayload {
-    type: 'usage';
-    seq: number;
-    enabled: boolean;
-    range: string;
-    endpoint: string;
-    model: string;
-    dimension: string;
-    /** The "<Metric> by" metric and the lines/bars mode, restored when the panel reopens. */
-    splitMetric: UsageSplitMetricKey;
-    mode: UsageChartModeKey;
-    endpoints: string[];
-    models: string[];
-    kpis: { label: string; value: string }[];
-    series: SeriesPoint[];
-    /** The split series and the breakdown bars for the current metric. */
-    split: SplitPayload[];
-    breakdown: BreakdownPayload[];
-    /** The split series and breakdown bars for every metric, so the metric picker switches without a reload. */
-    splits: Record<UsageSplitMetricKey, SplitPayload[]>;
-    breakdowns: Record<UsageSplitMetricKey, BreakdownPayload[]>;
-    failures: FailureReason[];
-    heatmap: HeatmapPayload;
-}
-
-/** The calls of one bucket, posted for the drill-down table. */
-interface DrillPayload {
-    type: 'drill';
-    seq: number;
-    title: string;
-    rows: { time: string; model: string; endpoint: string; tokens: string; latency: string; status: string; failed: boolean }[];
-    note: string;
-    error: boolean;
-}
-
-/** A message from the webview. */
-interface PanelMessage {
-    type: string;
-    range?: string;
-    endpoint?: string;
-    model?: string;
-    dimension?: string;
-    splitMetric?: string;
-    mode?: string;
-    tab?: string;
-    dataUrl?: string;
-    from?: number;
-    to?: number;
-    seq?: number;
-}
-
-/** The raw responses of the last load, kept for CSV export. */
-interface LoadedData {
-    range: string;
-    dimension: UsageDimensionKey;
-    summary: UsageSummary;
-    buckets: UsageBucket[];
-    split: UsageSeries[];
-    breakdown: UsageBreakdownRow[];
-    heatmap: UsageHeatmap | null;
-}
+import { BreakdownPayload, Dist, DrillPayload, HeatmapPayload, LoadedData, PanelMessage, SeriesPoint, SplitPayload, UsagePayload } from './usagePanelTypes';
 
 /**
  * The native usage dashboard: KPIs and over-time charts drawn from the server's usage telemetry, so the cost and
@@ -223,6 +95,8 @@ export class UsagePanel {
                 UsagePanel.dimension = normalizeDimension(message.dimension);
                 UsagePanel.rememberPrefs(message);
                 void UsagePanel.load();
+            } else if (message.type === 'refreshPricing') {
+                void runRefreshPricing(lifecycle).then(() => UsagePanel.load());
             } else if (message.type === 'prefs') {
                 UsagePanel.rememberPrefs(message);
             } else if (message.type === 'drill' && typeof message.from === 'number' && typeof message.to === 'number') {
@@ -303,6 +177,15 @@ export class UsagePanel {
         }
     }
 
+    // The pricing source line, or null when the server has no pricing route (an older mux) or the call fails.
+    private static async pricing(client: ApiClient): Promise<PricingSourceLine | null> {
+        try {
+            return pricingSourceLine(await client.mux.usage.getPricingSource());
+        } catch {
+            return null;
+        }
+    }
+
     private static async load(): Promise<void> {
         if (!UsagePanel.current || !UsagePanel.lifecycle) {
             return;
@@ -315,7 +198,7 @@ export class UsagePanel {
             const client: ApiClient = await UsagePanel.lifecycle.getClient(new vscode.CancellationTokenSource().token);
             const endpoint = UsagePanel.endpoint || undefined;
             const model = UsagePanel.model || undefined;
-            const [summary, buckets, filters, errors, split, breakdown, heat] = await Promise.all([
+            const [summary, buckets, filters, errors, split, breakdown, heat, pricing] = await Promise.all([
                 client.getUsageSummary(range, endpoint, model),
                 client.getUsageTimeseries(range, endpoint, model),
                 client.getUsageFilters().catch(() => ({ enabled: true, endpoints: [], models: [] })),
@@ -323,6 +206,7 @@ export class UsagePanel {
                 client.getUsageSplit(range, dimension, endpoint, model, SPLIT_TOP).catch((): UsageSeries[] => []),
                 client.getUsageBreakdown(range, dimension, endpoint, model).catch((): UsageBreakdownRow[] => []),
                 client.getUsageHeatmap(range, new Date().getTimezoneOffset(), endpoint, model).catch((): UsageHeatmap | null => null),
+                UsagePanel.pricing(client),
             ]);
             if (seq !== UsagePanel.loadSeq || !UsagePanel.current) {
                 return;
@@ -353,6 +237,7 @@ export class UsagePanel {
                 ...UsagePanel.charts(range, buckets, split, breakdown),
                 heatmap: UsagePanel.heatmap(heat),
                 failures: failureReasons(errors),
+                pricing,
             };
             await UsagePanel.current.webview.postMessage(payload);
         } catch (error) {
@@ -365,7 +250,7 @@ export class UsagePanel {
             await UsagePanel.current.webview.postMessage({
                 type: 'usage', seq, enabled: false, range, endpoint: UsagePanel.endpoint, model: UsagePanel.model, dimension,
                 splitMetric: UsagePanel.splitMetric, mode: UsagePanel.mode,
-                endpoints: [], models: [], kpis: [], series: [], split: [], breakdown: [], splits: none, breakdowns: none, failures: [], heatmap: UsagePanel.heatmap(null),
+                endpoints: [], models: [], kpis: [], series: [], split: [], breakdown: [], splits: none, breakdowns: none, failures: [], heatmap: UsagePanel.heatmap(null), pricing: null,
             });
         }
     }
@@ -513,6 +398,7 @@ export class UsagePanel {
         const strings = JSON.stringify({
             title: vscode.l10n.t('Usage'),
             disabled: vscode.l10n.t('Usage telemetry is disabled or unavailable.'),
+            refreshPricing: vscode.l10n.t('Refresh prices'),
             empty: vscode.l10n.t('No usage in this range.'),
             tabs: {
                 calls: vscode.l10n.t('Calls'),
@@ -582,6 +468,8 @@ export class UsagePanel {
   button:focus-visible, select:focus-visible, svg:focus-visible, .hm:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 1px; }
   .hm.sel { outline: 2px solid var(--vscode-foreground); outline-offset: 0; }
   select { background: var(--vscode-dropdown-background); color: var(--vscode-dropdown-foreground); border: 1px solid var(--vscode-dropdown-border, var(--vscode-panel-border)); border-radius: 6px; padding: 5px 8px; cursor: pointer; }
+  .pricing { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: -8px 0 16px; color: var(--vscode-descriptionForeground); }
+  .pricing.warn { color: var(--vscode-editorWarning-foreground, var(--vscode-descriptionForeground)); }
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 20px; }
   .kpi { border: 1px solid var(--vscode-panel-border); border-radius: 8px; padding: 12px; background: var(--vscode-editorWidget-background, var(--vscode-editor-background)); }
   .kpi .k-label { font-size: 0.8em; color: var(--vscode-descriptionForeground); }
@@ -685,6 +573,7 @@ ${paletteStyleTag(nonce, PaletteService.css)}
   <select id="model" title="Model"></select>
 </div>
 <div class="kpis" id="kpis"></div>
+<div class="pricing hidden" id="pricing"><span id="pricingText"></span><button class="tool" id="pricingRefresh"></button></div>
 <div class="chart-head">
   <div class="seg" id="metrics" role="tablist"></div>
   <div class="tools">
@@ -843,6 +732,16 @@ ${PALETTE_UPDATE_SCRIPT}
     return e;
   }
   function titled(node, text){ const t = svgEl('title', {}); t.textContent = text; node.appendChild(t); return node; }
+
+  // The pricing source line under the KPIs; Refresh shows only for a provider source.
+  function renderPricing(p){
+    const el = document.getElementById('pricing'), btn = document.getElementById('pricingRefresh');
+    el.classList.toggle('hidden', !p); if (!p) return;
+    el.classList.toggle('warn', !!p.warning);
+    document.getElementById('pricingText').textContent = p.text;
+    btn.textContent = S.refreshPricing; btn.classList.toggle('hidden', !p.refreshable);
+  }
+  document.getElementById('pricingRefresh').addEventListener('click', function(){ vscode.postMessage({ type: 'refreshPricing' }); });
 
   function renderKpis(kpis){
     const el = document.getElementById('kpis'); el.textContent = '';
@@ -1363,6 +1262,7 @@ ${PALETTE_UPDATE_SCRIPT}
     fillSelect(endpointEl, S.filters.allEndpoints, current.endpoints, endpoint);
     fillSelect(modelEl, S.filters.allModels, current.models, model);
     renderKpis(current.kpis || []);
+    renderPricing(current.pricing || null);
     // New data means new buckets, so a drill-down from the previous load no longer applies.
     cursor = -1;
     if (selected >= 0 || selectedWindow !== null){ selected = -1; selectedWindow = null; drillSeq += 1; document.getElementById('drill').classList.add('hidden'); }

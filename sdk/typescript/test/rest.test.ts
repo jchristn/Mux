@@ -98,6 +98,20 @@ test("sends JSON bodies and typed list queries", async () => {
   assert.equal(calls[2].url, "http://127.0.0.1:8710/v3.0/api/settings");
 });
 
+test("reads and replaces approval rules", async () => {
+  const body = { rules: [{ tool: "run_process", pattern: "dotnet test *", action: "allow", hard: false, description: null, source: "user", applied: true }], projectRules: [], projectRoot: "", projectFile: "", projectTrusted: false, warnings: [] };
+  const { fetch, calls } = mockFetch(() => json(200, body));
+  const client = new MuxClient({ apiKey: "k", fetch });
+  const read = await client.settings.getApprovalRules({ workingDirectory: "/src/app" });
+  assert.equal(read.rules[0].pattern, "dotnet test *");
+  assert.equal(calls[0].method, "GET");
+  assert.equal(calls[0].url, "http://127.0.0.1:8710/v3.0/api/settings/approval-rules?workingDirectory=%2Fsrc%2Fapp");
+  await client.settings.putApprovalRules({ rules: [{ tool: "run_process", pattern: "git push*", action: "deny" }] });
+  assert.equal(calls[1].method, "PUT");
+  assert.equal(calls[1].url, "http://127.0.0.1:8710/v3.0/api/settings/approval-rules");
+  assert.deepEqual(JSON.parse(calls[1].body ?? ""), { rules: [{ tool: "run_process", pattern: "git push*", action: "deny" }] });
+});
+
 test("reads text exports with the file's Accept header and 204s as void", async () => {
   const { fetch, calls } = mockFetch((req) => (req.method === "DELETE" ? new Response(null, { status: 204 }) : new Response("# Title\n", { status: 200, headers: { "Content-Type": "text/markdown" } })));
   const client = new MuxClient({ apiKey: "k", fetch });
@@ -215,4 +229,27 @@ test("openApiDocument reads /openapi.json and socketUrl asks for a ticket", asyn
   assert.equal(await client.socketUrl(), "wss://relay.example/m/mch_1/v3.0/ws?ticket=t%20k");
   assert.equal(calls[1].method, "POST");
   assert.equal(calls[1].url, "https://relay.example/m/mch_1/v3.0/api/ws-tickets");
+});
+
+test("pricing source: read, choose, refresh, and list providers", async () => {
+  const status = { source: "weathertop", displayName: "Weathertop", known: true, remote: true, stale: false, providerModelCount: 190 };
+  const { fetch, calls } = mockFetch((req) => {
+    if (req.url.endsWith("/pricing/refresh")) return json(200, { source: "weathertop", success: false, skipped: false, errorCode: "network", modelCount: 0 });
+    if (req.url.includes("/pricing/providers")) return json(200, { items: [{ name: "file", active: false }, { name: "weathertop", active: true }], pageNumber: 1, pageSize: 25, totalCount: 2, totalPages: 1 });
+    return json(200, status);
+  });
+  const client = new MuxClient({ apiKey: "k", fetch });
+  const read = await client.usage.getPricingSource();
+  assert.equal(read.source, "weathertop");
+  assert.equal(calls[0].url, "http://127.0.0.1:8710/v3.0/api/pricing/source");
+  await client.usage.setPricingSource({ source: "weathertop", refresh: false });
+  assert.equal(calls[1].method, "PUT");
+  assert.deepEqual(JSON.parse(calls[1].body ?? ""), { source: "weathertop", refresh: false });
+  const refreshed = await client.usage.refreshPricing();
+  assert.equal(calls[2].method, "POST");
+  assert.equal(refreshed.success, false);
+  assert.equal(refreshed.errorCode, "network");
+  const providers = await client.usage.listPricingProviders({ sortBy: "name" });
+  assert.equal(calls[3].url, "http://127.0.0.1:8710/v3.0/api/pricing/providers?sortBy=name");
+  assert.equal(providers.items.find((p) => p.active)?.name, "weathertop");
 });

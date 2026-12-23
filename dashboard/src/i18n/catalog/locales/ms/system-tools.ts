@@ -117,7 +117,8 @@ export const systemTools = {
     step2:
       'Pada setiap mesin lain, hidupkan penyegerakan dan masukkan frasa laluan, atau buka kuncinya dari telefon anda. Semak pratonton perubahan, kemudian terima.',
     step3: 'Selepas itu, titik akhir yang ditambah pada satu mesin muncul pada mesin lain dalam beberapa saat.',
-    step4: 'Perubahan pada mana-mana mesin sampai ke mesin lain, dan setiap mesin menyimpan log tentang apa yang berubah dan di mana.',
+    step4:
+      'Perubahan pada mana-mana mesin sampai ke mesin lain, dan setiap mesin menyimpan log tentang apa yang berubah dan di mana.',
     privacy:
       'Titik akhir, termasuk kuncinya, disulitkan pada mesin anda sebelum sampai ke Mux Cloud. Mux Cloud tidak dapat membacanya.',
     controlsTitle: 'Kawalan',
@@ -143,6 +144,7 @@ export const systemTools = {
     eligibleHint: 'Dikongsi dengan mesin anda yang lain sebaik sahaja penyegerakan dihidupkan.',
     thisMachineOnly: 'Mesin ini sahaja',
     noEndpoints: 'Belum ada titik akhir',
-    noEndpointsBody: 'Tambah titik akhir dahulu. Sebaik sahaja penyegerakan dihidupkan, ia sampai ke mesin anda yang lain.',
+    noEndpointsBody:
+      'Tambah titik akhir dahulu. Sebaik sahaja penyegerakan dihidupkan, ia sampai ke mesin anda yang lain.',
   },
 };

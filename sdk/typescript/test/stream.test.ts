@@ -146,10 +146,14 @@ test("socket with a factory and a key authenticates with a bearer header and sen
   fake?.emit({ action: "no eventType" });
   socket.approve("r1", "call_1", "always");
   socket.answer(undefined, "q1", { answers: ["Postgres"] });
+  socket.approve("r1", "call_2", "always-tool");
+  socket.approve("r1", "call_3", "always-pattern:dotnet test *");
   assert.deepEqual(changed, ["ep_1"]);
   assert.deepEqual(all, ["server_connected", "endpoints_changed", "config_changed"]);
   assert.deepEqual(JSON.parse(fake?.sent[2] ?? ""), { action: "approve", runId: "r1", toolCallId: "call_1", decision: "always" });
   assert.deepEqual(JSON.parse(fake?.sent[3] ?? ""), { action: "answer", questionId: "q1", answers: ["Postgres"] });
+  assert.deepEqual(JSON.parse(fake?.sent[4] ?? ""), { action: "approve", runId: "r1", toolCallId: "call_2", decision: "always-tool" });
+  assert.deepEqual(JSON.parse(fake?.sent[5] ?? ""), { action: "approve", runId: "r1", toolCallId: "call_3", decision: "always-pattern:dotnet test *" });
 
   const iterated: SocketEvent[] = [];
   const done = (async () => {

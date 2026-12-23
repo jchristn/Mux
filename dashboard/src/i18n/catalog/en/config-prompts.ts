@@ -1,7 +1,8 @@
 /** English source strings: prompt profiles and the operational prompt catalog. */
 export const prompts = {
   title: 'Prompts',
-  subtitle: 'The persona prompts mux sends, one profile active at a time, and the operational prompts it uses for everything else.',
+  subtitle:
+    'The persona prompts mux sends, one profile active at a time, and the operational prompts it uses for everything else.',
   tabProfiles: 'Prompt profiles',
   tabCatalog: 'Operational prompts',
   add: 'Add profile',
@@ -33,7 +34,8 @@ export const prompts = {
   toolsDisabledHint: 'Used instead when the endpoint does not support tools.',
   compactionPrompt: 'Compaction prompt',
   compactionHint: 'The system prompt for summarizing history when the context fills up.',
-  catalogHint: 'Global prompts mux uses for compaction, titles, tool descriptions, and more. An override replaces the default everywhere; reset it to return to the default.',
+  catalogHint:
+    'Global prompts mux uses for compaction, titles, tool descriptions, and more. An override replaces the default everywhere; reset it to return to the default.',
   catalogEmpty: 'No operational prompts.',
   colPrompt: 'Prompt',
   colKind: 'Kind',

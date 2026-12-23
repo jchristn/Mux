@@ -1,7 +1,8 @@
 /** Malay strings: MCP servers. */
 export const mcp = {
   title: 'Pelayan MCP',
-  subtitle: 'Pelayan alat yang memberikan ejen alat tambahan, daripada mcp-servers.json. Rahsia tidak pernah dipaparkan.',
+  subtitle:
+    'Pelayan alat yang memberikan ejen alat tambahan, daripada mcp-servers.json. Rahsia tidak pernah dipaparkan.',
   add: 'Tambah pelayan MCP',
   empty: 'Belum ada pelayan MCP',
   emptyBody: 'Tambah arahan stdio atau pelayan HTTP untuk memberikan ejen alatnya.',

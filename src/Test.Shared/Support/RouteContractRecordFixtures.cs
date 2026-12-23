@@ -69,6 +69,7 @@ namespace Test.Shared.Support
             f["updateSessionMetadata"] = async (c, ct) => Call().Path("id", await c.SessionAsync(ct).ConfigureAwait(false)).WithBody("{\"addLabels\":[\"wip\"],\"setTags\":[{\"key\":\"ticket\",\"value\":\"MUX-1\"}]}");
             f["exportSession"] = async (c, ct) => Call().Path("id", await c.SessionAsync(ct).ConfigureAwait(false));
             f["compactSession"] = async (c, ct) => Call().Path("id", await c.SessionAsync(ct).ConfigureAwait(false)).WithBody("{}");
+            f["retrySession"] = async (c, ct) => Call().Path("id", await c.SessionAsync(ct).ConfigureAwait(false)).WithBody("{\"prompt\":\"hello again\"}");
         }
 
         private static void AddConfigRecords(Dictionary<string, Func<RouteContractContext, CancellationToken, Task<RouteContractCall>>> f)
@@ -80,6 +81,7 @@ namespace Test.Shared.Support
             Record(f, "CustomCommand", "/commands", c => "{\"name\":" + Q(c.Unique("cmd")) + ",\"description\":\"Echo\",\"command\":\"echo\",\"args\":[\"hi\"]}");
             Record(f, "McpServer", "/mcp-servers", c => McpServer(c));
             f["validateMcpServer"] = (c, ct) => Task.FromResult(Call().WithBody("{\"server\":" + McpServer(c) + ",\"timeoutSeconds\":2}"));
+            f["importMcpServers"] = (c, ct) => Task.FromResult(Call().WithBody("{\"sources\":[\"cursor\"],\"dryRun\":true}"));
             f["validateSavedMcpServer"] = async (c, ct) => Call().Path("id", await c.CreateAsync("/mcp-servers", McpServer(c), ct).ConfigureAwait(false)).WithBody("{\"timeoutSeconds\":2}");
         }
 
@@ -152,6 +154,7 @@ namespace Test.Shared.Support
                 return Task.FromResult(Call().Path("modelId", model).WithBody(Pricing(model)));
             };
             f["deleteModelPricing"] = async (c, ct) => Call().Path("modelId", await PricingAsync(c, ct).ConfigureAwait(false));
+            f["setPricingSource"] = (c, ct) => Task.FromResult(Call().WithBody("{\"source\":\"file\",\"refresh\":false}"));
         }
 
         private static void Record(Dictionary<string, Func<RouteContractContext, CancellationToken, Task<RouteContractCall>>> f, string noun, string collection, Func<RouteContractContext, string> body)

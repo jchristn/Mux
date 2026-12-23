@@ -41,6 +41,7 @@ namespace Mux.Core.Agent
         private bool _Disposed = false;
         private List<ConversationMessage> _FinalConversation = new List<ConversationMessage>();
         private readonly Mux.Core.Interaction.InteractionToolProvider _Interaction;
+        private readonly RunRoutingState _Routing;
 
         #endregion
 
@@ -56,8 +57,9 @@ namespace Mux.Core.Agent
             _Options = options ?? throw new ArgumentNullException(nameof(options));
             _LlmClient = new LlmClient(options.Endpoint, options.IgnoreCertErrors);
             _LlmClient.OnRetry = options.OnRetry;
+            _Routing = new RunRoutingState(options, _LlmClient);
             _ToolRegistry = new BuiltInToolRegistry(options.MuxSettings, options.TaskPlan, options.Subagents, options.SubagentExecutor, options.Endpoint?.ContextWindow ?? 0);
-            _ApprovalRouter = new ApprovalRouter(options.ApprovalPolicy, options.AutoSafeApprovalAllowlist);
+            _ApprovalRouter = ApprovalRouterFactory.Create(options);
             _UsageRecorder = options.UsageRecorder ?? NullUsageRecorder.Instance;
 
             // Plan mode: read-only exploration that ends with exit_plan. The options object is per run (jobs and
@@ -222,7 +224,9 @@ namespace Mux.Core.Agent
             LlmRunTiming modelTiming = new LlmRunTiming();
             int toolCallCount = 0;
             int errorCount = 0;
-            int stopHookReentries = 0;
+            StopHookGate stopHookGate = new StopHookGate(_HookRunner, MaxStopHookReentries);
+            Mux.Core.Verify.VerifyStep? verifyStep = Mux.Core.Verify.VerifySettingsResolver.CreateStep(_Options, null);
+            bool filesChangedSinceVerify = false;
             int assistantTextChars = 0;
             bool maxIterationsReached = false;
             bool budgetExceeded = false;
@@ -272,12 +276,24 @@ namespace Mux.Core.Agent
 
             // Track the most recent per-call metrics so each iteration records only its own fresh call.
             LlmCallMetrics? previousCall = _LlmClient.LastCall;
+            await _Routing.InitializeAsync(cancellationToken).ConfigureAwait(false);
 
             // 3. Enter loop
             for (int step = 0; step < _Options.MaxIterations; step++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 iterationCount = step + 1;
+                foreach (RunSteeredEvent steered in SteeringDelivery.Deliver(_Options.Steering, conversation, iterationCount)) yield return steered;
+
+                // Spend caps (limits.maxRunUsd / maxDailyUsd) stop the run before another priced call.
+                string? spendStop = _Routing.Spend.CheckBeforeCall();
+                if (spendStop != null)
+                {
+                    budgetExceeded = true;
+                    errorCount++;
+                    yield return new ErrorEvent { Code = "spend_cap_reached", Message = spendStop };
+                    break;
+                }
 
                 // Enforce the optional token budget before spending another model call. The estimate is
                 // mux's own working-context estimate (backend-agnostic), not a provider billing figure.
@@ -323,6 +339,11 @@ namespace Mux.Core.Agent
                     endedOnError = true;
                     break;
                 }
+
+                // Routing rules pick the endpoint for this call; a change swaps the model client.
+                RouteSelectedEvent? routeEvent = _Routing.BeforeCall(conversation, () => ContextPercent(conversation, allTools));
+                _LlmClient = _Routing.Client;
+                if (routeEvent != null) yield return routeEvent;
 
                 // 3a. Stream LLM response, yielding text events immediately
                 StringBuilder assistantTextBuilder = new StringBuilder();
@@ -398,6 +419,8 @@ namespace Mux.Core.Agent
                 LlmCallMetrics? completedCall = _LlmClient.LastCall;
                 bool isFreshCall = completedCall != null && !ReferenceEquals(completedCall, previousCall);
                 RecordCallUsage(runId, iterationCount, isFreshCall ? completedCall : null, streamErrorCode);
+                SpendStatusEvent? spendEvent = _Routing.AfterCall(isFreshCall ? completedCall : null);
+                if (spendEvent != null) yield return spendEvent;
                 modelTiming.Add(isFreshCall ? completedCall : null);
                 previousCall = completedCall;
 
@@ -422,73 +445,30 @@ namespace Mux.Core.Agent
                         break;
                     }
 
-                    // Stop hooks run when the model finishes cleanly. A hook that exits 2 asks the model to keep
-                    // going with the hook's stderr as a new user message, at most MaxStopHookReentries times per run.
-                    IReadOnlyList<Mux.Core.Plugins.HookDefinition> stopHooks = streamErrorCode == null && _Options.Hooks != null
-                        ? _Options.Hooks.HooksFor(Mux.Core.Plugins.HookEventEnum.Stop)
-                        : new List<Mux.Core.Plugins.HookDefinition>();
-                    if (stopHooks.Count == 0)
-                    {
-                        break;
-                    }
+                    // Steering that arrived during the final answer is delivered at the next iteration, before the run ends.
+                    if (_Options.Steering != null && _Options.Steering.PendingCount > 0) continue;
 
-                    IReadOnlyList<Mux.Core.Plugins.HookRunResult> stopResults = await _HookRunner.RunHooksAsync(
-                        stopHooks,
-                        Mux.Core.Plugins.HookEventEnum.Stop,
-                        Mux.Core.Plugins.ToolHookPayload.ForStop(_Options.SessionId, _Options.WorkingDirectory, stopHookReentries > 0, assistantText),
-                        _Options.WorkingDirectory,
-                        cancellationToken).ConfigureAwait(false);
-
-                    string? continueMessage = null;
-                    string continueHook = string.Empty;
-                    foreach (Mux.Core.Plugins.HookRunResult stopResult in stopResults)
+                    // The verify command runs after a run that changed files; a failure goes back to the model.
+                    if (verifyStep != null && verifyStep.ShouldRun(filesChangedSinceVerify))
                     {
-                        if (IsHookFeedback(stopResult))
+                        filesChangedSinceVerify = false;
+                        yield return verifyStep.CreateStartedEvent();
+                        System.Diagnostics.Stopwatch verifyStopwatch = System.Diagnostics.Stopwatch.StartNew();
+                        Mux.Core.Verify.VerifyOutcome verifyOutcome = await verifyStep.RunAsync(cancellationToken).ConfigureAwait(false);
+                        MuxTelemetry.RecordAgentStage(MuxTelemetryNames.StageVerify, verifyOutcome.Event.Passed ? MuxTelemetryNames.OutcomeSuccess : MuxTelemetryNames.OutcomeFailure, verifyStopwatch.Elapsed.TotalSeconds);
+                        yield return verifyOutcome.Event;
+                        if (verifyOutcome.HandBack)
                         {
-                            if (continueMessage == null)
-                            {
-                                continueMessage = FirstNonEmpty(stopResult.StdErr, stopResult.StdOut, "A stop hook asked you to continue.");
-                                continueHook = stopResult.HookName;
-                            }
-                        }
-                        else if (IsHookWarning(stopResult))
-                        {
-                            yield return HookWarning("stop", stopResult, string.Empty, string.Empty);
+                            conversation.Add(new ConversationMessage { Role = RoleEnum.User, Content = verifyOutcome.FeedbackMessage, Origin = ConversationMessageOrigins.Verify });
+                            continue;
                         }
                     }
 
-                    if (continueMessage == null)
-                    {
-                        break;
-                    }
-
-                    if (stopHookReentries >= MaxStopHookReentries)
-                    {
-                        yield return new HookEvent
-                        {
-                            HookEventName = "stop",
-                            HookName = continueHook,
-                            Outcome = HookEvent.OutcomeWarning,
-                            ExitCode = 2,
-                            Message = "A stop hook asked to continue again, but the limit of " + MaxStopHookReentries + " continuations per run was reached."
-                        };
-                        break;
-                    }
-
-                    stopHookReentries++;
-                    yield return new HookEvent
-                    {
-                        HookEventName = "stop",
-                        HookName = continueHook,
-                        Outcome = HookEvent.OutcomeContinued,
-                        ExitCode = 2,
-                        Message = continueMessage
-                    };
-                    conversation.Add(new ConversationMessage
-                    {
-                        Role = RoleEnum.User,
-                        Content = "A stop hook asked to continue: " + continueMessage
-                    });
+                    // Stop hooks run when the model finishes cleanly; one that exits 2 asks the model to keep going.
+                    StopHookDecision stopDecision = await stopHookGate.EvaluateAsync(_Options.Hooks, _Options.SessionId, _Options.WorkingDirectory, assistantText, cancellationToken).ConfigureAwait(false);
+                    foreach (AgentEvent stopEvent in stopDecision.Events) yield return stopEvent;
+                    if (stopDecision.ContinueMessage == null) break;
+                    conversation.Add(new ConversationMessage { Role = RoleEnum.User, Content = stopDecision.ContinueMessage, Origin = ConversationMessageOrigins.StopHook });
                     continue;
                 }
 
@@ -534,17 +514,9 @@ namespace Mux.Core.Agent
                     MuxTelemetry.SetTag(approvalActivity, MuxTelemetryNames.AttrToolName, toolCall.Name);
                     MuxTelemetry.SetTag(approvalActivity, MuxTelemetryNames.AttrToolCallId, toolCall.Id);
 
+                    ApprovalRequest approvalRequest = new ApprovalRequest { JobId = _Options.JobId, ToolCallId = toolCall.Id, ToolName = toolCall.Name, ArgumentsSummary = toolCall.Arguments, MutationKind = ClassifyTool(toolCall.Name) };
                     try
                     {
-                        ApprovalRequest approvalRequest = new ApprovalRequest
-                        {
-                            JobId = _Options.JobId,
-                            ToolCallId = toolCall.Id,
-                            ToolName = toolCall.Name,
-                            ArgumentsSummary = toolCall.Arguments,
-                            MutationKind = ClassifyTool(toolCall.Name)
-                        };
-
                         // ask_user and exit_plan are the user's own channel; asking permission to ask would be noise,
                         // and a Deny policy must not silence them.
                         approved = _Interaction.HasTool(toolCall.Name) || await _ApprovalRouter
@@ -564,12 +536,12 @@ namespace Mux.Core.Agent
                                         int seconds = _Options.Endpoint?.ToolAutoApproveSeconds ?? _Options.MuxSettings?.ToolAutoApproveSeconds ?? 0;
                                         string answer = await _Options.InteractiveApprovalPrompt(toolCall, seconds, escalationToken).ConfigureAwait(false);
                                         escalationToken.ThrowIfCancellationRequested();
-                                        return MapPromptResponseToDecision(answer);
+                                        return ApprovalResponseParser.Apply(answer, request);
                                     }
 
                                     Func<ToolCall, Task<string>> promptFunc = _Options.PromptUserFunc ?? DefaultPromptUserFunc;
                                     string response = await promptFunc(toolCall).ConfigureAwait(false);
-                                    return MapPromptResponseToDecision(response);
+                                    return ApprovalResponseParser.Apply(response, request);
                                 },
                                 cancellationToken)
                             .ConfigureAwait(false);
@@ -588,6 +560,7 @@ namespace Mux.Core.Agent
                     MuxTelemetry.RecordApproval(approvalDecision);
                     MuxTelemetry.RecordAgentStage(MuxTelemetryNames.StageApproval, approvalDecision, MuxTelemetry.SecondsSince(approvalStart));
                     MuxTelemetry.SetTag(approvalActivity, MuxTelemetryNames.LabelDecision, approvalDecision);
+                    MuxTelemetry.SetTag(approvalActivity, MuxTelemetryNames.AttrApprovalRule, approvalRequest.MatchedRule);
                     if (approvalError == null) MuxTelemetry.SetOk(approvalActivity);
                     MuxTelemetry.Stop(approvalActivity);
                     if (!approved && approvalError == null)
@@ -612,6 +585,7 @@ namespace Mux.Core.Agent
                     if (!approved)
                     {
                         errorCount++;
+                        permissionDenyMessage ??= approvalRequest.RuleDenyMessage;
                         yield return new ErrorEvent
                         {
                             Code = "tool_call_denied",
@@ -631,7 +605,7 @@ namespace Mux.Core.Agent
                     }
 
                     // Approved
-                    yield return new ToolCallApprovedEvent { ToolCallId = toolCall.Id };
+                    yield return new ToolCallApprovedEvent { ToolCallId = toolCall.Id, MatchedRule = approvalRequest.MatchedRule, SavedRule = approvalRequest.SavedRule, SaveError = approvalRequest.SaveError };
 
                     // pre-tool-use hooks run after approval and before execution. Exit 2 blocks the call and its
                     // stderr becomes the tool result; any other failure is a warning and the call goes ahead.
@@ -650,16 +624,16 @@ namespace Mux.Core.Agent
                             cancellationToken).ConfigureAwait(false);
                         foreach (Mux.Core.Plugins.HookRunResult preResult in preResults)
                         {
-                            if (IsHookFeedback(preResult))
+                            if (AgentHookOutcomes.IsFeedback(preResult))
                             {
-                                hookBlockMessage = FirstNonEmpty(preResult.StdErr, preResult.StdOut, "A pre-tool-use hook blocked this call.");
+                                hookBlockMessage = AgentHookOutcomes.FirstNonEmpty(preResult.StdErr, preResult.StdOut, "A pre-tool-use hook blocked this call.");
                                 hookBlockName = preResult.HookName;
                                 break;
                             }
 
-                            if (IsHookWarning(preResult))
+                            if (AgentHookOutcomes.IsWarning(preResult))
                             {
-                                yield return HookWarning("pre-tool-use", preResult, toolCall.Name, toolCall.Id);
+                                yield return AgentHookOutcomes.Warning("pre-tool-use", preResult, toolCall.Name, toolCall.Id);
                             }
                         }
                     }
@@ -762,9 +736,9 @@ namespace Mux.Core.Agent
                         foreach (Mux.Core.Plugins.HookRunResult postResult in postResults)
                         {
                             string? appended = null;
-                            if (IsHookFeedback(postResult))
+                            if (AgentHookOutcomes.IsFeedback(postResult))
                             {
-                                appended = FirstNonEmpty(postResult.StdErr, postResult.StdOut, string.Empty);
+                                appended = AgentHookOutcomes.FirstNonEmpty(postResult.StdErr, postResult.StdOut, string.Empty);
                             }
                             else if (postResult.Started && !postResult.TimedOut && postResult.ExitCode == 0)
                             {
@@ -772,7 +746,7 @@ namespace Mux.Core.Agent
                             }
                             else
                             {
-                                yield return HookWarning("post-tool-use", postResult, toolCall.Name, toolCall.Id);
+                                yield return AgentHookOutcomes.Warning("post-tool-use", postResult, toolCall.Name, toolCall.Id);
                             }
 
                             if (!string.IsNullOrWhiteSpace(appended))
@@ -791,6 +765,8 @@ namespace Mux.Core.Agent
                             }
                         }
                     }
+
+                    if (result.Success && ClassifyTool(toolCall.Name) == ToolMutationKind.Mutating) filesChangedSinceVerify = true;
 
                     yield return new ToolCallCompletedEvent
                     {
@@ -827,8 +803,8 @@ namespace Mux.Core.Agent
                 // 3g. Loop back
             }
 
-            // 4. Check if we exhausted iterations
-            if (conversation.Count > 0)
+            // 4. Check if we exhausted iterations (a budget or spend cap stop is not an exhausted loop)
+            if (conversation.Count > 0 && !budgetExceeded)
             {
                 ConversationMessage lastMessage = conversation[conversation.Count - 1];
                 if (lastMessage.Role == RoleEnum.Tool)
@@ -862,12 +838,12 @@ namespace Mux.Core.Agent
                 DurationMs = stopwatch.ElapsedMilliseconds,
                 FinalEstimatedTokens = finalSnapshot.UsedTokens,
                 CompactionCount = compactionCount,
-                InputTokens = _LlmClient.CumulativeUsage.InputTokens,
-                OutputTokens = _LlmClient.CumulativeUsage.OutputTokens,
-                TotalTokens = _LlmClient.CumulativeUsage.TotalTokens,
-                CachedTokens = _LlmClient.CumulativeUsage.CachedTokens,
-                ReasoningTokens = _LlmClient.CumulativeUsage.ReasoningTokens,
-                CostUsd = ComputeRunCost(_LlmClient.CumulativeUsage),
+                InputTokens = _Routing.CumulativeUsage.InputTokens,
+                OutputTokens = _Routing.CumulativeUsage.OutputTokens,
+                TotalTokens = _Routing.CumulativeUsage.TotalTokens,
+                CachedTokens = _Routing.CumulativeUsage.CachedTokens,
+                ReasoningTokens = _Routing.CumulativeUsage.ReasoningTokens,
+                CostUsd = _Routing.Switched ? _Routing.Spend.RunUsd : ComputeRunCost(_Routing.CumulativeUsage),
                 Resumable = _Options.SessionResumable,
                 TaskSummary = _Options.TaskPlan != null && !_Options.TaskPlan.IsEmpty
                     ? Mux.Core.Tasks.TaskPlanSummary.FromTasks(_Options.TaskPlan.Snapshot())
@@ -928,6 +904,7 @@ namespace Mux.Core.Agent
                 if (disposing)
                 {
                     _LlmClient?.Dispose();
+                    _Routing?.Dispose();
                 }
 
                 _Disposed = true;
@@ -1072,11 +1049,11 @@ namespace Mux.Core.Agent
 
             List<AgentEvent> events = new List<AgentEvent>();
             ContextBudgetSnapshot snapshot = GetContextBudgetSnapshot(conversation, allTools);
-            string warningLevel = GetWarningLevel(snapshot);
+            string warningLevel = AgentLoopContextHelpers.GetWarningLevel(snapshot);
 
             if (!string.Equals(warningLevel, "ok", StringComparison.Ordinal))
             {
-                events.Add(CreateContextStatusEvent(snapshot, conversation.Count, trigger));
+                events.Add(AgentLoopContextHelpers.CreateContextStatusEvent(snapshot, conversation.Count, trigger));
             }
 
             if (!snapshot.IsOverLimit)
@@ -1086,7 +1063,7 @@ namespace Mux.Core.Agent
 
             if (!_Options.AutoCompactEnabled)
             {
-                events.Add(CreateContextLimitExceededError(snapshot, "automatic compaction is disabled"));
+                events.Add(AgentLoopContextHelpers.CreateContextLimitExceededError(snapshot, "automatic compaction is disabled"));
                 shouldAbort = true;
                 return events;
             }
@@ -1124,7 +1101,7 @@ namespace Mux.Core.Agent
 
             if (compactionEvent == null)
             {
-                events.Add(CreateContextLimitExceededError(snapshot, failureDetail));
+                events.Add(AgentLoopContextHelpers.CreateContextLimitExceededError(snapshot, failureDetail));
                 shouldAbort = true;
                 return events;
             }
@@ -1134,11 +1111,11 @@ namespace Mux.Core.Agent
 
             ContextBudgetSnapshot afterSnapshot = GetContextBudgetSnapshot(conversation, allTools);
             events.Add(compactionEvent);
-            events.Add(CreateContextStatusEvent(afterSnapshot, conversation.Count, "post_compaction"));
+            events.Add(AgentLoopContextHelpers.CreateContextStatusEvent(afterSnapshot, conversation.Count, "post_compaction"));
 
             if (afterSnapshot.IsOverLimit)
             {
-                events.Add(CreateContextLimitExceededError(afterSnapshot, "active conversation still exceeds the usable context budget after compaction"));
+                events.Add(AgentLoopContextHelpers.CreateContextLimitExceededError(afterSnapshot, "active conversation still exceeds the usable context budget after compaction"));
                 shouldAbort = true;
             }
 
@@ -1246,11 +1223,11 @@ namespace Mux.Core.Agent
         {
             List<ConversationMessage> result = new List<ConversationMessage>(conversation);
             int usedTokensBefore = GetContextBudgetSnapshot(result, allTools).UsedTokens;
-            int protectedPrefixCount = GetLeadingSystemMessageCount(result);
+            int protectedPrefixCount = AgentLoopContextHelpers.GetLeadingSystemMessageCount(result);
 
             while (GetContextBudgetSnapshot(result, allTools).UsedTokens > targetUsedTokens)
             {
-                int latestUserIndex = FindLastUserIndex(result);
+                int latestUserIndex = AgentLoopContextHelpers.FindLastUserIndex(result);
                 int protectedTailStart = Math.Max(protectedPrefixCount, result.Count - InRunProtectedTailMessageCount);
                 int removeIndex = -1;
 
@@ -1290,12 +1267,12 @@ namespace Mux.Core.Agent
             out List<ConversationMessage> compactedConversation,
             out string? failureMessage)
         {
-            int protectedPrefixCount = GetLeadingSystemMessageCount(conversation);
+            int protectedPrefixCount = AgentLoopContextHelpers.GetLeadingSystemMessageCount(conversation);
             List<ConversationMessage> protectedPrefix = new List<ConversationMessage>();
 
             for (int i = 0; i < protectedPrefixCount; i++)
             {
-                if (!IsSyntheticSummaryMessage(conversation[i]))
+                if (!AgentLoopContextHelpers.IsSyntheticSummaryMessage(conversation[i]))
                 {
                     protectedPrefix.Add(conversation[i]);
                 }
@@ -1351,7 +1328,7 @@ namespace Mux.Core.Agent
         {
             // Nothing worth recording: no completed call this iteration and no error to note. (The
             // compaction sidecar uses the non-streaming path, which reports no usage, so its spend is not
-            // captured here — a known gap pending a provider-library change.)
+            // captured here, a known gap pending a provider-library change.)
             bool errored = !string.IsNullOrEmpty(errorCode);
             if (metrics == null && !errored)
             {
@@ -1359,7 +1336,7 @@ namespace Mux.Core.Agent
             }
 
             UsageEvent usageEvent = UsageEvent.FromCall(
-                _Options.Endpoint,
+                _Routing.ActiveEndpoint,
                 metrics,
                 metrics?.Usage,
                 _Options.UsageCallKind,
@@ -1371,6 +1348,7 @@ namespace Mux.Core.Agent
             usageEvent.Project = ExtractProject(_Options.WorkingDirectory);
             usageEvent.Iteration = iteration;
             usageEvent.ErrorCode = errored ? errorCode : null;
+            usageEvent.RoutingRule = _Routing.RuleLabel;
 
             // Best-effort: the recorder never throws, but guard anyway so a telemetry fault cannot break a run.
             try
@@ -1379,7 +1357,7 @@ namespace Mux.Core.Agent
             }
             catch (Exception)
             {
-                // Intentionally swallowed — usage recording must never affect the agent loop.
+                // Intentionally swallowed, usage recording must never affect the agent loop.
             }
         }
 
@@ -1397,7 +1375,7 @@ namespace Mux.Core.Agent
 
         private string GenerateCompactionSummary(List<ConversationMessage> messagesToCompact, CancellationToken cancellationToken)
         {
-            string compactableDigest = BuildConversationDigest(messagesToCompact, maxChars: 12000);
+            string compactableDigest = AgentLoopContextHelpers.BuildConversationDigest(messagesToCompact, maxChars: 12000);
             string systemPrompt = string.IsNullOrWhiteSpace(_Options.CompactionSystemPrompt)
                 ? PromptCatalog.DefaultFor("compaction.system")
                 : _Options.CompactionSystemPrompt;
@@ -1413,7 +1391,7 @@ namespace Mux.Core.Agent
 
         private async Task<string> RunSidecarPromptAsync(string systemPrompt, string userPrompt, CancellationToken cancellationToken)
         {
-            EndpointConfig sidecarEndpoint = CreateSidecarEndpoint(_Options.Endpoint);
+            EndpointConfig sidecarEndpoint = CreateSidecarEndpoint(_Routing.SideCallEndpoint(Mux.Core.Endpoints.Routing.RoutingCallKinds.Compaction));
             using LlmClient client = new LlmClient(sidecarEndpoint, _Options.IgnoreCertErrors);
             client.OnRetry = _Options.OnRetry;
 
@@ -1450,133 +1428,6 @@ namespace Mux.Core.Agent
             sidecarEndpoint.Temperature = 0.0;
             sidecarEndpoint.MaxTokens = Math.Min(sidecarEndpoint.MaxTokens, 2048);
             return sidecarEndpoint;
-        }
-
-        private static bool IsSyntheticSummaryMessage(ConversationMessage message)
-        {
-            return message.Role == RoleEnum.System
-                && !string.IsNullOrWhiteSpace(message.Content)
-                && message.Content.StartsWith(SyntheticSummaryPrefix, StringComparison.Ordinal);
-        }
-
-        private static string BuildConversationDigest(IEnumerable<ConversationMessage> messages, int maxChars)
-        {
-            StringBuilder sb = new StringBuilder();
-
-            foreach (ConversationMessage message in messages)
-            {
-                if (string.IsNullOrWhiteSpace(message.Content) && (message.ToolCalls == null || message.ToolCalls.Count == 0))
-                {
-                    continue;
-                }
-
-                sb.Append('[');
-                sb.Append(message.Role.ToString().ToLowerInvariant());
-                sb.Append("] ");
-
-                if (!string.IsNullOrWhiteSpace(message.Content))
-                {
-                    sb.Append(message.Content.Trim());
-                }
-                else if (message.ToolCalls != null && message.ToolCalls.Count > 0)
-                {
-                    sb.Append("tool calls: ");
-
-                    for (int i = 0; i < message.ToolCalls.Count; i++)
-                    {
-                        if (i > 0)
-                        {
-                            sb.Append(", ");
-                        }
-
-                        sb.Append(message.ToolCalls[i].Name);
-                    }
-                }
-
-                sb.AppendLine();
-                sb.AppendLine();
-            }
-
-            string digest = sb.ToString().Trim();
-
-            if (digest.Length <= maxChars)
-            {
-                return digest;
-            }
-
-            int half = Math.Max(1, (maxChars - 24) / 2);
-            return digest.Substring(0, half).TrimEnd()
-                + Environment.NewLine
-                + PromptResolver.Shared.GetEffective("digest.truncation-marker")
-                + Environment.NewLine
-                + digest.Substring(Math.Max(0, digest.Length - half)).TrimStart();
-        }
-
-        private static int GetLeadingSystemMessageCount(List<ConversationMessage> conversation)
-        {
-            int count = 0;
-
-            while (count < conversation.Count && conversation[count].Role == RoleEnum.System)
-            {
-                count++;
-            }
-
-            return count;
-        }
-
-        private static int FindLastUserIndex(List<ConversationMessage> conversation)
-        {
-            for (int i = conversation.Count - 1; i >= 0; i--)
-            {
-                if (conversation[i].Role == RoleEnum.User)
-                {
-                    return i;
-                }
-            }
-
-            return -1;
-        }
-
-        private static string GetWarningLevel(ContextBudgetSnapshot snapshot)
-        {
-            if (snapshot.IsOverLimit)
-            {
-                return "critical";
-            }
-
-            if (snapshot.IsApproachingLimit)
-            {
-                return "approaching";
-            }
-
-            return "ok";
-        }
-
-        private static ContextStatusEvent CreateContextStatusEvent(ContextBudgetSnapshot snapshot, int messageCount, string trigger)
-        {
-            return new ContextStatusEvent
-            {
-                Scope = "active_conversation",
-                EstimatedTokens = snapshot.UsedTokens,
-                UsableInputLimit = snapshot.UsableInputLimit,
-                RemainingTokens = snapshot.RemainingTokens,
-                RemainingPercent = snapshot.UsableInputLimit <= 0
-                    ? 0
-                    : Math.Round((snapshot.RemainingTokens / (double)snapshot.UsableInputLimit) * 100.0, 1),
-                WarningThresholdTokens = snapshot.WarningThresholdTokens,
-                MessageCount = messageCount,
-                Trigger = trigger,
-                WarningLevel = GetWarningLevel(snapshot)
-            };
-        }
-
-        private static ErrorEvent CreateContextLimitExceededError(ContextBudgetSnapshot snapshot, string detail)
-        {
-            return new ErrorEvent
-            {
-                Code = "context_limit_exceeded",
-                Message = $"Estimated context usage exceeds the usable limit ({snapshot.UsedTokens} / {snapshot.UsableInputLimit} tokens); {detail}."
-            };
         }
 
         private async Task<ToolResult> ExecuteToolCallAsync(ToolCall toolCall, CancellationToken cancellationToken)
@@ -1714,7 +1565,7 @@ namespace Mux.Core.Agent
                 return provider.GetMutationKind(toolName);
             }
 
-            // Unknown/external tools are treated as mutating — the safe default.
+            // Unknown/external tools are treated as mutating, the safe default.
             return ToolMutationKind.Mutating;
         }
 
@@ -1740,64 +1591,15 @@ namespace Mux.Core.Agent
             return _ToolRegistry.HasTool(toolName) ? toolName : ToolKindOf(toolName);
         }
 
+        private double? ContextPercent(List<ConversationMessage> conversation, List<ToolDefinition> allTools)
+        {
+            ContextBudgetSnapshot snapshot = GetContextBudgetSnapshot(conversation, allTools);
+            return snapshot.UsableInputLimit <= 0 ? null : 100.0 * snapshot.UsedTokens / snapshot.UsableInputLimit;
+        }
+
         private static string ProviderName(EndpointConfig endpoint)
         {
             return endpoint.AdapterType.ToString().ToLowerInvariant();
-        }
-
-        // A hook "speaks" to the model by exiting 2 (block, feedback, or continue). Start failures and timeouts never
-        // count, so a broken hook can never block work.
-        private static bool IsHookFeedback(Mux.Core.Plugins.HookRunResult result)
-        {
-            return result.Started && !result.TimedOut && result.ExitCode == 2;
-        }
-
-        private static bool IsHookWarning(Mux.Core.Plugins.HookRunResult result)
-        {
-            return !result.Started || result.TimedOut || (result.ExitCode != 0 && result.ExitCode != 2);
-        }
-
-        private static HookEvent HookWarning(string hookEventName, Mux.Core.Plugins.HookRunResult result, string toolName, string toolCallId)
-        {
-            string reason = !result.Started
-                ? "could not start: " + result.StdErr
-                : (result.TimedOut ? "timed out and was stopped" : "exited with code " + result.ExitCode + (string.IsNullOrWhiteSpace(result.StdErr) ? string.Empty : ": " + result.StdErr));
-            return new HookEvent
-            {
-                HookEventName = hookEventName,
-                HookName = result.HookName,
-                Outcome = HookEvent.OutcomeWarning,
-                ExitCode = result.ExitCode,
-                ToolName = toolName,
-                ToolCallId = toolCallId,
-                Message = "Hook '" + result.HookName + "' " + reason + "; continuing."
-            };
-        }
-
-        private static string FirstNonEmpty(string? first, string? second, string fallback)
-        {
-            if (!string.IsNullOrWhiteSpace(first)) return first!.Trim();
-            if (!string.IsNullOrWhiteSpace(second)) return second!.Trim();
-            return fallback;
-        }
-
-        private static ApprovalDecision MapPromptResponseToDecision(string response)
-        {
-            string trimmed = (response ?? string.Empty).Trim();
-
-            if (string.Equals(trimmed, "always", StringComparison.OrdinalIgnoreCase))
-            {
-                return ApprovalDecision.AlwaysThisSession;
-            }
-
-            if (string.Equals(trimmed, "n", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(trimmed, "no", StringComparison.OrdinalIgnoreCase))
-            {
-                return ApprovalDecision.Denied;
-            }
-
-            // "y", "yes", or empty all approve this call.
-            return ApprovalDecision.Approved;
         }
 
         private static Task<string> DefaultPromptUserFunc(ToolCall toolCall)

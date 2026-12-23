@@ -158,7 +158,12 @@ namespace Mux.Server.Routes
             await Api.OkAsync(ctx, response).ConfigureAwait(false);
         }
 
-        private static McpServerDto ToDto(McpServerConfig s)
+        /// <summary>
+        /// Projects a server for a client, masking its auth secret.
+        /// </summary>
+        /// <param name="s">The server. Must not be null.</param>
+        /// <returns>The projection. Never null.</returns>
+        internal static McpServerDto ToDto(McpServerConfig s)
         {
             McpAuthConfig auth = s.Auth ?? new McpAuthConfig();
             bool secretSet = !string.IsNullOrWhiteSpace(auth.BearerToken) || !string.IsNullOrWhiteSpace(auth.ApiKeyValue);

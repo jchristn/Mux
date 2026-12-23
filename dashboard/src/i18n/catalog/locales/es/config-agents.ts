@@ -52,7 +52,8 @@ export const hooks = {
     'Comandos que se ejecutan fuera del proceso cuando se produce un evento de sesión. La carga del evento llega por stdin.',
   add: 'Añadir hook',
   empty: 'Aún no hay hooks',
-  emptyBody: 'Ejecuta un script cuando empieza una sesión, antes de que se ejecute una herramienta o al enviar un prompt.',
+  emptyBody:
+    'Ejecuta un script cuando empieza una sesión, antes de que se ejecute una herramienta o al enviar un prompt.',
   colName: 'Nombre',
   colEvent: 'Evento',
   colMatcher: 'Herramientas',
@@ -92,7 +93,8 @@ export const hooks = {
   timeoutHint: 'El hook se detiene después de estos milisegundos.',
   timeoutInvalid: 'Escribe un número entero de milisegundos, 1 o más.',
   blocking: 'Bloqueante',
-  blockingHint: 'Una salida distinta de cero cancela el prompt o la llamada a la herramienta. Se ignora en otros eventos.',
+  blockingHint:
+    'Una salida distinta de cero cancela el prompt o la llamada a la herramienta. Se ignora en otros eventos.',
 };
 
 export const commands = {
@@ -131,8 +133,7 @@ export const commands = {
 
 export const keybindings = {
   title: 'Atajos de teclado',
-  subtitle:
-    'Atajos de teclado de la app de terminal. Cambia un atajo, quítalo o restablece su valor predeterminado.',
+  subtitle: 'Atajos de teclado de la app de terminal. Cambia un atajo, quítalo o restablece su valor predeterminado.',
   empty: 'No hay comandos.',
   colCommand: 'Comando',
   colId: 'Id del comando',

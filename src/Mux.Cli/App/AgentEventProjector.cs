@@ -92,7 +92,7 @@ namespace Mux.Cli.App
         }
 
         /// <summary>
-        /// Raised when the model goes back to work with nothing yet to show — after a step's tool calls
+        /// Raised when the model goes back to work with nothing yet to show, after a step's tool calls
         /// complete and before the next model response streams (the per-step heartbeat). Used by the shell
         /// to bring the "thinking" indicator back so a working turn never looks stalled between tool runs.
         /// </summary>
@@ -131,6 +131,15 @@ namespace Mux.Cli.App
         public string CapturedThinkingText
         {
             get => _Projection.ThinkingText;
+        }
+
+        /// <summary>
+        /// The steering messages delivered to this run, in order. Saved with the turn between the prompt and the
+        /// answer, marked as steering. Never null.
+        /// </summary>
+        public IReadOnlyList<RunSteeredEvent> SteeredEvents
+        {
+            get => _Projection.Steered;
         }
 
         /// <summary>
@@ -195,14 +204,14 @@ namespace Mux.Cli.App
                     if (publisher != null)
                     {
                         // Mirror publishing is best-effort and must never interrupt the turn's rendering or
-                        // completion — a publish fault here would otherwise escape and skip OnCompleted.
+                        // completion, a publish fault here would otherwise escape and skip OnCompleted.
                         try
                         {
                             await publisher.PublishAsync(agentEvent, cancellationToken).ConfigureAwait(false);
                         }
                         catch (Exception)
                         {
-                            // Ignore — the local turn continues regardless of the hub.
+                            // Ignore, the local turn continues regardless of the hub.
                         }
                     }
                 }
@@ -224,7 +233,7 @@ namespace Mux.Cli.App
 
         /// <summary>
         /// Enables publishing this turn's run to the hub (the configured rest server) so it can be mirrored
-        /// live on any surface. Call before <see cref="ProjectAsync"/>. Best-effort — a missing hub is a no-op.
+        /// live on any surface. Call before <see cref="ProjectAsync"/>. Best-effort, a missing hub is a no-op.
         /// </summary>
         /// <param name="sessionId">The session id the run belongs to (mirror clients subscribe by session).</param>
         /// <param name="endpointName">The endpoint the run targets.</param>
@@ -303,6 +312,39 @@ namespace Mux.Cli.App
                     ProjectTaskPlan(taskPlanEvent);
                     break;
 
+                case RunSteeredEvent steeredEvent:
+                    FinalizeAssistantBlock();
+                    _Pane.WriteLine(Text.From(Loc.T("tui.events.steered", steeredEvent.Text)).Cyan());
+                    break;
+
+                case VerifyStartedEvent verifyStarted:
+                    FinalizeAssistantBlock();
+                    _Pane.WriteLine(Text.From(Mux.Cli.Rendering.VerifyEventText.Started(verifyStarted)).Dim());
+                    break;
+
+                case VerifyCompletedEvent verifyCompleted:
+                    FinalizeAssistantBlock();
+                    StyledText verifyLine = Text.From(Mux.Cli.Rendering.VerifyEventText.Completed(verifyCompleted));
+                    _Pane.WriteLine(verifyCompleted.Passed ? verifyLine.Green() : verifyLine.Yellow());
+                    break;
+
+                case RouteSelectedEvent routeSelected:
+                    FinalizeAssistantBlock();
+                    StyledText routeLine = Text.From(Mux.Cli.Rendering.RoutingEventText.Route(routeSelected));
+                    _Pane.WriteLine(string.IsNullOrEmpty(routeSelected.Warning) ? routeLine.Dim() : routeLine.Yellow());
+                    break;
+
+                case SpendStatusEvent spendStatus:
+                    TuiRoutingSession.SpendTodayUsd = spendStatus.TodayUsd;
+                    string? spendLine = Mux.Cli.Rendering.RoutingEventText.Spend(spendStatus);
+                    if (spendLine != null)
+                    {
+                        FinalizeAssistantBlock();
+                        _Pane.WriteLine(Text.From(spendLine).Yellow());
+                    }
+
+                    break;
+
                 case HeartbeatEvent:
                     // The projection re-arms its "responded" latch and raises ModelWorking; nothing to paint.
                     break;
@@ -339,7 +381,7 @@ namespace Mux.Cli.App
             if (string.IsNullOrEmpty(text)) return;
 
             // A dimmed, labeled block above the answer. Kept out of the projection's captured text (and
-            // therefore out of conversation history) and never re-rendered as markdown — it reads as
+            // therefore out of conversation history) and never re-rendered as markdown, it reads as
             // context, not the result.
             if (!_ThinkingHeaderShown)
             {

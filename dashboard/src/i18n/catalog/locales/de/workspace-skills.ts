@@ -43,7 +43,8 @@ export const workspaceSkills = {
     idInvalid: 'Verwenden Sie Buchstaben, Ziffern und Bindestriche, beginnend mit einem Buchstaben oder einer Ziffer.',
     body: 'SKILL.md',
     bodyHint: 'YAML-Front-Matter (name, description, commands), dann die Anweisungen.',
-    deleteBody: 'Der Skill-Ordner {{name}} wird von diesem Rechner entfernt. Dies kann nicht rückgängig gemacht werden.',
+    deleteBody:
+      'Der Skill-Ordner {{name}} wird von diesem Rechner entfernt. Dies kann nicht rückgängig gemacht werden.',
     empty: 'Keine Skills',
     emptyBody: 'Schreiben Sie einen Skill oder installieren Sie einen aus einem Paket.',
     packInstalled: '{{installed, number}} von {{total, number}} installiert',

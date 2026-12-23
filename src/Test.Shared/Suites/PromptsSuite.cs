@@ -46,7 +46,9 @@ namespace Test.Shared.Suites
                             new ToolDefinition { Name = "foo", Description = "does foo" }
                         };
 
-                        (string system, string compaction) = CommandRuntimeResolver.ResolveProfilePrompts(profile, true, "/work", tools);
+                        ProfilePrompts prompts = CommandRuntimeResolver.ResolveProfilePrompts(profile, true, "/work", tools);
+                        string system = prompts.SystemPrompt;
+                        string compaction = prompts.CompactionSystemPrompt;
                         MuxAssert.AreEqual("cwd=/work tools=- foo: does foo", system, "substituted system prompt");
                         MuxAssert.AreEqual(Defaults.CompactionSystemPrompt, compaction, "compaction falls back to default");
                         return Task.CompletedTask;
@@ -55,14 +57,16 @@ namespace Test.Shared.Suites
                     Case("ResolveUsesToolsDisabledPromptWhenToolsDisabled", "The tools-disabled prompt is used with no tool listing when tools are disabled", ct =>
                     {
                         PromptProfile profile = new PromptProfile { ToolsDisabledPrompt = "no tools, cwd={WorkingDirectory}" };
-                        (string system, _) = CommandRuntimeResolver.ResolveProfilePrompts(profile, false, "/w", new List<ToolDefinition>());
+                        string system = CommandRuntimeResolver.ResolveProfilePrompts(profile, false, "/w", new List<ToolDefinition>()).SystemPrompt;
                         MuxAssert.AreEqual("no tools, cwd=/w", system, "tools-disabled prompt substituted");
                         return Task.CompletedTask;
                     }),
 
                     Case("ResolveFallsBackToBuiltInDefaults", "Empty profile fields fall back to the built-in defaults", ct =>
                     {
-                        (string system, string compaction) = CommandRuntimeResolver.ResolveProfilePrompts(new PromptProfile(), true, "/w", new List<ToolDefinition>());
+                        ProfilePrompts prompts = CommandRuntimeResolver.ResolveProfilePrompts(new PromptProfile(), true, "/w", new List<ToolDefinition>());
+                        string system = prompts.SystemPrompt;
+                        string compaction = prompts.CompactionSystemPrompt;
                         MuxAssert.Contains("You are mux", system, "default system prompt used");
                         MuxAssert.Contains("/w", system, "working directory substituted");
                         MuxAssert.IsFalse(system.Contains("{WorkingDirectory}"), "working directory placeholder substituted");
@@ -73,7 +77,7 @@ namespace Test.Shared.Suites
                     Case("ResolveUsesProfileCompactionPrompt", "A custom compaction prompt is returned verbatim", ct =>
                     {
                         PromptProfile profile = new PromptProfile { CompactionPrompt = "summarize tersely" };
-                        (_, string compaction) = CommandRuntimeResolver.ResolveProfilePrompts(profile, true, "/w", new List<ToolDefinition>());
+                        string compaction = CommandRuntimeResolver.ResolveProfilePrompts(profile, true, "/w", new List<ToolDefinition>()).CompactionSystemPrompt;
                         MuxAssert.AreEqual("summarize tersely", compaction, "custom compaction prompt");
                         return Task.CompletedTask;
                     }),
@@ -85,7 +89,7 @@ namespace Test.Shared.Suites
                             new ToolDefinition { Name = "plan_tasks", Description = "plan" },
                             new ToolDefinition { Name = "update_task", Description = "update" }
                         };
-                        (string system, _) = CommandRuntimeResolver.ResolveProfilePrompts(new PromptProfile(), true, "/w", tools);
+                        string system = CommandRuntimeResolver.ResolveProfilePrompts(new PromptProfile(), true, "/w", tools).SystemPrompt;
                         MuxAssert.Contains("Task planning:", system, "guidance present");
                         MuxAssert.IsFalse(system.Contains("{TaskPlanningGuidance}"), "placeholder substituted");
                         return Task.CompletedTask;
@@ -93,7 +97,7 @@ namespace Test.Shared.Suites
 
                     Case("ResolveOmitsTaskGuidanceWithoutPlanTool", "The default prompt omits task-planning guidance when plan_tasks is absent", ct =>
                     {
-                        (string system, _) = CommandRuntimeResolver.ResolveProfilePrompts(new PromptProfile(), true, "/w", new List<ToolDefinition> { new ToolDefinition { Name = "read_file", Description = "read" } });
+                        string system = CommandRuntimeResolver.ResolveProfilePrompts(new PromptProfile(), true, "/w", new List<ToolDefinition> { new ToolDefinition { Name = "read_file", Description = "read" } }).SystemPrompt;
                         MuxAssert.IsFalse(system.Contains("Task planning:"), "guidance omitted");
                         MuxAssert.IsFalse(system.Contains("{TaskPlanningGuidance}"), "placeholder substituted");
                         return Task.CompletedTask;

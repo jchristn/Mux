@@ -57,6 +57,8 @@ namespace Mux.Core.Agent
         private string _JobId = "primary";
         private Action<bool>? _OnWriteLeaseWaitChanged = null;
         private List<string>? _AutoSafeApprovalAllowlist = null;
+        private Mux.Core.Approvals.Rules.ApprovalRuleSet? _ApprovalRules = null;
+        private Mux.Core.Approvals.Rules.IApprovalRulePersister? _ApprovalRulePersister = null;
         private TaskPlan? _TaskPlan = null;
         private int? _MaxTokenBudget = null;
         private SandboxPostureEnum _SandboxPosture = SandboxPostureEnum.None;
@@ -213,7 +215,7 @@ namespace Mux.Core.Agent
             get => _CompactionStrategy;
             set
             {
-                _CompactionStrategy = MuxSettings.TryNormalizeCompactionStrategy(value, out string normalized)
+                _CompactionStrategy = MuxSettingsRules.TryNormalizeCompactionStrategy(value, out string normalized)
                     ? normalized
                     : "summary";
             }
@@ -435,7 +437,7 @@ namespace Mux.Core.Agent
         /// Optional workspace write lease shared across concurrent jobs. When set, mutating tools
         /// (per <see cref="Mux.Core.Tools.ToolMutationKind"/>) acquire it before executing so only one
         /// job mutates the workspace at a time; read-only tools bypass it and run concurrently. Null
-        /// (the default) disables leasing — the single-run behavior used by non-interactive commands.
+        /// (the default) disables leasing, the single-run behavior used by non-interactive commands.
         /// </summary>
         public WriteLease? WriteLease
         {
@@ -474,6 +476,28 @@ namespace Mux.Core.Agent
         {
             get => _AutoSafeApprovalAllowlist;
             set => _AutoSafeApprovalAllowlist = value;
+        }
+
+        /// <summary>
+        /// The approval rules for the run. Null (the default) builds them from <see cref="MuxSettings"/>
+        /// (<c>approvalRules</c>) and the project's <c>.mux/settings.json</c> under <see cref="WorkingDirectory"/>, and
+        /// saves "always allow" answers to the user's settings. When set, these rules are used as given and answers are
+        /// saved only through <see cref="ApprovalRulePersister"/>.
+        /// </summary>
+        public Mux.Core.Approvals.Rules.ApprovalRuleSet? ApprovalRules
+        {
+            get => _ApprovalRules;
+            set => _ApprovalRules = value;
+        }
+
+        /// <summary>
+        /// Saves rules granted by "always allow" answers when <see cref="ApprovalRules"/> is set. Null (the default)
+        /// keeps such rules for the run only. Ignored when <see cref="ApprovalRules"/> is null.
+        /// </summary>
+        public Mux.Core.Approvals.Rules.IApprovalRulePersister? ApprovalRulePersister
+        {
+            get => _ApprovalRulePersister;
+            set => _ApprovalRulePersister = value;
         }
 
         /// <summary>
@@ -601,6 +625,38 @@ namespace Mux.Core.Agent
         /// field is then left out of the run summary.
         /// </summary>
         public bool? SessionResumable { get; set; }
+
+        /// <summary>
+        /// The verify command settings for this run. Null (the default) or a setting with no command turns verify
+        /// off. Verify never runs under the read-only posture (plan mode). Subagent runs leave this null.
+        /// </summary>
+        public VerifySettings? Verify { get; set; }
+
+        /// <summary>
+        /// Whether a trusted project's <c>.mux/settings.json</c> <c>verify</c> group may replace <see cref="Verify"/>
+        /// for this run. Default true. False when the caller chose the command explicitly for this run (for example
+        /// <c>mux print --verify</c>). Has no effect while <see cref="Verify"/> is null (verify off).
+        /// </summary>
+        public bool ProjectVerify { get; set; } = true;
+
+        /// <summary>
+        /// Messages the user sends into this run while it is busy. The loop drains it at the top of each iteration,
+        /// before the model call and never during a tool call, and keeps going when one arrives during the final
+        /// answer. Null (the default) turns steering off. The owner closes it when the run ends. Subagents leave it null.
+        /// </summary>
+        public SteeringInbox? Steering { get; set; }
+
+        /// <summary>
+        /// Routing rules and spend caps for this run (see <see cref="Mux.Core.Endpoints.Routing.RoutingRuntime.Load"/>).
+        /// Null (the default) means no routing and no caps: every call uses <see cref="Endpoint"/>.
+        /// </summary>
+        public Mux.Core.Endpoints.Routing.RoutingRuntime? Routing { get; set; }
+
+        /// <summary>
+        /// The subagent's name when this loop runs inside a subagent, for the <c>subagent</c> routing condition. Null
+        /// (the default) for a main run.
+        /// </summary>
+        public string? SubagentName { get; set; }
 
         #endregion
     }

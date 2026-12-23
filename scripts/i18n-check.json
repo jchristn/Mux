@@ -9,6 +9,7 @@
     "common.bytes.",
     "errors.",
     "cloud.reason.",
+    "mcpImport.reason.",
     "cloud.state.",
     "nav.",
     "us.dim.",
@@ -16,6 +17,7 @@
     "us.m.",
     "usage.dim.",
     "usage.metric.",
-    "usage.range."
+    "usage.range.",
+    "pricing.origin."
   ]
 }

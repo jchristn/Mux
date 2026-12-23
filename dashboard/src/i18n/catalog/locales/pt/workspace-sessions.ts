@@ -2,8 +2,7 @@
 export const workspaceSessions = {
   sessions: {
     title: 'Sessões',
-    subtitle:
-      'Conversas salvas do terminal, do app de desktop, do VS Code e do chat. Abra uma para continuá-la.',
+    subtitle: 'Conversas salvas do terminal, do app de desktop, do VS Code e do chat. Abra uma para continuá-la.',
     colTitle: 'Título',
     colModel: 'Modelo',
     colLabels: 'Rótulos',
@@ -40,8 +39,7 @@ export const workspaceSessions = {
     settings: 'Configurações de memória',
     enabled: 'Memória ativada',
     disabled: 'Memória desativada',
-    disabledHint:
-      'A memória está desativada em Configurações, então as memórias salvas não são oferecidas ao modelo.',
+    disabledHint: 'A memória está desativada em Configurações, então as memórias salvas não são oferecidas ao modelo.',
     projectFolder: 'Pasta do projeto',
     projectKey: 'Chave do projeto',
     add: 'Adicionar memória',

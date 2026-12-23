@@ -70,5 +70,9 @@
   "vscode.manifest.cmd.manage.importModels": "Import Models…",
   "vscode.manifest.config.colorPalette": "Colors for the mux webviews (chat, usage, forms). `editor` follows your VS Code theme; `mux` uses the palette chosen on any mux surface (terminal, desktop app, web dashboard), shared through settings.json.",
   "vscode.manifest.config.colorPalette.editor": "Follow the VS Code color theme.",
-  "vscode.manifest.config.colorPalette.mux": "Use the shared mux color palette."
+  "vscode.manifest.config.colorPalette.mux": "Use the shared mux color palette.",
+  "vscode.manifest.cmd.pricingRefresh": "Refresh pricing",
+  "vscode.manifest.cmd.pricingSource": "Choose pricing source",
+  "vscode.manifest.cmd.openApprovalRules": "Edit approval rules in the dashboard",
+  "vscode.manifest.cmd.routing": "Choose model routing profile"
 }

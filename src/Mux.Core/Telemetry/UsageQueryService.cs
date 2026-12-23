@@ -164,19 +164,19 @@ namespace Mux.Core.Telemetry
             PricingTable pricing = _PricingProvider();
             List<UsageAggregateRow> rows = await _Store.FetchAggregatesAsync(filter, width, token).ConfigureAwait(false);
             Dictionary<string, List<UsageBucket>> result = new(StringComparer.Ordinal);
-            foreach (var model in rows.GroupBy(r => r.Model).OrderBy(g => g.Key, StringComparer.Ordinal))
+            foreach (IGrouping<string, UsageAggregateRow> model in rows.GroupBy(r => r.Model).OrderBy(g => g.Key, StringComparer.Ordinal))
             {
-                var groups = model.GroupBy(r => r.BucketStartUnixMs).ToDictionary(g => g.Key, g => RollUp(g, pricing));
+                Dictionary<long, UsageMetrics> groups = model.GroupBy(r => r.BucketStartUnixMs).ToDictionary(g => g.Key, g => RollUp(g, pricing));
                 List<UsageBucket> buckets = new();
                 if (filter != null && filter.FromUnixMs > 0 && filter.ToUnixMs > 0)
                 {
                     long start = filter.FromUnixMs / width * width;
                     for (int guard = 0; start <= filter.ToUnixMs && guard < 100000; guard++, start += width)
-                        buckets.Add(new UsageBucket { BucketStartUnixMs = start, Metrics = groups.TryGetValue(start, out var metrics) ? metrics : new UsageMetrics() });
+                        buckets.Add(new UsageBucket { BucketStartUnixMs = start, Metrics = groups.TryGetValue(start, out UsageMetrics? metrics) ? metrics : new UsageMetrics() });
                 }
                 else
                 {
-                    foreach (var bucket in groups.OrderBy(g => g.Key))
+                    foreach (KeyValuePair<long, UsageMetrics> bucket in groups.OrderBy(g => g.Key))
                         buckets.Add(new UsageBucket { BucketStartUnixMs = bucket.Key, Metrics = bucket.Value });
                 }
                 result[model.Key] = buckets;
@@ -236,15 +236,15 @@ namespace Mux.Core.Telemetry
             // Fold everything past the top N into one series, but only when that leaves at least two values to fold:
             // an "Other" holding a single value would just hide its name.
             bool fold = ranked.Count > keep + 1;
-            List<(string Key, bool IsOther, List<UsageAggregateRow> Rows)> groups = new List<(string, bool, List<UsageAggregateRow>)>();
+            List<UsageSeriesGroup> groups = new List<UsageSeriesGroup>();
             for (int i = 0; i < ranked.Count && (!fold || i < keep); i++)
             {
-                groups.Add((ranked[i].Key, false, ranked[i].ToList()));
+                groups.Add(new UsageSeriesGroup(ranked[i].Key, false, ranked[i].ToList()));
             }
 
             if (fold)
             {
-                groups.Add(("Other", true, ranked.Skip(keep).SelectMany(g => g).ToList()));
+                groups.Add(new UsageSeriesGroup("Other", true, ranked.Skip(keep).SelectMany(g => g).ToList()));
             }
 
             List<long> starts = new List<long>();
@@ -262,12 +262,12 @@ namespace Mux.Core.Telemetry
             }
 
             List<UsageSeries> result = new List<UsageSeries>();
-            foreach ((string key, bool isOther, List<UsageAggregateRow> groupRows) in groups)
+            foreach (UsageSeriesGroup group in groups)
             {
-                Dictionary<long, UsageMetrics> byBucket = groupRows
+                Dictionary<long, UsageMetrics> byBucket = group.Rows
                     .GroupBy(r => r.BucketStartUnixMs)
                     .ToDictionary(g => g.Key, g => RollUp(g, pricing));
-                UsageSeries series = new UsageSeries { Key = key, IsOther = isOther };
+                UsageSeries series = new UsageSeries { Key = group.Key, IsOther = group.IsOther };
                 foreach (long start in starts)
                 {
                     series.Buckets.Add(new UsageBucket
@@ -537,7 +537,7 @@ namespace Mux.Core.Telemetry
             {
                 foreach (SessionTag tag in entry.Tags)
                 {
-                    string key = tag.Key + " " + tag.Value;
+                    string key = tag.Key + "\0" + tag.Value;
                     if (!distinct.ContainsKey(key))
                     {
                         distinct[key] = new SessionTag(tag.Key, tag.Value);
@@ -632,7 +632,7 @@ namespace Mux.Core.Telemetry
 
         // Breakdown grouped by label or by key:value tag. Because usage rows carry no metadata, each distinct
         // value's session set is resolved from the index and summarized with a per-value session filter. A
-        // session with N labels contributes to all N label buckets (intentional fan-out — per-label totals can
+        // session with N labels contributes to all N label buckets (intentional fan-out, per-label totals can
         // exceed the grand total); this is documented and asserted in tests.
         private async Task<List<UsageBreakdownRow>> BreakdownByMetadataAsync(string dim, UsageFilter? filter, CancellationToken token)
         {

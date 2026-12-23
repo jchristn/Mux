@@ -140,13 +140,23 @@ namespace Mux.Desktop.Shell
                 case "/hooks":
                     _Shell.WindowLauncher.OpenPluginsWindow();
                     break;
+                case "/permissions":
+                case "/approval-rules":
+                    _Shell.WindowLauncher.OpenApprovalRulesWindow();
+                    break;
+                case "/routing":
+                    _Shell.WindowLauncher.OpenRoutingWindow();
+                    break;
                 case "/keys":
                 case "/keybindings":
                 case "/shortcuts":
                     _Shell.WindowLauncher.OpenKeybindingsWindow();
                     break;
                 case "/undo":
-                    _ = _Shell.TurnController.UndoLastTurnAsync();
+                    _ = _Shell.TurnController.Rewind.HandleUndoSlashAsync(argument);
+                    break;
+                case "/retry":
+                    _ = _Shell.TurnController.Rewind.RetryAsync(argument);
                     break;
                 case "/redo":
                     _ = _Shell.TurnController.RedoLastUndoAsync();
@@ -566,6 +576,7 @@ namespace Mux.Desktop.Shell
             card.Children.Add(CommandRow("/compact", _Shell.L("main.help.compact")));
             card.Children.Add(CommandRow("/undo", _Shell.L("main.help.undo")));
             card.Children.Add(CommandRow("/redo", _Shell.L("main.help.redo")));
+            card.Children.Add(CommandRow("/retry", _Shell.L("main.help.retry")));
             card.Children.Add(CommandRow("/usage", _Shell.L("main.help.usage")));
             card.Children.Add(CommandRow("/endpoints", _Shell.L("main.help.endpoints")));
             card.Children.Add(CommandRow("/mcp", _Shell.L("main.help.mcp")));

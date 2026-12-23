@@ -17,6 +17,8 @@ interface FakePanel {
     saveTo?: string;
     saveOptions?: any[];
     info?: string[];
+    /** Progress titles shown with withProgress. */
+    progress?: string[];
 }
 
 function fakeVscode(panel: FakePanel) {
@@ -32,10 +34,13 @@ function fakeVscode(panel: FakePanel) {
             fs: { writeFile: async (uri: { fsPath: string }, bytes: Uint8Array) => { (panel.written ??= {})[uri.fsPath] = Buffer.from(bytes); } },
         },
         CancellationTokenSource: class { public token = {}; },
+        ProgressLocation: { Notification: 15 },
         window: {
             showSaveDialog: async (options: unknown) => { (panel.saveOptions ??= []).push(options); return panel.saveTo ? { fsPath: panel.saveTo } : undefined; },
             showInformationMessage: async (text: string) => { (panel.info ??= []).push(text); return undefined; },
             showErrorMessage: async (text: string) => { (panel.info ??= []).push('error: ' + text); return undefined; },
+            showWarningMessage: async (text: string) => { (panel.info ??= []).push('warning: ' + text); return undefined; },
+            withProgress: async (options: { title: string }, task: () => Promise<unknown>) => { (panel.progress ??= []).push(options.title); return task(); },
             createWebviewPanel: () => ({
                 webview: {
                     set html(value: string) { panel.html = value; },
@@ -60,7 +65,10 @@ function loadPanel(panel: FakePanel): any {
     };
     try {
         const resolved = require.resolve('../../src/manage/UsagePanel');
-        delete require.cache[resolved];
+        // The pricing modules hold the vscode module they loaded first: reload them with this test's fake too.
+        for (const dep of [resolved, require.resolve('../../src/pricing/pricingCommands'), require.resolve('../../src/pricing/pricingText')]) {
+            delete require.cache[dep];
+        }
         return require(resolved).UsagePanel;
     } finally {
         Module._load = original;
@@ -287,4 +295,66 @@ test('every usage panel string has a translation in every runtime l10n bundle', 
         const missing = keys.filter((k) => typeof bundle[k] !== 'string' || bundle[k].length === 0);
         assert.deepEqual(missing, [], file + ' is missing usage panel strings');
     }
+});
+
+const pricingStatus = {
+    source: 'weathertop', displayName: 'Weathertop', known: true, remote: true, usingFallback: false, modelCount: 10, providerModelCount: 8, overrideCount: 0,
+    fetchedUtc: '2026-12-22T09:00:00Z', stale: true, refreshing: false, refreshHours: 24, overridesWin: true, autoRefresh: true,
+    providers: [], fallbackProviders: [], warnings: [], notices: [],
+};
+
+function pricingClient(calls: string[]) {
+    return {
+        ...fakeClient(calls),
+        mux: {
+            usage: {
+                getPricingSource: async () => { calls.push('pricing:source'); return pricingStatus; },
+                refreshPricing: async () => { calls.push('pricing:refresh'); return { source: 'weathertop', success: true, skipped: false, message: '', modelCount: 190, warnings: [], fallbackProviders: [] }; },
+            },
+        },
+    };
+}
+
+test('usage panel shows the pricing source line, with a warning for stale prices', async () => {
+    const panel: FakePanel = { html: '', posted: [], handler: undefined };
+    const UsagePanel = loadPanel(panel);
+    const calls: string[] = [];
+    UsagePanel.show({ getClient: async () => pricingClient(calls) });
+    await settle();
+    const payload = panel.posted[panel.posted.length - 1];
+    assert.ok(calls.includes('pricing:source'));
+    assert.equal(payload.pricing.refreshable, true);
+    assert.equal(payload.pricing.warning, true);
+    assert.match(payload.pricing.text, /Pricing source: Weathertop\. 8 prices, fetched .*older than the refresh interval/);
+    assert.match(panel.html, /id="pricingRefresh"/);
+    assert.match(panel.html, /"refreshPricing":"Refresh prices"/);
+});
+
+test('usage panel leaves the pricing line out when the server has no pricing route', async () => {
+    const panel: FakePanel = { html: '', posted: [], handler: undefined };
+    const UsagePanel = loadPanel(panel);
+    const calls: string[] = [];
+    const client = { ...fakeClient(calls), mux: { usage: { getPricingSource: async () => { throw new Error('404'); } } } };
+    UsagePanel.show({ getClient: async () => client });
+    await settle();
+    const payload = panel.posted[panel.posted.length - 1];
+    assert.equal(payload.type, 'usage');
+    assert.equal(payload.enabled, true, 'the usage data still loads');
+    assert.equal(payload.pricing, null);
+});
+
+test('usage panel Refresh fetches prices, reports the outcome, and reloads the line', async () => {
+    const panel: FakePanel = { html: '', posted: [], handler: undefined };
+    const UsagePanel = loadPanel(panel);
+    const calls: string[] = [];
+    UsagePanel.show({ getClient: async () => pricingClient(calls) });
+    await settle();
+    const before = panel.posted.length;
+    panel.handler!({ type: 'refreshPricing' });
+    await settle();
+    assert.ok(calls.includes('pricing:refresh'));
+    assert.deepEqual(panel.progress, ['Refreshing prices…']);
+    assert.ok((panel.info ?? []).includes('Refreshed weathertop: 190 model prices.'));
+    assert.ok(panel.posted.length > before, 'the panel reloads after the refresh');
+    assert.equal(calls.filter((c) => c === 'pricing:source').length, 2, 'the line is fetched again');
 });

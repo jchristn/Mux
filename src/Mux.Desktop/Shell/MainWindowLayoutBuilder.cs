@@ -42,8 +42,12 @@ namespace Mux.Desktop.Shell
         internal TextBox Composer { get; private set; } = null!;
         internal StackPanel SlashCompletionPanel { get; private set; } = null!;
         internal Button SendButton { get; private set; } = null!;
+
+        /// <summary>"Send now": sends the composer text into the running turn (steering). Visible only while busy.</summary>
+        internal Button SendNowButton { get; private set; } = null!;
         internal Button UndoButton { get; private set; } = null!;
         internal Button RedoButton { get; private set; } = null!;
+        internal Button RetryButton { get; private set; } = null!;
         internal bool SidebarCollapsed { get; set; }
 
         /// <summary>
@@ -129,6 +133,8 @@ namespace Mux.Desktop.Shell
                 manageGroup.Children.Add(ManageDrawerItem("🧰", _Shell.L("sidebar.plugins"), _Shell.L("main.nav.plugins.tip"), _Shell.WindowLauncher.OpenPluginsWindow));
                 manageGroup.Children.Add(ManageDrawerItem("🌐", _Shell.L("sidebar.localServer"), _Shell.L("main.nav.localServer.tip"), _Shell.WindowLauncher.OpenLocalServerWindow));
                 manageGroup.Children.Add(ManageDrawerItem("☁", _Shell.L("sidebar.muxCloud"), _Shell.L("main.nav.muxCloud.tip"), _Shell.WindowLauncher.OpenMuxCloudWindow));
+                manageGroup.Children.Add(ManageDrawerItem("🛡", _Shell.L("sidebar.permissions"), _Shell.L("main.nav.permissions.tip"), _Shell.WindowLauncher.OpenApprovalRulesWindow));
+                manageGroup.Children.Add(ManageDrawerItem("🔀", _Shell.L("sidebar.routing"), _Shell.L("main.nav.routing.tip"), _Shell.WindowLauncher.OpenRoutingWindow));
                 manageGroup.Children.Add(ManageDrawerItem("⌨", _Shell.L(StringKeys.NavKeybindings), _Shell.L("main.nav.keybindings.tip"), _Shell.WindowLauncher.OpenKeybindingsWindow));
                 bottom.Children.Add(HighlightBlock(manageGroup));
             }
@@ -474,6 +480,10 @@ namespace Mux.Desktop.Shell
             RedoButton = HeaderGlyphButton("↷", _Shell.L("main.nav.redo.tip"));
             RedoButton.Click += async (sender, args) => await _Shell.TurnController.RedoLastUndoAsync();
             right.Children.Add(RedoButton);
+
+            RetryButton = HeaderGlyphButton("↻", _Shell.L("main.nav.retry.tip"));
+            RetryButton.Click += async (sender, args) => await _Shell.TurnController.Rewind.RetryAsync(string.Empty);
+            right.Children.Add(RetryButton);
             _Shell.TurnController.UpdateUndoRedoButtons();
 
             ContextIndicator = new TextBlock { Text = string.Empty, FontSize = 12, Foreground = _Shell.ActiveTheme.Muted, VerticalAlignment = VerticalAlignment.Center };
@@ -567,9 +577,19 @@ namespace Mux.Desktop.Shell
             SendButton.Margin = new Thickness(8, 0, 0, 0);
             SendButton.Click += _Shell.ComposerController.OnSend;
 
+            SendNowButton = AccentButton(_Shell.L("main.sendNow"));
+            SendNowButton.Tip(_Shell.L("main.sendNow.tip"));
+            SendNowButton.VerticalAlignment = VerticalAlignment.Bottom;
+            SendNowButton.Padding = new Thickness(14, 8, 14, 8);
+            SendNowButton.Margin = new Thickness(8, 0, 0, 0);
+            SendNowButton.IsVisible = false;
+            SendNowButton.Click += (sender, args) => _ = _Shell.TurnController.SendNowAsync();
+
             DockPanel bar = new DockPanel();
             DockPanel.SetDock(SendButton, Dock.Right);
             bar.Children.Add(SendButton);
+            DockPanel.SetDock(SendNowButton, Dock.Right);
+            bar.Children.Add(SendNowButton);
             bar.Children.Add(Composer);
 
             TextBlock disclaimer = new TextBlock

@@ -3,7 +3,7 @@ export const observeRequests = {
   requests: {
     title: 'Cronologia richieste',
     subtitle:
-      'Ogni chiamata API a cui questo server ha risposto: chi ha chiamato, cosa ha chiesto, com\'è andata e quanto è durata.',
+      "Ogni chiamata API a cui questo server ha risposto: chi ha chiamato, cosa ha chiesto, com'è andata e quanto è durata.",
     kpiTotal: 'Richieste',
     kpiFailures: 'Non riuscite',
     kpiSuccessRate: 'Tasso di successo',
@@ -48,7 +48,7 @@ export const observeRequests = {
     truncated: 'Visualizzati i primi {{shown}} di {{total}}.',
     empty: 'Ancora nessuna richiesta registrata',
     emptyBody:
-      "Le chiamate a questo server compaiono qui man mano che avvengono. Conservazione e acquisizione si impostano in Impostazioni.",
+      'Le chiamate a questo server compaiono qui man mano che avvengono. Conservazione e acquisizione si impostano in Impostazioni.',
     deleteTitle: 'Eliminare il record di questa richiesta?',
     deleteBody:
       'Il record di {{method}} {{path}} viene rimosso dalla cronologia. La richiesta stessa non viene toccata.',

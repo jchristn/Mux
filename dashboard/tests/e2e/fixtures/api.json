@@ -8674,139 +8674,185 @@
       "modelId": "claude-opus-5-5",
       "inputPerMTok": 4,
       "cachedInputPerMTok": 0.2,
-      "outputPerMTok": 20
+      "outputPerMTok": 20,
+      "origin": "default",
+      "upstream": null
      },
      {
       "modelId": "claude-sonnet-5-5",
       "inputPerMTok": 2,
       "cachedInputPerMTok": 0.1,
-      "outputPerMTok": 10
+      "outputPerMTok": 10,
+      "origin": "default",
+      "upstream": null
      },
      {
       "modelId": "claude-haiku-5-5",
       "inputPerMTok": 0.1,
       "cachedInputPerMTok": 0.01,
-      "outputPerMTok": 0.5
+      "outputPerMTok": 0.5,
+      "origin": "default",
+      "upstream": null
      },
      {
       "modelId": "claude-opus-4-8",
       "inputPerMTok": 15,
       "cachedInputPerMTok": 1.5,
-      "outputPerMTok": 75
+      "outputPerMTok": 75,
+      "origin": "default",
+      "upstream": null
      },
      {
       "modelId": "claude-opus-4-1",
       "inputPerMTok": 15,
       "cachedInputPerMTok": 1.5,
-      "outputPerMTok": 75
+      "outputPerMTok": 75,
+      "origin": "default",
+      "upstream": null
      },
      {
       "modelId": "claude-sonnet-5",
       "inputPerMTok": 3,
       "cachedInputPerMTok": 0.3,
-      "outputPerMTok": 15
+      "outputPerMTok": 15,
+      "origin": "default",
+      "upstream": null
      },
      {
       "modelId": "claude-sonnet-4-5",
       "inputPerMTok": 3,
       "cachedInputPerMTok": 0.3,
-      "outputPerMTok": 15
+      "outputPerMTok": 15,
+      "origin": "default",
+      "upstream": null
      },
      {
       "modelId": "claude-haiku-4-5",
       "inputPerMTok": 1,
       "cachedInputPerMTok": 0.1,
-      "outputPerMTok": 5
+      "outputPerMTok": 5,
+      "origin": "default",
+      "upstream": null
      },
      {
       "modelId": "claude-3-5-sonnet",
       "inputPerMTok": 3,
       "cachedInputPerMTok": 0.3,
-      "outputPerMTok": 15
+      "outputPerMTok": 15,
+      "origin": "default",
+      "upstream": null
      },
      {
       "modelId": "claude-3-5-haiku",
       "inputPerMTok": 0.8,
       "cachedInputPerMTok": 0.08,
-      "outputPerMTok": 4
+      "outputPerMTok": 4,
+      "origin": "default",
+      "upstream": null
      },
      {
       "modelId": "gpt-6.1-sol",
       "inputPerMTok": 2,
       "cachedInputPerMTok": 0.1,
-      "outputPerMTok": 10
+      "outputPerMTok": 10,
+      "origin": "default",
+      "upstream": null
      },
      {
       "modelId": "gpt-6-astra",
       "inputPerMTok": 10,
       "cachedInputPerMTok": 1,
-      "outputPerMTok": 50
+      "outputPerMTok": 50,
+      "origin": "default",
+      "upstream": null
      },
      {
       "modelId": "gpt-6-luna",
       "inputPerMTok": 0.1,
       "cachedInputPerMTok": 0.01,
-      "outputPerMTok": 0.5
+      "outputPerMTok": 0.5,
+      "origin": "default",
+      "upstream": null
      },
      {
       "modelId": "gpt-4o",
       "inputPerMTok": 2.5,
       "cachedInputPerMTok": 1.25,
-      "outputPerMTok": 10
+      "outputPerMTok": 10,
+      "origin": "default",
+      "upstream": null
      },
      {
       "modelId": "gpt-4o-mini",
       "inputPerMTok": 0.15,
       "cachedInputPerMTok": 0.075,
-      "outputPerMTok": 0.6
+      "outputPerMTok": 0.6,
+      "origin": "default",
+      "upstream": null
      },
      {
       "modelId": "gpt-4.1",
       "inputPerMTok": 2,
       "cachedInputPerMTok": 0.5,
-      "outputPerMTok": 8
+      "outputPerMTok": 8,
+      "origin": "default",
+      "upstream": null
      },
      {
       "modelId": "gpt-4.1-mini",
       "inputPerMTok": 0.4,
       "cachedInputPerMTok": 0.1,
-      "outputPerMTok": 1.6
+      "outputPerMTok": 1.6,
+      "origin": "default",
+      "upstream": null
      },
      {
       "modelId": "o3",
       "inputPerMTok": 2,
       "cachedInputPerMTok": 0.5,
-      "outputPerMTok": 8
+      "outputPerMTok": 8,
+      "origin": "default",
+      "upstream": null
      },
      {
       "modelId": "o4-mini",
       "inputPerMTok": 1.1,
       "cachedInputPerMTok": 0.275,
-      "outputPerMTok": 4.4
+      "outputPerMTok": 4.4,
+      "origin": "default",
+      "upstream": null
      },
      {
       "modelId": "gemini-3.8-flash",
       "inputPerMTok": 0.75,
       "cachedInputPerMTok": 0.075,
-      "outputPerMTok": 3.75
+      "outputPerMTok": 3.75,
+      "origin": "default",
+      "upstream": null
      },
      {
       "modelId": "gemini-2.5-pro",
       "inputPerMTok": 1.25,
       "cachedInputPerMTok": 0.31,
-      "outputPerMTok": 10
+      "outputPerMTok": 10,
+      "origin": "default",
+      "upstream": null
      },
      {
       "modelId": "gemini-2.5-flash",
       "inputPerMTok": 0.3,
       "cachedInputPerMTok": 0.075,
-      "outputPerMTok": 2.5
+      "outputPerMTok": 2.5,
+      "origin": "default",
+      "upstream": null
      },
      {
       "modelId": "gemini-1.5-pro",
       "inputPerMTok": 1.25,
       "cachedInputPerMTok": 0.3125,
-      "outputPerMTok": 5
+      "outputPerMTok": 5,
+      "origin": "default",
+      "upstream": null
      }
     ],
     "pageNumber": 1,
@@ -27543,6 +27589,127 @@
      "url": "https://github.com/jchristn/Mux",
      "description": "mux documentation and source"
     }
+   }
+  },
+  "/v3.0/api/pricing/source": {
+   "status": 200,
+   "body": {
+    "source": "file",
+    "displayName": "pricing.json",
+    "known": true,
+    "remote": false,
+    "usingFallback": false,
+    "modelCount": 24,
+    "providerModelCount": 0,
+    "overrideCount": 0,
+    "fetchedUtc": null,
+    "ageHours": null,
+    "stale": false,
+    "refreshing": false,
+    "lastAttemptUtc": null,
+    "lastSuccessUtc": null,
+    "lastError": null,
+    "lastErrorCode": null,
+    "refreshHours": 24,
+    "overridesWin": true,
+    "autoRefresh": true,
+    "sourceUrl": "pricing.json",
+    "providers": [],
+    "fallbackProviders": [],
+    "warnings": [],
+    "notices": []
+   }
+  },
+  "/v3.0/api/pricing/providers": {
+   "status": 200,
+   "body": {
+    "items": [
+     {
+      "name": "file",
+      "displayName": "pricing.json",
+      "description": "Per-model prices you keep in pricing.json, seeded with curated defaults.",
+      "remote": false,
+      "supportsEstimates": false,
+      "active": true
+     },
+     {
+      "name": "weathertop",
+      "displayName": "Weathertop",
+      "description": "Live list prices read hourly from each AI provider's official pricing page (https://weathertop.info).",
+      "remote": true,
+      "supportsEstimates": true,
+      "active": false
+     }
+    ],
+    "pageNumber": 1,
+    "pageSize": 100,
+    "totalCount": 2,
+    "totalPages": 1
+   }
+  },
+  "/v3.0/api/settings/approval-rules": {
+   "status": 200,
+   "body": {
+    "rules": [
+     {
+      "tool": "run_process",
+      "pattern": "dotnet test *|dotnet build *",
+      "action": "allow",
+      "hard": false,
+      "description": null,
+      "source": "user",
+      "applied": true
+     },
+     {
+      "tool": "read_file",
+      "pattern": ".env*",
+      "action": "ask",
+      "hard": false,
+      "description": "secrets",
+      "source": "user",
+      "applied": true
+     },
+     {
+      "tool": "run_process",
+      "pattern": "rm -rf *",
+      "action": "deny",
+      "hard": true,
+      "description": "never",
+      "source": "user",
+      "applied": true
+     }
+    ],
+    "projectRules": [
+     {
+      "tool": "run_process",
+      "pattern": "make *",
+      "action": "allow",
+      "hard": false,
+      "description": null,
+      "source": "project",
+      "applied": false
+     }
+    ],
+    "projectRoot": "/home/ada/src/app",
+    "projectFile": "/home/ada/src/app/.mux/settings.json",
+    "projectTrusted": false,
+    "warnings": [
+     "1 project allow rule(s) in /home/ada/src/app/.mux/settings.json were skipped because the project is not trusted. Run /trust all to apply them."
+    ]
+   }
+  },
+  "/v3.0/api/update": {
+   "status": 200,
+   "body": {
+    "currentVersion": "3.1.0",
+    "latestVersion": "3.1.0",
+    "updateAvailable": false,
+    "checkedUtc": "2026-12-22T00:00:00Z",
+    "releaseUrl": "https://github.com/jchristn/Mux/releases/tag/v3.1.0",
+    "error": null,
+    "installMethod": "unknown",
+    "canSelfUpdate": false,
+    "updateCommand": null
    }
   }
  }

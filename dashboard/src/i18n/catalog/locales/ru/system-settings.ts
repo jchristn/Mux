@@ -26,6 +26,8 @@ export const systemSettings = {
     groupConversation: 'Диалог и контекст',
     groupSkills: 'Навыки',
     groupProcesses: 'Фоновые процессы',
+    groupVerify: 'Команда проверки',
+    groupUpdate: 'Обновления',
     groupOther: 'Прочее',
     cloudConnection: 'Параметры подключения',
     fields: settingsFields,

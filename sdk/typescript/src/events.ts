@@ -44,6 +44,12 @@ export interface ToolCallProposedEvent extends MuxEventBase {
 export interface ToolCallApprovedEvent extends MuxEventBase {
   eventType: "tool_call_approved";
   toolCallId: string;
+  /** The approval rule that decided the call, for example `#2 allow run_process "dotnet test *" (user)`; absent when none did. */
+  matchedRule?: string;
+  /** The allow rule an "always allow this tool" or "always allow this pattern" answer saved; absent otherwise. */
+  savedRule?: string;
+  /** Why saving that rule failed (the call was still approved once); absent otherwise. */
+  saveError?: string;
 }
 
 /** A completed tool call and its result. */

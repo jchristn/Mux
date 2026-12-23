@@ -9,6 +9,7 @@ namespace Mux.Cli.App
         None,
         Add,
         Remove,
-        Details
+        Details,
+        Import
     }
 }

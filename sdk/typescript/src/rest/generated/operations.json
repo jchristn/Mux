@@ -424,6 +424,22 @@
     "hasQuery": false
   },
   {
+    "operationId": "listMcpImportCandidates",
+    "method": "GET",
+    "path": "/v3.0/api/mcp/import/candidates",
+    "group": "mcpServers",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "importMcpServers",
+    "method": "POST",
+    "path": "/v3.0/api/mcp/import",
+    "group": "mcpServers",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
     "operationId": "deleteMemory",
     "method": "DELETE",
     "path": "/v3.0/api/memories/{id}",
@@ -566,6 +582,38 @@
     "group": "usage",
     "hasBody": false,
     "hasQuery": true
+  },
+  {
+    "operationId": "listPricingProviders",
+    "method": "GET",
+    "path": "/v3.0/api/pricing/providers",
+    "group": "usage",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "refreshPricing",
+    "method": "POST",
+    "path": "/v3.0/api/pricing/refresh",
+    "group": "usage",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getPricingSource",
+    "method": "GET",
+    "path": "/v3.0/api/pricing/source",
+    "group": "usage",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "setPricingSource",
+    "method": "PUT",
+    "path": "/v3.0/api/pricing/source",
+    "group": "usage",
+    "hasBody": true,
+    "hasQuery": false
   },
   {
     "operationId": "getProcessOutput",
@@ -768,6 +816,14 @@
     "hasQuery": false
   },
   {
+    "operationId": "steerRun",
+    "method": "POST",
+    "path": "/v3.0/api/runs/{runId}/steer",
+    "group": "chat",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
     "operationId": "getRun",
     "method": "GET",
     "path": "/v3.0/api/runs/{runId}",
@@ -896,6 +952,14 @@
     "hasQuery": false
   },
   {
+    "operationId": "retrySession",
+    "method": "POST",
+    "path": "/v3.0/api/sessions/{id}/retry",
+    "group": "sessions",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
     "operationId": "deleteSession",
     "method": "DELETE",
     "path": "/v3.0/api/sessions/{id}",
@@ -944,11 +1008,43 @@
     "hasQuery": false
   },
   {
+    "operationId": "getApprovalRules",
+    "method": "GET",
+    "path": "/v3.0/api/settings/approval-rules",
+    "group": "settings",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "putApprovalRules",
+    "method": "PUT",
+    "path": "/v3.0/api/settings/approval-rules",
+    "group": "settings",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
     "operationId": "getSettingsFields",
     "method": "GET",
     "path": "/v3.0/api/settings/fields",
     "group": "settings",
     "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getRoutingSettings",
+    "method": "GET",
+    "path": "/v3.0/api/settings/routing",
+    "group": "settings",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "putRoutingSettings",
+    "method": "PUT",
+    "path": "/v3.0/api/settings/routing",
+    "group": "settings",
+    "hasBody": true,
     "hasQuery": false
   },
   {
@@ -1134,6 +1230,14 @@
     "group": "skills",
     "hasBody": true,
     "hasQuery": false
+  },
+  {
+    "operationId": "getUpdate",
+    "method": "GET",
+    "path": "/v3.0/api/update",
+    "group": "health",
+    "hasBody": false,
+    "hasQuery": true
   },
   {
     "operationId": "getUsageBreakdown",

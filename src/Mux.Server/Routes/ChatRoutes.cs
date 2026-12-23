@@ -32,6 +32,7 @@ namespace Mux.Server.Routes
         private readonly IUsageRecorder? _UsageRecorder;
         private readonly ChatStreamHandler _Stream;
         private readonly ChatApprovalRoutes _Approvals;
+        private readonly RunSteerRoutes _Steer;
 
         /// <summary>
         /// Instantiate.
@@ -65,7 +66,13 @@ namespace Mux.Server.Routes
             ChatTurnPersister persister = new ChatTurnPersister(sessionStore, runs);
             _Stream = new ChatStreamHandler(apiKey, endpointsProvider, usageRecorder, sessionStore, effectivePolicy, checkpoints, runs, processes, persister);
             _Approvals = new ChatApprovalRoutes(effectivePolicy, runs);
+            _Steer = new RunSteerRoutes(runs);
         }
+
+        /// <summary>
+        /// The steering route, shared with the WebSocket bridge's <c>steer</c> action.
+        /// </summary>
+        internal RunSteerRoutes Steer => _Steer;
 
         /// <summary>
         /// The server-lifetime skills runtime, once the first chat started it; null before then or when skills are off.
@@ -85,6 +92,7 @@ namespace Mux.Server.Routes
             // response.
             routes.Add(HttpMethod.POST, "/v3.0/api/chat/stream", RouteOperationEnum.Execute, Documentation.ChatApiDoc.Stream, _Stream.HandleAsync);
             _Approvals.Register(routes);
+            _Steer.Register(routes);
             routes.Add(HttpMethod.POST, "/v3.0/api/chat", RouteOperationEnum.Execute, Documentation.ChatApiDoc.Post, ChatAsync);
         }
 

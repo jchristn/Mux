@@ -10,7 +10,7 @@ namespace Mux.Cli.App
 
     /// <summary>
     /// Renders the ambient sidebar into a <see cref="Pane"/>: a session header (title + active endpoint
-    /// name) followed by conversation telemetry — current status, this-turn timing/tokens, and
+    /// name) followed by conversation telemetry, current status, this-turn timing/tokens, and
     /// session-wide totals. <see cref="Refresh"/> is idempotent (it clears and rewrites the pane from a
     /// snapshot) so it is safe to call on every turn boundary and streaming tick. Calls are serialized
     /// internally so concurrent refreshes do not interleave.
@@ -111,6 +111,11 @@ namespace Mux.Cli.App
                     status = Loc.Plural("tui.sidebar.statusQueued", stats.Queued, status);
                 }
 
+                if (stats.Steering > 0)
+                {
+                    status = Loc.Plural("tui.sidebar.statusSteering", stats.Steering, status);
+                }
+
                 _Pane.WriteLine(Text.From(Fit(Loc.T("tui.sidebar.status"))).Bold());
                 _Pane.WriteLine(Text.From(Fit(" " + status)).Dim());
 
@@ -127,6 +132,13 @@ namespace Mux.Cli.App
                 if (_ThinkingLabel.Length > 0)
                 {
                     _Pane.WriteLine(Text.From(Fit(Row(Loc.T("tui.sidebar.think"), _ThinkingLabel))).Dim());
+                }
+
+                if (TuiRoutingSession.Visible)
+                {
+                    _Pane.WriteLine(Text.From(Fit(Row(Loc.T("tui.sidebar.routing"), TuiRoutingSession.ActiveProfile ?? Loc.T("routing.cmd.off")))).Dim());
+                    double? today = TuiRoutingSession.SpendTodayUsd;
+                    if (today.HasValue) _Pane.WriteLine(Text.From(Fit(Row(Loc.T("tui.sidebar.spentToday"), Mux.Core.Agent.SpendCapGuard.Usd(today.Value)))).Dim());
                 }
 
                 if (_LoopLines.Count > 0)

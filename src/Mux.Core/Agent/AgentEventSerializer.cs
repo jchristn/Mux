@@ -134,6 +134,9 @@ namespace Mux.Core.Agent
 
                 case ToolCallApprovedEvent approvedEvent:
                     payload["toolCallId"] = approvedEvent.ToolCallId;
+                    if (approvedEvent.MatchedRule != null) payload["matchedRule"] = approvedEvent.MatchedRule;
+                    if (approvedEvent.SavedRule != null) payload["savedRule"] = approvedEvent.SavedRule;
+                    if (approvedEvent.SaveError != null) payload["saveError"] = approvedEvent.SaveError;
                     break;
 
                 case ToolCallCompletedEvent completedEvent:
@@ -236,6 +239,47 @@ namespace Mux.Core.Agent
                     AddIfNotEmpty(payload, "toolName", hookEvent.ToolName);
                     AddIfNotEmpty(payload, "toolCallId", hookEvent.ToolCallId);
                     AddIfNotEmpty(payload, "message", Redact(hookEvent.Message));
+                    break;
+
+                case VerifyStartedEvent verifyStartedEvent:
+                    payload["command"] = Redact(verifyStartedEvent.Command);
+                    payload["attempt"] = verifyStartedEvent.Attempt;
+                    break;
+
+                case VerifyCompletedEvent verifyCompletedEvent:
+                    payload["command"] = Redact(verifyCompletedEvent.Command);
+                    payload["attempt"] = verifyCompletedEvent.Attempt;
+                    payload["passed"] = verifyCompletedEvent.Passed;
+                    payload["exitCode"] = verifyCompletedEvent.ExitCode;
+                    payload["timedOut"] = verifyCompletedEvent.TimedOut;
+                    payload["durationMs"] = verifyCompletedEvent.DurationMs;
+                    payload["outcome"] = verifyCompletedEvent.Outcome;
+                    payload["output"] = Redact(verifyCompletedEvent.Output);
+                    break;
+
+                case RunSteeredEvent runSteeredEvent:
+                    payload["steeringId"] = runSteeredEvent.SteeringId;
+                    payload["text"] = Redact(runSteeredEvent.Text);
+                    payload["source"] = runSteeredEvent.Source;
+                    payload["iteration"] = runSteeredEvent.Iteration;
+                    payload["receivedUtc"] = runSteeredEvent.ReceivedUtc;
+                    break;
+
+                case RouteSelectedEvent routeSelectedEvent:
+                    payload["profile"] = routeSelectedEvent.Profile;
+                    payload["rule"] = routeSelectedEvent.Rule;
+                    payload["endpointName"] = routeSelectedEvent.EndpointName;
+                    payload["model"] = routeSelectedEvent.Model;
+                    payload["callKind"] = routeSelectedEvent.CallKind;
+                    AddIfNotEmpty(payload, "warning", routeSelectedEvent.Warning);
+                    break;
+
+                case SpendStatusEvent spendStatusEvent:
+                    payload["runUsd"] = spendStatusEvent.RunUsd;
+                    payload["todayUsd"] = spendStatusEvent.TodayUsd;
+                    payload["maxRunUsd"] = spendStatusEvent.MaxRunUsd;
+                    payload["maxDailyUsd"] = spendStatusEvent.MaxDailyUsd;
+                    AddIfNotEmpty(payload, "unpricedModel", spendStatusEvent.UnpricedModel);
                     break;
 
                 case TaskPlanUpdatedEvent taskPlanEvent:
@@ -478,6 +522,11 @@ namespace Mux.Core.Agent
                 AgentEventTypeEnum.RunCompleted => "run_completed",
                 AgentEventTypeEnum.TaskPlanUpdated => "task_plan_updated",
                 AgentEventTypeEnum.Hook => "hook",
+                AgentEventTypeEnum.VerifyStarted => "verify_started",
+                AgentEventTypeEnum.VerifyCompleted => "verify_completed",
+                AgentEventTypeEnum.RunSteered => "run_steered",
+                AgentEventTypeEnum.RouteSelected => "route_selected",
+                AgentEventTypeEnum.SpendStatus => "spend_status",
                 _ => eventType.ToString()
             };
         }
@@ -502,6 +551,7 @@ namespace Mux.Core.Agent
                 "degenerate_output" => "backend",
                 "max_iterations_reached" => "runtime",
                 "budget_exceeded" => "runtime",
+                "spend_cap_reached" => "runtime",
                 "schema_validation_failed" => "validation",
                 "print_error" => "unknown",
                 _ => string.Empty

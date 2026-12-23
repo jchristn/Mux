@@ -5,22 +5,22 @@ namespace Mux.Core.Sessions
     using Mux.Core.Models;
 
     /// <summary>
-    /// Reconciles two versions of a conversation history — the copy a surface holds in memory (incoming) and the
-    /// copy currently persisted in the shared store (existing) — into the single history that should be written.
+    /// Reconciles two versions of a conversation history, the copy a surface holds in memory (incoming) and the
+    /// copy currently persisted in the shared store (existing), into the single history that should be written.
     /// Every surface persists through this one policy so a save can never silently truncate a conversation.
     ///
     /// <para>The rule, comparing the two as ordered sequences:</para>
     /// <list type="bullet">
-    /// <item>No existing history (new or empty session) — take the incoming history.</item>
-    /// <item>Existing is a prefix of incoming (the normal case: the surface appended a turn to what it loaded) —
+    /// <item>No existing history (new or empty session), take the incoming history.</item>
+    /// <item>Existing is a prefix of incoming (the normal case: the surface appended a turn to what it loaded),
     /// take the incoming history, which is the superset.</item>
-    /// <item>Incoming is a strict prefix of existing (the surface's view is stale — the store grew on another
-    /// surface after this one loaded) — keep the existing history. This is the anti-truncation guarantee.</item>
-    /// <item>The two diverge (a genuine concurrent edit to the same conversation on two surfaces) — take the
+    /// <item>Incoming is a strict prefix of existing (the surface's view is stale, the store grew on another
+    /// surface after this one loaded), keep the existing history. This is the anti-truncation guarantee.</item>
+    /// <item>The two diverge (a genuine concurrent edit to the same conversation on two surfaces), take the
     /// incoming history: the surface actively persisting is authoritative for its own turn.</item>
     /// </list>
     ///
-    /// <para>Messages are compared by role, textual content, tool-call id, and tool-call count — a stable enough
+    /// <para>Messages are compared by role, textual content, tool-call id, and tool-call count, a stable enough
     /// identity for prefix detection without serializing tool-call arguments. The policy never mutates either
     /// input list; it reuses the selected list unless a matching incoming message omitted persisted telemetry,
     /// in which case it copies those messages to retain the display metrics.</para>
@@ -73,14 +73,16 @@ namespace Mux.Core.Sessions
                 bool restoreTelemetry = incoming[i].Telemetry == null && existing[i].Telemetry != null;
                 bool restoreDisplayOnly = !incoming[i].DisplayOnly && existing[i].DisplayOnly;
                 bool restoreProviderState = incoming[i].ProviderState == null && existing[i].ProviderState != null;
-                if (!restoreTelemetry && !restoreDisplayOnly && !restoreProviderState) continue;
+                bool restoreSteering = !incoming[i].Steering && existing[i].Steering;
+                if (!restoreTelemetry && !restoreDisplayOnly && !restoreProviderState && !restoreSteering) continue;
                 enriched ??= new List<ConversationMessage>(incoming);
                 ConversationMessage message = incoming[i];
                 enriched[i] = new ConversationMessage
                 {
                     Role = message.Role, Content = message.Content, Reasoning = message.Reasoning,
                     ProviderState = (message.ProviderState ?? existing[i].ProviderState)?.Clone(),
-                    ToolCalls = message.ToolCalls, ToolCallId = message.ToolCallId, Telemetry = message.Telemetry ?? existing[i].Telemetry, DisplayOnly = message.DisplayOnly || existing[i].DisplayOnly
+                    ToolCalls = message.ToolCalls, ToolCallId = message.ToolCallId, Telemetry = message.Telemetry ?? existing[i].Telemetry, DisplayOnly = message.DisplayOnly || existing[i].DisplayOnly, Origin = message.Origin ?? existing[i].Origin,
+                    Steering = message.Steering || existing[i].Steering
                 };
             }
             return enriched ?? incoming;

@@ -185,7 +185,7 @@ namespace Mux.Server.Documentation
         /// <summary>Metadata for <c>GET /v3.0/api/pricing/models</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> PricingGet = m => Paged(Sec(Init(m, ApiDocTags.Usage,
             "List model pricing",
-            "Returns a page of per-model prices from `pricing.json` (USD per million tokens). Works whether or not usage telemetry is on.",
+            "Returns a page of the effective per-model prices (USD per million tokens) usage is priced with: `pricing.json` when the pricing source is `file`, otherwise the source's cached prices with your `pricing.json` overrides on top. `origin` says where each price came from. Works whether or not usage telemetry is on.",
             operationId: "listModelPricing")), "modelId, inputPerMTok, outputPerMTok")
             .WithResponse(200, OkList("ModelPricingDto"))
             .WithResponse(401, Unauthorized());
@@ -203,7 +203,7 @@ namespace Mux.Server.Documentation
         /// <summary>Metadata for <c>PUT /v3.0/api/pricing/models/{modelId}</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> PricingPut = m => Sec(Init(m, ApiDocTags.Usage,
             "Set one model's pricing",
-            "Creates or replaces one model's prices. Other models are not touched. Negative prices are refused with 400.",
+            "Creates or replaces one model's prices in `pricing.json`. Other models are not touched. With a pricing provider as the source, the entry is an override that wins over the provider's price (unless `pricing.overridesWin` is false). Negative prices are refused with 400.",
             operationId: "setModelPricing"))
             .WithParameter(PathParam("modelId", "The model id."))
             .WithRequestBody(Body("ModelPricingDto", "The prices (`modelId` in the body is ignored)."))
@@ -214,7 +214,7 @@ namespace Mux.Server.Documentation
         /// <summary>Metadata for <c>DELETE /v3.0/api/pricing/models/{modelId}</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> PricingDelete = m => Sec(Init(m, ApiDocTags.Usage,
             "Delete one model's pricing",
-            "Removes one model's prices and returns them.",
+            "Removes one model's entry from `pricing.json` and returns it. With a pricing provider as the source, the model falls back to the provider's price. 404 when `pricing.json` has no entry for the model.",
             operationId: "deleteModelPricing"))
             .WithParameter(PathParam("modelId", "The model id."))
             .WithResponse(200, Ok("ModelPricingDto"))

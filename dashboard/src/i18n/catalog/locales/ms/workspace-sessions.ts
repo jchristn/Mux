@@ -2,7 +2,8 @@
 export const workspaceSessions = {
   sessions: {
     title: 'Sesi',
-    subtitle: 'Perbualan yang disimpan dari terminal, aplikasi desktop, VS Code dan sembang. Buka satu untuk meneruskannya.',
+    subtitle:
+      'Perbualan yang disimpan dari terminal, aplikasi desktop, VS Code dan sembang. Buka satu untuk meneruskannya.',
     colTitle: 'Tajuk',
     colModel: 'Model',
     colLabels: 'Label',
@@ -19,7 +20,8 @@ export const workspaceSessions = {
     empty: 'Belum ada sesi yang disimpan',
     emptyBody: 'Perbualan disimpan di sini secara automatik dari setiap antara muka mux.',
     startChat: 'Mulakan sembang',
-    deleteBody: 'Perbualan dialih keluar dari mesin ini untuk setiap antara muka. Tindakan ini tidak boleh dibuat asal.',
+    deleteBody:
+      'Perbualan dialih keluar dari mesin ini untuk setiap antara muka. Tindakan ini tidak boleh dibuat asal.',
     editTitle: 'Sunting sesi',
     labelsHint: 'Pisahkan label dengan koma.',
     tags: 'Teg',
@@ -57,7 +59,8 @@ export const workspaceSessions = {
     scopeHint: 'Memori projek hanya terpakai dalam folder projek di atas.',
     nameHint: 'Nama pendek; ia menjadi ID memori.',
     nameFixed: 'Nama tidak boleh diubah selepas disimpan.',
-    descriptionHint: 'Satu baris yang ditunjukkan kepada model. Biarkan kosong untuk menggunakan baris pertama kandungan.',
+    descriptionHint:
+      'Satu baris yang ditunjukkan kepada model. Biarkan kosong untuk menggunakan baris pertama kandungan.',
     contentRequired: 'Masukkan kandungan atau penerangan.',
     empty: 'Belum ada memori',
     emptyBody: 'Tambah fakta yang patut diingati oleh mux, atau minta mux mengingati sesuatu semasa sembang.',

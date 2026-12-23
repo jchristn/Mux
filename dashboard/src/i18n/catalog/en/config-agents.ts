@@ -1,7 +1,8 @@
 /** English source strings: subagents, hooks, custom commands, and keybindings. */
 export const subagents = {
   title: 'Subagents',
-  subtitle: 'Named agents the model can hand a task to with spawn_subagent. Each runs isolated with its own prompt and tools.',
+  subtitle:
+    'Named agents the model can hand a task to with spawn_subagent. Each runs isolated with its own prompt and tools.',
   add: 'Add subagent',
   empty: 'No subagents yet',
   emptyBody: 'Define a specialist (a reviewer, a tester) the model can delegate to.',
@@ -16,7 +17,7 @@ export const subagents = {
   createTitle: 'Add subagent',
   editTitle: 'Edit {{name}}',
   duplicateTitle: 'Duplicate {{name}}',
-  formSubtitle: 'The system prompt fully replaces the caller\'s for the delegated run.',
+  formSubtitle: "The system prompt fully replaces the caller's for the delegated run.",
   created: 'Added {{name}}.',
   saved: 'Saved {{name}}.',
   deleteTitle: 'Delete {{name}}?',
@@ -34,7 +35,7 @@ export const subagents = {
   endpoint: 'Endpoint',
   endpointHint: 'Run on a specific endpoint, for example a cheaper model.',
   maxIterations: 'Maximum turns',
-  maxIterationsHint: 'Caps the model turns of one delegated task. Blank uses the caller\'s limit.',
+  maxIterationsHint: "Caps the model turns of one delegated task. Blank uses the caller's limit.",
   iterationsInvalid: 'Enter a whole number of 1 or more, or leave it blank.',
   isolation: 'Isolation',
   isolationHint: 'Where the subagent works. A git worktree keeps its changes on a branch of their own.',

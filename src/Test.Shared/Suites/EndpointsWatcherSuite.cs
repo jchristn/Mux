@@ -208,7 +208,9 @@ namespace Test.Shared.Suites
                     MuxAssert.DoesNotContain("sk-never-sent", endpointsFrame, "the frame carries no secret");
 
                     File.WriteAllText(Path.Combine(dir, KeybindingStore.FileName), "{}");
-                    string configFrame = await ReceiveUntilAsync(ws, "config_changed", ct).ConfigureAwait(false);
+                    // Wait for the keybindings frame: the watcher may still report a file the server touched at startup
+                    // (seen on macOS as a late hooks.json change), which is correct and not what this case checks.
+                    string configFrame = await ReceiveUntilAsync(ws, "config_changed", ct, "\"section\":\"keybindings\"").ConfigureAwait(false);
                     MuxAssert.Contains("\"section\":\"keybindings\"", configFrame, "the frame names the section");
                     MuxAssert.Contains("\"file\":\"keybindings.json\"", configFrame, "the frame names the file");
                 }
@@ -235,13 +237,13 @@ namespace Test.Shared.Suites
             }
         }
 
-        private static async Task<string> ReceiveUntilAsync(ClientWebSocket ws, string eventType, CancellationToken ct)
+        private static async Task<string> ReceiveUntilAsync(ClientWebSocket ws, string eventType, CancellationToken ct, string? alsoContains = null)
         {
             Stopwatch waited = Stopwatch.StartNew();
             while (waited.Elapsed < _Wait)
             {
                 string frame = await ReceiveTextAsync(ws, ct).ConfigureAwait(false);
-                if (frame.Contains("\"eventType\":\"" + eventType + "\"", StringComparison.Ordinal)) return frame;
+                if (frame.Contains("\"eventType\":\"" + eventType + "\"", StringComparison.Ordinal) && (alsoContains == null || frame.Contains(alsoContains, StringComparison.Ordinal))) return frame;
             }
 
             MuxAssert.Fail("no " + eventType + " frame arrived within " + _Wait.TotalSeconds + " seconds");

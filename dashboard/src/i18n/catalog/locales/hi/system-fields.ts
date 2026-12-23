@@ -69,6 +69,18 @@ export const settingsFields = {
   backgroundProcessMaxConcurrent_hint: 'एक साथ चल सकने वाली बैकग्राउंड प्रोसेस।',
   backgroundProcessOutputBytes: 'प्रति बैकग्राउंड प्रोसेस रखा गया आउटपुट (बाइट)',
   backgroundProcessOutputBytes_hint: 'प्रोसेस इससे अधिक लिखने पर पुराना आउटपुट हटा दिया जाता है।',
+  verify_command: 'सत्यापन कमांड',
+  verify_command_hint:
+    'फ़ाइलें बदलने वाले रन के बाद चलता है, जैसे dotnet test। विफलता मॉडल को वापस जाती है। खाली छोड़ने पर सत्यापन बंद रहता है।',
+  verify_maxAttempts: 'प्रति रन सत्यापन प्रयास',
+  verify_maxAttempts_hint: 'एक रन में विफल सत्यापन कितनी बार मॉडल को वापस जाता है। 0 केवल रिपोर्ट करता है।',
+  verify_timeoutMs: 'सत्यापन टाइमआउट (ms)',
+  verify_timeoutMs_hint: 'सत्यापन कमांड रोके जाने से पहले कितनी देर चल सकती है।',
+  verify_outputBytes: 'रखा गया सत्यापन आउटपुट (अक्षर)',
+  verify_outputBytes_hint: 'सत्यापन विफल होने पर मॉडल को दिया जाने वाला आउटपुट का अंतिम हिस्सा।',
+  update_autoCheck: 'अपडेट जाँचें',
+  update_autoCheck_hint:
+    'mux दिन में एक बार नया रिलीज़ कब खोजता है: auto (केवल एक-पंक्ति इंस्टॉल), on या off। MUX_NO_UPDATE=1 इसे बंद करता है। mux केवल तब इंस्टॉल करता है जब आप mux update चलाते हैं।',
   context_largeFileMode: 'बड़ी फ़ाइलें',
   context_largeFileMode_hint: 'जब कोई फ़ाइल पूरी शामिल करने के लिए बहुत बड़ी हो, तब क्या होता है।',
   context_inlineThresholdBytes: 'पूरी शामिल की जाने वाली सबसे बड़ी फ़ाइल (बाइट)',

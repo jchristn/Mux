@@ -2,8 +2,7 @@
 export const observeUsage = {
   usage: {
     title: 'Uso',
-    subtitle:
-      'Tokens, coste, velocidad y fallos de las llamadas a modelos desde cada interfaz de mux en este equipo.',
+    subtitle: 'Tokens, coste, velocidad y fallos de las llamadas a modelos desde cada interfaz de mux en este equipo.',
     disabled:
       'El registro de uso está desactivado o aún no se ha registrado nada. Activa la telemetría en Configuración y luego ejecuta un turno.',
     range: 'Intervalo de tiempo',

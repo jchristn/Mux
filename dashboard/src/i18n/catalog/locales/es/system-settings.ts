@@ -26,6 +26,8 @@ export const systemSettings = {
     groupConversation: 'Conversación y contexto',
     groupSkills: 'Skills',
     groupProcesses: 'Procesos en segundo plano',
+    groupVerify: 'Comando de verificación',
+    groupUpdate: 'Actualizaciones',
     groupOther: 'Otros',
     cloudConnection: 'Configuración de conexión',
     fields: settingsFields,
@@ -105,8 +107,7 @@ export const systemSettings = {
     reasonNotHostedHere: 'Otro proceso de mux en este equipo tiene la conexión.',
     reasonClockSkew: 'El reloj de este equipo está muy desfasado. Corrige la hora y se reconectará.',
     reasonCredentialRejected: 'Mux Cloud rechazó las credenciales de este equipo. Vuelve a iniciar sesión.',
-    reasonRemoved:
-      'Este equipo se quitó de tu cuenta de Mux Cloud. Vuelve a iniciar sesión para añadirlo de nuevo.',
+    reasonRemoved: 'Este equipo se quitó de tu cuenta de Mux Cloud. Vuelve a iniciar sesión para añadirlo de nuevo.',
     reasonUpgradeRequired: 'Mux Cloud necesita una versión más reciente de mux.',
     reasonUnreachable: 'No se puede contactar con Mux Cloud. mux sigue intentándolo.',
     reasonConnectionDropped: 'Se perdió la conexión. mux se está reconectando.',

@@ -21,7 +21,7 @@ namespace Mux.Server.Routes
     /// breakdowns, and the paginated event history all read the shared SQLite store through a
     /// <see cref="UsageQueryService"/>; when telemetry is disabled the query endpoints return empty results
     /// with an <c>enabled: false</c> signal so the dashboard shows an explanatory empty state rather than an
-    /// error. Pricing is served from <c>pricing.json</c> independently of telemetry, so it works either way.
+    /// error. Pricing is served from the effective pricing table (the configured pricing source plus <c>pricing.json</c>) independently of telemetry, so it works either way; writes go to <c>pricing.json</c>.
     /// </summary>
     public sealed class UsageRoutes
     {
@@ -200,15 +200,17 @@ namespace Mux.Server.Routes
 
         private Task ListPricingAsync(HttpContextBase ctx)
         {
-            IEnumerable<ModelPricingDto> items = SettingsLoader.LoadPricing().Models.Select(kv => PricingDto(kv.Key, kv.Value));
+            Mux.Core.Pricing.EffectivePricing effective = Mux.Core.Pricing.EffectivePricingService.Build();
+            IEnumerable<ModelPricingDto> items = effective.Table.Models.Select(kv => PricingDto(kv.Key, kv.Value, effective));
             return Api.OkAsync(ctx, _PricingPager.Page(ctx, items));
         }
 
         private Task GetPricingAsync(HttpContextBase ctx)
         {
             string modelId = Api.Path(ctx, "modelId");
-            if (!SettingsLoader.LoadPricing().Models.TryGetValue(modelId, out ModelPricing? pricing) || pricing == null) throw new ResourceNotFoundException("No pricing for model '" + modelId + "'.");
-            return Api.OkAsync(ctx, PricingDto(modelId, pricing));
+            Mux.Core.Pricing.EffectivePricing effective = Mux.Core.Pricing.EffectivePricingService.Build();
+            if (!effective.Table.Models.TryGetValue(modelId, out ModelPricing? pricing) || pricing == null) throw new ResourceNotFoundException("No pricing for model '" + modelId + "'.");
+            return Api.OkAsync(ctx, PricingDto(modelId, pricing, effective));
         }
 
         private async Task PutPricingAsync(HttpContextBase ctx)
@@ -220,15 +222,16 @@ namespace Mux.Server.Routes
             if (body.OutputPerMTok < 0) throw InvalidInputException.ForField("outputPerMTok", "OutOfRange", "outputPerMTok must be 0 or more.");
             ModelPricing pricing = new ModelPricing(body.InputPerMTok, body.CachedInputPerMTok, body.OutputPerMTok);
             await Pricing(ctx).SetAsync(modelId, pricing, ctx.Token).ConfigureAwait(false);
-            await Api.OkAsync(ctx, PricingDto(modelId, pricing)).ConfigureAwait(false);
+            await Api.OkAsync(ctx, PricingDto(modelId, pricing, Mux.Core.Pricing.EffectivePricingService.Build())).ConfigureAwait(false);
         }
 
         private async Task DeletePricingAsync(HttpContextBase ctx)
         {
             string modelId = Api.Path(ctx, "modelId");
-            if (!SettingsLoader.LoadPricing().Models.TryGetValue(modelId, out ModelPricing? pricing) || pricing == null) throw new ResourceNotFoundException("No pricing for model '" + modelId + "'.");
+            if (!SettingsLoader.LoadPricingFile().Models.TryGetValue(modelId, out ModelPricing? pricing) || pricing == null) throw new ResourceNotFoundException("No pricing for model '" + modelId + "' in pricing.json.");
+            Mux.Core.Pricing.EffectivePricing before = Mux.Core.Pricing.EffectivePricingService.Build();
             await Pricing(ctx).RemoveAsync(modelId, ctx.Token).ConfigureAwait(false);
-            await Api.OkAsync(ctx, PricingDto(modelId, pricing)).ConfigureAwait(false);
+            await Api.OkAsync(ctx, PricingDto(modelId, pricing, before)).ConfigureAwait(false);
         }
 
         private static PricingMutations Pricing(HttpContextBase ctx)
@@ -236,9 +239,20 @@ namespace Mux.Server.Routes
             return new PricingMutations(SettingsLoader.GetConfigDirectory(), Api.Context(ctx).IsRelayed ? EndpointChangeOriginEnum.Relay : EndpointChangeOriginEnum.Rest);
         }
 
-        private static ModelPricingDto PricingDto(string modelId, ModelPricing pricing)
+        private static ModelPricingDto PricingDto(string modelId, ModelPricing pricing, Mux.Core.Pricing.EffectivePricing effective)
         {
-            return new ModelPricingDto { ModelId = modelId, InputPerMTok = pricing.InputPerMTok, CachedInputPerMTok = pricing.CachedInputPerMTok, OutputPerMTok = pricing.OutputPerMTok };
+            Mux.Core.Pricing.PricingEntrySourceEnum origin = effective.Sources.TryGetValue(modelId, out Mux.Core.Pricing.PricingEntrySourceEnum found)
+                ? found
+                : (Mux.Core.Pricing.PricingOverrideClassifier.IsOverride(modelId, pricing) ? Mux.Core.Pricing.PricingEntrySourceEnum.File : Mux.Core.Pricing.PricingEntrySourceEnum.Default);
+            return new ModelPricingDto
+            {
+                ModelId = modelId,
+                InputPerMTok = pricing.InputPerMTok,
+                CachedInputPerMTok = pricing.CachedInputPerMTok,
+                OutputPerMTok = pricing.OutputPerMTok,
+                Origin = Mux.Core.Pricing.PricingService.OriginName(origin),
+                Upstream = effective.Upstreams.TryGetValue(modelId, out string? upstream) ? upstream : null
+            };
         }
 
         #endregion

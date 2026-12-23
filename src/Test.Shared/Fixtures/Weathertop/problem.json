@@ -1,0 +1,7 @@
+{
+ "type": "about:blank",
+ "title": "Unknown provider",
+ "status": 404,
+ "detail": "'nope'; known: openai, anthropic, google, google-vertex, github-copilot, devin, xai, typesafe, tavily",
+ "code": "unknown_provider"
+}

@@ -1,6 +1,6 @@
 {
   "name": "@mux/sdk",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "The mux TypeScript SDK: a driver for the mux CLI's JSONL contract and the typed /v3.0 REST, WebSocket, and chat-stream client.",
   "type": "module",
   "main": "./dist/cjs/index.js",

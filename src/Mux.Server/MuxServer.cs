@@ -52,6 +52,7 @@ namespace Mux.Server
         private SessionStoreWatcher? _StoreWatcher;
         private readonly ConfigEventBroadcaster _ConfigEvents = new ConfigEventBroadcaster();
         private Mux.Core.Settings.ConfigChangeSubscription? _ConfigWatch;
+        private EventHandler<Mux.Core.Pricing.PricingRefreshedEventArgs>? _PricingRefreshed;
         private readonly LocalServerSecurity _Security;
         private readonly Http.RouteOperationMap _Operations = new Http.RouteOperationMap();
         private readonly ServerAdministration _Admin;
@@ -217,8 +218,8 @@ namespace Mux.Server
 
             _App.Start(_TokenSource.Token);
 
-            // Watch the shared session store so a turn written directly to disk by ANY process — an in-process
-            // terminal or desktop run, or a second server — is rebroadcast to this server's WebSocket clients
+            // Watch the shared session store so a turn written directly to disk by ANY process, an in-process
+            // terminal or desktop run, or a second server, is rebroadcast to this server's WebSocket clients
             // (the dashboard and the VS Code extension). Without this, a thin client only learns of turns this
             // particular server persisted; with it, every store change reaches every connected surface,
             // independent of which hub or run produced it.
@@ -239,6 +240,14 @@ namespace Mux.Server
             configWatch.EndpointsChanged += (sender, args) => _ConfigEvents.PublishEndpointsChanged(args);
             configWatch.ConfigChanged += (sender, args) => _ConfigEvents.PublishConfigChanged(args);
             _ConfigWatch = configWatch;
+
+            // A pricing refresh in this process (on demand or in the background) reaches clients as pricing_refreshed.
+            string pricingDirectory = System.IO.Path.GetFullPath(Mux.Core.Settings.SettingsLoader.GetConfigDirectory());
+            _PricingRefreshed = (sender, args) =>
+            {
+                if (String.Equals(System.IO.Path.GetFullPath(args.ConfigDirectory), pricingDirectory, StringComparison.Ordinal)) _ConfigEvents.PublishPricingRefreshed(args.Result);
+            };
+            Mux.Core.Pricing.PricingRefreshService.Refreshed += _PricingRefreshed;
 
             // Opportunistically evict stale large-file summary-cache entries on start and on a low-frequency
             // timer, so the cache never grows without bound; the sweep is best-effort and off the request path.
@@ -301,6 +310,7 @@ namespace Mux.Server
             try { _SummaryCacheTimer?.Dispose(); } catch (Exception) { }
             try { _StoreWatcher?.Dispose(); } catch (Exception) { }
             try { _ConfigWatch?.Dispose(); } catch (Exception) { }
+            if (_PricingRefreshed != null) Mux.Core.Pricing.PricingRefreshService.Refreshed -= _PricingRefreshed;
             try { _Admin.Dispose(); } catch (Exception) { }
             try { _App?.Dispose(); } catch (Exception) { }
             if (_OwnsRuns) { try { _Runs.Dispose(); } catch (Exception) { } }
@@ -397,14 +407,19 @@ namespace Mux.Server
             ChatRoutes chat = new ChatRoutes(apiKey, _EndpointsProvider, _UsageRecorder, _SessionStore, _AllowInteractiveTools, _Checkpoints, _Runs, _Processes, _CloudPolicy);
             chat.Register(routes);
             new SessionCompactRoutes(apiKey, _SessionStore, _Runs, _EndpointsProvider).Register(routes);
+            new SessionRetryRoutes(_SessionStore, _Runs, _Checkpoints).Register(routes);
             new ProcessRoutes(_Processes).Register(routes);
             new TrustRoutes(apiKey, () => chat.SkillsRuntime).Register(routes);
             new SearchProviderRoutes().Register(routes);
             new CloudRoutes(apiKey, this).Register(routes);
+            new UpdateRoutes().Register(routes);
             new CheckpointRoutes(apiKey, _Checkpoints).Register(routes);
             new SettingsRoutes(apiKey, _Admin).Register(routes);
+            new ApprovalRulesRoutes(_Admin).Register(routes);
+            new RoutingRoutes(_Admin).Register(routes);
             new PaletteRoutes().Register(routes);
             new McpRoutes().Register(routes);
+            new McpImportRoutes().Register(routes);
             new ConfigRoutes().Register(routes);
             new PromptCatalogRoutes().Register(routes);
             new ContextRoutes(apiKey, _EndpointsProvider).Register(routes);
@@ -414,6 +429,7 @@ namespace Mux.Server
             new SkillRoutes().Register(routes);
             new OverviewRoutes(apiKey, _EndpointsProvider, _SessionStore, _Version, _StartUtc).Register(routes);
             new UsageRoutes(_UsageQuery).Register(routes);
+            new PricingSourceRoutes().Register(routes);
             new UsageEventRoutes(_UsageQuery).Register(routes);
             new RunRoutes(apiKey, _Runs).Register(routes);
             new RequestHistoryRoutes(_Admin).Register(routes);

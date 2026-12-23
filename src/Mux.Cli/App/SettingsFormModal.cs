@@ -11,13 +11,13 @@ namespace Mux.Cli.App
 
     /// <summary>
     /// A single modal form for editing the global <see cref="MuxSettings"/>. It hosts a <see cref="Form"/>
-    /// with fields for every scalar/boolean setting — the agent-loop run limits (max iterations, optional
+    /// with fields for every scalar/boolean setting, the agent-loop run limits (max iterations, optional
     /// token budget, concurrency), approval/queue defaults, tool and process timeouts, context and
     /// compaction tuning, the skills and task-planning toggles, and the network/UI flags. Navigate with
     /// Tab/↑↓; Enter validates and returns the mutated <see cref="MuxSettings"/> (via
     /// <see cref="Modal.Completion"/>); Escape cancels (returns null and leaves the settings untouched).
-    /// Nested settings the caller manages elsewhere — <see cref="MuxSettings.ExternalSearch"/> and
-    /// <see cref="MuxSettings.SystemPromptPath"/> — are not surfaced here and are carried over unchanged
+    /// Nested settings the caller manages elsewhere, <see cref="MuxSettings.ExternalSearch"/> and
+    /// <see cref="MuxSettings.SystemPromptPath"/>, are not surfaced here and are carried over unchanged
     /// because the same instance is edited in place. Per-model overrides (for example an endpoint's own
     /// max-agent-iterations) live in the endpoint editor, not here.
     /// </summary>
@@ -44,6 +44,8 @@ namespace Mux.Cli.App
         private readonly ScrollingFormHost _Host;
         private readonly TextField _MaxAgentIterations;
         private readonly TextField _MaxTokenBudget;
+        private readonly TextField _VerifyCommand;
+        private readonly TextField _VerifyMaxAttempts;
         private readonly TextField _MaxConcurrency;
         private readonly RadioGroup _ApprovalPolicy;
         private readonly TextField _ToolAutoApproveSeconds;
@@ -96,6 +98,8 @@ namespace Mux.Cli.App
                     : string.Empty
             };
             _MaxConcurrency = new TextField { Value = _Settings.MaxConcurrency.ToString(CultureInfo.InvariantCulture) };
+            _VerifyCommand = new TextField { Value = _Settings.Verify.Command ?? string.Empty };
+            _VerifyMaxAttempts = new TextField { Value = _Settings.Verify.MaxAttempts.ToString(CultureInfo.InvariantCulture) };
             _ToolAutoApproveSeconds = new TextField { Value = _Settings.ToolAutoApproveSeconds.ToString(CultureInfo.InvariantCulture) };
             _ApprovalPolicy = new RadioGroup(_ApprovalPolicies);
             SelectRadio(_ApprovalPolicy, _ApprovalPolicies, _Settings.DefaultApprovalPolicy);
@@ -139,6 +143,9 @@ namespace Mux.Cli.App
             _Form.Add(Loc.T("tui.settings.defaultApprovalPolicy"), _ApprovalPolicy);
             _Form.Add(Loc.T("tui.settings.toolAutoApprove"), _ToolAutoApproveSeconds, () => ValidateInt(_ToolAutoApproveSeconds.Value, Loc.T("tui.settings.toolAutoApproveName"), 0, int.MaxValue));
             _Form.Add(Loc.T("tui.settings.defaultEnqueueBehavior"), _EnqueueBehavior);
+            _Form.AddSection(Loc.T("tui.settings.sectionVerify"));
+            _Form.Add(Loc.T("tui.settings.verifyCommand"), _VerifyCommand);
+            _Form.Add(Loc.T("tui.settings.verifyMaxAttempts"), _VerifyMaxAttempts, () => ValidateInt(_VerifyMaxAttempts.Value, Loc.T("tui.settings.verifyMaxAttempts"), 0, VerifySettings.MaxAttemptsLimit));
             _Form.AddSection(Loc.T("tui.settings.sectionTools"));
             _Form.Add(Loc.T("tui.settings.toolTimeout"), _ToolTimeout, () => ValidateInt(_ToolTimeout.Value, Loc.T("tui.settings.toolTimeoutName"), 1000, 300000));
             _Form.Add(Loc.T("tui.settings.processTimeout"), _ProcessTimeout, () => ValidateInt(_ProcessTimeout.Value, Loc.T("tui.settings.processTimeoutName"), 1000, 3600000));
@@ -280,6 +287,8 @@ namespace Mux.Cli.App
             _Settings.MaxAgentIterations = ParseInt(_MaxAgentIterations.Value);
             _Settings.MaxTokenBudget = ParseOptionalIntValue(_MaxTokenBudget.Value);
             _Settings.MaxConcurrency = ParseInt(_MaxConcurrency.Value);
+            _Settings.Verify.Command = _VerifyCommand.Value;
+            _Settings.Verify.MaxAttempts = ParseInt(_VerifyMaxAttempts.Value);
             _Settings.DefaultApprovalPolicy = _ApprovalPolicy.SelectedOption;
             _Settings.ToolAutoApproveSeconds = ParseInt(_ToolAutoApproveSeconds.Value);
             _Settings.DefaultEnqueueBehavior = _EnqueueBehavior.SelectedOption;

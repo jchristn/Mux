@@ -13,7 +13,7 @@ export const chat = {
     folderHint:
       'La cartella su questa macchina in cui una nuova conversazione esegue i suoi strumenti. Scegline una recente o digita un percorso qualsiasi.',
     folderLocked:
-      'Una conversazione aperta mantiene la cartella in cui è iniziata. Avvia una nuova chat per usarne un\'altra.',
+      "Una conversazione aperta mantiene la cartella in cui è iniziata. Avvia una nuova chat per usarne un'altra.",
     planMode: 'Prima il piano',
     planModeHint: 'Il modello propone un piano da approvare prima di modificare qualsiasi cosa.',
     autoApprove: 'Approva gli strumenti automaticamente',
@@ -63,6 +63,20 @@ export const chat = {
     stopped: 'Interrotto.',
     compacted:
       'I turni più vecchi sono stati riassunti per risparmiare contesto ({{before}} messaggi sono diventati {{after}}).',
+    sendNow: 'Invia ora',
+    sendNowHint: 'Invia il testo nel turno in corso; il modello lo vede prima del suo prossimo passo (Ctrl+Invio).',
+    steerSent: 'Inviato nel turno in corso. Raggiunge il modello prima del suo prossimo passo.',
+    steerQueued: 'Il turno è finito prima, quindi il messaggio verrà eseguito come prossimo prompt.',
+    steerFailed: 'Impossibile inviare il messaggio nel turno in corso: {{message}}',
+    steeringLabel: 'Inviato durante il turno',
+    verifyStarted: 'Verifica in corso: {{command}} (tentativo {{attempt}}).',
+    verifyPassed: 'Verifica superata: {{command}}.',
+    verifyHandedBack:
+      'Verifica fallita (codice di uscita {{exitCode}}); l’output è tornato al modello per la correzione.',
+    verifyLimitReached:
+      'Verifica fallita di nuovo (codice di uscita {{exitCode}}) e i tentativi di questa esecuzione sono esauriti.',
+    verifyReported:
+      'Verifica fallita (codice di uscita {{exitCode}}). Il rinvio è disattivato, quindi al modello non è stato chiesto di correggere.',
     thinking: 'Ragionamento',
     thinkingLive: 'Sto ragionando...',
     copyReply: 'risposta',
@@ -77,6 +91,11 @@ export const chat = {
     approvalTitle: 'Consentire a mux di eseguire {{tool}}?',
     approve: 'Approva',
     approveAlways: 'Approva per questa sessione',
+    approveTool: 'Consenti sempre {{tool}}',
+    approvePattern: 'Consenti sempre {{pattern}}',
+    approvedTool: 'Approvato. {{tool}} è ora sempre consentito.',
+    approvedPattern: 'Approvato. {{pattern}} è ora sempre consentito.',
+    askedByRule: 'Richiesto dalla regola di approvazione {{rule}}',
     deny: 'Nega',
     autoApproveIn: 'Approvazione automatica tra {{seconds}} s',
     approvedOnce: 'Approvato.',
@@ -113,19 +132,25 @@ export const chat = {
     attachedFiles_many: '{{count}} file allegati: {{files}}',
     attachedFiles_other: '{{count}} file allegati: {{files}}',
     skippedFiles: 'Non allegati: {{files}}',
-    unknownCommand: 'Comando sconosciuto: {{command}}. Digita /? per l\'elenco.',
+    unknownCommand: "Comando sconosciuto: {{command}}. Digita /? per l'elenco.",
     runningSkill: 'Esecuzione della skill {{name}}',
     commandTerminalOnly:
       "/{{name}} è un comando personalizzato che esegue un programma su questa macchina. Eseguilo dall'app da terminale di mux; la dashboard non può eseguire comandi personalizzati.",
     noStats: 'Ancora nessun turno completato.',
     statsText:
-      "**Ultimo turno**\n\n- Modello: `{{model}}`\n- Tempo al primo token: {{ttft}}\n- Streaming: {{streaming}}\n- Totale: {{total}}\n- Token: {{input}} in ingresso, {{output}} in uscita, {{tokens}} in totale",
-    compactNothing: 'Non c\'è ancora una conversazione salvata da compattare.',
+      '**Ultimo turno**\n\n- Modello: `{{model}}`\n- Tempo al primo token: {{ttft}}\n- Streaming: {{streaming}}\n- Totale: {{total}}\n- Token: {{input}} in ingresso, {{output}} in uscita, {{tokens}} in totale',
+    compactNothing: "Non c'è ancora una conversazione salvata da compattare.",
     compactDone: 'La conversazione è stata compattata.',
+    retryTurn: 'Riprova',
+    retryTurnTitle: 'Riprova questo turno: ripristina i file e la conversazione a prima, poi eseguilo di nuovo',
+    retryNothing: 'Non c’è nessun turno da riprovare.',
+    retryRestored: 'File e conversazione ripristinati a prima dell’ultimo turno.',
+    retryConversationOnly: 'Non è un repository git, quindi è stata riavvolta solo la conversazione; i file sono invariati.',
+    retryFilesSkipped: 'La conversazione è stata riavvolta; i file sono invariati perché il checkpoint più recente è di un altro turno.',
     endpointList: 'Endpoint: {{names}}',
     endpointNotFound: 'Nessun endpoint si chiama {{name}}.',
     endpointSwitched: 'Ora in uso: {{name}}.',
     helpText:
-      "**Comandi della chat**\n\n- `/?`, `/help`: mostra questo elenco\n- `/new`, `/clear`: avvia una nuova conversazione\n- `/stats`, `/context`: tempi e token dell'ultimo turno\n- `/compact`: riassume i turni più vecchi per risparmiare contesto\n- `/endpoint <name>`: cambia endpoint\n- `/endpoints`, `/mcp`, `/prompts`, `/skills`, `/subagents`, `/hooks`, `/commands`, `/keybindings`, `/pricing`, `/usage`, `/sessions`, `/settings`: apre quella pagina\n- `/<skill> <arguments>`: esegue una skill, ad esempio `/code-review main`\n\nDigita `@` per allegare un file dalla cartella della conversazione.",
+      "**Comandi della chat**\n\n- `/?`, `/help`: mostra questo elenco\n- `/new`, `/clear`: avvia una nuova conversazione\n- `/stats`, `/context`: tempi e token dell'ultimo turno\n- `/compact`: riassume i turni più vecchi per risparmiare contesto\n- `/retry [text]`: esegui di nuovo l’ultimo turno (con nuovo testo se indicato), ripristinandone i file\n- `/endpoint <name>`: cambia endpoint\n- `/endpoints`, `/mcp`, `/prompts`, `/skills`, `/subagents`, `/hooks`, `/commands`, `/keybindings`, `/pricing`, `/usage`, `/sessions`, `/settings`: apre quella pagina\n- `/<skill> <arguments>`: esegue una skill, ad esempio `/code-review main`\n\nDigita `@` per allegare un file dalla cartella della conversazione.",
   },
 };

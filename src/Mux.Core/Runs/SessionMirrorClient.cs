@@ -9,7 +9,7 @@ namespace Mux.Core.Runs
 
     /// <summary>
     /// Subscribes to a session on a mux hub over the WebSocket bridge and surfaces its live run frames, so a
-    /// surface that drives the engine in its own process (the desktop app, the terminal) can also *consume* —
+    /// surface that drives the engine in its own process (the desktop app, the terminal) can also *consume*,
     /// reflecting runs started on any other surface. Complements <see cref="RunPublisher"/> (the producing
     /// half). Best-effort: a missing or unreachable hub simply yields no frames. Callbacks fire on a background
     /// read loop, so a UI consumer must marshal them to its own thread.
@@ -36,10 +36,10 @@ namespace Mux.Core.Runs
         /// <summary>Raised for every canonical envelope frame received (the raw JSON string).</summary>
         public event Action<string>? FrameReceived;
 
-        /// <summary>Raised when a <c>run_completed</c> frame arrives — a run for the session finished.</summary>
+        /// <summary>Raised when a <c>run_completed</c> frame arrives, a run for the session finished.</summary>
         public event Action? RunCompleted;
 
-        /// <summary>Raised when a <c>transcript_changed</c> frame arrives — the session's persisted transcript
+        /// <summary>Raised when a <c>transcript_changed</c> frame arrives, the session's persisted transcript
         /// changed (a turn was appended by any surface, including one persisted without a run in the hub's
         /// registry). A viewer reloads the open transcript on this the same way it does on
         /// <see cref="RunCompleted"/>.</summary>
@@ -48,6 +48,11 @@ namespace Mux.Core.Runs
         /// <summary>Raised (with the affected session id, possibly empty) when the hub signals that the
         /// conversation list changed. Only fires when subscribed via <see cref="StartAllAsync"/>.</summary>
         public event Action<string>? SessionsChanged;
+
+        /// <summary>Raised when a <c>session_rewound</c> frame arrives: the session's conversation was cut back by a
+        /// rewind on some surface. A <c>transcript_changed</c> frame follows it, so a viewer that reloads on
+        /// <see cref="TranscriptChanged"/> needs nothing more; this one says why.</summary>
+        public event Action<SessionRewoundNotice>? SessionRewound;
 
         #endregion
 
@@ -72,7 +77,7 @@ namespace Mux.Core.Runs
 
         /// <summary>
         /// Starts a resilient background loop that connects to the hub, subscribes to the session, reads
-        /// frames, and — critically — <b>reconnects</b> if the hub is not yet listening or the socket drops,
+        /// frames, and, critically, <b>reconnects</b> if the hub is not yet listening or the socket drops,
         /// retrying every <see cref="_ReconnectDelay"/> until the client is disposed. Non-blocking. Best-effort:
         /// while no hub is reachable, no frames are raised, but the moment one appears the subscription
         /// re-establishes itself.
@@ -107,7 +112,7 @@ namespace Mux.Core.Runs
 
         /// <summary>
         /// Signals the hub that this surface changed the conversation list out of band (a rename, duplicate,
-        /// or delete) so other surfaces refresh. Best-effort — a no-op when not connected.
+        /// or delete) so other surfaces refresh. Best-effort, a no-op when not connected.
         /// </summary>
         /// <param name="sessionId">The affected session id, or empty.</param>
         /// <param name="cancellationToken">A token to cancel the send.</param>
@@ -132,7 +137,7 @@ namespace Mux.Core.Runs
 
         /// <summary>
         /// Signals the hub that this surface appended a turn to a session's transcript, so every other surface
-        /// viewing that session reloads it. Sent over the same socket the client already holds. Best-effort — a
+        /// viewing that session reloads it. Sent over the same socket the client already holds. Best-effort, a
         /// no-op when not connected.
         /// </summary>
         /// <param name="sessionId">The session whose transcript changed.</param>
@@ -148,6 +153,34 @@ namespace Mux.Core.Runs
             try
             {
                 string frame = "{\"action\":\"notify_transcript\",\"sessionId\":" + JsonSerializer.Serialize(sessionId) + "}";
+                await socket.SendAsync(Encoding.UTF8.GetBytes(frame), WebSocketMessageType.Text, true, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // Best-effort.
+            }
+        }
+
+        /// <summary>
+        /// Signals the hub that this surface cut a session's conversation back (a rewind), so every surface viewing it
+        /// gets <c>session_rewound</c> and reloads. Best-effort; a no-op when not connected.
+        /// </summary>
+        /// <param name="notice">The rewind. Ignored when null or without a session id.</param>
+        /// <param name="cancellationToken">A token to cancel the send.</param>
+        public async Task NotifySessionRewoundAsync(SessionRewoundNotice notice, CancellationToken cancellationToken)
+        {
+            ClientWebSocket? socket = _Socket;
+            if (socket == null || socket.State != WebSocketState.Open || notice == null || string.IsNullOrEmpty(notice.SessionId))
+            {
+                return;
+            }
+
+            try
+            {
+                string frame = "{\"action\":\"notify_rewound\",\"sessionId\":" + JsonSerializer.Serialize(notice.SessionId)
+                    + ",\"messageCount\":" + notice.MessageCount.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + ",\"removedCount\":" + notice.RemovedCount.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + ",\"filesRestored\":" + (notice.FilesRestored ? "true" : "false") + "}";
                 await socket.SendAsync(Encoding.UTF8.GetBytes(frame), WebSocketMessageType.Text, true, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception)
@@ -218,7 +251,7 @@ namespace Mux.Core.Runs
                 }
                 catch (Exception)
                 {
-                    // Connect/receive failed (hub not up yet, or the socket dropped) — fall through to retry.
+                    // Connect/receive failed (hub not up yet, or the socket dropped), fall through to retry.
                 }
                 finally
                 {
@@ -293,6 +326,11 @@ namespace Mux.Core.Runs
                 {
                     TranscriptChanged?.Invoke();
                 }
+                else if (eventType == SessionRewoundNotice.EventType)
+                {
+                    SessionRewoundNotice? notice = SessionRewoundNotice.FromFrame(doc.RootElement);
+                    if (notice != null) SessionRewound?.Invoke(notice);
+                }
                 else if (eventType == "sessions_changed")
                 {
                     string sessionId = doc.RootElement.TryGetProperty("sessionId", out JsonElement sid) ? (sid.GetString() ?? string.Empty) : string.Empty;
@@ -301,7 +339,7 @@ namespace Mux.Core.Runs
             }
             catch (Exception)
             {
-                // Non-JSON or handler failure — ignore.
+                // Non-JSON or handler failure, ignore.
             }
         }
 

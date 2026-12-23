@@ -9,6 +9,7 @@ namespace Mux.Server.Routes
     using Mux.Core.Agent;
     using Mux.Core.Cloud;
     using Mux.Core.Enums;
+    using Mux.Core.Jobs;
     using Mux.Core.Models;
     using Mux.Core.Prompting;
     using Mux.Core.Runs;
@@ -206,6 +207,9 @@ namespace Mux.Server.Routes
             // an explicit cancel both stop the run.
             string runId = Guid.NewGuid().ToString("N");
             RunHandle runHandle = _Runs.Create(runId, sessionId, endpoint.Name, endpoint.Model, ctx.Token);
+            SteeringInbox steering = new SteeringInbox();
+            runHandle.Steering = steering;
+            List<RunSteeredEvent> steered = new List<RunSteeredEvent>();
 
             // Everything validated: switch the response into Server-Sent Events mode and stream.
             ctx.Response.StatusCode = 200;
@@ -221,6 +225,7 @@ namespace Mux.Server.Routes
             System.Text.StringBuilder thinking = new System.Text.StringBuilder();
             RunCompletedEvent? runCompleted = null;
             string? errorMessage = null;
+            string? errorCode = null;
 
             try
             {
@@ -243,7 +248,7 @@ namespace Mux.Server.Routes
                     InteractiveApprovalPrompt = _Policy.AllowsInteractiveApproval(RelayContext.IsRelayed(ctx))
                         ? (request.AutoApproveTools
                             ? (toolCall, seconds, token) => Task.FromResult("y")
-                            : (toolCall, seconds, token) => BrowserInteractionBroker.RequestApprovalAsync(ctx, runHandle, toolCall, seconds, token))
+                            : (toolCall, seconds, token) => BrowserInteractionBroker.RequestApprovalAsync(ctx, runHandle, toolCall, seconds, token, Mux.Core.Approvals.Rules.ApprovalRuleLoader.DescribeMatch(settings, runDirectory, toolCall?.Name, toolCall?.Arguments)))
                         : null,
                     // ask_user questions go to a client that opted in (AskUser) over this stream and to run subscribers;
                     // the run waits for an answer, a skip, or the timeout. Other clients keep the no-user answer.
@@ -251,6 +256,9 @@ namespace Mux.Server.Routes
                     WorkingDirectory = runDirectory,
                     MuxSettings = settings,
                     MaxIterations = settings.GetEffectiveMaxAgentIterations(endpoint),
+                    Verify = settings.Verify,
+                    Steering = steering,
+                    Routing = Mux.Core.Endpoints.Routing.RoutingRuntime.Load(settings),
                     ConfigDirectory = SettingsLoader.GetConfigDirectory(),
                     CommandName = "dashboard",
                     SessionId = sessionId,
@@ -311,7 +319,7 @@ namespace Mux.Server.Routes
                         Mux.Core.Checkpoints.CheckpointManager? checkpointManager = await _Checkpoints.GetOrCreateAsync(runDirectory, runHandle.Token).ConfigureAwait(false);
                         if (checkpointManager != null)
                         {
-                            await checkpointManager.RecordAsync(CheckpointLabel(prompt), runHandle.Token).ConfigureAwait(false);
+                            await checkpointManager.RecordAsync(CheckpointLabel(prompt), await TurnStartLengthAsync(sessionId, history.Count, runHandle.Token).ConfigureAwait(false), runHandle.Token).ConfigureAwait(false);
                         }
                     }
                     catch (Exception)
@@ -340,9 +348,13 @@ namespace Mux.Server.Routes
                             break;
                         case ErrorEvent errorEvent:
                             errorMessage = errorEvent.Message;
+                            errorCode = errorEvent.Code;
                             break;
                         case RunCompletedEvent rc:
                             runCompleted = rc;
+                            break;
+                        case RunSteeredEvent steeredEvent:
+                            steered.Add(steeredEvent);
                             break;
                         default:
                             break;
@@ -356,6 +368,7 @@ namespace Mux.Server.Routes
                 }
 
                 long totalMs = stopwatch.ElapsedMilliseconds;
+                await SendUndeliveredSteeringAsync(ctx, runId, steering).ConfigureAwait(false);
 
                 // Plan mode: the plan the model presented with exit_plan, for the client to show and approve (an
                 // approval is a follow-up turn without planMode).
@@ -367,7 +380,7 @@ namespace Mux.Server.Routes
 
                 if (errorMessage != null && content.Length == 0)
                 {
-                    await ctx.Response.SendEvent(ChatEventMapper.ToErrorEvent(errorMessage), true, ctx.Token).ConfigureAwait(false);
+                    await ctx.Response.SendEvent(ChatEventMapper.ToErrorEvent(errorMessage, errorCode), true, ctx.Token).ConfigureAwait(false);
                     return;
                 }
 
@@ -393,7 +406,7 @@ namespace Mux.Server.Routes
                     }
                 };
 
-                await _Persister.PersistTurnAsync(sessionId, endpoint, runDirectory, history, prompt, content.ToString(), thinking.ToString(), reply.Stats, loop.FinalConversation).ConfigureAwait(false);
+                await _Persister.PersistTurnAsync(sessionId, endpoint, runDirectory, history, prompt, content.ToString(), thinking.ToString(), reply.Stats, loop.FinalConversation, steered).ConfigureAwait(false);
 
                 await ctx.Response.SendEvent(ChatEventMapper.ToCompletedEvent(reply), true, ctx.Token).ConfigureAwait(false);
             }
@@ -427,9 +440,19 @@ namespace Mux.Server.Routes
             finally
             {
                 // Guarantee the handle reaches a terminal state (no-op when already terminal) so the registry
-                // can evict it after the retention window.
+                // can evict it after the retention window. Closing the inbox makes a late steer answer 409.
+                steering.Close();
                 runHandle.MarkTerminal(RunStatusEnum.Completed);
             }
+        }
+
+        // Steering the run ended before delivering (canceled mid-way, failed, or at the iteration limit) goes back
+        // to the client, which sends it as new prompts so nothing the user typed is lost.
+        private static async Task SendUndeliveredSteeringAsync(HttpContextBase ctx, string runId, SteeringInbox steering)
+        {
+            IReadOnlyList<SteeringMessage> leftovers = steering.Close();
+            if (leftovers.Count == 0) return;
+            await ctx.Response.SendEvent(ChatEventMapper.ToSteeringUndeliveredEvent(runId, leftovers), false, ctx.Token).ConfigureAwait(false);
         }
 
         // Lazily starts the server-lifetime MCP + skills runtimes on the first chat so the dashboard model can
@@ -477,6 +500,22 @@ namespace Mux.Server.Routes
         }
 
         // Builds a short checkpoint label from the user's prompt.
+        // The conversation length the turn starts at, as the persister will save it: the stored transcript when the
+        // session exists (the persister prefers it), else the request's prior messages. -1 when the store cannot say.
+        private async Task<int> TurnStartLengthAsync(string sessionId, int requestLength, System.Threading.CancellationToken cancellationToken)
+        {
+            if (_SessionStore == null) return requestLength;
+            try
+            {
+                SessionSnapshot? stored = await _SessionStore.LoadAsync(sessionId, cancellationToken).ConfigureAwait(false);
+                return stored != null && stored.ConversationHistory.Count > 0 ? stored.ConversationHistory.Count : requestLength;
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException))
+            {
+                return Mux.Core.Checkpoints.Checkpoint.UnknownConversationLength;
+            }
+        }
+
         private static string CheckpointLabel(string prompt)
         {
             string trimmed = (prompt ?? string.Empty).Trim().Replace('\n', ' ');

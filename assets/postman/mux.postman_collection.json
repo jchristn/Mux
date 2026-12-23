@@ -64,7 +64,7 @@
     },
     {
       "name": "Health",
-      "description": "Liveness and version. Anonymous.",
+      "description": "Liveness and version (anonymous), and update status.",
       "item": [
         {
           "name": "Health and readiness",
@@ -115,6 +115,69 @@
                 }
               ],
               "body": "{\n  \"status\": \"healthy\",\n  \"product\": \"mux\",\n  \"version\": \"3.0.0\",\n  \"apiVersion\": 3,\n  \"features\": [\n    \"ws-tickets\",\n    \"config-records\"\n  ],\n  \"pid\": 16349,\n  \"startedUtc\": \"2026-12-04T16:23:26.9360990Z\",\n  \"uptime\": \"0.00:04:04\",\n  \"timestampUtc\": \"2026-12-04T16:27:31.7753410Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v3.0/api/update?refresh=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3.0",
+                "api",
+                "update"
+              ],
+              "query": [
+                {
+                  "key": "refresh",
+                  "value": "false",
+                  "description": "`true` checks the release feed now instead of answering from the last check."
+                }
+              ]
+            },
+            "description": "Update status. Reports whether a newer mux release is available: the running and latest versions, the release page, how this copy was installed, and the command that updates it. It never installs. A plain call answers from the last check (no network); `refresh=true` checks the release feed now.\n\nOperation id: `getUpdate`. Status codes: 200, 401. Reference: docs/REST_API.md, `GET /v3.0/api/update`."
+          },
+          "response": [
+            {
+              "name": "Example 200",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v3.0/api/update?refresh=false",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v3.0",
+                    "api",
+                    "update"
+                  ],
+                  "query": [
+                    {
+                      "key": "refresh",
+                      "value": "false",
+                      "description": "`true` checks the release feed now instead of answering from the last check."
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"currentVersion\": \"3.1.0\",\n  \"latestVersion\": \"3.1.1\",\n  \"updateAvailable\": true,\n  \"checkedUtc\": \"2026-12-22T09:00:00Z\",\n  \"releaseUrl\": \"https://github.com/jchristn/Mux/releases/tag/v3.1.1\",\n  \"error\": null,\n  \"installMethod\": \"install-script\",\n  \"canSelfUpdate\": true,\n  \"updateCommand\": \"mux update\"\n}"
             }
           ]
         }
@@ -1363,10 +1426,45 @@
                 "{{toolCallId}}"
               ]
             },
-            "description": "Decide a tool-approval prompt. Resolves an `approval_requested` event raised during an interactive run. `decision` is `y` (approve once), `always` (approve and remember), or `n` (deny). A request relayed through Mux Cloud while `cloud.allowRemoteToolApproval` is false is refused with 403 and the denial fields `reason: remote_tool_approval_disabled` and `requiredPermission: cloud.allowRemoteToolApproval`.\n\nOperation id: `decideRunApproval`. Status codes: 200, 400, 401, 403, 404. Reference: docs/REST_API.md, `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}`.",
+            "description": "Decide a tool-approval prompt. Resolves an `approval_requested` event raised during an interactive run. `decision` is `y` (approve once), `always` (approve for the rest of the run), `always-tool` or `always-pattern[:<glob>]` (approve and save an allow rule to settings.json), or `n` (deny); anything else denies. A request relayed through Mux Cloud while `cloud.allowRemoteToolApproval` is false is refused with 403 and the denial fields `reason: remote_tool_approval_disabled` and `requiredPermission: cloud.allowRemoteToolApproval`.\n\nOperation id: `decideRunApproval`. Status codes: 200, 400, 401, 403, 404. Reference: docs/REST_API.md, `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}`.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"decision\": \"y\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Steer a running turn",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v3.0/api/runs/{{runId}}/steer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3.0",
+                "api",
+                "runs",
+                "{{runId}}",
+                "steer"
+              ]
+            },
+            "description": "Steer a running turn. Sends a message into a run started by `POST /v3.0/api/chat/stream` while it is busy. The message is added to the conversation as a user message before the run's next model call, never during a tool call, and a `run_steered` event reports the delivery. A finished run answers 409 with `detailCode: RunFinished`, a mirrored run 409 with `RunNotSteerable`, and more than 32 waiting messages 409 with `SteeringFull`: send the text as a new prompt instead.\n\nOperation id: `steerRun`. Status codes: 202, 400, 401, 404, 409. Reference: docs/REST_API.md, `POST /v3.0/api/runs/{runId}/steer`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Use the v2 client instead.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2251,6 +2349,73 @@
                 }
               ],
               "body": "{\n  \"compacted\": false,\n  \"message\": \"The conversation is short enough that there is nothing to compact.\",\n  \"endpoint\": \"qwen-local\",\n  \"messagesBefore\": 2,\n  \"messagesAfter\": 2,\n  \"estimatedTokensBefore\": 21,\n  \"estimatedTokensAfter\": 21,\n  \"contextWindow\": 32768\n}"
+            }
+          ]
+        },
+        {
+          "name": "Rewind the last turn to retry it",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v3.0/api/sessions/{{sessionId}}/retry",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3.0",
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "retry"
+              ]
+            },
+            "description": "Rewind the last turn to retry it. Cuts the last turn off the saved conversation, restores that turn's files in a git work tree, and returns the prompt to run again with the shorter conversation; send it through the chat stream. Viewers get `session_rewound`. Returns 409 while a run is in progress or when there is no turn to retry.\n\nOperation id: `retrySession`. Status codes: 200, 400, 401, 404, 409. Reference: docs/REST_API.md, `POST /v3.0/api/sessions/{id}/retry`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prompt\": null,\n  \"restoreFiles\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Example 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v3.0/api/sessions/{{sessionId}}/retry",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v3.0",
+                    "api",
+                    "sessions",
+                    "{{sessionId}}",
+                    "retry"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"sessionId\": \"ses_2Vh8yX0mQe3Lr7Tq9Wb1Kc5Nd4Fg6Hj\",\n  \"prompt\": \"Fix the failing test.\",\n  \"originalPrompt\": \"Fix the failing test.\",\n  \"messagesBefore\": 6,\n  \"messagesAfter\": 4,\n  \"removedCount\": 2,\n  \"isRepository\": true,\n  \"filesRestored\": true,\n  \"filesSkipped\": false,\n  \"messages\": []\n}"
             }
           ]
         }
@@ -4418,6 +4583,70 @@
               "body": "{\n  \"name\": \"filesystem\",\n  \"connected\": false,\n  \"method\": \"stdio\",\n  \"toolCount\": 0,\n  \"tools\": [],\n  \"error\": \"Failed to start MCP server 'filesystem' (npx): the process started but the MCP handshake failed: initialize failed: The connection closed before the response arrived.\",\n  \"details\": \"Command: npx -y @modelcontextprotocol/server-filesystem /home/ada/src/app\\nResolved: /home/ada/.nvm/versions/node/v24.21.0/bin/npx\\nClient log: [16:27:32.969Z] Launched MCP server: npx -y @modelcontextp ...\",\n  \"elapsedMs\": 1935\n}"
             }
           ]
+        },
+        {
+          "name": "List MCP servers to import from other tools",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v3.0/api/mcp/import/candidates?projectDirectory=/home/ada/src/app",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3.0",
+                "api",
+                "mcp",
+                "import",
+                "candidates"
+              ],
+              "query": [
+                {
+                  "key": "projectDirectory",
+                  "value": "/home/ada/src/app",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "List MCP servers to import from other tools. Reads the MCP configuration of Claude Desktop, Claude Code, Cursor, VS Code, Codex, and Gemini CLI on this machine and lists every server they define, with its status (`new`, `duplicate`, `unsupported`, `disabled`, `invalid`) and `reasonCode`. Changes nothing. Literal secrets are never returned. Project files are listed only with `projectDirectory`.\n\nOperation id: `listMcpImportCandidates`. Status codes: 200, 400, 401. Reference: docs/REST_API.md, `GET /v3.0/api/mcp/import/candidates`."
+          },
+          "response": []
+        },
+        {
+          "name": "Import MCP servers from other tools",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v3.0/api/mcp/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3.0",
+                "api",
+                "mcp",
+                "import"
+              ]
+            },
+            "description": "Import MCP servers from other tools. Imports the new servers of the named `sources` (for example `cursor` or `claude-code:project`) or the listed `candidates` into mcp-servers.json, with environment references in place of literal secrets unless the id is in `includeSecrets`. `decline` and imported files are remembered in mcp-import.json unless `remember` is false. `dryRun` saves nothing.\n\nOperation id: `importMcpServers`. Status codes: 200, 400, 401. Reference: docs/REST_API.md, `POST /v3.0/api/mcp/import`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sources\": [\"cursor\"],\n  \"dryRun\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
         }
       ]
     },
@@ -5571,6 +5800,124 @@
               "body": "{\n  \"fields\": [\n    {\n      \"path\": \"defaultApprovalPolicy\",\n      \"section\": \"general\",\n      \"type\": \"enum\",\n      \"applyMode\": \"live\",\n      \"restartRequired\": false,\n      \"pendingRestart\": false,\n      \"secret\": false,\n      \"value\": \"ask\",\n      \"default\": \"ask\",\n      \"allowedValues\": [\n        \"ask\",\n        \"auto_approve\"\n      ],\n      \"format\": \"any\",\n      \"envOverridden\": false,\n      \"description\": \"Default tool approval policy for new runs.\"\n    },\n    {\n      \"path\": \"toolAutoApproveSeconds\",\n      \"section\": \"general\",\n      \"type\": \"integer\",\n      \"applyMode\": \"live\",\n      \"restartRequired\": false,\n      \"pendingRestart\": false,\n      \"secret\": false,\n      \"value\": 0,\n      \"default\": 0,\n      \"minimum\": 0,\n      \"maximum\": 3600,\n      \"format\": \"any\",\n      \"envOverridden\": false,\n      \"description\": \"Countdown a client may show before approving a prompting tool; 0 turns it off.\"\n    }\n  ],\n  \"restartAvailable\": true,\n  \"pendingRestart\": []\n}"
             }
           ]
+        },
+        {
+          "name": "Read approval rules",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v3.0/api/settings/approval-rules?workingDirectory={{workingDirectory}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3.0",
+                "api",
+                "settings",
+                "approval-rules"
+              ],
+              "query": [
+                {
+                  "key": "workingDirectory",
+                  "value": "{{workingDirectory}}"
+                }
+              ]
+            },
+            "description": "Read approval rules. The user's approval rules (`approvalRules` in settings.json) in order, plus the rules of the project containing `workingDirectory` (`.mux/settings.json`, read-only here). The last match wins and a hard deny always wins; project allow rules apply only when the project is trusted.\n\nOperation id: `getApprovalRules`. Status codes: 200, 400, 401. Reference: docs/REST_API.md, `GET /v3.0/api/settings/approval-rules`."
+          },
+          "response": []
+        },
+        {
+          "name": "Replace approval rules",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v3.0/api/settings/approval-rules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3.0",
+                "api",
+                "settings",
+                "approval-rules"
+              ]
+            },
+            "description": "Replace approval rules. Replaces the user's approval rules with `rules`, in order. Every rule is validated first and nothing is written when any is invalid. An empty list removes every rule.\n\nOperation id: `putApprovalRules`. Status codes: 200, 400, 401, 500. Reference: docs/REST_API.md, `PUT /v3.0/api/settings/approval-rules`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rules\": [\n    {\n      \"tool\": \"run_process\",\n      \"pattern\": \"dotnet test *\",\n      \"action\": \"allow\"\n    },\n    {\n      \"tool\": \"run_process\",\n      \"pattern\": \"git push*\",\n      \"action\": \"deny\",\n      \"description\": \"push from a terminal\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Read model routing",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v3.0/api/settings/routing",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3.0",
+                "api",
+                "settings",
+                "routing"
+              ]
+            },
+            "description": "Read model routing. The routing profiles from routing.json and the active one, the endpoint names a rule can route to, the spend caps (`limits`), today's recorded spend, and warnings. For each model call the first rule whose `when` conditions all hold picks the endpoint.\n\nOperation id: `getRoutingSettings`. Status codes: 200, 401. Reference: docs/REST_API.md, `GET /v3.0/api/settings/routing`."
+          },
+          "response": []
+        },
+        {
+          "name": "Replace model routing",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v3.0/api/settings/routing",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3.0",
+                "api",
+                "settings",
+                "routing"
+              ]
+            },
+            "description": "Replace model routing. Replaces routing.json with `profiles` and `activeProfile` (null turns routing off). Every profile is validated first and nothing is written when any is invalid; a rule naming an unconfigured endpoint is a warning.\n\nOperation id: `putRoutingSettings`. Status codes: 200, 400, 401, 500. Reference: docs/REST_API.md, `PUT /v3.0/api/settings/routing`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"activeProfile\": \"frugal\",\n  \"profiles\": [\n    {\n      \"name\": \"frugal\",\n      \"rules\": [\n        {\n          \"name\": \"cheap compaction\",\n          \"when\": {\n            \"callKind\": \"compaction\"\n          },\n          \"endpoint\": \"haiku\"\n        },\n        {\n          \"when\": {\n            \"subagent\": \"explore*\"\n          },\n          \"endpoint\": \"haiku\"\n        },\n        {\n          \"endpoint\": \"sonnet\"\n        }\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
         },
         {
           "name": "Restart the server",
@@ -7134,7 +7481,7 @@
                 }
               ]
             },
-            "description": "List model pricing. Returns a page of per-model prices from `pricing.json` (USD per million tokens). Works whether or not usage telemetry is on.\n\nOperation id: `listModelPricing`. Status codes: 200, 401. Reference: docs/REST_API.md, `GET /v3.0/api/pricing/models`."
+            "description": "List model pricing. Returns a page of the effective per-model prices (USD per million tokens) usage is priced with, each with its `origin` (`default`, `file`, `override`, or `provider`). Works whether or not usage telemetry is on.\n\nOperation id: `listModelPricing`. Status codes: 200, 401. Reference: docs/REST_API.md, `GET /v3.0/api/pricing/models`."
           },
           "response": [
             {
@@ -7470,6 +7817,224 @@
                 }
               ],
               "body": "{\n  \"modelId\": \"qwen3:8b\",\n  \"inputPerMTok\": 0.1,\n  \"cachedInputPerMTok\": 0.02,\n  \"outputPerMTok\": 0.4\n}"
+            }
+          ]
+        },
+        {
+          "name": "Read the pricing source",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v3.0/api/pricing/source",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3.0",
+                "api",
+                "pricing",
+                "source"
+              ]
+            },
+            "description": "Read the pricing source. Returns where usage cost comes from: the configured source (`file` for `pricing.json`, or a provider such as `weathertop`), how fresh its cached prices are, the last refresh attempt and its error, and how many models each layer prices. Reads local files only.\n\nOperation id: `getPricingSource`. Status codes: 200, 401. Reference: docs/REST_API.md, `GET /v3.0/api/pricing/source`."
+          },
+          "response": [
+            {
+              "name": "Example 200",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v3.0/api/pricing/source",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v3.0",
+                    "api",
+                    "pricing",
+                    "source"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"source\": \"weathertop\",\n  \"displayName\": \"Weathertop\",\n  \"known\": true,\n  \"remote\": true,\n  \"usingFallback\": false,\n  \"modelCount\": 212,\n  \"providerModelCount\": 190,\n  \"overrideCount\": 1,\n  \"fetchedUtc\": \"2026-12-22T09:00:00Z\",\n  \"ageHours\": 2.5,\n  \"stale\": false,\n  \"refreshing\": false,\n  \"lastAttemptUtc\": \"2026-12-22T09:00:00Z\",\n  \"lastSuccessUtc\": \"2026-12-22T09:00:00Z\",\n  \"lastError\": null,\n  \"lastErrorCode\": null,\n  \"refreshHours\": 24,\n  \"overridesWin\": true,\n  \"autoRefresh\": true,\n  \"sourceUrl\": \"https://weathertop.info\",\n  \"providers\": [\n    \"openai\",\n    \"anthropic\",\n    \"google\",\n    \"xai\",\n    \"google-vertex\"\n  ],\n  \"fallbackProviders\": [],\n  \"warnings\": [],\n  \"notices\": []\n}"
+            }
+          ]
+        },
+        {
+          "name": "Choose the pricing source",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v3.0/api/pricing/source",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3.0",
+                "api",
+                "pricing",
+                "source"
+              ]
+            },
+            "description": "Choose the pricing source. Saves `pricing.source` in `settings.json` (other settings are untouched) and, when `refresh` is true (the default) and the source is remote, fetches its prices at once. A failed refresh does not undo the switch. 400 when `source` is blank or no provider has that name.\n\nOperation id: `setPricingSource`. Status codes: 200, 400, 401. Reference: docs/REST_API.md, `PUT /v3.0/api/pricing/source`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source\": \"weathertop\",\n  \"refresh\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Example 200",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v3.0/api/pricing/source",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v3.0",
+                    "api",
+                    "pricing",
+                    "source"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"source\": \"weathertop\",\n  \"displayName\": \"Weathertop\",\n  \"known\": true,\n  \"remote\": true,\n  \"usingFallback\": false,\n  \"modelCount\": 212,\n  \"providerModelCount\": 190,\n  \"overrideCount\": 1,\n  \"fetchedUtc\": \"2026-12-22T09:00:00Z\",\n  \"ageHours\": 2.5,\n  \"stale\": false,\n  \"refreshing\": false,\n  \"lastAttemptUtc\": \"2026-12-22T09:00:00Z\",\n  \"lastSuccessUtc\": \"2026-12-22T09:00:00Z\",\n  \"lastError\": null,\n  \"lastErrorCode\": null,\n  \"refreshHours\": 24,\n  \"overridesWin\": true,\n  \"autoRefresh\": true,\n  \"sourceUrl\": \"https://weathertop.info\",\n  \"providers\": [\n    \"openai\",\n    \"anthropic\",\n    \"google\",\n    \"xai\",\n    \"google-vertex\"\n  ],\n  \"fallbackProviders\": [],\n  \"warnings\": [],\n  \"notices\": []\n}"
+            }
+          ]
+        },
+        {
+          "name": "Refresh prices now",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v3.0/api/pricing/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3.0",
+                "api",
+                "pricing",
+                "refresh"
+              ]
+            },
+            "description": "Refresh prices now. Fetches the configured source's prices and caches them. Answers 200 with `success: false` and an `errorCode` when the provider fails; the last good prices stay in use. A `file` source answers `skipped: true`. Sends only provider names, never prompts or usage.\n\nOperation id: `refreshPricing`. Status codes: 200, 401. Reference: docs/REST_API.md, `POST /v3.0/api/pricing/refresh`."
+          },
+          "response": [
+            {
+              "name": "Example 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v3.0/api/pricing/refresh",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v3.0",
+                    "api",
+                    "pricing",
+                    "refresh"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"source\": \"weathertop\",\n  \"success\": true,\n  \"skipped\": false,\n  \"message\": \"Weathertop: 190 model prices cached.\",\n  \"errorCode\": null,\n  \"modelCount\": 190,\n  \"fetchedUtc\": \"2026-12-22T09:00:00Z\",\n  \"warnings\": [],\n  \"fallbackProviders\": []\n}"
+            }
+          ]
+        },
+        {
+          "name": "List pricing providers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v3.0/api/pricing/providers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3.0",
+                "api",
+                "pricing",
+                "providers"
+              ]
+            },
+            "description": "List pricing providers. Returns a page of the registered pricing providers, the configured one marked `active`.\n\nOperation id: `listPricingProviders`. Status codes: 200, 401. Reference: docs/REST_API.md, `GET /v3.0/api/pricing/providers`."
+          },
+          "response": [
+            {
+              "name": "Example 200",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v3.0/api/pricing/providers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v3.0",
+                    "api",
+                    "pricing",
+                    "providers"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"items\": [\n    {\n      \"name\": \"file\",\n      \"displayName\": \"pricing.json\",\n      \"description\": \"Per-model prices you keep in pricing.json, seeded with curated defaults.\",\n      \"remote\": false,\n      \"supportsEstimates\": false,\n      \"active\": false\n    },\n    {\n      \"name\": \"weathertop\",\n      \"displayName\": \"Weathertop\",\n      \"description\": \"Live list prices read hourly from each AI provider's official pricing page (https://weathertop.info).\",\n      \"remote\": true,\n      \"supportsEstimates\": true,\n      \"active\": true\n    }\n  ],\n  \"pageNumber\": 1,\n  \"pageSize\": 25,\n  \"totalCount\": 2,\n  \"totalPages\": 1\n}"
             }
           ]
         },

@@ -21,6 +21,8 @@ namespace Mux.Server.Models
                 Role = message.Role.ToWire(),
                 Content = message.Content ?? string.Empty,
                 DisplayOnly = message.DisplayOnly,
+                Origin = message.Origin,
+                Steering = message.Steering ? true : null,
                 ProviderState = message.ProviderState?.Clone(),
                 Reasoning = string.IsNullOrEmpty(message.Reasoning) ? null : message.Reasoning,
                 ToolCalls = message.ToolCalls == null || message.ToolCalls.Count == 0
@@ -47,6 +49,8 @@ namespace Mux.Server.Models
                 Role = RoleEnumExtensions.ParseRole(dto.Role),
                 Content = dto.Content ?? string.Empty,
                 DisplayOnly = dto.DisplayOnly,
+                Origin = string.IsNullOrWhiteSpace(dto.Origin) ? null : dto.Origin.Trim(),
+                Steering = dto.Steering == true,
                 ProviderState = dto.ProviderState?.Clone(),
                 Reasoning = string.IsNullOrEmpty(dto.Reasoning) ? null : dto.Reasoning,
                 ToolCalls = dto.ToolCalls == null || dto.ToolCalls.Count == 0

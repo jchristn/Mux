@@ -3,7 +3,8 @@ export const workspaceSkills = {
   skills: {
     title: 'Skills',
     packsTitle: 'Skill packs',
-    subtitle: 'Procedures mux can follow. Turn them on or off, change their category, write your own, or install packs.',
+    subtitle:
+      'Procedures mux can follow. Turn them on or off, change their category, write your own, or install packs.',
     tabSkills: 'Skills',
     tabPacks: 'Packs',
     add: 'Add skill',
@@ -55,7 +56,8 @@ export const workspaceSkills = {
     installAllTitle: 'Install every skill in {{name}}?',
     installAllBody: 'Skills already installed are left alone unless you reinstall them.',
     removeAllTitle: 'Remove every skill of {{name}}?',
-    removeAllBody: 'Skills installed from this pack are removed. Skills you edited are kept unless you remove them anyway.',
+    removeAllBody:
+      'Skills installed from this pack are removed. Skills you edited are kept unless you remove them anyway.',
     forceInstall: 'Reinstall skills that are already installed',
     forceRemove: 'Also remove skills you edited',
     packInstalledToast_one: 'Installed {{count, number}} skill.',

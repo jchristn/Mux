@@ -84,8 +84,9 @@ test('IME composition and modifier shortcuts are left alone', () => {
     input.dispatchEvent({ type: 'compositionend' }); assert.equal(list.hidden, false);
 });
 test('VS Code completion aliases exactly cover its local slash dispatcher', () => {
+    const html = fs.readFileSync(path.join(root, 'src', 'chat', 'chatHtml.ts'), 'utf8');
     const source = fs.readFileSync(path.join(root, 'src', 'chat', 'ChatViewProvider.ts'), 'utf8');
-    const aliases = JSON.parse(source.match(/const CHAT_SLASH_COMMANDS = (\[[^;]+\]);/)![1]) as string[];
+    const aliases = JSON.parse(html.match(/const CHAT_SLASH_COMMANDS = (\[[^;]+\]);/)![1]) as string[];
     const handler = source.slice(source.indexOf('private async handleSlash'), source.indexOf('private postHelp'));
     const supported = [...handler.matchAll(/case '\/([^']+)':/g)].map(match => match[1]);
     assert.deepEqual(aliases.slice().sort(), supported.slice().sort());

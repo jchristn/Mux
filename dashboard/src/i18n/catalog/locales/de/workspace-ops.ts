@@ -22,7 +22,8 @@ export const workspaceOps = {
     pruneHint: 'Die Einträge von Worktrees entfernen, deren Ordner nicht mehr existiert.',
     pruned_one: '{{count, number}} Worktree bereinigt.',
     pruned_other: '{{count, number}} Worktrees bereinigt.',
-    deleteBody: 'Der Worktree-Ordner wird entfernt. Sein Branch wird ebenfalls gelöscht, sofern Sie ihn nicht behalten.',
+    deleteBody:
+      'Der Worktree-Ordner wird entfernt. Sein Branch wird ebenfalls gelöscht, sofern Sie ihn nicht behalten.',
     force: 'Auch mit nicht committeten Änderungen entfernen',
     forceHint: 'Nicht committete Änderungen im Worktree gehen verloren.',
     keepBranch: 'Branch behalten',

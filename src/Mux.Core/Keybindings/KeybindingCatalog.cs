@@ -6,7 +6,7 @@ namespace Mux.Core.Keybindings
     /// <summary>
     /// The default, front-end-agnostic list of bindable commands and their shipped chords. The ids and default
     /// chords mirror the TUI's command catalog (<c>MuxCommandCatalog</c>) so that overrides persisted to
-    /// <c>keybindings.json</c> apply identically in the terminal and desktop front ends. This is data only — it
+    /// <c>keybindings.json</c> apply identically in the terminal and desktop front ends. This is data only, it
     /// carries no handlers and no UI dependency, which keeps it in <c>Mux.Core</c> where the desktop and the REST API share it.
     /// </summary>
     public static class KeybindingCatalog
@@ -51,6 +51,7 @@ namespace Mux.Core.Keybindings
                 new KeybindingCommand("mux.undo", "Undo last turn's changes", "Session", null),
                 new KeybindingCommand("mux.redo", "Redo undone changes", "Session", null),
                 new KeybindingCommand("mux.queue", "Edit queue", "Session", "ctrl+g"),
+                new KeybindingCommand("mux.steer", "Send into the running turn (steer)", "Session", "ctrl+enter"),
                 new KeybindingCommand("mux.sessions", "Sessions", "Session", null),
                 new KeybindingCommand("mux.compact", "Compact conversation", "Session", null),
                 new KeybindingCommand("mux.endpoint", "Endpoints / models", "Model", "ctrl+e"),

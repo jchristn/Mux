@@ -4,7 +4,8 @@
  */
 export const settingsFields = {
   defaultApprovalPolicy: 'الموافقة الافتراضية على الأدوات',
-  defaultApprovalPolicy_hint: 'ما تفعله عملية التشغيل عندما يطلب النموذج استخدام أداة، ما لم تحدد عملية التشغيل خلاف ذلك.',
+  defaultApprovalPolicy_hint:
+    'ما تفعله عملية التشغيل عندما يطلب النموذج استخدام أداة، ما لم تحدد عملية التشغيل خلاف ذلك.',
   toolAutoApproveSeconds: 'العد التنازلي للموافقة التلقائية (بالثواني)',
   toolAutoApproveSeconds_hint:
     'الثواني التي قد يعدّها العميل تنازليًا قبل الموافقة على أداة تطلب الإذن، و0 يوقف العد التنازلي.',
@@ -37,8 +38,7 @@ export const settingsFields = {
   showBoundaryLines: 'إظهار خطوط الفصل في الطرفية',
   showBoundaryLines_hint: 'رسم خط بين الأدوار في تطبيق الطرفية.',
   systemPromptPath: 'ملف موجّه نظام مخصص',
-  systemPromptPath_hint:
-    'مسار ملف يستبدل موجّه النظام المضمّن، اتركه فارغًا لاستخدام الموجّه المضمّن.',
+  systemPromptPath_hint: 'مسار ملف يستبدل موجّه النظام المضمّن، اتركه فارغًا لاستخدام الموجّه المضمّن.',
   setupCompleted: 'اكتمل الإعداد',
   setupCompleted_hint: 'أوقف هذا الخيار لعرض معالج الإعداد مرة أخرى.',
   skillsEnabled: 'تحميل المهارات',
@@ -69,6 +69,17 @@ export const settingsFields = {
   backgroundProcessMaxConcurrent_hint: 'عمليات الخلفية التي يمكن تشغيلها في وقت واحد.',
   backgroundProcessOutputBytes: 'المخرجات المحفوظة لكل عملية خلفية (بالبايت)',
   backgroundProcessOutputBytes_hint: 'تُحذف المخرجات الأقدم عندما تكتب العملية أكثر من ذلك.',
+  verify_command: 'أمر التحقق',
+  verify_command_hint: 'يعمل بعد تشغيل غيّر ملفات، مثل dotnet test. يُعاد الفشل إلى النموذج. تركه فارغًا يوقف التحقق.',
+  verify_maxAttempts: 'محاولات التحقق لكل تشغيل',
+  verify_maxAttempts_hint: 'عدد مرات إعادة التحقق الفاشل إلى النموذج في تشغيل واحد. القيمة 0 تكتفي بالإبلاغ عنه.',
+  verify_timeoutMs: 'مهلة التحقق (مللي ثانية)',
+  verify_timeoutMs_hint: 'المدة التي يمكن أن يعمل فيها أمر التحقق قبل إيقافه.',
+  verify_outputBytes: 'مخرجات التحقق المحفوظة (أحرف)',
+  verify_outputBytes_hint: 'نهاية المخرجات التي تُسلَّم إلى النموذج عند فشل التحقق.',
+  update_autoCheck: 'البحث عن تحديثات',
+  update_autoCheck_hint:
+    'متى يبحث mux عن إصدار جديد مرة يوميًا: auto (تثبيتات السطر الواحد فقط) أو on أو off. يوقفه MUX_NO_UPDATE=1. لا يثبّت mux شيئًا إلا عند تشغيل mux update.',
   context_largeFileMode: 'الملفات الكبيرة',
   context_largeFileMode_hint: 'ما يحدث عندما يكون الملف أكبر من أن يُضمَّن كاملًا.',
   context_inlineThresholdBytes: 'أكبر ملف يُضمَّن كاملًا (بالبايت)',

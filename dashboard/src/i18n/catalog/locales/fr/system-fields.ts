@@ -71,6 +71,19 @@ export const settingsFields = {
   backgroundProcessMaxConcurrent_hint: "Les processus en arrière-plan qui peuvent s'exécuter simultanément.",
   backgroundProcessOutputBytes: 'Sortie conservée par processus en arrière-plan (octets)',
   backgroundProcessOutputBytes_hint: "La sortie la plus ancienne est supprimée dès qu'un processus écrit davantage.",
+  verify_command: 'Commande de vérification',
+  verify_command_hint:
+    'S’exécute après une exécution qui a modifié des fichiers, par exemple dotnet test. Un échec est renvoyé au modèle. Vide désactive la vérification.',
+  verify_maxAttempts: 'Tentatives de vérification par exécution',
+  verify_maxAttempts_hint:
+    'Nombre de fois qu’une vérification en échec est renvoyée au modèle pendant une exécution. 0 la signale seulement.',
+  verify_timeoutMs: 'Délai de vérification (ms)',
+  verify_timeoutMs_hint: 'Durée maximale de la commande de vérification avant son arrêt.',
+  verify_outputBytes: 'Sortie de vérification conservée (caractères)',
+  verify_outputBytes_hint: 'La fin de la sortie transmise au modèle quand la vérification échoue.',
+  update_autoCheck: 'Rechercher des mises à jour',
+  update_autoCheck_hint:
+    'Quand mux cherche une nouvelle version, une fois par jour : auto (installations en une ligne uniquement), on ou off. MUX_NO_UPDATE=1 la désactive. mux n’installe que lorsque vous lancez mux update.',
   context_largeFileMode: 'Fichiers volumineux',
   context_largeFileMode_hint: 'Ce qui se passe quand un fichier est trop volumineux pour être inclus en entier.',
   context_inlineThresholdBytes: 'Plus gros fichier inclus en entier (octets)',

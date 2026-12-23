@@ -5,6 +5,7 @@ namespace Mux.Server.Routes
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
+    using Mux.Core.Agent;
     using Mux.Core.Enums;
     using Mux.Core.Models;
     using Mux.Core.Runs;
@@ -50,6 +51,7 @@ namespace Mux.Server.Routes
         /// <param name="assistantThinking">The assistant reasoning, or empty.</param>
         /// <param name="stats">The turn's timing and token statistics.</param>
         /// <param name="completedConversation">The agent loop's final conversation: the turn's messages are taken from it (the whole history for native xAI sessions).</param>
+        /// <param name="steered">The steering messages the turn delivered, inserted after the prompt when the turn is saved as prompt and answer. Null inserts none.</param>
         /// <returns>A task that completes when the turn is saved (or skipped).</returns>
         internal async Task PersistTurnAsync(
             string sessionId,
@@ -60,7 +62,8 @@ namespace Mux.Server.Routes
             string assistantText,
             string assistantThinking,
             ChatStats stats,
-            IReadOnlyList<ConversationMessage>? completedConversation = null)
+            IReadOnlyList<ConversationMessage>? completedConversation = null,
+            IReadOnlyList<RunSteeredEvent>? steered = null)
         {
             if (_SessionStore == null || string.IsNullOrWhiteSpace(sessionId))
             {
@@ -97,6 +100,10 @@ namespace Mux.Server.Routes
                         }
                     }
                 };
+
+                // Steering the turn delivered sits between the prompt and the answer, marked as steering. The paths below
+                // that keep the run's own messages already carry it.
+                SteeringDelivery.InsertAfterPrompt(updated, prior.Count, steered);
 
                 if (endpoint.AdapterType == AdapterTypeEnum.XAi && completedConversation != null && completedConversation.Count > 0)
                 {
@@ -179,7 +186,7 @@ namespace Mux.Server.Routes
             for (int i = conversation.Count - 1; i >= 0; i--)
             {
                 ConversationMessage message = conversation[i];
-                if (message.Role != RoleEnum.User || !string.Equals(message.Content, prompt, StringComparison.Ordinal)) continue;
+                if (message.Role != RoleEnum.User || message.Steering || !string.Equals(message.Content, prompt, StringComparison.Ordinal)) continue;
                 List<ConversationMessage> turn = new List<ConversationMessage>();
                 for (int j = i; j < conversation.Count; j++)
                 {
@@ -203,9 +210,11 @@ namespace Mux.Server.Routes
             try
             {
                 bool ignoreCert = false;
-                try { ignoreCert = SettingsLoader.LoadSettings().IgnoreCertErrors; } catch (Exception) { }
+                MuxSettings? settings = null;
+                try { settings = SettingsLoader.LoadSettings(); ignoreCert = settings.IgnoreCertErrors; } catch (Exception) { }
 
-                string? title = await SessionTitleGenerator.GenerateAsync(endpoint, history, ignoreCert, token).ConfigureAwait(false);
+                EndpointConfig titleEndpoint = Mux.Core.Endpoints.Routing.RoutingRuntime.ResolveSideCall(settings, Mux.Core.Endpoints.Routing.RoutingCallKinds.Title, endpoint);
+                string? title = await SessionTitleGenerator.GenerateAsync(titleEndpoint, history, ignoreCert, token).ConfigureAwait(false);
                 if (string.IsNullOrWhiteSpace(title))
                 {
                     return;

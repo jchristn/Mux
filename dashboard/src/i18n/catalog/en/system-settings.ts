@@ -25,6 +25,8 @@ export const systemSettings = {
     groupConversation: 'Conversation and context',
     groupSkills: 'Skills',
     groupProcesses: 'Background processes',
+    groupVerify: 'Verify command',
+    groupUpdate: 'Updates',
     groupOther: 'Other',
     cloudConnection: 'Connection settings',
     fields: settingsFields,

@@ -52,7 +52,8 @@ export const hooks = {
     "Comandi eseguiti fuori processo quando si verifica un evento di sessione. Il payload dell'evento arriva su stdin.",
   add: 'Aggiungi hook',
   empty: 'Ancora nessun hook',
-  emptyBody: "Esegui uno script quando inizia una sessione, prima dell'esecuzione di uno strumento o quando viene inviato un prompt.",
+  emptyBody:
+    "Esegui uno script quando inizia una sessione, prima dell'esecuzione di uno strumento o quando viene inviato un prompt.",
   colName: 'Nome',
   colEvent: 'Evento',
   colMatcher: 'Strumenti',
@@ -93,7 +94,7 @@ export const hooks = {
   timeoutInvalid: 'Inserisci un numero intero di millisecondi, pari o superiore a 1.',
   blocking: 'Bloccante',
   blockingHint:
-    "Un codice di uscita diverso da zero annulla il prompt o la chiamata allo strumento. Ignorato per gli altri eventi.",
+    'Un codice di uscita diverso da zero annulla il prompt o la chiamata allo strumento. Ignorato per gli altri eventi.',
 };
 
 export const commands = {

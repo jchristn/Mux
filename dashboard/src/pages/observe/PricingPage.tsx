@@ -16,7 +16,8 @@ import { useRecordModals } from '../../hooks/useRecordModals';
 import { useServerTable } from '../../hooks/useServerTable';
 import { useLocale } from '../../i18n/runtime';
 import { formatNumber } from '../../lib/format';
-import { toPricingBody, toPricingForm, validatePricing, type PricingForm } from './pricingModel';
+import { PricingSourceBar } from './PricingSourceBar';
+import { originKey, toPricingBody, toPricingForm, validatePricing, type PricingForm } from './pricingModel';
 
 /** US dollars per million tokens, with up to four decimals. */
 export function usd(locale: string, value: number): string {
@@ -71,11 +72,25 @@ export function PricingPage() {
       className: 'num',
       render: (p) => usd(locale, p.outputPerMTok),
     },
+    {
+      id: 'origin',
+      header: t('pricing.colOrigin'),
+      render: (p) => {
+        const key = originKey(p.origin);
+        if (!key) return null;
+        return (
+          <span className={p.origin === 'provider' ? 'pill pill-info' : 'pill'} title={p.upstream ?? undefined}>
+            {t(key)}
+          </span>
+        );
+      },
+    },
   ];
 
   return (
     <div className="page">
       <PageHeader title={t('pricing.title')} subtitle={t('pricing.subtitle')} />
+      <PricingSourceBar onChanged={() => void list.reload()} />
       <DataTable
         tableId="pricing"
         caption={t('pricing.title')}
@@ -143,6 +158,11 @@ export function PricingPage() {
                 { label: t('pricing.colInput'), value: usd(locale, modal.record.inputPerMTok) },
                 { label: t('pricing.colCached'), value: usd(locale, modal.record.cachedInputPerMTok) },
                 { label: t('pricing.colOutput'), value: usd(locale, modal.record.outputPerMTok) },
+                {
+                  label: t('pricing.colOrigin'),
+                  value: originKey(modal.record.origin) ? t(originKey(modal.record.origin)!) : '',
+                },
+                { label: t('pricing.upstream'), value: modal.record.upstream ?? '' },
               ],
             },
           ]}

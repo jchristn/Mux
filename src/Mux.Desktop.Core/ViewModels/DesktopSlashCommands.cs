@@ -13,10 +13,10 @@ namespace Mux.Desktop.ViewModels
             "mcps", "prompt", "prompts", "skill", "skills", "subagent",
             "subagents", "agents", "commands", "palette", "pricing", "search",
             "websearch", "plugin", "plugins", "hooks", "keys", "keybindings",
-            "shortcuts", "undo", "redo", "effort", "compact", "new",
+            "shortcuts", "undo", "redo", "retry", "effort", "compact", "new",
             "label", "labels", "tag", "tags", "help", "?",
             "menu", "trust", "instructions", "memory", "memories", "plan",
-            "worktrees", "processes", "ps"
+            "worktrees", "processes", "ps", "permissions", "approval-rules", "routing"
         };
     }
 }

@@ -44,8 +44,7 @@ export const systemTools = {
   },
   explorer: {
     title: 'API-Explorer',
-    subtitle:
-      'Führen Sie jede Route dieses Servers mit Ihrer Sitzung aus. Erzeugt aus dem aktuellen OpenAPI-Dokument.',
+    subtitle: 'Führen Sie jede Route dieses Servers mit Ihrer Sitzung aus. Erzeugt aus dem aktuellen OpenAPI-Dokument.',
     noSpec: 'Dieser Server hat kein /openapi.json geliefert, daher hat der Explorer nichts anzuzeigen.',
     untagged: 'Sonstige',
     operations: 'Operationen',
@@ -121,8 +120,7 @@ export const systemTools = {
       'Schalten Sie auf Ihrem ersten Rechner die Endpunkt-Synchronisierung ein und wählen Sie eine Passphrase. Sie kann nicht wiederhergestellt werden, bewahren Sie sie also sicher auf. Der Rechner lädt seine Endpunkte hoch.',
     step2:
       'Schalten Sie auf jedem weiteren Rechner die Synchronisierung ein und geben Sie die Passphrase ein, oder entsperren Sie ihn von Ihrem Telefon aus. Prüfen Sie die Vorschau der Änderungen und bestätigen Sie dann.',
-    step3:
-      'Ab dann erscheint ein auf einem Rechner hinzugefügter Endpunkt innerhalb weniger Sekunden auf den anderen.',
+    step3: 'Ab dann erscheint ein auf einem Rechner hinzugefügter Endpunkt innerhalb weniger Sekunden auf den anderen.',
     step4:
       'Änderungen auf einem beliebigen Rechner erreichen die übrigen, und jeder Rechner protokolliert, was sich wo geändert hat.',
     privacy:

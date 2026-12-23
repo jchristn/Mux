@@ -69,6 +69,18 @@ export const settingsFields = {
   backgroundProcessMaxConcurrent_hint: '同時に実行できるバックグラウンドプロセスの数。',
   backgroundProcessOutputBytes: 'バックグラウンドプロセスごとに保持する出力（バイト）',
   backgroundProcessOutputBytes_hint: 'プロセスの出力がこれを超えると、古い出力は破棄されます。',
+  verify_command: '検証コマンド',
+  verify_command_hint:
+    'ファイルを変更した実行の後に実行されます（例: dotnet test）。失敗はモデルに戻されます。空にすると検証はオフになります。',
+  verify_maxAttempts: '実行ごとの検証回数',
+  verify_maxAttempts_hint: '1 回の実行で失敗した検証をモデルに戻す回数。0 は報告のみです。',
+  verify_timeoutMs: '検証のタイムアウト（ミリ秒）',
+  verify_timeoutMs_hint: '検証コマンドが停止されるまで実行できる時間。',
+  verify_outputBytes: '保持する検証出力（文字）',
+  verify_outputBytes_hint: '検証が失敗したときにモデルに渡す出力の末尾。',
+  update_autoCheck: 'アップデートの確認',
+  update_autoCheck_hint:
+    'mux が 1 日 1 回新しいリリースを探すタイミング: auto（ワンライナーでのインストールのみ）、on、off。MUX_NO_UPDATE=1 で無効になります。mux がインストールするのは mux update を実行したときだけです。',
   context_largeFileMode: '大きなファイル',
   context_largeFileMode_hint: 'ファイルが大きすぎて全体を含められない場合の扱い。',
   context_inlineThresholdBytes: '全体を含めるファイルの最大サイズ（バイト）',

@@ -87,5 +87,43 @@ namespace Mux.Server.Documentation
             .WithResponse(200, Ok("SettingsDto"))
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
+
+        /// <summary>Metadata for <c>GET /v3.0/api/settings/approval-rules</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> ApprovalRulesGet = m => Sec(Init(m, ApiDocTags.Settings,
+            "Read approval rules",
+            "The user's approval rules (`approvalRules` in settings.json) in order, plus the rules of the project containing `workingDirectory` (`.mux/settings.json`, read-only here). Rules match tool calls by tool name and an optional subject glob and allow, ask, or deny them; the last match wins and a hard deny always wins. Project allow rules apply only when the project is trusted (`applied` is false otherwise).",
+            operationId: "getApprovalRules"))
+            .WithParameter(Query("workingDirectory", "A directory inside the project whose rules to include. Defaults to the server's current directory.", false, M.String()))
+            .WithResponse(200, Ok("ApprovalRulesDto"))
+            .WithResponse(400, BadRequest())
+            .WithResponse(401, Unauthorized());
+
+        /// <summary>Metadata for <c>PUT /v3.0/api/settings/approval-rules</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> ApprovalRulesPut = m => Sec(Init(m, ApiDocTags.Settings,
+            "Replace approval rules",
+            "Replaces the user's approval rules with `rules`, in order. Every rule is validated first (action `allow`, `ask`, or `deny`; `hard` only on deny; patterns without control characters, at most 2048 characters; at most 500 rules) and nothing is written when any is invalid. Applies to the next tool call of every surface.",
+            operationId: "putApprovalRules"))
+            .WithRequestBody(Body("ApprovalRulesRequest", "The new rules."))
+            .WithResponse(200, Ok("ApprovalRulesDto"))
+            .WithResponse(400, BadRequest())
+            .WithResponse(401, Unauthorized());
+
+        /// <summary>Metadata for <c>GET /v3.0/api/settings/routing</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> RoutingGet = m => Sec(Init(m, ApiDocTags.Settings,
+            "Read model routing",
+            "The routing profiles from routing.json and the active one, the configured endpoint names a rule can route to, the spend caps (`limits` in settings.json), today's recorded spend, and warnings (rules after a catch-all, rules naming endpoints that are not configured, profiles without a catch-all). For each model call the first rule whose `when` conditions all hold picks the endpoint; with no match the run's own endpoint is used.",
+            operationId: "getRoutingSettings"))
+            .WithResponse(200, Ok("RoutingSettingsDto"))
+            .WithResponse(401, Unauthorized());
+
+        /// <summary>Metadata for <c>PUT /v3.0/api/settings/routing</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> RoutingPut = m => Sec(Init(m, ApiDocTags.Settings,
+            "Replace model routing",
+            "Replaces routing.json with `profiles` and `activeProfile` (null turns routing off). Every profile is validated first (unique names; each rule needs an `endpoint`; `mode` is `plan` or `normal`; `callKind` is `main`, `compaction`, `summary`, or `title`; `subagent` is a valid glob; `activeProfile` names a profile) and nothing is written when any is invalid. A rule naming an endpoint that is not configured is allowed (a warning) and falls back to the run's own endpoint. Applies to the next run of every surface.",
+            operationId: "putRoutingSettings"))
+            .WithRequestBody(Body("RoutingSettingsRequest", "The new routing configuration."))
+            .WithResponse(200, Ok("RoutingSettingsDto"))
+            .WithResponse(400, BadRequest())
+            .WithResponse(401, Unauthorized());
     }
 }

@@ -71,7 +71,8 @@ export const endpoints = {
     temperature: 'Temperatura',
     temperatureHint: 'Más baja es más precisa y repetible; más alta, más variada. De 0 a 2.',
     contextWindow: 'Ventana de contexto',
-    contextWindowHint: 'El tamaño de contexto del modelo en tokens. mux compacta la conversación antes de que se llene.',
+    contextWindowHint:
+      'El tamaño de contexto del modelo en tokens. mux compacta la conversación antes de que se llene.',
     timeout: 'Tiempo de espera (ms)',
     timeoutHint: 'Cuánto esperar al servidor antes de que una solicitud falle.',
     isDefault: 'Endpoint predeterminado',
@@ -107,8 +108,7 @@ export const endpoints = {
     apiVersion: 'Versión de la API',
     apiVersionHint: 'La versión de la API de Azure OpenAI, por ejemplo 2024-10-21.',
     headers: 'Encabezados',
-    headersHint:
-      'Se envían con cada solicitud. Un encabezado guardado conserva su valor si dejas el valor vacío.',
+    headersHint: 'Se envían con cada solicitud. Un encabezado guardado conserva su valor si dejas el valor vacío.',
     headerName: 'Nombre del encabezado',
     headerValue: 'Valor del encabezado',
     headerValueSet: 'Guardado (sin cambios)',

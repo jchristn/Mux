@@ -131,6 +131,78 @@ namespace Mux.Server.Documentation
                 ["providers"] = Parr(Ref("SearchProviderDto"), "The providers, in order."),
                 ["providerTypes"] = Parr(Pstr("A provider type."), "Supported provider types (read only).")
             }, new Dictionary<string, object?> { ["enabled"] = true, ["allowFallback"] = true });
+
+            s["ApprovalRuleDto"] = Obj(new Dictionary<string, M>
+            {
+                ["tool"] = Pstr("Tool name or glob (`*`, `?`, `|` between alternatives), for example `run_process`, `*_file`, or `github.*`."),
+                ["pattern"] = PstrNullable("Optional glob over the call's subject: the command line (`run_process`, `process_start`), the path relative to the working directory (file tools), the host (`web_retrieve`), the pattern, query, or subagent name, or the compact JSON arguments (other and MCP tools). Null matches every call."),
+                ["action"] = Pstr("`allow`, `ask`, or `deny`."),
+                ["hard"] = Pbool("Deny rules only: wins over every other rule and over auto-approve."),
+                ["description"] = PstrNullable("Optional note."),
+                ["source"] = Pstr("`user` or `project` (read only)."),
+                ["applied"] = Pbool("False for a project allow rule skipped because the project is not trusted (read only).")
+            }, new Dictionary<string, object?> { ["tool"] = "run_process", ["pattern"] = "dotnet test *", ["action"] = "allow", ["hard"] = false, ["description"] = null, ["source"] = "user", ["applied"] = true }, new List<string> { "tool", "action" });
+
+            s["ApprovalRulesDto"] = Obj(new Dictionary<string, M>
+            {
+                ["rules"] = Parr(Ref("ApprovalRuleDto"), "The user's rules, in order; the last match wins."),
+                ["projectRules"] = Parr(Ref("ApprovalRuleDto"), "The project's rules from .mux/settings.json, in order (read only)."),
+                ["projectRoot"] = Pstr("The project root, or empty."),
+                ["projectFile"] = Pstr("The project settings file path, or empty."),
+                ["projectTrusted"] = Pbool("Whether the project is trusted, so its allow rules apply."),
+                ["warnings"] = Parr(Pstr("A note."), "Skipped rules and unreadable files.")
+            }, new Dictionary<string, object?> { ["rules"] = new List<object?>(), ["projectRules"] = new List<object?>(), ["projectRoot"] = "/src/app", ["projectFile"] = "/src/app/.mux/settings.json", ["projectTrusted"] = false, ["warnings"] = new List<object?>() });
+
+            s["ApprovalRulesRequest"] = Obj(new Dictionary<string, M>
+            {
+                ["rules"] = ParrNullable(Ref("ApprovalRuleDto"), "The new rules, in order. Required: null or missing answers 400; an empty list removes every rule.")
+            }, new Dictionary<string, object?> { ["rules"] = new List<object?> { new Dictionary<string, object?> { ["tool"] = "run_process", ["pattern"] = "dotnet test *", ["action"] = "allow" } } }, new List<string> { "rules" });
+
+            s["RoutingCondition"] = Obj(new Dictionary<string, M>
+            {
+                ["mode"] = PstrNullable("`plan` or `normal`; null matches both."),
+                ["subagent"] = PstrNullable("Glob over the subagent name (`*`, `?`, `|`); matches only calls inside a subagent. Null matches every call."),
+                ["callKind"] = PstrNullable("`main`, `compaction`, `summary`, or `title`; null matches every kind."),
+                ["contextAbovePercent"] = PintNullable("Matches when more than this percent (1 to 100) of the usable context window is in use."),
+                ["spendTodayAboveUsd"] = PnumNullable("Matches when today's spend is above this many US dollars.")
+            }, new Dictionary<string, object?> { ["callKind"] = "compaction" }, null, "The conditions of a routing rule; every set condition must hold. Empty matches every call (a catch-all).");
+
+            s["RoutingRule"] = Obj(new Dictionary<string, M>
+            {
+                ["name"] = PstrNullable("Optional label, recorded on route notices and usage records; otherwise `rule N`."),
+                ["when"] = Nullable(Ref("RoutingCondition")),
+                ["endpoint"] = Pstr("The endpoint name from endpoints.json the call goes to.")
+            }, new Dictionary<string, object?> { ["name"] = "cheap compaction", ["when"] = new Dictionary<string, object?> { ["callKind"] = "compaction" }, ["endpoint"] = "haiku" }, new List<string> { "endpoint" });
+
+            s["RoutingProfile"] = Obj(new Dictionary<string, M>
+            {
+                ["name"] = Pstr("The profile name, unique (case ignored)."),
+                ["description"] = PstrNullable("Optional note."),
+                ["rules"] = Parr(Ref("RoutingRule"), "The rules in order; the first match wins.")
+            }, new Dictionary<string, object?> { ["name"] = "frugal", ["rules"] = new List<object?>() }, new List<string> { "name" });
+
+            s["LimitsSettings"] = Obj(new Dictionary<string, M>
+            {
+                ["maxRunUsd"] = PnumNullable("Per-run spend cap in US dollars; null (the default) is off."),
+                ["maxDailyUsd"] = PnumNullable("Daily spend cap in US dollars (local calendar day); null (the default) is off.")
+            }, new Dictionary<string, object?> { ["maxRunUsd"] = 2.5, ["maxDailyUsd"] = 20.0 });
+
+            s["RoutingSettingsDto"] = Obj(new Dictionary<string, M>
+            {
+                ["activeProfile"] = PstrNullable("The active profile, or null when routing is off."),
+                ["profiles"] = Parr(Ref("RoutingProfile"), "The profiles, in order."),
+                ["endpoints"] = Parr(Pstr("An endpoint name."), "Configured endpoint names a rule can route to (read only)."),
+                ["callKinds"] = Parr(Pstr("A call kind."), "Call kinds a rule can name (read only)."),
+                ["limits"] = Ref("LimitsSettings"),
+                ["spendTodayUsd"] = Pnum("Today's recorded spend in US dollars (read only)."),
+                ["warnings"] = Parr(Pstr("A note."), "Unreachable rules, unconfigured endpoints, profiles without a catch-all.")
+            }, new Dictionary<string, object?> { ["activeProfile"] = "frugal", ["profiles"] = new List<object?>(), ["endpoints"] = new List<object?> { "sonnet", "haiku" }, ["callKinds"] = new List<object?> { "main", "compaction", "summary", "title" }, ["spendTodayUsd"] = 1.42, ["warnings"] = new List<object?>() });
+
+            s["RoutingSettingsRequest"] = Obj(new Dictionary<string, M>
+            {
+                ["activeProfile"] = PstrNullable("The profile to make active, or null to turn routing off."),
+                ["profiles"] = ParrNullable(Ref("RoutingProfile"), "The profiles, in order. Required: null or missing answers 400; an empty list removes every profile.")
+            }, new Dictionary<string, object?> { ["activeProfile"] = "frugal", ["profiles"] = new List<object?> { new Dictionary<string, object?> { ["name"] = "frugal", ["rules"] = new List<object?> { new Dictionary<string, object?> { ["when"] = new Dictionary<string, object?> { ["callKind"] = "compaction" }, ["endpoint"] = "haiku" }, new Dictionary<string, object?> { ["endpoint"] = "sonnet" } } } } }, new List<string> { "profiles" });
         }
     }
 }

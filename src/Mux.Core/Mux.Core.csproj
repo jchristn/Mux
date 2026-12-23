@@ -3,7 +3,7 @@
   <PropertyGroup>
     <Title>Mux.Core</Title>
     <PackageId>Mux.Core</PackageId>
-    <Description>The mux engine: agent loop with streaming events, built-in tools, MCP client, skills, subagents, session persistence, checkpoints, approval/sandbox governance, and usage telemetry — backend-agnostic across Ollama, OpenAI, Azure, Anthropic, Gemini, Vertex, Bedrock, and any OpenAI-compatible API. Build your own experiences on top of mux.</Description>
+    <Description>The mux engine: agent loop with streaming events, built-in tools, MCP client, skills, subagents, session persistence, checkpoints, approval/sandbox governance, and usage telemetry. Backend-agnostic across Ollama, OpenAI, Azure, Anthropic, Gemini, Vertex, Bedrock, and any OpenAI-compatible API. Build your own experiences on top of mux.</Description>
     <PackageTags>mux;ai;agent;llm;openai;ollama;anthropic;gemini;mcp;coding-agent;tools</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
@@ -49,6 +49,9 @@
     <PackageReference Include="PolyPrompt" Version="4.0.0" />
     <PackageReference Include="PrettyId" Version="2.0.2" />
     <PackageReference Include="Voltaic" Version="2.4.0" />
+    <!-- Ed25519 and BLAKE2b for checking minisign signatures on release SHA256SUMS (mux update). Fully managed, so it
+         works on every runtime the release builds without a native library. -->
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.6.2" />
     <!-- SourceLink is bundled in the .NET SDK; PublishRepositoryUrl/EmbedUntrackedSources
          (in Directory.Build.props) drive the source-linked .snupkg with no extra package. -->
   </ItemGroup>
@@ -63,7 +66,7 @@
     <ProjectReference Include="$(MuxCloudRoot)/src/MuxCloud.Protocol/MuxCloud.Protocol.csproj" />
   </ItemGroup>
   <ItemGroup Condition="!Exists('$(MuxCloudRoot)/src/MuxCloud.Protocol/MuxCloud.Protocol.csproj')">
-    <PackageReference Include="MuxCloud.Protocol" Version="3.0.0" />
+    <PackageReference Include="MuxCloud.Protocol" Version="3.1.0" />
   </ItemGroup>
 
   <ItemGroup>

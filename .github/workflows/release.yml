@@ -10,8 +10,9 @@ name: release
 # Fan out, then fan in: one job per OS builds that OS's installers with its native tools (Mux.Publisher, one
 # channel at a time, no secrets) and uploads them as workflow artifacts; one verify job per OS installs them, runs
 # `mux --version`, and probes `mux serve` health on 127.0.0.1 (scripts/smoke-serve.*); only when every platform has built and verified does the release job create the GitHub
-# Release, with one SHA256SUMS over every asset and notes built from .github/release-install-notes.md plus the
-# changelog section. A failure on any OS publishes nothing.
+# Release, with one SHA256SUMS over every asset (signed into SHA256SUMS.minisig when the MINISIGN_SECRET_KEY secret
+# is set, for mux update) and notes built from .github/release-install-notes.md plus the changelog section. A failure
+# on any OS publishes nothing.
 #
 # Running this workflow by hand (Actions tab, or `gh workflow run release.yml --ref main`) is a dry run: it
 # builds and verifies everything and stops before the release job. release-check.yml calls it the same way on
@@ -195,7 +196,9 @@ jobs:
       # Only the smoke probe scripts are needed from the repository; the installers come from the package job.
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: scripts
+          sparse-checkout: |
+            scripts
+            scripts/install
           sparse-checkout-cone-mode: true
 
       - uses: actions/download-artifact@v7
@@ -278,6 +281,46 @@ jobs:
           "$RUNNER_TEMP/squashfs-root/usr/bin/mux" --version | grep -F "$V"
           echo "Installed the .deb and .rpm, ran mux $V, and checked the AppImage."
 
+      # The one-line installers (scripts/install/install.sh and install.ps1) run against this build's own
+      # portable archives, served on 127.0.0.1 in the GitHub release layout with a SHA256SUMS made here, so a
+      # renamed or missing archive fails before anything is published.
+      - name: One-line installer against this build (macOS and Linux)
+        if: matrix.job != 'windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          rel="$RUNNER_TEMP/fake-release/releases/download/v$V"
+          mkdir -p "$rel"
+          cp dist/mux-"$V"-*.tar.gz "$rel/"
+          (cd "$rel" && sha256sum -- * > SHA256SUMS 2>/dev/null || shasum -a 256 -- * > SHA256SUMS)
+          (cd "$RUNNER_TEMP/fake-release" && python3 -m http.server 18765 --bind 127.0.0.1 >/dev/null 2>&1 &)
+          sleep 2
+          export HOME="$RUNNER_TEMP/one-liner-home"
+          mkdir -p "$HOME"
+          MUX_INSTALL_BASE_URL="http://127.0.0.1:18765/releases" sh scripts/install/install.sh --version "$V"
+          out=$("$HOME/.local/bin/mux" --version); echo "$out"
+          case "$out" in *"$V"*) ;; *) echo "::error::the one-line install did not run mux $V"; exit 1 ;; esac
+
+      - name: One-line installer against this build (Windows)
+        if: matrix.job == 'windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $rel = Join-Path $env:RUNNER_TEMP "fake-release\releases\download\v$env:V"
+          New-Item -ItemType Directory -Force -Path $rel | Out-Null
+          Copy-Item "dist\mux-$env:V-win-*.zip" $rel
+          $lines = Get-ChildItem $rel -Filter *.zip | ForEach-Object { "$((Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLowerInvariant())  $($_.Name)" }
+          [System.IO.File]::WriteAllText((Join-Path $rel 'SHA256SUMS'), (($lines -join "`n") + "`n"))
+          $server = Start-Process -FilePath python -ArgumentList '-m', 'http.server', '18765', '--bind', '127.0.0.1' -WorkingDirectory (Join-Path $env:RUNNER_TEMP 'fake-release') -PassThru -WindowStyle Hidden
+          Start-Sleep -Seconds 2
+          $env:MUX_INSTALL_BASE_URL = 'http://127.0.0.1:18765/releases'
+          $dir = Join-Path $env:RUNNER_TEMP 'mux-cli'
+          & ./scripts/install/install.ps1 -Version $env:V -Dir $dir -NoPath
+          $out = & (Join-Path $dir 'mux.exe') --version
+          Write-Output $out
+          Stop-Process -Id $server.Id -Force
+          if ("$out" -notlike "*$env:V*") { throw "the one-line install did not run mux $env:V" }
+
   release:
     needs: [version, package, verify]
     if: needs.version.outputs.publish == 'true'
@@ -300,8 +343,38 @@ jobs:
           set -euo pipefail
           [ "$GITHUB_REF_NAME" = "v$V" ] || { echo "::error::Tag $GITHUB_REF_NAME does not match v$V"; exit 1; }
           bash .github/scripts/release-notes.sh "$V" > "$RUNNER_TEMP/notes.md"
+          # The one-line installers ship with every release so .../releases/latest/download/install.sh works, and
+          # SHA256SUMS covers them too. usemux.ai serves byte-identical copies (scripts/check-install-scripts.sh).
+          cp scripts/install/install.sh scripts/install/install.ps1 release-assets/
           (cd release-assets && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
-          ls -la release-assets
+
+      - name: Sign SHA256SUMS
+        shell: bash
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: |
+          set -euo pipefail
+          # mux update refuses a release whose SHA256SUMS is not signed by the key built into mux (UpdateTrust.cs,
+          # published in SECURITY.md). The secret is the unencrypted minisign secret key file. Without it the release
+          # still publishes, but one-line installs cannot update to it with mux update.
+          if [ -z "${MINISIGN_SECRET_KEY:-}" ]; then
+            echo "::warning::MINISIGN_SECRET_KEY is not set: SHA256SUMS is not signed, and mux update will refuse this release."
+            exit 0
+          fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq minisign
+          key="$RUNNER_TEMP/minisign.key"
+          trap 'rm -f "$key"' EXIT
+          umask 077
+          printf '%s\n' "$MINISIGN_SECRET_KEY" > "$key"
+          minisign -S -s "$key" -m release-assets/SHA256SUMS -x release-assets/SHA256SUMS.minisig -t "mux $V SHA256SUMS"
+          # Check it with the public key mux trusts, so a secret that does not match fails here, not on users' machines.
+          trusted="$(grep -o 'RWQ[A-Za-z0-9+/=]*' src/Mux.Core/Setup/UpdateTrust.cs | head -n 1)"
+          minisign -V -P "$trusted" -m release-assets/SHA256SUMS -x release-assets/SHA256SUMS.minisig
+          cat release-assets/SHA256SUMS.minisig
+
+      - name: List assets
+        shell: bash
+        run: ls -la release-assets
 
       - name: Create the GitHub Release
         uses: softprops/action-gh-release@v3
@@ -314,6 +387,37 @@ jobs:
           draft: false
           prerelease: ${{ contains(env.V, '-') }}
           make_latest: ${{ !contains(env.V, '-') }}
+
+  one-liner:
+    needs: [version, release]
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      V: ${{ needs.version.outputs.version }}
+    steps:
+      # The published release, installed the way users will: the script from the release itself, no checkout.
+      - name: Install from the published release (macOS and Linux)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/${GITHUB_REPOSITORY}/releases/download/v$V/install.sh" | sh -s -- --version "$V"
+          out=$("$HOME/.local/bin/mux" --version); echo "$out"
+          case "$out" in *"$V"*) ;; *) echo "::error::mux --version did not report $V"; exit 1 ;; esac
+
+      - name: Install from the published release (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:MUX_VERSION = $env:V
+          irm "https://github.com/$env:GITHUB_REPOSITORY/releases/download/v$env:V/install.ps1" | iex
+          $out = & (Join-Path $env:LOCALAPPDATA 'Programs\mux-cli\mux.exe') --version
+          Write-Output $out
+          if ("$out" -notlike "*$env:V*") { throw "mux --version did not report $env:V" }
 
   package-managers:
     needs: [version, release]

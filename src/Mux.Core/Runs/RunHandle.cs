@@ -9,6 +9,7 @@ namespace Mux.Core.Runs
     using System.Threading.Tasks;
     using Mux.Core.Agent;
     using Mux.Core.Interaction;
+    using Mux.Core.Jobs;
     using Mux.Core.Tasks;
 
     /// <summary>
@@ -193,6 +194,13 @@ namespace Mux.Core.Runs
         public bool IsTerminal { get { lock (_Sync) { return _Completed; } } }
 
         /// <summary>
+        /// The run's steering inbox, set by the process that drives the run in this process. Null for a run
+        /// mirrored from another process (a terminal or desktop run published to this hub), which cannot be
+        /// steered from here. The driver closes it when the run ends.
+        /// </summary>
+        public SteeringInbox? Steering { get; set; }
+
+        /// <summary>
         /// Maximum number of frames retained for replay to late subscribers. Minimum 1. Default 512.
         /// </summary>
         public int MaxBufferedEvents
@@ -288,16 +296,17 @@ namespace Mux.Core.Runs
         /// <param name="toolName">The tool name, for display.</param>
         /// <param name="arguments">The tool call arguments (raw JSON text), for display.</param>
         /// <param name="toolAutoApproveSeconds">The client-side auto-approve countdown in seconds (0 for none).</param>
+        /// <param name="matchedRule">The approval rule that asked for this prompt, for display; null when none did.</param>
         /// <returns>A completion source resolved by <see cref="ResolveApproval"/> with the decision.</returns>
         /// <exception cref="ArgumentException">Thrown when <paramref name="toolCallId"/> is null or empty.</exception>
-        public TaskCompletionSource<string> RegisterApproval(string toolCallId, string toolName, string arguments, int toolAutoApproveSeconds)
+        public TaskCompletionSource<string> RegisterApproval(string toolCallId, string toolName, string arguments, int toolAutoApproveSeconds, string? matchedRule = null)
         {
             if (string.IsNullOrEmpty(toolCallId)) throw new ArgumentException("Tool call id is required.", nameof(toolCallId));
 
             TaskCompletionSource<string> source = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
             _Approvals[toolCallId] = source;
             Status = RunStatusEnum.AwaitingApproval;
-            FanOut(BuildApprovalFrame("approval_requested", toolCallId, toolName, arguments, toolAutoApproveSeconds, null), false);
+            FanOut(BuildApprovalFrame("approval_requested", toolCallId, toolName, arguments, toolAutoApproveSeconds, null, matchedRule), false);
             RaiseApprovalRequested(toolCallId, toolName);
             return source;
         }
@@ -667,7 +676,7 @@ namespace Mux.Core.Runs
             return JsonSerializer.Serialize(payload, _FrameJsonOptions);
         }
 
-        private string BuildApprovalFrame(string eventType, string toolCallId, string? toolName, string? arguments, int seconds, string? decision)
+        private string BuildApprovalFrame(string eventType, string toolCallId, string? toolName, string? arguments, int seconds, string? decision, string? matchedRule = null)
         {
             Dictionary<string, object?> payload = FrameHeader(eventType);
             payload["toolCallId"] = toolCallId;
@@ -677,6 +686,8 @@ namespace Mux.Core.Runs
                 payload["toolName"] = toolName ?? string.Empty;
                 payload["arguments"] = arguments ?? string.Empty;
                 payload["toolAutoApproveSeconds"] = seconds < 0 ? 0 : seconds;
+                payload["suggestedPattern"] = Mux.Core.Approvals.Rules.ApprovalPatternSuggester.Suggest(toolName, arguments, null);
+                payload["matchedRule"] = matchedRule;
             }
             else
             {

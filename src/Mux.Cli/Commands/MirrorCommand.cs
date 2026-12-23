@@ -189,7 +189,7 @@ namespace Mux.Cli.Commands
 
         // Renders one canonical envelope frame to the terminal. Returns true when the run reached a terminal
         // state and the mirror should stop.
-        private bool RenderFrame(string frame)
+        internal bool RenderFrame(string frame)
         {
             JsonElement root;
             try
@@ -225,6 +225,10 @@ namespace Mux.Cli.Commands
                 case "tool_call_completed":
                     bool ok = root.TryGetProperty("result", out JsonElement res) && res.TryGetProperty("success", out JsonElement s) && s.ValueKind == JsonValueKind.True;
                     Console.WriteLine("  " + (ok ? "✓" : "✗") + " " + GetString(root, "toolName") + " (" + GetLong(root, "elapsedMs") + "ms)");
+                    return false;
+                case "run_steered":
+                    Console.WriteLine();
+                    Console.WriteLine(Loc.T("tui.events.steered", GetString(root, "text")));
                     return false;
                 case "run_completed":
                     Console.WriteLine();

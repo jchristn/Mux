@@ -94,6 +94,21 @@ namespace Mux.Desktop.Shell
                 case TaskPlanUpdatedEvent plan:
                     RenderTaskPlan(plan);
                     break;
+                case RunSteeredEvent steered:
+                    AddNotice(string.Format(System.Globalization.CultureInfo.CurrentCulture, _Shell.L("main.steered"), steered.Text), isError: false);
+                    break;
+                case VerifyStartedEvent verifyStarted:
+                    AddNotice(string.Format(_Shell.L("main.verifyStarted"), verifyStarted.Command, verifyStarted.Attempt), isError: false);
+                    break;
+                case RouteSelectedEvent routeSelected:
+                    AddNotice(Mux.Desktop.Routing.RoutingEditorModel.RouteNotice(routeSelected), isError: false);
+                    break;
+                case SpendStatusEvent spendStatus when !String.IsNullOrEmpty(spendStatus.UnpricedModel):
+                    AddNotice(Mux.Desktop.Routing.RoutingEditorModel.SpendNotice(spendStatus) ?? String.Empty, isError: false);
+                    break;
+                case VerifyCompletedEvent verifyCompleted:
+                    AddNotice(DesktopVerifyText.Completed(verifyCompleted), isError: !verifyCompleted.Passed);
+                    break;
                 case ToolCallProposedEvent proposed:
                     StopPendingIndicator();
                     AddToolCard(proposed.ToolCall);

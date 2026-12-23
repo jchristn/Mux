@@ -3,7 +3,7 @@
 import type { MuxHttp, RequestBody, RequestOptions } from "../../http.ts";
 import type { Page } from "../../page.ts";
 import type { DeletedCountResponse } from "../models/audit.ts";
-import type { ModelPricingDto, UsageBreakdownRow, UsageBucket, UsageErrorCount, UsageEventRow, UsageFiltersDto, UsageHeatmap, UsageSeries, UsageSummary } from "../models/usage.ts";
+import type { ModelPricingDto, PricingProviderSummary, PricingRefreshResult, PricingSourceRequest, PricingSourceStatus, UsageBreakdownRow, UsageBucket, UsageErrorCount, UsageEventRow, UsageFiltersDto, UsageHeatmap, UsageSeries, UsageSummary } from "../models/usage.ts";
 
 /** Query parameters of `getUsageSummary` (`GET /v3.0/api/usage/summary`). */
 export interface GetUsageSummaryQuery {
@@ -167,6 +167,20 @@ export interface ListModelPricingQuery {
   q?: string;
 }
 
+/** Query parameters of `listPricingProviders` (`GET /v3.0/api/pricing/providers`). */
+export interface ListPricingProvidersQuery {
+  /** One-based page number (default 1). */
+  pageNumber?: number;
+  /** Page size, 1 to 1000 (default 25). */
+  pageSize?: number;
+  /** Sort field: name, displayName. Omitted keeps the natural order. */
+  sortBy?: string;
+  /** `asc` (default) or `desc`. */
+  sortDir?: "asc" | "desc";
+  /** Case-insensitive text search. */
+  q?: string;
+}
+
 /** Query parameters of `listUsageEvents` (`GET /v3.0/api/usage/events`). */
 export interface ListUsageEventsQuery {
   /** Convenience window: `hour`, `day`, `week`, `month`, `quarter` (91 days), `year` (52 weeks), or `all`. */
@@ -308,12 +322,56 @@ export class UsageApi {
   /**
    * List model pricing
    *
-   * Returns a page of per-model prices from `pricing.json` (USD per million tokens). Works whether or not usage telemetry is on.
+   * Returns a page of the effective per-model prices (USD per million tokens) usage is priced with: `pricing.json` when the pricing source is `file`, otherwise the source's cached prices with your `pricing.json` overrides on top. `origin` says where each price came from. Works whether or not usage telemetry is on.
    *
    * `GET /v3.0/api/pricing/models` (operation `listModelPricing`).
    */
   listModelPricing(query?: ListModelPricingQuery, options?: RequestOptions): Promise<Page<ModelPricingDto>> {
     return this.http.request<Page<ModelPricingDto>>({ method: "GET", path: "/v3.0/api/pricing/models", query }, options);
+  }
+
+  /**
+   * Read the pricing source
+   *
+   * Returns where usage cost comes from: the configured source (`file` for `pricing.json`, or a provider such as `weathertop`), how fresh its cached prices are, the last refresh attempt and its error, and how many models each layer prices. Reads local files only.
+   *
+   * `GET /v3.0/api/pricing/source` (operation `getPricingSource`).
+   */
+  getPricingSource(options?: RequestOptions): Promise<PricingSourceStatus> {
+    return this.http.request<PricingSourceStatus>({ method: "GET", path: "/v3.0/api/pricing/source" }, options);
+  }
+
+  /**
+   * Choose the pricing source
+   *
+   * Saves `pricing.source` in `settings.json` (other settings are untouched) and, when `refresh` is true (the default) and the source is remote, fetches its prices at once. A failed refresh does not undo the switch: `pricing.json` applies until a refresh succeeds, and the status says why. 400 when `source` is blank or no provider has that name.
+   *
+   * `PUT /v3.0/api/pricing/source` (operation `setPricingSource`).
+   */
+  setPricingSource(body: RequestBody<PricingSourceRequest>, options?: RequestOptions): Promise<PricingSourceStatus> {
+    return this.http.request<PricingSourceStatus>({ method: "PUT", path: "/v3.0/api/pricing/source", body }, options);
+  }
+
+  /**
+   * Refresh prices now
+   *
+   * Fetches the configured source's prices and caches them. Answers 200 with `success: false` and an `errorCode` when the provider fails; the last good prices stay in use. A `file` source answers `skipped: true`. Sends only provider names to the pricing service, never prompts or usage.
+   *
+   * `POST /v3.0/api/pricing/refresh` (operation `refreshPricing`).
+   */
+  refreshPricing(options?: RequestOptions): Promise<PricingRefreshResult> {
+    return this.http.request<PricingRefreshResult>({ method: "POST", path: "/v3.0/api/pricing/refresh" }, options);
+  }
+
+  /**
+   * List pricing providers
+   *
+   * Returns a page of the registered pricing providers, the configured one marked `active`.
+   *
+   * `GET /v3.0/api/pricing/providers` (operation `listPricingProviders`).
+   */
+  listPricingProviders(query?: ListPricingProvidersQuery, options?: RequestOptions): Promise<Page<PricingProviderSummary>> {
+    return this.http.request<Page<PricingProviderSummary>>({ method: "GET", path: "/v3.0/api/pricing/providers", query }, options);
   }
 
   /**
@@ -352,7 +410,7 @@ export class UsageApi {
   /**
    * Set one model's pricing
    *
-   * Creates or replaces one model's prices. Other models are not touched. Negative prices are refused with 400.
+   * Creates or replaces one model's prices in `pricing.json`. Other models are not touched. With a pricing provider as the source, the entry is an override that wins over the provider's price (unless `pricing.overridesWin` is false). Negative prices are refused with 400.
    *
    * `PUT /v3.0/api/pricing/models/{modelId}` (operation `setModelPricing`).
    */
@@ -363,7 +421,7 @@ export class UsageApi {
   /**
    * Delete one model's pricing
    *
-   * Removes one model's prices and returns them.
+   * Removes one model's entry from `pricing.json` and returns it. With a pricing provider as the source, the model falls back to the provider's price. 404 when `pricing.json` has no entry for the model.
    *
    * `DELETE /v3.0/api/pricing/models/{modelId}` (operation `deleteModelPricing`).
    */

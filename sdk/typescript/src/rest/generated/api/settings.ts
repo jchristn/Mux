@@ -2,7 +2,7 @@
 
 import type { MuxHttp, RequestBody, RequestOptions } from "../../http.ts";
 import type { Page } from "../../page.ts";
-import type { CloudLoginRequestDto, CloudStatus, RestartResponse, SearchProviderDto, SearchSettingsDto, SettingsDto, SettingsFieldsResponse, SettingsUpdateResponse } from "../models/settings.ts";
+import type { ApprovalRulesDto, ApprovalRulesRequest, CloudLoginRequestDto, CloudStatus, RestartResponse, RoutingSettingsDto, RoutingSettingsRequest, SearchProviderDto, SearchSettingsDto, SettingsDto, SettingsFieldsResponse, SettingsUpdateResponse } from "../models/settings.ts";
 
 /** Query parameters of `listSearchProviders` (`GET /v3.0/api/search/providers`). */
 export interface ListSearchProvidersQuery {
@@ -16,6 +16,12 @@ export interface ListSearchProvidersQuery {
   sortDir?: "asc" | "desc";
   /** Case-insensitive text search. */
   q?: string;
+}
+
+/** Query parameters of `getApprovalRules` (`GET /v3.0/api/settings/approval-rules`). */
+export interface GetApprovalRulesQuery {
+  /** A directory inside the project whose rules to include. Defaults to the server's current directory. */
+  workingDirectory?: string;
 }
 
 /** The `Settings` operations of the mux `/v3.0` REST API. */
@@ -135,6 +141,50 @@ export class SettingsApi {
    */
   patchSettings(body: Record<string, unknown>, options?: RequestOptions): Promise<SettingsUpdateResponse> {
     return this.http.request<SettingsUpdateResponse>({ method: "PATCH", path: "/v3.0/api/settings", body }, options);
+  }
+
+  /**
+   * Read approval rules
+   *
+   * The user's approval rules (`approvalRules` in settings.json) in order, plus the rules of the project containing `workingDirectory` (`.mux/settings.json`, read-only here). Rules match tool calls by tool name and an optional subject glob and allow, ask, or deny them; the last match wins and a hard deny always wins. Project allow rules apply only when the project is trusted (`applied` is false otherwise).
+   *
+   * `GET /v3.0/api/settings/approval-rules` (operation `getApprovalRules`).
+   */
+  getApprovalRules(query?: GetApprovalRulesQuery, options?: RequestOptions): Promise<ApprovalRulesDto> {
+    return this.http.request<ApprovalRulesDto>({ method: "GET", path: "/v3.0/api/settings/approval-rules", query }, options);
+  }
+
+  /**
+   * Replace approval rules
+   *
+   * Replaces the user's approval rules with `rules`, in order. Every rule is validated first (action `allow`, `ask`, or `deny`; `hard` only on deny; patterns without control characters, at most 2048 characters; at most 500 rules) and nothing is written when any is invalid. Applies to the next tool call of every surface.
+   *
+   * `PUT /v3.0/api/settings/approval-rules` (operation `putApprovalRules`).
+   */
+  putApprovalRules(body: RequestBody<ApprovalRulesRequest>, options?: RequestOptions): Promise<ApprovalRulesDto> {
+    return this.http.request<ApprovalRulesDto>({ method: "PUT", path: "/v3.0/api/settings/approval-rules", body }, options);
+  }
+
+  /**
+   * Read model routing
+   *
+   * The routing profiles from routing.json and the active one, the configured endpoint names a rule can route to, the spend caps (`limits` in settings.json), today's recorded spend, and warnings (rules after a catch-all, rules naming endpoints that are not configured, profiles without a catch-all). For each model call the first rule whose `when` conditions all hold picks the endpoint; with no match the run's own endpoint is used.
+   *
+   * `GET /v3.0/api/settings/routing` (operation `getRoutingSettings`).
+   */
+  getRoutingSettings(options?: RequestOptions): Promise<RoutingSettingsDto> {
+    return this.http.request<RoutingSettingsDto>({ method: "GET", path: "/v3.0/api/settings/routing" }, options);
+  }
+
+  /**
+   * Replace model routing
+   *
+   * Replaces routing.json with `profiles` and `activeProfile` (null turns routing off). Every profile is validated first (unique names; each rule needs an `endpoint`; `mode` is `plan` or `normal`; `callKind` is `main`, `compaction`, `summary`, or `title`; `subagent` is a valid glob; `activeProfile` names a profile) and nothing is written when any is invalid. A rule naming an endpoint that is not configured is allowed (a warning) and falls back to the run's own endpoint. Applies to the next run of every surface.
+   *
+   * `PUT /v3.0/api/settings/routing` (operation `putRoutingSettings`).
+   */
+  putRoutingSettings(body: RequestBody<RoutingSettingsRequest>, options?: RequestOptions): Promise<RoutingSettingsDto> {
+    return this.http.request<RoutingSettingsDto>({ method: "PUT", path: "/v3.0/api/settings/routing", body }, options);
   }
 
   /**

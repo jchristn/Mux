@@ -23,6 +23,17 @@ namespace Mux.Core.Approvals
         /// <summary>
         /// Approve this call and auto-approve all subsequent calls to the same tool for the session/job.
         /// </summary>
-        AlwaysThisTool = 3
+        AlwaysThisTool = 3,
+
+        /// <summary>
+        /// Approve, and save an allow rule for this tool to the user's settings so later runs approve it too.
+        /// </summary>
+        AlwaysToolSaved = 4,
+
+        /// <summary>
+        /// Approve, and save an allow rule for this tool and <see cref="ApprovalRequest.ChosenPattern"/> (or the
+        /// suggested pattern) to the user's settings.
+        /// </summary>
+        AlwaysPatternSaved = 5
     }
 }

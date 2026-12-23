@@ -9,7 +9,9 @@ namespace Mux.Desktop.Views
     using Avalonia.Layout;
     using Avalonia.Media;
     using Mux.Core.Settings;
+    using Mux.Core.Setup;
     using Mux.Desktop.I18n;
+    using Mux.Desktop.Services;
 
     /// <summary>
     /// The About window. Shows the mux ASCII-art wordmark in the accent color over the app's current theme
@@ -103,6 +105,7 @@ namespace Mux.Desktop.Views
             diagnostics.Children.Add(DiagnosticRow(localization.Get("about.runtime"), RuntimeInformation.FrameworkDescription, localization.Get("about.runtime.tip"), theme));
             diagnostics.Children.Add(DiagnosticRow(localization.Get("about.os"), RuntimeInformation.OSDescription.Trim(), localization.Get("about.os.tip"), theme));
             diagnostics.Children.Add(DiagnosticRow(localization.Get("about.architecture"), RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant(), localization.Get("about.architecture.tip"), theme));
+            diagnostics.Children.Add(DiagnosticRow(localization.Get("about.update"), CachedUpdateLine(localization), localization.Get("about.update.tip"), theme));
             panel.Children.Add(diagnostics);
 
             panel.Children.Add(new TextBlock
@@ -134,6 +137,13 @@ namespace Mux.Desktop.Views
                 };
                 Opened += (object? sender, EventArgs args) => timer.Start();
             }
+        }
+
+        private static string CachedUpdateLine(ILocalizationService localization)
+        {
+            // From the last check (no network); Help, Check for Updates checks now.
+            try { return UpdatePrompt.For(UpdateNotifier.ForCurrentProcess().Cached(), localization).AboutLine; }
+            catch (Exception) { return localization.Get("update.aboutUnknown"); }
         }
 
         private static Control DiagnosticRow(string label, string value, string tip, AppTheme theme)

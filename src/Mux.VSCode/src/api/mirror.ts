@@ -1,6 +1,6 @@
 /**
- * Pure mapping from the mux **canonical event envelope** — the `eventType`-shaped JSON that the WebSocket
- * bridge frames each run event as, identical to `mux print --output-format jsonl` — into the small set of
+ * Pure mapping from the mux **canonical event envelope**, the `eventType`-shaped JSON that the WebSocket
+ * bridge frames each run event as, identical to `mux print --output-format jsonl`, into the small set of
  * render events the chat webview already understands. Kept free of `vscode` and `ws` so it is unit-testable
  * in plain Node. {@link MirrorClient} owns the socket and feeds parsed frames through here.
  */
@@ -11,6 +11,7 @@ export type MirrorEvent =
     | { kind: 'thinking'; text: string }
     | { kind: 'tool'; id: string; name: string; status: string; ms: number }
     | { kind: 'error'; message: string }
+    | { kind: 'steered'; text: string }
     | { kind: 'done'; status: string };
 
 /**
@@ -44,6 +45,8 @@ export function mirrorEventFromEnvelope(frame: unknown): MirrorEvent | null {
         }
         case 'error':
             return { kind: 'error', message: asString(obj.message) };
+        case 'run_steered':
+            return { kind: 'steered', text: asString(obj.text) };
         case 'run_completed':
             return { kind: 'done', status: asString(obj.status) };
         default:

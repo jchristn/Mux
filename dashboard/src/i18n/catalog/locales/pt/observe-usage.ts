@@ -105,7 +105,8 @@ export const observeUsage = {
     deleteMatchingTitle_one: 'Excluir {{count, number}} registro de chamada?',
     deleteMatchingTitle_many: 'Excluir {{count, number}} registros de chamada?',
     deleteMatchingTitle_other: 'Excluir {{count, number}} registros de chamada?',
-    deleteMatchingBody: 'Todas as chamadas no intervalo, nos filtros e na seleção atuais são removidas da análise de uso.',
+    deleteMatchingBody:
+      'Todas as chamadas no intervalo, nos filtros e na seleção atuais são removidas da análise de uso.',
     deleteEverythingBody:
       'O intervalo é Tudo e nenhum filtro está definido, então todas as chamadas registradas são removidas da análise de uso.',
   },

@@ -80,7 +80,7 @@ export const endpoints = {
     autoApprove: 'Approva gli strumenti automaticamente',
     autoApproveHint:
       "Le chiamate agli strumenti vengono eseguite senza chiedere finché questo endpoint è selezionato, a meno che un'opzione della riga di comando indichi diversamente.",
-    autoApproveSeconds: 'Conto alla rovescia per l\'approvazione (secondi)',
+    autoApproveSeconds: "Conto alla rovescia per l'approvazione (secondi)",
     autoApproveSecondsHint: "Vuoto usa l'impostazione globale; 0 disattiva il conto alla rovescia.",
     maxIterations: "Iterazioni massime dell'agente",
     maxIterationsHint: "Il numero massimo di turni del modello in un'esecuzione. Vuoto usa l'impostazione globale.",
@@ -91,7 +91,7 @@ export const endpoints = {
     effortDefault: 'Predefinito del modello',
     authPlacement: 'Posizione della chiave API',
     authPlacementHint:
-      'Invia la chiave come token bearer, in un\'intestazione personalizzata o come parametro della query string.',
+      "Invia la chiave come token bearer, in un'intestazione personalizzata o come parametro della query string.",
     placementBearer: 'Authorization: Bearer',
     placementHeader: 'Intestazione personalizzata',
     placementQuery: 'Parametro della query',

@@ -360,6 +360,9 @@ namespace Mux.Core.Observability
         /// <summary>Agent stage: in-run context compaction.</summary>
         public const string StageCompaction = "compaction";
 
+        /// <summary>Agent stage: the verify command run after a run that changed files.</summary>
+        public const string StageVerify = "verify";
+
         /// <summary>Agent stage: waiting for the shared workspace write lease before a mutating tool.</summary>
         public const string StageWriteLeaseWait = "write_lease_wait";
 
@@ -427,6 +430,9 @@ namespace Mux.Core.Observability
 
         /// <summary>Span attribute: tool call id.</summary>
         public const string AttrToolCallId = "gen_ai.tool.call.id";
+
+        /// <summary>Span attribute: the approval rule that decided a tool call (spans only; absent when none matched).</summary>
+        public const string AttrApprovalRule = "mux.approval.rule";
 
         /// <summary>Span attribute: server address of an outbound call.</summary>
         public const string AttrServerAddress = "server.address";

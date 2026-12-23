@@ -209,27 +209,27 @@ The applicability of the authentication requirements to a single-user local serv
 | Section | Operations |
 | --- | --- |
 | [API documents](#api-documents) | `GET /openapi.json`, `GET /swagger` |
-| [Health](#health) | `GET /v3.0/api/health` |
+| [Health](#health) | `GET /v3.0/api/health`, `GET /v3.0/api/update` |
 | [Sign-in and tickets](#sign-in-and-tickets) | `GET /v3.0/api/session`, `POST /v3.0/api/session`, `DELETE /v3.0/api/session`, `POST /v3.0/api/bootstrap-codes`, `POST /v3.0/api/ws-tickets`, `GET /v3.0/api/auth/context` |
 | [Overview](#overview) | `GET /v3.0/api/overview` |
 | [Endpoints](#endpoints) | `GET /v3.0/api/endpoints`, `POST /v3.0/api/endpoints`, `GET /v3.0/api/endpoints/export`, `POST /v3.0/api/endpoints/export/unmasked`, `POST /v3.0/api/endpoints/import`, `GET /v3.0/api/endpoints/{id}`, `PATCH /v3.0/api/endpoints/{id}`, `DELETE /v3.0/api/endpoints/{id}`, `POST /v3.0/api/endpoints/{id}/rename`, `POST /v3.0/api/endpoints/{id}/default`, `POST /v3.0/api/endpoints/{id}/duplicate`, `POST /v3.0/api/endpoints/{id}/load`, `GET /v3.0/api/endpoints/{id}/models` |
-| [Chat](#chat) | `POST /v3.0/api/chat/stream`, `GET /v3.0/api/chat/capabilities`, `POST /v3.0/api/chat`, `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer`, `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}` |
+| [Chat](#chat) | `POST /v3.0/api/chat/stream`, `GET /v3.0/api/chat/capabilities`, `POST /v3.0/api/chat`, `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer`, `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}`, `POST /v3.0/api/runs/{runId}/steer` |
 | [Runs](#runs) | `GET /v3.0/api/runs`, `GET /v3.0/api/runs/{runId}`, `POST /v3.0/api/runs/{runId}/cancel` |
 | [Background processes](#background-processes) | `GET /v3.0/api/processes`, `DELETE /v3.0/api/processes`, `POST /v3.0/api/processes/stop-all`, `GET /v3.0/api/processes/{id}`, `GET /v3.0/api/processes/{id}/output`, `POST /v3.0/api/processes/{id}/stop` |
-| [Sessions](#sessions) | `GET /v3.0/api/sessions`, `POST /v3.0/api/sessions`, `POST /v3.0/api/sessions/delete`, `GET /v3.0/api/workspaces`, `GET /v3.0/api/sessions/{id}`, `PUT /v3.0/api/sessions/{id}`, `DELETE /v3.0/api/sessions/{id}`, `PUT /v3.0/api/sessions/{id}/metadata`, `GET /v3.0/api/sessions/{id}/export`, `POST /v3.0/api/sessions/{id}/compact` |
+| [Sessions](#sessions) | `GET /v3.0/api/sessions`, `POST /v3.0/api/sessions`, `POST /v3.0/api/sessions/delete`, `GET /v3.0/api/workspaces`, `GET /v3.0/api/sessions/{id}`, `PUT /v3.0/api/sessions/{id}`, `DELETE /v3.0/api/sessions/{id}`, `PUT /v3.0/api/sessions/{id}/metadata`, `GET /v3.0/api/sessions/{id}/export`, `POST /v3.0/api/sessions/{id}/compact`, `POST /v3.0/api/sessions/{id}/retry` |
 | [Checkpoints](#checkpoints) | `GET /v3.0/api/checkpoints`, `POST /v3.0/api/checkpoints/undo`, `POST /v3.0/api/checkpoints/redo` |
 | [Prompts](#prompts) | `GET /v3.0/api/prompts`, `POST /v3.0/api/prompts`, `GET /v3.0/api/prompt-catalog`, `GET /v3.0/api/prompts/{id}`, `PUT /v3.0/api/prompts/{id}`, `DELETE /v3.0/api/prompts/{id}`, `POST /v3.0/api/prompts/{id}/activate`, `GET /v3.0/api/prompt-catalog/{key}`, `PUT /v3.0/api/prompt-catalog/{key}`, `DELETE /v3.0/api/prompt-catalog/{key}` |
 | [Subagents](#subagents) | `GET /v3.0/api/subagents`, `POST /v3.0/api/subagents`, `GET /v3.0/api/subagents/{id}`, `PUT /v3.0/api/subagents/{id}`, `DELETE /v3.0/api/subagents/{id}` |
 | [Hooks and custom commands](#hooks-and-custom-commands) | `GET /v3.0/api/hooks`, `POST /v3.0/api/hooks`, `GET /v3.0/api/commands`, `POST /v3.0/api/commands`, `GET /v3.0/api/hooks/{id}`, `PUT /v3.0/api/hooks/{id}`, `DELETE /v3.0/api/hooks/{id}`, `GET /v3.0/api/commands/{id}`, `PUT /v3.0/api/commands/{id}`, `DELETE /v3.0/api/commands/{id}` |
 | [Keybindings](#keybindings) | `GET /v3.0/api/keybindings`, `GET /v3.0/api/keybindings/commands`, `PUT /v3.0/api/keybindings/{commandId}`, `DELETE /v3.0/api/keybindings/{commandId}` |
-| [MCP servers](#mcp-servers) | `GET /v3.0/api/mcp-servers`, `POST /v3.0/api/mcp-servers`, `POST /v3.0/api/mcp-servers/validate`, `GET /v3.0/api/mcp-servers/{id}`, `PUT /v3.0/api/mcp-servers/{id}`, `DELETE /v3.0/api/mcp-servers/{id}`, `POST /v3.0/api/mcp-servers/{id}/validate` |
+| [MCP servers](#mcp-servers) | `GET /v3.0/api/mcp-servers`, `POST /v3.0/api/mcp-servers`, `POST /v3.0/api/mcp-servers/validate`, `GET /v3.0/api/mcp-servers/{id}`, `PUT /v3.0/api/mcp-servers/{id}`, `DELETE /v3.0/api/mcp-servers/{id}`, `POST /v3.0/api/mcp-servers/{id}/validate`, `GET /v3.0/api/mcp/import/candidates`, `POST /v3.0/api/mcp/import` |
 | [Skills](#skills) | `GET /v3.0/api/skill-packs`, `GET /v3.0/api/skills`, `POST /v3.0/api/skills`, `POST /v3.0/api/skills/expand`, `GET /v3.0/api/skill-categories`, `GET /v3.0/api/skill-packs/{id}`, `POST /v3.0/api/skill-packs/{id}/install`, `POST /v3.0/api/skill-packs/{id}/uninstall`, `GET /v3.0/api/skills/{id}`, `PUT /v3.0/api/skills/{id}`, `DELETE /v3.0/api/skills/{id}`, `PUT /v3.0/api/skills/{id}/enabled`, `PUT /v3.0/api/skills/{id}/category` |
 | [Project trust](#project-trust) | `GET /v3.0/api/trust`, `PUT /v3.0/api/trust` |
-| [Settings](#settings) | `GET /v3.0/api/settings`, `PUT /v3.0/api/settings`, `PATCH /v3.0/api/settings`, `GET /v3.0/api/settings/fields`, `POST /v3.0/api/restart` |
+| [Settings](#settings) | `GET /v3.0/api/settings`, `PUT /v3.0/api/settings`, `PATCH /v3.0/api/settings`, `GET /v3.0/api/settings/fields`, `GET /v3.0/api/settings/approval-rules`, `PUT /v3.0/api/settings/approval-rules`, `GET /v3.0/api/settings/routing`, `PUT /v3.0/api/settings/routing`, `POST /v3.0/api/restart` |
 | [Web search](#web-search) | `GET /v3.0/api/search/settings`, `PUT /v3.0/api/search/settings`, `GET /v3.0/api/search/providers`, `POST /v3.0/api/search/providers`, `GET /v3.0/api/search/providers/{id}`, `PUT /v3.0/api/search/providers/{id}`, `DELETE /v3.0/api/search/providers/{id}`, `POST /v3.0/api/search/providers/{id}/default` |
 | [Mux Cloud](#mux-cloud) | `GET /v3.0/api/cloud/status`, `POST /v3.0/api/cloud/login`, `POST /v3.0/api/cloud/logout` |
 | [Palettes](#palettes) | `GET /v3.0/api/palettes`, `POST /v3.0/api/palettes`, `GET /v3.0/api/palettes/active`, `PUT /v3.0/api/palettes/active`, `GET /v3.0/api/palettes/{id}`, `PUT /v3.0/api/palettes/{id}`, `DELETE /v3.0/api/palettes/{id}` |
-| [Usage and pricing](#usage-and-pricing) | `GET /v3.0/api/usage/summary`, `GET /v3.0/api/usage/timeseries`, `GET /v3.0/api/usage/timeseries/split`, `GET /v3.0/api/usage/heatmap`, `GET /v3.0/api/usage/errors`, `GET /v3.0/api/usage/breakdown`, `GET /v3.0/api/usage/filters`, `GET /v3.0/api/pricing/models`, `GET /v3.0/api/usage/events`, `DELETE /v3.0/api/usage/events`, `GET /v3.0/api/pricing/models/{modelId}`, `PUT /v3.0/api/pricing/models/{modelId}`, `DELETE /v3.0/api/pricing/models/{modelId}`, `DELETE /v3.0/api/usage/events/{id}` |
+| [Usage and pricing](#usage-and-pricing) | `GET /v3.0/api/usage/summary`, `GET /v3.0/api/usage/timeseries`, `GET /v3.0/api/usage/timeseries/split`, `GET /v3.0/api/usage/heatmap`, `GET /v3.0/api/usage/errors`, `GET /v3.0/api/usage/breakdown`, `GET /v3.0/api/usage/filters`, `GET /v3.0/api/pricing/models`, `GET /v3.0/api/usage/events`, `DELETE /v3.0/api/usage/events`, `GET /v3.0/api/pricing/models/{modelId}`, `PUT /v3.0/api/pricing/models/{modelId}`, `DELETE /v3.0/api/pricing/models/{modelId}`, `DELETE /v3.0/api/usage/events/{id}`, `GET /v3.0/api/pricing/source`, `PUT /v3.0/api/pricing/source`, `POST /v3.0/api/pricing/refresh`, `GET /v3.0/api/pricing/providers` |
 | [Context and files](#context-and-files) | `POST /v3.0/api/context/file`, `GET /v3.0/api/context/instructions`, `GET /v3.0/api/files/complete` |
 | [Memories](#memories) | `GET /v3.0/api/memories`, `POST /v3.0/api/memories`, `GET /v3.0/api/memories/settings`, `GET /v3.0/api/memories/{id}`, `PUT /v3.0/api/memories/{id}`, `DELETE /v3.0/api/memories/{id}` |
 | [Worktrees](#worktrees) | `GET /v3.0/api/worktrees`, `POST /v3.0/api/worktrees/prune`, `GET /v3.0/api/worktrees/{name}`, `DELETE /v3.0/api/worktrees/{name}` |
@@ -295,7 +295,7 @@ curl "http://127.0.0.1:8710/swagger"
 
 ## Health
 
-The one anonymous API route. Health checks, the tray agent, the VS Code extension, and `scripts/smoke-serve.sh` poll it. `apiVersion` is the REST API major version (`3`), and `features` lists optional capabilities a client can test for: `ws-tickets`, `config-records`, `endpoint-revisions`, and `endpoint-export`.
+Liveness and update status. `GET /v3.0/api/health` is the one anonymous API route: health checks, the tray agent, the VS Code extension, and `scripts/smoke-serve.sh` poll it. `apiVersion` is the REST API major version (`3`), and `features` lists optional capabilities a client can test for: `ws-tickets`, `config-records`, `endpoint-revisions`, and `endpoint-export`.
 
 ### `GET /v3.0/api/health`
 
@@ -330,6 +330,46 @@ Example:
 
 ```bash
 curl "http://127.0.0.1:8710/v3.0/api/health"
+```
+
+### `GET /v3.0/api/update`
+
+**Update status.** Reports whether a newer mux release is available: the running and latest versions, the release page, how this copy was installed, and the command that updates it. It never installs. A plain call answers from the last check (no network) and starts the daily background check when `update.autoCheck` allows; `refresh=true` checks the release feed now. A failed check is reported in `error` with status 200.
+
+Operation id: `getUpdate`. Authentication: required.
+
+| Parameter | In | Type | Description |
+| --- | --- | --- | --- |
+| `refresh` | query | boolean | `true` checks the release feed now instead of answering from the last check. |
+
+Response `200` (UpdateCheckResult, `application/json`): Success.
+
+```json
+{
+  "currentVersion": "3.1.0",
+  "latestVersion": "3.1.1",
+  "updateAvailable": true,
+  "checkedUtc": "2026-12-22T09:00:00Z",
+  "releaseUrl": "https://github.com/jchristn/Mux/releases/tag/v3.1.1",
+  "error": null,
+  "installMethod": "install-script",
+  "canSelfUpdate": true,
+  "updateCommand": "mux update"
+}
+```
+
+`installMethod` is one of `install-script`, `homebrew`, `homebrew-cask`, `apt`, `dnf`, `scoop`, `chocolatey`, `windows-installer`, `mac-app`, `appimage`, `dotnet-tool`, `development`, or `unknown`. Only `install-script` copies update themselves (`canSelfUpdate`), with `mux update`, which checks the release's minisign signature (see SECURITY.md) and the archive's SHA-256. Other copies show `updateCommand` (for example `brew upgrade mux`), or a download from `releaseUrl` when it is null.
+
+| Status | Code | When |
+| --- | --- | --- |
+| 200 |  | Success, including a failed check (see `error`). |
+| 401 | `Unauthorized` | Not authenticated. |
+
+Example:
+
+```bash
+curl "http://127.0.0.1:8710/v3.0/api/update?refresh=true" \
+  -H "Authorization: Bearer $MUX_KEY"
 ```
 
 ## Sign-in and tickets
@@ -1423,13 +1463,13 @@ Error example (`502`):
 
 `POST /v3.0/api/chat` is a plain completion. `POST /v3.0/api/chat/stream` runs the agent (tools, skills, project instructions, hooks) and streams it as Server-Sent Events whose names and payloads match the `/v3.0/ws` run frames byte for byte; the full event list is in [WEBSOCKETS_API.md](../WEBSOCKETS_API.md#8a-chat-stream-server-sent-events). Address a run with the `runId` of its `run_accepted` event: cancel it with `POST /v3.0/api/runs/{runId}/cancel`, subscribe to it over the WebSocket, answer its approvals and questions with the two routes below.
 
-Tool approvals. A run uses the `AutoSafe` policy: read-only tools run at once. A tool that would write a file or run a process is denied when the server has no interactive approvals (`mux serve` without `--allow-tools`, and a tray agent not connected to Mux Cloud); otherwise the run raises `approval_requested` with `toolAutoApproveSeconds` (the countdown a client may show; `0` never auto-approves, and the server runs no timer) and waits. The first answer wins, from `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}` or a WebSocket `approve` frame. `autoApproveTools: true` on the request approves such tools without asking, honored only when the caller may approve (see `GET /v3.0/api/chat/capabilities`). For a request relayed through Mux Cloud while `cloud.allowRemoteToolApproval` is false, those tools are denied and approval answers are refused with `403`.
+Tool approvals. A run uses the `AutoSafe` policy: read-only tools run at once. A tool that would write a file or run a process is denied when the server has no interactive approvals (`mux serve` without `--allow-tools`, and a tray agent not connected to Mux Cloud); otherwise the run raises `approval_requested` with `toolAutoApproveSeconds` (the countdown a client may show; `0` never auto-approves, and the server runs no timer) and waits. The first answer wins, from `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}` or a WebSocket `approve` frame. `autoApproveTools: true` on the request approves such tools without asking, honored only when the caller may approve (see `GET /v3.0/api/chat/capabilities`). For a request relayed through Mux Cloud while `cloud.allowRemoteToolApproval` is false, those tools are denied and approval answers are refused with `403`. [Approval rules](#get-v30apisettingsapproval-rules) apply first: a matching deny rule refuses the call, an ask rule always prompts, and an allow rule approves it without a prompt, for every caller alike; a caller that cannot approve (a hub without interactive approvals, or that relayed request) is denied whatever would otherwise prompt.
 
 Questions. With `askUser: true` the model's `ask_user` calls reach the user as `ask_user` events (`kind` is `choice` or `confirm`; a `confirm` question offers `Yes` and `No`). Answer with `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer` or a WebSocket `answer` frame. A question has no side effects, so it can be answered through Mux Cloud whatever `cloud.allowRemoteToolApproval` says. An unanswered question times out after 15 minutes and the model picks a default.
 
 ### `POST /v3.0/api/chat/stream`
 
-**Run a streaming chat completion (SSE).** Runs a completion and streams the result as Server-Sent Events, named and shaped like the run's `/v3.0/ws` frames (see WEBSOCKETS_API.md). Every payload is camelCase JSON with `eventType` first. Chat events: `run_accepted` (the run and session ids, first), `attachments_resolved` (what `@path` mentions attached or skipped), `approval_requested` (a tool-approval prompt, only when interactive tools are enabled, answered with `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}`), `ask_user` (a question for the user when the request set `askUser`; its `kind` is `choice` or `confirm`, a yes/no question whose options are `Yes` and `No`; answered with `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer`), `plan_proposed` (a plan-mode proposal), `turn_completed` (terminal: the turn was saved; carries the reply and stats), `run_canceled` (terminal), and `error` (terminal, an `ErrorResponse`). Run envelopes, identical to the WebSocket frames: `run_started`, `assistant_text`, `assistant_thinking`, `tool_call_proposed`, `tool_call_approved`, `tool_call_completed`, `context_status`, `context_compacted`, `task_plan_updated`, `hook`, `heartbeat`, `error` (an agent error envelope; the run may continue), and `run_completed`. The request body is identical to `POST /v3.0/api/chat`. The response is `text/event-stream`, not JSON.
+**Run a streaming chat completion (SSE).** Runs a completion and streams the result as Server-Sent Events, named and shaped like the run's `/v3.0/ws` frames (see WEBSOCKETS_API.md). Every payload is camelCase JSON with `eventType` first. Chat events: `run_accepted` (the run and session ids, first), `attachments_resolved` (what `@path` mentions attached or skipped), `approval_requested` (a tool-approval prompt, only when interactive tools are enabled, answered with `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}`), `ask_user` (a question for the user when the request set `askUser`; its `kind` is `choice` or `confirm`, a yes/no question whose options are `Yes` and `No`; answered with `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer`), `plan_proposed` (a plan-mode proposal), `steering_undelivered` (steering the run ended before delivering, for the client to send as new prompts; see `POST /v3.0/api/runs/{runId}/steer`), `turn_completed` (terminal: the turn was saved; carries the reply and stats), `run_canceled` (terminal), and `error` (terminal, an `ErrorResponse`). Run envelopes, identical to the WebSocket frames: `run_started`, `assistant_text`, `assistant_thinking`, `tool_call_proposed`, `tool_call_approved`, `tool_call_completed`, `context_status`, `context_compacted`, `task_plan_updated`, `hook`, `verify_started`, `verify_completed`, `run_steered`, `route_selected`, `spend_status`, `heartbeat`, `error` (an agent error envelope; the run may continue), and `run_completed`. The request body is identical to `POST /v3.0/api/chat`. The response is `text/event-stream`, not JSON.
 
 Operation id: `chatStream`. Authentication: required.
 
@@ -1629,7 +1669,7 @@ Error example (`404`):
 
 ### `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}`
 
-**Decide a tool-approval prompt.** Resolves an `approval_requested` event raised during an interactive run. `decision` is `y` (approve once), `always` (approve and remember), or `n` (deny). A request relayed through Mux Cloud while `cloud.allowRemoteToolApproval` is false is refused with 403 and the denial fields `reason: remote_tool_approval_disabled` and `requiredPermission: cloud.allowRemoteToolApproval`.
+**Decide a tool-approval prompt.** Resolves an `approval_requested` event raised during an interactive run. `decision` is `y` (approve once), `always` (approve for the rest of the run), `always-tool` or `always-pattern[:<glob>]` (approve and save an allow rule to settings.json; the `approval_requested` frame's `suggestedPattern` is used when no glob is given), or `n` (deny); anything else denies. A request relayed through Mux Cloud while `cloud.allowRemoteToolApproval` is false is refused with 403 and the denial fields `reason: remote_tool_approval_disabled` and `requiredPermission: cloud.allowRemoteToolApproval`.
 
 Operation id: `decideRunApproval`. Authentication: required.
 
@@ -1680,6 +1720,64 @@ Error example (`404`):
 {
   "code": "NotFound",
   "message": "No pending approval for tool call 'call_1' on run 'run_nope'.",
+  "requestId": "req_43e8beaed3cf1b6ba9d35ae3ac7f349b"
+}
+```
+
+### `POST /v3.0/api/runs/{runId}/steer`
+
+**Steer a running turn.** Sends a message into a run started by `POST /v3.0/api/chat/stream` while it is busy. The message is added to the conversation as a user message before the run's next model call, never during a tool call, and a `run_steered` event (with the returned `steeringId`) reports the delivery. A message that arrives while the model writes its final answer keeps the run going so the model answers it. Answers 202. A finished run answers 409 with `detailCode: RunFinished`, a run mirrored from a terminal or desktop process answers 409 with `RunNotSteerable`, and more than 32 waiting messages answer 409 with `SteeringFull`: send the text as a new prompt instead. Messages the run ends before delivering come back in a `steering_undelivered` event on the run's stream (`runId`, `messages: [ { steeringId, text, receivedUtc } ]`), for the client to send as new prompts. Steering only adds words, so it is allowed through Mux Cloud whatever `cloud.allowRemoteToolApproval` says. The saved transcript keeps each delivered message as a user message with `steering: true`. The WebSocket `steer` action (`{ "action": "steer", "runId": "...", "text": "..." }`) does the same.
+
+Operation id: `steerRun`. Authentication: required.
+
+| Parameter | In | Type | Description |
+| --- | --- | --- | --- |
+| `runId` | path | string | The run id from `run_accepted`. |
+
+Request (RunSteerRequest, required): The message.
+
+```json
+{
+  "text": "Use the v2 client instead."
+}
+```
+
+Response `202` (RunSteerReply, `application/json`): Success.
+
+```json
+{
+  "runId": "run_9c2f",
+  "steeringId": "str_5b1e",
+  "text": "Use the v2 client instead.",
+  "pending": 1,
+  "receivedUtc": "2026-12-22T10:00:00Z"
+}
+```
+
+| Status | Code | When |
+| --- | --- | --- |
+| 202 |  | Accepted: the message reaches the model before its next step. |
+| 400 | `BadRequest`, `ValidationFailed` | `text` is missing, blank, or longer than 32768 characters (`field: "text"`, `detailCode` `Required` or `TooLong`). |
+| 401 | `Unauthorized` | Authentication required: send the API key as a bearer token or the dashboard session cookie. |
+| 404 | `NotFound` | No run has that id. |
+| 409 | `Conflict` | `detailCode` `RunFinished` (send it as a new prompt), `RunNotSteerable` (the run is mirrored from another process), or `SteeringFull`. |
+
+Example:
+
+```bash
+curl -X POST "http://127.0.0.1:8710/v3.0/api/runs/run_9c2f/steer" \
+  -H "Authorization: Bearer $MUX_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Use the v2 client instead."}'
+```
+
+Error example (`409`):
+
+```json
+{
+  "code": "Conflict",
+  "message": "Run run_9c2f has finished. Send the text as a new prompt.",
+  "detailCode": "RunFinished",
   "requestId": "req_43e8beaed3cf1b6ba9d35ae3ac7f349b"
 }
 ```
@@ -2610,6 +2708,67 @@ curl -X POST "http://127.0.0.1:8710/v3.0/api/sessions/ses_mx975wvb_0yYLhParhw00X
   -H "Authorization: Bearer $MUX_KEY" \
   -H "Content-Type: application/json" \
   -d '{}'
+```
+
+### `POST /v3.0/api/sessions/{id}/retry`
+
+**Rewind the last turn to retry it.** Prepares `/retry` for a saved conversation: cuts the last turn (from the last typed user message on; a user message with an `origin`, such as a verify hand-back, is part of its turn) off the saved transcript, restores the files that turn changed when the session's working directory is a git work tree and the newest checkpoint belongs to that turn, and returns the prompt to run again (the body's `prompt` when given, else the original) with the shorter conversation. The server does not start the run: send the returned `prompt` through `POST /v3.0/api/chat/stream` with the session id (and the returned `messages` plus the prompt as `messages`). Viewers of the session get a `session_rewound` frame, then `transcript_changed` (see WEBSOCKETS_API.md). Returns 409 while a run for the session is in progress or when there is no turn to retry.
+
+Operation id: `retrySession`. Authentication: required.
+
+| Parameter | In | Type | Description |
+| --- | --- | --- | --- |
+| `id` | path | string | The session id. |
+
+Request (SessionRetryRequest, optional): Replacement prompt text, and whether to restore files.
+
+```json
+{
+  "prompt": "Fix the failing test, and keep the public API unchanged.",
+  "restoreFiles": true
+}
+```
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `prompt` | string or null | Replacement prompt text; null or blank reruns the last prompt. |
+| `restoreFiles` | bool or null | Restore the files the last turn changed (git work trees only). Null or omitted means `true`. |
+
+Response `200` (SessionRetryResult, `application/json`): Success.
+
+```json
+{
+  "sessionId": "ses_2Vh8yX0mQe3Lr7Tq9Wb1Kc5Nd4Fg6Hj",
+  "prompt": "Fix the failing test, and keep the public API unchanged.",
+  "originalPrompt": "Fix the failing test.",
+  "messagesBefore": 6,
+  "messagesAfter": 4,
+  "removedCount": 2,
+  "isRepository": true,
+  "filesRestored": true,
+  "filesSkipped": false,
+  "messages": [
+    { "role": "user", "content": "Read README.md" },
+    { "role": "assistant", "content": "It describes..." }
+  ]
+}
+```
+
+| Status | Code | When |
+| --- | --- | --- |
+| 200 |  | Success. |
+| 400 | `BadRequest` | The body is not valid JSON. |
+| 401 | `Unauthorized` | Authentication required: send the API key as a bearer token or the dashboard session cookie. |
+| 404 | `NotFound` | No session has the id. |
+| 409 | `Conflict` | A run for the session is in progress, or the conversation has no turn to retry. |
+
+Example:
+
+```bash
+curl -X POST "http://127.0.0.1:8710/v3.0/api/sessions/ses_2Vh8yX0mQe3Lr7Tq9Wb1Kc5Nd4Fg6Hj/retry" \
+  -H "Authorization: Bearer $MUX_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"prompt": null}'
 ```
 
 ## Checkpoints
@@ -4611,6 +4770,143 @@ curl -X POST "http://127.0.0.1:8710/v3.0/api/mcp-servers/mcp_mx975ui9_hHHmtIKhHl
   -d '{"timeoutSeconds": 5}'
 ```
 
+### `GET /v3.0/api/mcp/import/candidates`
+
+**List MCP servers to import from other tools.** Reads the MCP configuration of Claude Desktop, Claude Code (`~/.claude.json`, `.mcp.json`), Cursor, VS Code (stable and Insiders, `mcp.json` and `settings.json`, JSONC), Codex (`config.toml`), and Gemini CLI on this machine and lists every server they define. Changes nothing, and runs only when called: mux never scans on its own. `sources` has one report per file mux knows of (`exists`, `error`, `serverCount`, `importableCount`, and the remembered `decision`, `accepted` or `declined`). Each candidate has a `status`: `new`, or skipped as `duplicate` (same name, same command and arguments, or same URL as a server mux has, or an earlier source in the scan), `unsupported` (for example the legacy SSE transport), `disabled`, or `invalid`, with a stable `reasonCode` (`duplicate-name`, `duplicate-definition`, `duplicate-in-scan`, `sse-unsupported`, `unknown-transport`, `disabled`, `incomplete`, `bad-url`). Literal secrets are never returned: `secrets` names each one and `server` carries the environment reference mux would store instead (auth secrets are masked as in `GET /v3.0/api/mcp-servers`). Project files are listed only when `projectDirectory` is given.
+
+Operation id: `listMcpImportCandidates`. Authentication: required.
+
+| Parameter | In | Type | Description |
+| --- | --- | --- | --- |
+| `projectDirectory` | query | string | Optional. An absolute, existing directory whose checked-in files (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.gemini/settings.json`) to include. |
+
+Response `200` (McpImportCandidatesResponseDto, `application/json`): Success.
+
+```json
+{
+  "projectDirectory": null,
+  "sources": [
+    {
+      "source": "cursor",
+      "sourceName": "Cursor",
+      "scope": "user",
+      "sourceKey": "cursor:user",
+      "path": "/home/ada/.cursor/mcp.json",
+      "exists": true,
+      "error": null,
+      "serverCount": 2,
+      "importableCount": 1,
+      "decision": null,
+      "decidedUtc": null
+    }
+  ],
+  "candidates": [
+    {
+      "id": "cursor:user:github",
+      "source": "cursor",
+      "sourceName": "Cursor",
+      "scope": "user",
+      "sourceKey": "cursor:user",
+      "path": "/home/ada/.cursor/mcp.json",
+      "name": "github",
+      "status": "new",
+      "reasonCode": null,
+      "reason": null,
+      "importable": true,
+      "warnings": [],
+      "secrets": [
+        { "field": "env", "key": "GITHUB_TOKEN", "reference": "${GITHUB_TOKEN}" }
+      ],
+      "server": {
+        "name": "github",
+        "transport": "stdio",
+        "command": "npx",
+        "args": ["-y", "@modelcontextprotocol/server-github"],
+        "env": ["GITHUB_TOKEN=${GITHUB_TOKEN}"],
+        "authType": "none",
+        "authSecretSet": false
+      }
+    },
+    {
+      "id": "cursor:user:filesystem",
+      "source": "cursor",
+      "sourceName": "Cursor",
+      "scope": "user",
+      "sourceKey": "cursor:user",
+      "path": "/home/ada/.cursor/mcp.json",
+      "name": "filesystem",
+      "status": "duplicate",
+      "reasonCode": "duplicate-name",
+      "reason": "mux already has a server named 'filesystem'.",
+      "importable": false,
+      "warnings": [],
+      "secrets": [],
+      "server": { "name": "filesystem", "transport": "stdio", "command": "npx", "args": [], "env": [], "authType": "none", "authSecretSet": false }
+    }
+  ]
+}
+```
+
+| Status | Code | When |
+| --- | --- | --- |
+| 200 |  | Success. |
+| 400 | `ValidationFailed` | `projectDirectory` is not an absolute path or does not exist. |
+| 401 | `Unauthorized` | Authentication required: send the API key as a bearer token or the dashboard session cookie. |
+
+Example:
+
+```bash
+curl "http://127.0.0.1:8710/v3.0/api/mcp/import/candidates" \
+  -H "Authorization: Bearer $MUX_KEY"
+```
+
+### `POST /v3.0/api/mcp/import`
+
+**Import MCP servers from other tools.** Imports the new servers of the named `sources` (source keys such as `cursor:user` or `claude-code:project`, or bare ids such as `cursor`, which mean the user scope) or only the listed `candidates` (ids from the candidates route), into `mcp-servers.json`. Servers are saved with environment references in place of literal secrets unless their id is in `includeSecrets`. Sources in `decline` are remembered as declined, and imported files as accepted, in `mcp-import.json` (unless `remember` is false), so clients never ask twice. `dryRun` saves and remembers nothing. A project file is imported only when named explicitly. Sources: `claude-code`, `claude-desktop`, `cursor`, `vscode`, `codex`, `gemini`.
+
+Operation id: `importMcpServers`. Authentication: required.
+
+Request (McpImportRequestDto, required): At least one of `sources`, `candidates`, or `decline`. Optional `includeSecrets` (candidate ids), `dryRun` (default false), `remember` (default true), and `projectDirectory` (absolute, existing).
+
+```json
+{
+  "sources": ["cursor", "claude-code"],
+  "includeSecrets": [],
+  "dryRun": false
+}
+```
+
+Response `200` (McpImportResponseDto, `application/json`): Success. `imported` and `skipped` are candidates as above; `declined` lists the declined source keys; `errors` lists files of the selected sources that could not be read.
+
+```json
+{
+  "dryRun": false,
+  "imported": [
+    { "id": "cursor:user:github", "name": "github", "status": "new", "importable": true, "secrets": [{ "field": "env", "key": "GITHUB_TOKEN", "reference": "${GITHUB_TOKEN}" }] }
+  ],
+  "skipped": [
+    { "id": "cursor:user:filesystem", "name": "filesystem", "status": "duplicate", "reasonCode": "duplicate-name", "importable": false }
+  ],
+  "declined": [],
+  "errors": []
+}
+```
+
+| Status | Code | When |
+| --- | --- | --- |
+| 200 |  | Success. |
+| 400 | `ValidationFailed` | Nothing named, an unknown source or scope, an unknown candidate id, or a bad `projectDirectory`. |
+| 401 | `Unauthorized` | Authentication required: send the API key as a bearer token or the dashboard session cookie. |
+
+Example:
+
+```bash
+curl -X POST "http://127.0.0.1:8710/v3.0/api/mcp/import" \
+  -H "Authorization: Bearer $MUX_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"sources": ["cursor"]}'
+```
+
 ## Skills
 
 Skills are folders with a `SKILL.md` in the skills directory (user skills) or in a project. `{id}` is the skill's folder name. Built-in skills are listed and readable but cannot be replaced or deleted (`404`). Skill packs are opt-in bundles that install skills into the user skills directory; a skill of the user's own with the same name is never replaced.
@@ -5700,6 +5996,164 @@ curl "http://127.0.0.1:8710/v3.0/api/settings/fields" \
   -H "Authorization: Bearer $MUX_KEY"
 ```
 
+### `GET /v3.0/api/settings/approval-rules`
+
+**Read approval rules.** The user's approval rules (`approvalRules` in settings.json) in order, plus the rules of the project containing `workingDirectory` (`.mux/settings.json`, read-only here). Rules match tool calls by tool name and an optional subject glob and allow, ask, or deny them; the last match wins and a hard deny always wins. Project allow rules apply only when the project is trusted (`applied` is false otherwise). The same rules the terminal `/permissions` view and the desktop editor show; see [CONFIG.md](CONFIG.md#approval-rules) for the subject each tool is matched on.
+
+Operation id: `getApprovalRules`. Authentication: required.
+
+| Parameter | In | Type | Description |
+| --- | --- | --- | --- |
+| `workingDirectory` | query | string | A directory inside the project whose rules to include. Defaults to the server's current directory. |
+
+Response `200` (ApprovalRulesDto, `application/json`): Success.
+
+```json
+{
+  "rules": [
+    { "tool": "run_process", "pattern": "dotnet test *", "action": "allow", "hard": false, "description": null, "source": "user", "applied": true },
+    { "tool": "run_process", "pattern": "rm -rf *", "action": "deny", "hard": true, "description": "never", "source": "user", "applied": true }
+  ],
+  "projectRules": [
+    { "tool": "run_process", "pattern": "make *", "action": "allow", "hard": false, "description": null, "source": "project", "applied": false }
+  ],
+  "projectRoot": "/home/ada/src/app",
+  "projectFile": "/home/ada/src/app/.mux/settings.json",
+  "projectTrusted": false,
+  "warnings": [
+    "1 project allow rule(s) in /home/ada/src/app/.mux/settings.json were skipped because the project is not trusted. Run /trust all to apply them."
+  ]
+}
+```
+
+| Status | Code | When |
+| --- | --- | --- |
+| 200 |  | Success. |
+| 400 | `BadRequest` | `workingDirectory` does not exist. |
+| 401 | `Unauthorized` | Authentication required: send the API key as a bearer token or the dashboard session cookie. |
+
+Example:
+
+```bash
+curl "http://127.0.0.1:8710/v3.0/api/settings/approval-rules?workingDirectory=/home/ada/src/app" \
+  -H "Authorization: Bearer $MUX_KEY"
+```
+
+### `PUT /v3.0/api/settings/approval-rules`
+
+**Replace approval rules.** Replaces the user's approval rules with `rules`, in order. Every rule is validated first (action `allow`, `ask`, or `deny`; `hard` only on deny; patterns without control characters, at most 2048 characters; at most 500 rules) and nothing is written when any is invalid. Applies to the next tool call of every surface. `source` and `applied` are ignored on write. Audited as `settings.update`. Allowed through Mux Cloud.
+
+Operation id: `putApprovalRules`. Authentication: required.
+
+Request (ApprovalRulesRequest, required): The new rules. An empty list removes every rule.
+
+```json
+{
+  "rules": [
+    { "tool": "run_process", "pattern": "dotnet test *", "action": "allow" },
+    { "tool": "run_process", "pattern": "git push*", "action": "deny", "description": "push from a terminal" }
+  ]
+}
+```
+
+Response `200` (ApprovalRulesDto, `application/json`): the saved rules, shaped like the `GET` answer for the server's current directory.
+
+| Status | Code | When |
+| --- | --- | --- |
+| 200 |  | Success. |
+| 400 | `BadRequest` | The body is not JSON, `rules` is missing, or a rule is invalid; the message lists each problem as `rule N: ...`. |
+| 401 | `Unauthorized` | Authentication required. |
+| 500 | `SaveFailed` | settings.json could not be written. |
+
+Example:
+
+```bash
+curl -X PUT "http://127.0.0.1:8710/v3.0/api/settings/approval-rules" \
+  -H "Authorization: Bearer $MUX_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"rules": [{"tool": "run_process", "pattern": "dotnet test *", "action": "allow"}]}'
+```
+
+### `GET /v3.0/api/settings/routing`
+
+**Read model routing.** The routing profiles from routing.json and the active one, the configured endpoint names a rule can route to, the spend caps (`limits` in settings.json), today's recorded spend, and warnings (rules after a catch-all, rules naming endpoints that are not configured, profiles without a catch-all). For each model call the first rule whose `when` conditions all hold picks the endpoint; with no match the run's own endpoint is used. The same file the terminal `/routing` view and the desktop editor show; see [CONFIG.md](CONFIG.md#model-routing).
+
+Operation id: `getRoutingSettings`. Authentication: required.
+
+Response `200` (RoutingSettingsDto, `application/json`): Success.
+
+```json
+{
+  "activeProfile": "frugal",
+  "profiles": [
+    {
+      "name": "frugal",
+      "rules": [
+        { "name": "cheap compaction", "when": { "callKind": "compaction" }, "endpoint": "haiku" },
+        { "when": { "subagent": "explore*" }, "endpoint": "haiku" },
+        { "when": { "spendTodayAboveUsd": 10 }, "endpoint": "haiku" },
+        { "endpoint": "sonnet" }
+      ]
+    }
+  ],
+  "endpoints": ["sonnet", "haiku"],
+  "callKinds": ["main", "compaction", "summary", "title"],
+  "limits": { "maxRunUsd": 2.5, "maxDailyUsd": 20 },
+  "spendTodayUsd": 1.42,
+  "warnings": []
+}
+```
+
+`when` fields, all optional (every set field must hold; none makes a catch-all): `mode` (`plan` or `normal`), `subagent` (a glob over the subagent name), `callKind` (`main`, `compaction`, `summary`, or `title`), `contextAbovePercent` (1 to 100), `spendTodayAboveUsd`.
+
+| Status | Code | When |
+| --- | --- | --- |
+| 200 |  | Success. |
+| 401 | `Unauthorized` | Authentication required. |
+| 500 | `ConfigInvalid` | routing.json is not valid JSON. |
+
+Example:
+
+```bash
+curl "http://127.0.0.1:8710/v3.0/api/settings/routing" \
+  -H "Authorization: Bearer $MUX_KEY"
+```
+
+### `PUT /v3.0/api/settings/routing`
+
+**Replace model routing.** Replaces routing.json with `profiles` and `activeProfile` (null turns routing off). Every profile is validated first (unique names; each rule needs an `endpoint`; `mode` is `plan` or `normal`; `callKind` is `main`, `compaction`, `summary`, or `title`; `subagent` is a valid glob; `activeProfile` names a profile) and nothing is written when any is invalid. A rule naming an endpoint that is not configured is allowed (a warning) and falls back to the run's own endpoint. Applies to the next run of every surface. The spend caps are settings (`limits.maxRunUsd`, `limits.maxDailyUsd`) and change through `PATCH /v3.0/api/settings`. Audited as `settings.update`. Allowed through Mux Cloud.
+
+Operation id: `putRoutingSettings`. Authentication: required.
+
+Request (RoutingSettingsRequest, required): The new routing configuration. An empty `profiles` list removes every profile.
+
+```json
+{
+  "activeProfile": "frugal",
+  "profiles": [
+    { "name": "frugal", "rules": [{ "when": { "callKind": "compaction" }, "endpoint": "haiku" }, { "endpoint": "sonnet" }] }
+  ]
+}
+```
+
+Response `200` (RoutingSettingsDto, `application/json`): the saved configuration, shaped like the `GET` answer.
+
+| Status | Code | When |
+| --- | --- | --- |
+| 200 |  | Success. |
+| 400 | `BadRequest` | The body is not JSON, `profiles` is missing, or a profile or rule is invalid; the message lists each problem. |
+| 401 | `Unauthorized` | Authentication required. |
+| 500 | `SaveFailed` | routing.json could not be written. |
+
+Example:
+
+```bash
+curl -X PUT "http://127.0.0.1:8710/v3.0/api/settings/routing" \
+  -H "Authorization: Bearer $MUX_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"activeProfile": "frugal", "profiles": [{"name": "frugal", "rules": [{"when": {"callKind": "compaction"}, "endpoint": "haiku"}, {"endpoint": "sonnet"}]}]}'
+```
+
 ### `POST /v3.0/api/restart`
 
 **Restart the server.** Asks the host to restart this server so restart-required settings take effect. Answers 202 first; the restart follows a moment later. The tray agent and the desktop app restart their embedded server; `mux serve` stops its server and starts it again in the same process. A host that cannot restart answers 409 `RestartUnavailable`. Audited as `server.restart`.
@@ -6632,7 +7086,7 @@ The usage routes read `usage.db` (SQLite, in the configuration directory), writt
 
 Window filters, on every usage route: `fromUtc` and `toUtc` (ISO 8601, `toUtc` exclusive) or `range` = `hour`, `day`, `week`, `month`, `quarter` (91 days), `year` (52 weeks), or `all` (any other value is `400` with `field: "range"`), plus `endpoint`, `model`, `callKind`, `session`, `label` (comma-separated), and `tag` (comma-separated `key:value`). Label and tag filters select the sessions carrying them and combine with AND. Every `metrics` object carries `calls`, `errors`, `errorRate`, `inputTokens`, `cachedTokens`, `outputTokens`, `totalTokens`, `costUsd`, `cacheHitRate`, time-to-first-token and total-time averages and percentiles, `avgStreamMs`, and `avgTokensPerSec`.
 
-Prices come from `pricing.json`, per million tokens.
+Prices are per million tokens. They come from `pricing.json` by default; with a pricing provider as the source (`pricing.source`, for example `weathertop`) they come from the provider's cached prices with your `pricing.json` overrides on top. The pricing source routes below read and change the source, refresh it, and list providers; every price carries an `origin` (`default`, `file`, `override`, or `provider`).
 
 ### `GET /v3.0/api/usage/summary`
 
@@ -7335,7 +7789,7 @@ curl "http://127.0.0.1:8710/v3.0/api/usage/filters" \
 
 ### `GET /v3.0/api/pricing/models`
 
-**List model pricing.** Returns a page of per-model prices from `pricing.json` (USD per million tokens). Works whether or not usage telemetry is on.
+**List model pricing.** Returns a page of the effective per-model prices (USD per million tokens) usage is priced with: `pricing.json` when the pricing source is `file`, otherwise the source's cached prices with your `pricing.json` overrides on top. `origin` says where each price came from. Works whether or not usage telemetry is on.
 
 Operation id: `listModelPricing`. Authentication: required.
 
@@ -7356,13 +7810,17 @@ Response `200` (object, `application/json`): Success.
       "modelId": "claude-opus-5-5",
       "inputPerMTok": 4,
       "cachedInputPerMTok": 0.2,
-      "outputPerMTok": 20
+      "outputPerMTok": 20,
+      "origin": "provider",
+      "upstream": "anthropic"
     },
     {
       "modelId": "claude-sonnet-5-5",
       "inputPerMTok": 2,
       "cachedInputPerMTok": 0.1,
-      "outputPerMTok": 10
+      "outputPerMTok": 10,
+      "origin": "default",
+      "upstream": null
     }
   ],
   "pageNumber": 1,
@@ -7494,7 +7952,7 @@ curl -X DELETE "http://127.0.0.1:8710/v3.0/api/usage/events?toUtc=2026-01-01T00:
 
 ### `GET /v3.0/api/pricing/models/{modelId}`
 
-**Read one model's pricing.** Returns one model's prices.
+**Read one model's pricing.** Returns one model's effective price and its origin.
 
 Operation id: `getModelPricing`. Authentication: required.
 
@@ -7509,7 +7967,9 @@ Response `200` (ModelPricingDto, `application/json`): Success.
   "modelId": "qwen3:8b",
   "inputPerMTok": 0.1,
   "cachedInputPerMTok": 0.02,
-  "outputPerMTok": 0.4
+  "outputPerMTok": 0.4,
+  "origin": "file",
+  "upstream": null
 }
 ```
 
@@ -7528,7 +7988,7 @@ curl "http://127.0.0.1:8710/v3.0/api/pricing/models/qwen3:8b" \
 
 ### `PUT /v3.0/api/pricing/models/{modelId}`
 
-**Set one model's pricing.** Creates or replaces one model's prices. Other models are not touched. Negative prices are refused with 400.
+**Set one model's pricing.** Creates or replaces one model's prices in `pricing.json`. Other models are not touched. With a pricing provider as the source, the entry is an override that wins over the provider's price (unless `pricing.overridesWin` is false). Negative prices are refused with 400. `origin` and `upstream` in the body are ignored.
 
 Operation id: `setModelPricing`. Authentication: required.
 
@@ -7553,7 +8013,9 @@ Response `200` (ModelPricingDto, `application/json`): Success.
   "modelId": "qwen3:8b",
   "inputPerMTok": 0.1,
   "cachedInputPerMTok": 0.02,
-  "outputPerMTok": 0.4
+  "outputPerMTok": 0.4,
+  "origin": "file",
+  "upstream": null
 }
 ```
 
@@ -7574,7 +8036,7 @@ curl -X PUT "http://127.0.0.1:8710/v3.0/api/pricing/models/qwen3:8b" \
 
 ### `DELETE /v3.0/api/pricing/models/{modelId}`
 
-**Delete one model's pricing.** Removes one model's prices and returns them.
+**Delete one model's pricing.** Removes one model's entry from `pricing.json` and returns it. With a pricing provider as the source, the model falls back to the provider's price. 404 when `pricing.json` has no entry for the model.
 
 Operation id: `deleteModelPricing`. Authentication: required.
 
@@ -7589,7 +8051,9 @@ Response `200` (ModelPricingDto, `application/json`): Success.
   "modelId": "qwen3:8b",
   "inputPerMTok": 0.1,
   "cachedInputPerMTok": 0.02,
-  "outputPerMTok": 0.4
+  "outputPerMTok": 0.4,
+  "origin": "file",
+  "upstream": null
 }
 ```
 
@@ -7634,6 +8098,178 @@ Example:
 
 ```bash
 curl -X DELETE "http://127.0.0.1:8710/v3.0/api/usage/events/1" \
+  -H "Authorization: Bearer $MUX_KEY"
+```
+
+### `GET /v3.0/api/pricing/source`
+
+**Read the pricing source.** Returns where usage cost comes from: the configured source (`file` for `pricing.json`, or a provider such as `weathertop`), how fresh its cached prices are, the last refresh attempt and its error, and how many models each layer prices. Reads local files only.
+
+Operation id: `getPricingSource`. Authentication: required.
+
+Response `200` (PricingSourceStatus, `application/json`): Success.
+
+```json
+{
+  "source": "weathertop",
+  "displayName": "Weathertop",
+  "known": true,
+  "remote": true,
+  "usingFallback": false,
+  "modelCount": 212,
+  "providerModelCount": 190,
+  "overrideCount": 1,
+  "fetchedUtc": "2026-12-22T09:00:00Z",
+  "ageHours": 2.5,
+  "stale": false,
+  "refreshing": false,
+  "lastAttemptUtc": "2026-12-22T09:00:00Z",
+  "lastSuccessUtc": "2026-12-22T09:00:00Z",
+  "lastError": null,
+  "lastErrorCode": null,
+  "refreshHours": 24,
+  "overridesWin": true,
+  "autoRefresh": true,
+  "sourceUrl": "https://weathertop.info",
+  "providers": ["openai", "anthropic", "google", "xai", "google-vertex"],
+  "fallbackProviders": [],
+  "warnings": [],
+  "notices": []
+}
+```
+
+`usingFallback` is true when a provider is configured but `pricing.json` applies (nothing fetched yet, or an unknown source); `notices` says why. `lastErrorCode` is one of `network`, `timeout`, `rate_limited`, `malformed`, `empty`, `http_error`, `io`, or a Weathertop code such as `not_ready`.
+
+| Status | Code | When |
+| --- | --- | --- |
+| 200 |  | Success. |
+| 401 | `Unauthorized` | Authentication required: send the API key as a bearer token or the dashboard session cookie. |
+
+Example:
+
+```bash
+curl "http://127.0.0.1:8710/v3.0/api/pricing/source" \
+  -H "Authorization: Bearer $MUX_KEY"
+```
+
+### `PUT /v3.0/api/pricing/source`
+
+**Choose the pricing source.** Saves `pricing.source` in `settings.json` (other settings are untouched) and, when `refresh` is true (the default) and the source is remote, fetches its prices at once. A failed refresh does not undo the switch: `pricing.json` applies until a refresh succeeds, and the status says why. 400 when `source` is blank or no provider has that name.
+
+Operation id: `setPricingSource`. Authentication: required.
+
+Request (PricingSourceRequest, required): The source and whether to refresh it.
+
+```json
+{
+  "source": "weathertop",
+  "refresh": true
+}
+```
+
+Response `200` (PricingSourceStatus, `application/json`): Success; the status after the switch (see `GET /v3.0/api/pricing/source`).
+
+| Status | Code | When |
+| --- | --- | --- |
+| 200 |  | Success. |
+| 400 | `BadRequest`, `ValidationFailed` | The request was malformed or failed validation; `errors` lists the fields (`UnknownPricingSource` for an unknown name). |
+| 401 | `Unauthorized` | Authentication required: send the API key as a bearer token or the dashboard session cookie. |
+
+Example:
+
+```bash
+curl -X PUT "http://127.0.0.1:8710/v3.0/api/pricing/source" \
+  -H "Authorization: Bearer $MUX_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"source": "weathertop", "refresh": true}'
+```
+
+### `POST /v3.0/api/pricing/refresh`
+
+**Refresh prices now.** Fetches the configured source's prices and caches them. Answers 200 with `success: false` and an `errorCode` when the provider fails; the last good prices stay in use. A `file` source answers `skipped: true`. Sends only provider names to the pricing service, never prompts or usage. A finished refresh also reaches WebSocket clients as `pricing_refreshed`.
+
+Operation id: `refreshPricing`. Authentication: required.
+
+Response `200` (PricingRefreshResult, `application/json`): Success.
+
+```json
+{
+  "source": "weathertop",
+  "success": true,
+  "skipped": false,
+  "message": "Weathertop: 190 model prices cached.",
+  "errorCode": null,
+  "modelCount": 190,
+  "fetchedUtc": "2026-12-22T09:00:00Z",
+  "warnings": [],
+  "fallbackProviders": []
+}
+```
+
+| Status | Code | When |
+| --- | --- | --- |
+| 200 |  | Success (check `success`). |
+| 401 | `Unauthorized` | Authentication required: send the API key as a bearer token or the dashboard session cookie. |
+
+Example:
+
+```bash
+curl -X POST "http://127.0.0.1:8710/v3.0/api/pricing/refresh" \
+  -H "Authorization: Bearer $MUX_KEY"
+```
+
+### `GET /v3.0/api/pricing/providers`
+
+**List pricing providers.** Returns a page of the registered pricing providers, the configured one marked `active`.
+
+Operation id: `listPricingProviders`. Authentication: required.
+
+| Parameter | In | Type | Description |
+| --- | --- | --- | --- |
+| `pageNumber` | query | integer | One-based page number (default 1). |
+| `pageSize` | query | integer | Page size, 1 to 1000 (default 25). |
+| `sortBy` | query | string | Sort field: name, displayName. Omitted keeps the natural order. |
+| `sortDir` | query | string | `asc` (default) or `desc`. |
+| `q` | query | string | Case-insensitive text search. |
+
+Response `200` (object, `application/json`): Success.
+
+```json
+{
+  "items": [
+    {
+      "name": "file",
+      "displayName": "pricing.json",
+      "description": "Per-model prices you keep in pricing.json, seeded with curated defaults.",
+      "remote": false,
+      "supportsEstimates": false,
+      "active": false
+    },
+    {
+      "name": "weathertop",
+      "displayName": "Weathertop",
+      "description": "Live list prices read hourly from each AI provider's official pricing page (https://weathertop.info).",
+      "remote": true,
+      "supportsEstimates": true,
+      "active": true
+    }
+  ],
+  "pageNumber": 1,
+  "pageSize": 25,
+  "totalCount": 2,
+  "totalPages": 1
+}
+```
+
+| Status | Code | When |
+| --- | --- | --- |
+| 200 |  | Success. |
+| 401 | `Unauthorized` | Authentication required: send the API key as a bearer token or the dashboard session cookie. |
+
+Example:
+
+```bash
+curl "http://127.0.0.1:8710/v3.0/api/pricing/providers" \
   -H "Authorization: Bearer $MUX_KEY"
 ```
 

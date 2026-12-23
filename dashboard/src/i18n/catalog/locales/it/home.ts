@@ -49,7 +49,8 @@ export const home = {
     actionExplorer: 'Apri Esplora API',
     actionExplorerHint: 'Chiama qualsiasi rotta di questo server.',
     external: 'Servizi esterni',
-    externalHint: 'Gli strumenti di osservabilità verso cui questo server esporta, con indirizzi e accesso predefinito.',
+    externalHint:
+      'Gli strumenti di osservabilità verso cui questo server esporta, con indirizzi e accesso predefinito.',
     externalNone:
       "L'esportazione per l'osservabilità è disattivata. Attivala in Impostazioni per inviare tracce e metriche.",
     externalOpen: 'Apri {{name}}',
@@ -57,6 +58,16 @@ export const home = {
     partialFailure: 'Non è stato possibile caricare parte di questa pagina.',
     noticeInfo: 'Informazione',
     noticeWarning: 'Avviso',
+    updateTitle: 'Aggiornamento disponibile',
+    updateBody: 'mux {{latest}} è disponibile (questo server esegue la {{current}}).',
+    updateRun: 'Esegui mux update in un terminale per installarla.',
+    updateCommand: 'Aggiorna con: {{command}}',
+    updateDownload: 'Scaricala dalla pagina della versione.',
+    updateOpenRelease: 'Apri pagina della versione',
+    updateCheck: 'Cerca aggiornamenti',
+    updateChecking: 'Ricerca aggiornamenti...',
+    updateCurrent: 'mux {{current}} è l’ultima versione.',
+    updateFailed: 'Impossibile cercare aggiornamenti: {{error}}',
   },
   setup: {
     title: 'Configura mux',
@@ -68,7 +79,7 @@ export const home = {
     skip: 'Salta per ora',
     start: 'Configura ora',
     checking: 'Contatto con {{name}} in corso...',
-    checkOk: '{{name}} ha risposto. mux è pronto all\'uso.',
+    checkOk: "{{name}} ha risposto. mux è pronto all'uso.",
     checkFailed: '{{name}} non ha risposto: {{error}}',
     checkFailedHint:
       "Controlla l'URL di base e che il server del modello sia in esecuzione, poi riprova o modifica l'endpoint.",

@@ -48,6 +48,11 @@ namespace Test.Shared
                     // Mux.Core / Agent unit suites (ported from Test.Xunit/Agent).
                     ContextWindowManagerSuite.Create(),
                     ApprovalRoutingSuite.Create(),
+                    ApprovalRulesSuite.Create(),
+                    ApprovalRulesRouterSuite.Create(),
+                    ApprovalRulesStorageSuite.Create(),
+                    ApprovalRulesRestSuite.Create(),
+                    ApprovalRulesTuiSuite.Create(),
                     ApprovalCountdownSuite.Create(),
                     PermissionPromptSuite.Create(),
                     ConversationCompactionPlannerSuite.Create(),
@@ -245,6 +250,12 @@ namespace Test.Shared
 
                     // Mux.Cli interactive MCP-server management (list / add / edit / remove).
                     McpManagementSuite.Create(),
+                    McpImportTomlSuite.Create(),
+                    McpImportSourcesSuite.Create(),
+                    McpImportSecretsSuite.Create(),
+                    McpImportServiceSuite.Create(),
+                    McpImportCliSuite.Create(),
+                    McpImportRoutesSuite.Create(),
 
                     // Mux.Cli optional dark-grey boundary lines (/borders toggle + rendering).
                     BoundaryLinesSuite.Create(),
@@ -255,7 +266,7 @@ namespace Test.Shared
                     // Skills: execution and the skill / run_skill tools.
                     SkillProviderSuite.Create(),
 
-                    // Skills: the trust boundary — arguments reach the interpreter without a shell.
+                    // Skills: the trust boundary, arguments reach the interpreter without a shell.
                     SkillSecuritySuite.Create(),
 
                     // Skills: interactive runtime lifecycle and template composition.
@@ -297,6 +308,10 @@ namespace Test.Shared
                     AskUserConfirmSuite.Create(),
                     WorktreeIsolationSuite.Create(),
                     MemorySuite.Create(),
+                    PricingProviderSuite.Create(),
+                    WeathertopPricingSuite.Create(),
+                    PricingRefreshSuite.Create(),
+                    PricingSurfacesSuite.Create(),
                     RenameSuite.Create(),
                     FileMentionsSuite.Create(),
                     TerminalLaunchSuite.Create(),
@@ -363,6 +378,18 @@ namespace Test.Shared
                     PluginSuite.Create(),
                     ToolHooksSuite.Create(),
 
+                    // Verify command: settings, shell runner, step decisions, agent runs, and surfaces.
+                    VerifySuite.Create(),
+                    SteeringSuite.Create(),
+                    // Model routing rules and spend caps.
+                    EndpointRoutingSuite.Create(),
+                    SpendCapSuite.Create(),
+
+                    // Retry and rewind: /retry, /undo --conversation, session_rewound, and the retry endpoint.
+                    RetryRewindSuite.Create(),
+                    // Signed self-update: minisign verification, install detection, the daily check, and mux update.
+                    UpdateServiceSuite.Create(),
+
                     // Usage telemetry: SQLite store schema, inserts, retention, and concurrent writers.
                     UsageStoreSuite.Create(),
 
@@ -396,6 +423,7 @@ namespace Test.Shared
 
                     // Source guardrails: size budget, em-dashes, and loopback by name (scripts/check-source).
                     SourceGuardrailsSuite.Create(),
+                    CSharpStyleSuite.Create(),
 
                     // Every suite class in Test.Shared is registered here, once, with valid identifiers.
                     SuiteRegistrationSuite.Create()

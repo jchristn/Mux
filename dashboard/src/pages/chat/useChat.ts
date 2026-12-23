@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { mux, ApiError, type ChatMessage, type ChatStreamRequest } from '../../api';
 import type { SocketLike } from '../../lib/muxSocket';
 import { applyFrame, endRun, fromTranscript, initialState, nextId, setItem, type ChatItem, type ChatState } from './chatModel';
+import { cutLastTurn, lastUserIndex, retryNoticeKey, retryPrompt } from './retry';
 import { SessionSocket } from './sessionSocket';
+import { classifySteerError, joinQueued, undeliveredTexts, type SteerOutcome } from './steering';
 import type { StreamFrame } from './streamFrame';
 
 /** What a turn sends besides the typed text. */
@@ -38,6 +40,10 @@ export function useChat() {
   const abort = useRef<AbortController | null>(null);
   const streaming = useRef(false);
   const lastTurn = useRef<{ prompt: Prompt; options: TurnOptions } | null>(null);
+  const retrying = useRef(false);
+  // "Send now" text the running turn could not take (it ended first): runs as the next prompt.
+  const queuedSteering = useRef<string[]>([]);
+  const sendRef = useRef<((prompt: Prompt, options: TurnOptions) => Promise<string>) | null>(null);
 
   const setState = useCallback((change: (s: ChatState) => ChatState) => {
     setStateRaw((previous) => {
@@ -122,6 +128,7 @@ export function useChat() {
               setSessionId(session);
             }
           }
+          queuedSteering.current.push(...undeliveredTexts(frame));
           if (frame.eventType === 'turn_completed') completed = true;
           if (frame.eventType === 'run_canceled') canceled = true;
           setState((s) => applyFrame(s, frame, runId));
@@ -160,9 +167,81 @@ export function useChat() {
           ];
         }
       }
+      const queued = joinQueued(queuedSteering.current.splice(0));
+      if (queued && !canceled) {
+        // Run what the turn could not take as the next prompt, once this turn's state has settled.
+        setTimeout(() => void sendRef.current?.({ display: queued, prompt: queued }, options), 0);
+      }
       return session;
     },
     [pushItem, sessionId, setState],
+  );
+  sendRef.current = send;
+
+  /** "Send now": send text into the running turn. A turn that already ended takes it as the next prompt. */
+  const steer = useCallback(
+    async (text: string): Promise<SteerOutcome> => {
+      const trimmed = text.trim();
+      const run = stateRef.current.run;
+      if (!trimmed || !run || run.mirrored) return 'failed';
+      if (!run.runId) {
+        queuedSteering.current.push(trimmed);
+        pushItem({ kind: 'notice', id: nextId('n'), tone: 'info', text: { key: 'chat.steerQueued' } });
+        return 'queued';
+      }
+      try {
+        await mux.chat.steerRun(run.runId, { text: trimmed });
+        pushItem({ kind: 'notice', id: nextId('n'), tone: 'info', text: { key: 'chat.steerSent' } });
+        return 'sent';
+      } catch (error) {
+        const outcome = classifySteerError(error);
+        if (outcome === 'queued') {
+          if (streaming.current) queuedSteering.current.push(trimmed);
+          else if (lastTurn.current) void send({ display: trimmed, prompt: trimmed }, lastTurn.current.options);
+          pushItem({ kind: 'notice', id: nextId('n'), tone: 'info', text: { key: 'chat.steerQueued' } });
+        } else {
+          const message = error instanceof Error ? error.message : String(error);
+          pushItem({ kind: 'notice', id: nextId('n'), tone: 'warning', text: { key: 'chat.steerFailed', values: { message } } });
+        }
+        return outcome;
+      }
+    },
+    [pushItem, send],
+  );
+
+  /**
+   * Retry the last turn (`/retry [text]` and the Retry button): the server cuts it off the saved conversation and
+   * restores its files in a git work tree, then the prompt (or `edited`) runs again. A conversation that was never
+   * saved rewinds locally. Resolves false when there is no turn to retry.
+   */
+  const retryTurn = useCallback(
+    async (edited: string, options: TurnOptions): Promise<boolean> => {
+      if (streaming.current || retrying.current) return false;
+      const last = lastTurn.current?.prompt ?? null;
+      if (!sessionId) {
+        const text = edited.trim();
+        if (lastUserIndex(stateRef.current.items) < 0 || (!last && !text)) return false;
+        setState((s) => ({ ...s, items: cutLastTurn(s.items) }));
+        void send(text ? { display: text, prompt: text } : (last as Prompt), options);
+        return true;
+      }
+      retrying.current = true;
+      try {
+        const result = await mux.sessions.retrySession(sessionId, { prompt: edited.trim() || null, restoreFiles: true });
+        history.current = result.messages;
+        setState((s) => ({ ...s, items: fromTranscript(result.messages) }));
+        const notice = retryNoticeKey(result);
+        if (notice) pushItem({ kind: 'notice', id: nextId('n'), tone: 'info', text: { key: notice } });
+        void send(retryPrompt(result, edited, last), options);
+        return true;
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 409 && /no turn/i.test(error.message)) return false;
+        throw error;
+      } finally {
+        retrying.current = false;
+      }
+    },
+    [pushItem, send, sessionId, setState],
   );
 
   /** Stop the running turn: ask the server to cancel it, then stop reading if it does not end promptly. */
@@ -185,8 +264,11 @@ export function useChat() {
       getUrl: () => mux.socketUrl(),
       socketFactory: (url) => new WebSocket(url) as unknown as SocketLike,
       onEvent: (event) => {
-        if (event.eventType === 'transcript_changed') {
-          if (!streaming.current && !stateRef.current.run) void loadSession(sessionId, true);
+        if (event.eventType === 'transcript_changed' || event.eventType === 'session_rewound') {
+          // A rewind elsewhere makes the page's last turn stale; this page's own retry is already redrawing.
+          if (streaming.current || retrying.current || stateRef.current.run) return;
+          if (event.eventType === 'session_rewound') lastTurn.current = null;
+          void loadSession(sessionId, true);
           return;
         }
         const runId = typeof event.runId === 'string' ? event.runId : '';
@@ -218,6 +300,8 @@ export function useChat() {
     busy: state.run !== null,
     lastTurn,
     send,
+    retryTurn,
+    steer,
     stop,
     reset,
     loadSession,

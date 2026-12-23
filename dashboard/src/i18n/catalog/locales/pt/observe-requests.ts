@@ -2,8 +2,7 @@
 export const observeRequests = {
   requests: {
     title: 'Histórico de solicitações',
-    subtitle:
-      'Cada chamada de API que este servidor atendeu: quem chamou, o que pediu, como foi e quanto tempo levou.',
+    subtitle: 'Cada chamada de API que este servidor atendeu: quem chamou, o que pediu, como foi e quanto tempo levou.',
     kpiTotal: 'Solicitações',
     kpiFailures: 'Com falha',
     kpiSuccessRate: 'Taxa de sucesso',

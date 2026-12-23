@@ -85,6 +85,36 @@ namespace Mux.Core.Enums
         /// A tool or stop hook blocked a call, added feedback, asked the model to continue, or failed (a warning).
         /// </summary>
         [EnumMember(Value = "hook")]
-        Hook
+        Hook,
+
+        /// <summary>
+        /// The verify command started after a run that changed files.
+        /// </summary>
+        [EnumMember(Value = "verify_started")]
+        VerifyStarted,
+
+        /// <summary>
+        /// The verify command finished: passed, handed back to the model, or out of attempts.
+        /// </summary>
+        [EnumMember(Value = "verify_completed")]
+        VerifyCompleted,
+
+        /// <summary>
+        /// A message the user sent into the running turn was added to the conversation before the next model call.
+        /// </summary>
+        [EnumMember(Value = "run_steered")]
+        RunSteered,
+
+        /// <summary>
+        /// A routing rule chose the endpoint for the run's next model call.
+        /// </summary>
+        [EnumMember(Value = "route_selected")]
+        RouteSelected,
+
+        /// <summary>
+        /// The run's and today's spend, after a model call when a spend cap is set or a model is unpriced.
+        /// </summary>
+        [EnumMember(Value = "spend_status")]
+        SpendStatus
     }
 }
