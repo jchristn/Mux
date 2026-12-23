@@ -8,6 +8,15 @@ released goes under `## [Unreleased]`.
 mux 3.1.0, in step with Mux Cloud 3.1.0. The API stays at `/v3.0` and the tunnel protocol at 3; every change is
 additive. The work is tracked in [MUX_IMPROVEMENTS_3.md](MUX_IMPROVEMENTS_3.md).
 
+### Added
+
+- One-line install of the `mux` command, with no admin rights: `curl -fsSL https://usemux.ai/install.sh | sh` on macOS
+  and Linux, `irm https://usemux.ai/install.ps1 | iex` on Windows. The scripts pick the archive for the machine, refuse
+  anything that does not match the release's `SHA256SUMS`, install to `~/.local/bin` (via `~/.mux/cli/<version>`) or
+  `%LOCALAPPDATA%\Programs\mux-cli`, and take `--version`, `--dir`, and `--dry-run`. Every release attaches them, the
+  release workflow runs them against each build before publishing and against the published release after, and
+  `scripts/check-install-scripts.sh` keeps the copies usemux.ai serves identical to `scripts/install`.
+
 ## [3.0.0] - 2026-12-04
 
 mux 3.0.0, in step with Mux Cloud 3.0.0. A breaking release of the local server's API: everything moved from `/v1.0`

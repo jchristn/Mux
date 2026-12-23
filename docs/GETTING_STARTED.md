@@ -8,6 +8,19 @@
 
 ## Install
 
+The quickest way, with no .NET SDK needed (it installs a released build of the `mux` command for your user):
+
+```bash
+curl -fsSL https://usemux.ai/install.sh | sh        # macOS and Linux
+```
+
+```powershell
+irm https://usemux.ai/install.ps1 | iex             # Windows (PowerShell)
+```
+
+See [INSTALL.md](../INSTALL.md) for what the script does, its options, and the full installers (desktop app and tray
+agent included).
+
 From source:
 
 ```bash
