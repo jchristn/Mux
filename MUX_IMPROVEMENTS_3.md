@@ -1,0 +1,441 @@
+# MUX_IMPROVEMENTS_3.md: Mux 3.1.0
+
+This plan covers the work for Mux 3.1.0: eight agent and harness improvements, a one-line installer, and two cleanup passes at the end. Work happens on `feature/v3.1.0` in Mux and MuxCloud.
+
+**How to use this file.** Tick a box when the step is done and merged on the branch. Put your initials and the date after the box, for example `- [x] (JC 2027-01-04)`. For partial work, add an indented `Note:` line under the box. An item is done when every box in its **Done when** list is ticked.
+
+**Scoring.** Simplicity runs from 1 (hard) to 10 (easy to build). Value is how much a user gains, from 1 to 10. Total is simplicity plus value. Items are listed by total, highest first. Phases 0, Q and W are process steps, so they are not scored.
+
+| # | Item | Description | Simplicity | Value | Total |
+| --- | --- | --- | --- | --- | --- |
+| 1 | One-line installer | `curl -fsSL https://usemux.ai/install.sh \| sh` and `irm https://usemux.ai/install.ps1 \| iex` install the mux CLI on Linux, macOS and Windows, checked against `SHA256SUMS`. | 7 | 9 | 16 |
+| 2 | Approval rules by tool and pattern | Ordered allow, ask and deny rules by tool name and argument pattern (`run_process` + `dotnet test *` = allow). The last matching rule wins. They apply on every surface and to Mux Cloud. | 6 | 9 | 15 |
+| 3 | Verify command after a run | `verifyCommand` (for example `dotnet test`) runs after any run that changed files. A failure goes back to the model, with a cap on retries. Off by default. | 8 | 7 | 15 |
+| 4 | Pricing providers (Weathertop) | Cost comes from a pluggable pricing provider. Weathertop (https://weathertop.info, free, no key) is the first one, so `pricing.json` no longer has to be kept up to date by hand. Its entries still apply on top as overrides. Available on every surface. | 6 | 8 | 14 |
+| 5 | `/retry` and undo that rewinds the conversation | `/undo` can restore the conversation as well as the files. `/retry` rolls the last turn back and runs it again. | 7 | 6 | 13 |
+| 6 | `mux mcp import` | Imports MCP servers from Claude Desktop, Claude Code, Cursor, VS Code, Codex and Gemini CLI. Each source needs its own consent. | 7 | 6 | 13 |
+| 7 | Steering a running turn | Sends a message into the turn already running (it is read at the next model call), as an alternative to queueing it. | 5 | 7 | 12 |
+| 8 | Model routing rules and a spend cap | Rules pick the endpoint for each call by mode, subagent, context size or spend. A per-run and per-day USD cap uses `usage.db`. | 4 | 7 | 11 |
+| 9 | Signed self-update | `mux update` plus a daily check. Updates are checked with minisign against `SHA256SUMS`. This only applies to curl and portable installs. | 4 | 7 | 11 |
+
+---
+
+## Rules every item follows (from `~/Code/Agents/requirements`)
+
+- **Code style** (`CODE_STYLE.md`, `BACKEND_ARCHITECTURE.md`):
+  - The namespace comes first, with `using` directives inside it.
+  - No `var`, no tuples, no partial classes.
+  - One class or enum per file.
+  - Private fields are `_PascalCase`.
+  - Every public member has XML docs that cover defaults, ranges, nullability, thread safety and `<exception>`.
+  - Every async method takes a `CancellationToken` and uses `.ConfigureAwait(false)`.
+  - Exceptions are specific types.
+  - No `Console.WriteLine` in library code.
+  - Any number a developer may want to change is a setting with a default, not a constant.
+- **Size budget**: no file you touch goes past 800 lines, and no file on `scripts/source-size-baseline.json` grows. Split code before adding to it.
+- **Tests come with the change** (`BACKEND_TEST_ARCHITECTURE.md`):
+  - New suites go in `src/Test.Shared` and are registered in `MuxSuites.All`.
+  - Identifiers use only `[A-Za-z0-9_-]`.
+  - The suites run under Test.Automated, Xunit3 and Nunit.
+- **Parity rule**: behavior lives in `Mux.Core` and applies the same way to the TUI, `mux print`, the desktop app, `mux serve` (REST and WebSocket), VS Code and Mux Cloud. The only remote-specific switch is `cloud.allowRemoteToolApproval`.
+- **Every surface**:
+  - Any new UI string is localized in all 11 languages (`I18N.md`), and `scripts/check-i18n.sh` passes.
+  - Dashboard changes follow `DASHBOARD_STYLE_AND_USABILITY.md` and `FRONTEND_ARCHITECTURE.md`.
+- **API**:
+  - Routes live under `/v3.0/api` and `/v3.0/ws`.
+  - Each new route or event is added to `docs/REST_API.md`, `WEBSOCKETS_API.md`, the Postman collection and the server's documentation schemas.
+  - The SDKs (`sdk/python`, `sdk/typescript`) are updated when the contract changes.
+- **Docs** (`WRITING_DOCUMENTS.md`):
+  - Update `docs/CONFIG.md`, `docs/USAGE.md`, `README.md` and `CHANGELOG.md`.
+  - No em-dashes. Use `127.0.0.1`, never `localhost`.
+- **Telemetry** (`TELEMETRY_REQUIREMENTS.md`): new agent stages emit on the `Mux` meter and activity source and are listed in `TELEMETRY.md`.
+- **Before merging each item**, all of these pass with zero warnings:
+  - `dotnet build src/Mux.sln`
+  - all three test runners
+  - `scripts/check-source.sh`
+  - `scripts/smoke-serve.sh`
+  - the VS Code and SDK tests
+
+---
+
+## Phase 0: Branches and version
+
+- [ ] Create `feature/v3.1.0` from `main` in Mux and in MuxCloud, and push both. Never push to `main`.
+- [ ] Bump `<Version>` in `src/Directory.Build.props` to `3.1.0`, as the owner approved on 2026-12-22.
+- [ ] Update every place `VersionConsistencySuite` checks (VS Code `package.json`, SDKs, installers, README badge) until the suite passes.
+- [ ] Bump MuxCloud's version to 3.1.0 to match, if it has its own version files.
+- [ ] Add a `3.1.0 (unreleased)` heading to `CHANGELOG.md`.
+- [ ] Confirm that the REST and WebSocket versions stay `v3.0` and the tunnel protocol stays at 3. A minor release changes neither.
+- [ ] Save this plan as `MUX_IMPROVEMENTS_3.md` at the repo root and commit it.
+
+---
+
+## 1. One-line installer (curl and PowerShell)
+
+**Goal.** One command installs the mux CLI with no admin rights:
+
+- Linux and macOS: `curl -fsSL https://usemux.ai/install.sh | sh`
+- Windows: `irm https://usemux.ai/install.ps1 | iex`
+
+This installs the CLI only. The desktop app and tray agent still come from the native installers.
+
+**Script behavior**
+
+- [ ] Write `installers/scripts/install.sh` in POSIX `sh` (it must not need bash):
+  - [ ] Work out the OS and architecture and map them to a RID: `osx-arm64`, `osx-x64`, `linux-x64`, `linux-arm64`. Also detect musl and pick `linux-musl-x64` if that is published. If not, stop with a clear message.
+  - [ ] Resolve the version. The default is the latest release. `MUX_VERSION=3.1.0` pins a version.
+  - [ ] `MUX_INSTALL_BASE_URL` overrides the download source for tests and mirrors.
+  - [ ] Download `mux-<version>-<rid>.tar.gz` and `SHA256SUMS` into a temporary directory that is removed on exit.
+  - [ ] Check the hash with `sha256sum` on Linux or `shasum -a 256` on macOS. Refuse to install if the hash does not match.
+  - [ ] Install to `${MUX_INSTALL_DIR:-$HOME/.local/bin}/mux`. Keep the extracted tree under `~/.mux/cli/<version>` and point a symlink at it, so self-update (item 9) can switch versions atomically.
+  - [ ] If the directory is not on PATH, print the exact line to add to `~/.zshrc`, `~/.bashrc` or the fish config. Do not edit shell profiles without being asked.
+  - [ ] Support `--dry-run`, `--version <v>`, `--dir <path>` and `-h`.
+  - [ ] Refuse to run as root unless `--allow-root` is given.
+  - [ ] Finish by running `mux --version` and printing next steps (`mux setup`, or `mux probe`).
+  - [ ] The script is LF only, and `.gitattributes` keeps it that way.
+- [ ] Write `installers/scripts/install.ps1` for both Windows PowerShell 5.1 and PowerShell 7:
+  - [ ] Force TLS 1.2 on 5.1.
+  - [ ] Detect `win-x64` or `win-arm64`.
+  - [ ] Download the `.zip` and `SHA256SUMS`, and check the hash with `Get-FileHash`.
+  - [ ] Install to `%LOCALAPPDATA%\Programs\mux` and add it once to the **user** PATH. Reinstalling must not add it a second time.
+  - [ ] Use `throw`, not `exit`, so a terminal running `iex` stays open.
+  - [ ] Support `-Version`, `-Dir` and `-DryRun`.
+- [ ] Check that a binary fetched with curl on macOS runs with no Gatekeeper prompt, as `INSTALLERS.md` says it should. Write down the result.
+
+**Release and hosting** (the script is hosted in both places)
+
+- [ ] Check that `release.yml` publishes a portable `.tar.gz` or `.zip` for every RID the scripts can pick. Add any that are missing.
+- [ ] Attach `install.sh` and `install.ps1` to each release so that `https://github.com/jchristn/Mux/releases/latest/download/install.sh` works. Include both in `SHA256SUMS`.
+- [ ] The usemux.ai copies are taken from the repo files, never edited by hand. Add a check that fails if `~/Websites/usemux.ai/install.sh` or `install.ps1` differs from the release copy.
+- [ ] Wait for the owner's go-ahead before deploying to the site, because usemux.ai is production.
+
+**Tests**
+
+- [ ] Add a test under `scripts/tests/` that serves a fake release over `127.0.0.1` and checks four cases:
+  - a normal install
+  - a checksum mismatch, which must be refused
+  - a pinned version
+  - PATH guidance
+- [ ] Run that test in CI on `ubuntu-latest`, `macos-latest` and `windows-latest`.
+- [ ] Add a release-check step that runs both scripts with `--dry-run` against the real release.
+
+**Website and docs**
+
+- [ ] On `~/Websites/usemux.ai/index.html`, add an "Install in one line" block before "Clone & install". It has tabs for macOS/Linux and Windows, uses the existing copy button, and links to the native installers for the desktop app.
+- [ ] Add the one-liners to `README.md` "Getting Started", `INSTALL.md` and `docs/GETTING_STARTED.md`, with a "read the script first" link to each script.
+
+**Done when**
+
+- [ ] On clean Linux, macOS and Windows machines, the one-liner installs a CLI that works, and `mux --version` prints `3.1.0`.
+- [ ] A tampered archive is refused on all three.
+
+---
+
+## 2. Approval rules by tool and pattern
+
+**Goal.** Replace the all-or-nothing choice of ask, auto or deny with ordered rules. Each rule is `{ tool, pattern?, action: allow|ask|deny }`. The last matching rule wins. Anything no rule matches falls back to `defaultApprovalPolicy`.
+
+**Settings**
+
+- [ ] Add `ApprovalRule.cs` and `ApprovalRuleActionEnum.cs` under `src/Mux.Core/Approvals/`.
+- [ ] Add an `ApprovalRuleSet` that does the matching. Patterns are globs and match against a canonical string for each tool:
+  - `run_process`: the command line
+  - file tools: the path relative to the working directory
+  - `web_retrieve`: the host
+  - MCP tools: `<server>__<tool>`
+- [ ] Rules come from `settings.json` (`approvalRules`). Project rules come from `.mux/settings.json`:
+  - Deny rules always apply.
+  - Allow rules apply only after `/trust`, reusing `ProjectTrustFile`.
+  - Headless runs ignore untrusted project rules.
+
+**Engine**
+
+- [ ] Check the rules in `ApprovalRouter` before the prompt or countdown. Record which rule matched in `ToolCallApprovedEvent`, in the JSONL output and in telemetry.
+- [ ] A deny rule beats `--yolo` only when it is marked `"hard": true`, so a user can never auto-approve, for example, `rm -rf /`. Document this.
+- [ ] In the approval prompt, answering "always" now offers three choices: always allow this tool, always allow this pattern (pre-filled), or always allow everything on this endpoint (the old behavior). Each choice saves a rule.
+- [ ] Mux Cloud: rules apply to every caller the same way. `allowRemoteToolApproval=false` still denies anything a rule would leave as "ask".
+- [ ] Mux Cloud web and mobile apps: the approval card shows which rule asked, and "always allow this pattern" works remotely and saves the rule on the machine.
+
+**Surfaces**
+
+- [ ] TUI: a `/permissions` view to list, add, reorder and delete rules.
+- [ ] Desktop and dashboard: a rules editor in Settings.
+- [ ] REST: `GET` and `PUT /v3.0/api/settings/approval-rules`.
+- [ ] VS Code: a read-only list with a link to the dashboard editor.
+
+**Tests**
+
+- [ ] An `ApprovalRulesSuite` that covers:
+  - last-match-wins ordering
+  - each tool's canonical string
+  - glob edge cases (quoting, spaces, Windows paths)
+  - project trust gating
+  - hard deny against `--yolo`
+  - rules applied to a Cloud-originated run
+
+**Done when**
+
+- [ ] `dotnet test *` runs with no prompt and `git push *` still asks, on every surface.
+- [ ] Docs updated in `docs/CONFIG.md` and `docs/USAGE.md`.
+
+---
+
+## 3. Verify command after a run
+
+**Goal.** After a run that changed files, mux runs a configured command. If it fails, the trimmed output goes back to the model as a new turn, up to a configured number of attempts.
+
+- [ ] Add settings `verify.command` (string or null, default null, which means off), `verify.maxAttempts` (default 2, range 0 to 10), `verify.timeoutMs` (default 600000) and `verify.outputBytes` (default 16384).
+- [ ] Add an optional per-project value in `.mux/settings.json`. It is used only after `/trust`.
+- [ ] Add a `VerifyStep` in `src/Mux.Core/Agent/`:
+  - Hook it into the end of a run in `AgentLoop`. Do not grow `AgentLoop.cs`: if it is on the size baseline, take code out of it first.
+  - Use the existing process runner, so the command goes through approval rules (item 2).
+- [ ] Emit `verify_started` and `verify_completed` events (JSONL, WebSocket), plus telemetry spans. The TUI and the desktop app show a status line for verify.
+- [ ] Add `mux print --verify "<cmd>"` and `--no-verify`.
+- [ ] Do not run verify for runs that changed nothing, for plan-mode runs, or for runs that were cancelled.
+- [ ] Add a `VerifyStepSuite` that covers pass, fail then fix, the attempt cap, timeout, output trimming and the untrusted-project skip.
+
+**Done when**
+
+- [ ] On every surface, a broken test is fixed without the user typing anything, and the run stops after `maxAttempts`.
+
+---
+
+## 4. Pricing providers (Weathertop first)
+
+**Goal.** Usage cost comes from a pricing provider behind an interface. The first provider is Weathertop, a free, keyless JSON API (https://weathertop.info, Apache-2.0, open source and self-hostable). It reads each AI provider's official pricing pages every hour, so users no longer have to keep `pricing.json` up to date. `pricing.json` stays the default source, and when a provider is on, its entries act as overrides on top.
+
+**Abstraction (`src/Mux.Core/Pricing/`)**
+
+- [ ] `IPricingProvider` with:
+  - `Name`
+  - `DisplayName`
+  - `FetchAsync(PricingFetchRequest, CancellationToken)`, which returns a `PricingSnapshot`
+  - `EstimateAsync(PricingEstimateRequest, CancellationToken)`, optional, for exact costs that need tiers and variants
+- [ ] `PricingSnapshot`: the provider name, fetch time, source URL, per-model `ModelPricing` keyed by model id, and warnings (for example a provider on its fallback data).
+- [ ] `PricingProviderRegistry`: providers register by name, so a new provider is one class plus one registration. Ship two:
+  - `file`: the current `pricing.json` behavior
+  - `weathertop`
+- [ ] `EffectivePricingService` builds the `PricingTable` every caller already uses (`AgentLoop`, `UsageQueryService`, the sidebar, the dashboard). The table is the active provider's cached snapshot with `pricing.json` entries on top. Cost stays synchronous and works offline.
+- [ ] `PricingCache` saves each snapshot to `~/.mux/pricing-cache/<provider>.json` with an atomic write. A failed refresh keeps the last good snapshot. With no snapshot at all, mux falls back to `pricing.json` and the curated defaults, and says so.
+
+**Weathertop provider**
+
+- [ ] `WeathertopPricingProvider` calls `GET /v1/rates?provider=<p>` for each configured provider, by default `openai`, `anthropic`, `google`, `xai` and `google-vertex`.
+- [ ] Map the `input_tokens`, `cache_read_tokens` and `output_tokens` dimensions to `ModelPricing`:
+  - Prices are decimal strings over `per` units, so parse them with `decimal`, never `double`.
+  - Record the long-context tiers and variants that cannot be represented in `ModelPricing` as warnings.
+- [ ] Handle Weathertop's limits and errors:
+  - On `429`, wait for `Retry-After`.
+  - Show providers on `fallback` in the UI.
+  - Never send prompts or usage. A refresh sends only provider names.
+- [ ] Settings:
+  - `pricing.source`: `file` (default) or `weathertop`
+  - `pricing.weathertop.baseUrl`: default `https://weathertop.info`, settable for self-hosting
+  - `pricing.weathertop.providers`
+  - `pricing.refreshHours`: default 24, range 1 to 168
+  - `pricing.overridesWin`: default true
+- [ ] When the same model id is priced by more than one Weathertop provider, use the one that matches the endpoint's adapter (`anthropic` for an Anthropic endpoint, `google-vertex` for Vertex), then the order of `pricing.weathertop.providers`. Keep both in the snapshot.
+- [ ] Refresh at startup in the background, if the snapshot is stale, and on demand. Never block a run on a refresh.
+
+**Surfaces (all of them)**
+
+- [ ] CLI:
+  - `mux pricing source [file|weathertop]`
+  - `mux pricing refresh`
+  - `mux pricing show [model]`, which shows the price, where it came from and how old it is
+  - `mux pricing providers`
+  - `--output-format json` on each
+- [ ] TUI: `/pricing` shows the source, the last refresh and a Refresh action. Each model's rate is marked as override, provider or default.
+- [ ] REST:
+  - `GET` and `PUT /v3.0/api/pricing/source`
+  - `POST /v3.0/api/pricing/refresh`
+  - `GET /v3.0/api/pricing/providers`
+  - the source and age are added to the existing pricing responses
+  - a `pricing_refreshed` WebSocket event
+  - Postman, SDK and docs updates
+- [ ] Dashboard Pricing page: a source picker, a Refresh button, the last refresh time, a source badge on each row, and an "Override" action that writes to `pricing.json`.
+- [ ] Desktop `PricingWindow`: the same controls.
+- [ ] VS Code: `Mux: Refresh pricing` and `Mux: Choose pricing source` commands, and the source in the usage view.
+- [ ] Mux Cloud web and mobile apps: the machine's pricing source and last refresh, plus a Refresh action, through the tunnel.
+
+**Tests**
+
+- [ ] A `PricingProviderSuite` and a `WeathertopPricingSuite`, run against a fake Weathertop on `127.0.0.1` built from recorded responses. They cover:
+  - mapping each dimension
+  - decimal parsing
+  - a model priced by two providers, chosen by adapter
+  - overrides winning
+  - a stale cache
+  - offline fallback
+  - a `429` with `Retry-After`
+  - each problem+json error `code`
+  - a malformed payload, which must not replace the cache
+  - providers on fallback
+  - the registry accepting a third test provider with no core changes
+- [ ] Surface tests for the REST routes, the CLI verbs and the dashboard.
+
+**Done when**
+
+- [ ] With `pricing.source = weathertop` and an empty `pricing.json`, an Anthropic or OpenAI run shows a cost on every surface.
+- [ ] Editing a `pricing.json` entry overrides that one model.
+- [ ] Unplugging the network keeps the last snapshot working.
+
+---
+
+## 5. `/retry` and undo that rewinds the conversation
+
+**Goal.** `/undo` can restore the conversation as well as the files. `/retry` restores both and runs the last prompt again.
+
+- [ ] Store the conversation length in `Checkpoint` (the message index at the start of the turn).
+- [ ] `CheckpointManager` gets two operations:
+  - restore files (the current behavior)
+  - restore files and the conversation
+- [ ] `/undo` keeps restoring files only by default (owner decision, 2026-12-22). `/undo --conversation` also restores the conversation.
+- [ ] `/retry [new prompt text]` restores files and the conversation, then runs the last user prompt, or the edited text if given.
+- [ ] Outside a git repository, `/retry` restores the conversation only and says so.
+- [ ] Session store: a rewind cuts the transcript. Mirrors and other surfaces get a `session_rewound` event so they stay in sync.
+- [ ] REST: `POST /v3.0/api/sessions/{id}/retry`. Dashboard, desktop and VS Code each get a Retry button on the last turn.
+- [ ] Mux Cloud web and mobile apps: a Retry action on the last turn, sent through the tunnel. `session_rewound` updates the remote transcript.
+- [ ] Add a `RetryRewindSuite` that covers file and conversation restore, retry with edited text, the non-git case, and redo after a rewind.
+
+**Done when**
+
+- [ ] `/retry` behaves the same in the TUI, desktop app, dashboard and VS Code.
+
+---
+
+## 6. `mux mcp import`
+
+**Goal.** Bring MCP servers already set up in other tools into `mcp-servers.json`.
+
+- [ ] Add an `McpImportSource` for each tool, each knowing its config paths per OS:
+  - Claude Desktop
+  - Claude Code (`~/.claude.json`, project `.mcp.json`)
+  - Cursor
+  - VS Code (`mcp.json` and user settings)
+  - Codex (`config.toml`)
+  - Gemini CLI
+- [ ] Add a parser for each format that turns it into `McpServerDefinition`. Keep environment variable references (`${VAR}`) as references. Never copy secret values unless the user agrees for that one server.
+- [ ] `mux mcp import`:
+  - [ ] It lists what it found, grouped by source, and asks once for each source.
+  - [ ] `--source <name>`, `--all` and `--dry-run` change which sources are offered.
+  - [ ] Duplicates are skipped by name and command.
+  - [ ] A project's `.mcp.json` is asked about separately and defaults to no.
+- [ ] Remember each answer in `~/.mux/mcp-import.json` so mux never asks twice. Mux never scans on its own: import runs only when the user asks.
+- [ ] Add an Import button in the `/mcp` TUI view, in the desktop MCP manager and in the dashboard. REST: `GET /v3.0/api/mcp/import/candidates` and `POST /v3.0/api/mcp/import`.
+- [ ] Add an `McpImportSuite` with fixture config files for each source and OS, covering secret handling, duplicate skipping and the remembered answers.
+
+**Done when**
+
+- [ ] On a machine with Claude Code and Cursor set up, one command imports their servers and `/mcp` shows them as connected.
+
+---
+
+## 7. Steering a running turn
+
+**Goal.** Besides queueing a message for after the turn, the user can send it into the turn that is running. It is added as a user message before the next model call.
+
+- [ ] Add a steering inbox to each job in `Mux.Core/Jobs`. `AgentLoop` empties it between iterations, never in the middle of a tool call.
+- [ ] TUI: Enter still queues. Ctrl+Enter sends the message as steering (owner decision, 2026-12-22; Tab stays with completion). It can be rebound in `keybindings.json`. The sidebar shows how many steering messages are waiting.
+- [ ] Desktop, dashboard and VS Code: a "Send now" choice next to Send while a run is busy.
+- [ ] REST: `POST /v3.0/api/runs/{runId}/steer`, plus a `run_steered` WebSocket event.
+- [ ] Mux Cloud forwards steering through the tunnel. Check whether MuxCloud needs a protocol message for it. Any change there is additive and stays at tunnel protocol 3.
+- [ ] Mux Cloud web and mobile apps: a "Send now" choice while a run is busy.
+- [ ] Steering text is saved in the transcript as a user message, marked as steering.
+- [ ] Add a `SteeringSuite` that covers steering delivered at the next iteration, steering never cutting into a tool call, steering after a run ends (it becomes a queued prompt), and the mirror showing steering.
+
+**Done when**
+
+- [ ] On every surface, a message sent during a long run changes what the agent does next without stopping the run.
+
+---
+
+## 8. Model routing rules and a spend cap
+
+**Goal.** Rules pick the endpoint for each model call. A USD cap stops runaway spending.
+
+- [ ] Add `RoutingRule`, with `when` conditions and an `endpoint` field:
+  - `when` can match the mode (plan, normal), the subagent name, the call kind (main, compaction, summary, title), context use over N percent, or spend today over N dollars.
+  - The first matching rule wins. The last rule has no `when` and catches everything else.
+- [ ] Rules are kept in `routing.json` and also as named profiles, chosen with `/routing <name>` and `--routing <name>`.
+- [ ] Add an `EndpointRouter` in `Mux.Core/Endpoints`. It is called for each call and logs which rule matched as a transcript notice and in usage records (`call kind` and `rule`). This builds on how mux already records model changes.
+- [ ] Spend cap:
+  - Add `limits.maxRunUsd` and `limits.maxDailyUsd`, each null (off) by default.
+  - Spend is read from `usage.db` through `UsageQueryService`. Cost comes from the effective pricing table in item 4, so a Weathertop source makes the cap accurate with no manual pricing.
+  - When a cap is reached, the run stops cleanly with a `budget_exceeded` status and a distinct `mux print` exit code. Each surface shows why the run stopped.
+- [ ] Surfaces:
+  - TUI `/routing` view
+  - desktop and dashboard editors
+  - REST `GET` and `PUT /v3.0/api/settings/routing`
+  - the sidebar shows the active profile and today's spend
+  - Mux Cloud web and mobile apps show the `budget_exceeded` reason and today's spend for the machine
+- [ ] Add an `EndpointRoutingSuite` and a `SpendCapSuite` that cover rule order, each condition, a subagent routed to a cheaper endpoint, a cap reached in the middle of a run, and unknown pricing (treated as $0, with a warning).
+
+**Done when**
+
+- [ ] A profile can send subagents and compaction to a local model and planning to a hosted one.
+- [ ] A $1 cap stops a run at about $1.
+
+---
+
+## 9. Signed self-update
+
+**Goal.** Curl and portable installs keep themselves current. Each download is checked with a minisign signature on `SHA256SUMS`.
+
+- [ ] Generate a minisign key pair:
+  - The owner keeps the secret key as a repository secret.
+  - The public key is built into `Mux.Core` (`ProductLinks`, or a new `UpdateTrust` class) and published in `SECURITY.md`.
+- [ ] `release.yml` signs `SHA256SUMS` to produce `SHA256SUMS.minisig`, which is attached to the release. Any release change waits for the owner's go-ahead.
+- [ ] Add an `UpdateService` in `Mux.Core/Setup`:
+  - It fetches the latest release metadata and checks the signature with an Ed25519 library. Pick one (for example NSec) and record it in `THIRD_PARTY_NOTICES.md`.
+  - It checks the asset hash, extracts to `~/.mux/cli/<version>`, then switches the symlink (or `mux.exe` on Windows, using rename-on-next-start).
+- [ ] Add `mux update [--check] [--version <v>]`.
+- [ ] A daily background check is on by default only for installs made by `install.sh` or `install.ps1`. Turn it off with `autoUpdate: false` or `MUX_NO_UPDATE=1`.
+- [ ] Package-manager and native-installer installs are detected and never replaced. `mux update` prints the right command for them (brew, apt, winget, or the installer).
+- [ ] The desktop app, tray and dashboard show "Update available" and do not install the update themselves.
+- [ ] Add an `UpdateServiceSuite` that covers a good signature, a bad signature, a hash mismatch, package-manager detection, the opt-outs and an offline check that fails without noise.
+
+**Done when**
+
+- [ ] A curl install of 3.1.0 updates itself to a signed test release from a local `127.0.0.1` feed.
+- [ ] A tampered feed is refused.
+
+---
+
+## Phase Q: Code quality pass (after items 1 to 9)
+
+- [ ] Add `check-source` gates, each with a baseline, so new violations fail the build: `var`, tuples, partial classes, more than one type per file.
+- [ ] Fix every file this release touched, plus the 10 largest files on `source-size-baseline.json`. Split each one by responsibility: no partial classes, one class per file. Shrink the baseline as files leave it.
+- [ ] Record what is left as follow-ups in `MUX_IMPROVEMENTS_3.md`, with file names and line counts.
+- [ ] In the files covered above, remove every `var`, tuple (`ValueTuple`, `Tuple<>`, `(a, b)` returns or deconstruction), partial class, and second type in a file.
+- [ ] Find async methods without a `CancellationToken`, awaits without `.ConfigureAwait(false)` in library code, `catch (Exception)` without a filter, and `Console.WriteLine` in libraries. Fix them.
+- [ ] Architecture:
+  - Look for dependency cycles between Core folders.
+  - Look for duplicated logic between surfaces that belongs in `Mux.Core` (the parity rule).
+  - Look for settings that are hard-coded constants and should be configurable.
+  - Write down any larger refactor as a follow-up rather than doing it here.
+- [ ] Check public XML docs: every public member covers defaults, ranges, nullability, thread safety and exceptions. The build has zero warnings.
+- [ ] Re-run every suite, the SDK and VS Code tests, `smoke-serve.sh` and `test-framework.py`. All pass.
+
+---
+
+## Phase W: Website messaging pass (`~/Websites/usemux.ai`)
+
+- [ ] The hero and Get Started sections lead with the one-line install (item 1).
+- [ ] Add feature cards or copy for approval rules, the verify command, live pricing (Weathertop), `/retry`, steering, routing and the spend cap, MCP import, and signed updates. Each one says plainly what the user gains.
+- [ ] Update the release links (they still point at `v2.0.0`), version mentions and screenshots to 3.1.0.
+- [ ] Copy follows `WRITING_DOCUMENTS.md`: no em-dashes, plain voice.
+- [ ] Check it in a browser at desktop and mobile widths.
+- [ ] Deploy only with the owner's go-ahead.
+
+---
+
+## Definition of done
+
+- [ ] Every item's **Done when** list is ticked.
+- [ ] `CHANGELOG.md` 3.1.0 is complete.
+- [ ] Docs, Postman and the SDKs are updated.
+- [ ] CI is green on `feature/v3.1.0` in both repos.
+- [ ] Merge `feature/v3.1.0` to `main` in both repos and create the 3.1.0 GitHub releases. The owner asked for both on 2026-12-22.
+- [ ] Before tagging, confirm which channels `release.yml` publishes to beyond GitHub Releases (NuGet, package managers, stores). Anything past GitHub Releases, plus the usemux.ai deploy, still needs the owner's explicit go-ahead.
+- [ ] Give the owner a checklist of what to test and validate by hand.

@@ -17,8 +17,8 @@ name: CI
 #   and tools/i18n/gen.js --check (the VS Code string files match the catalog). See docs/I18N.md.
 # The VS Code extension builds and tests in vscode-extension.yml, which also runs on every push and pull request.
 #
-# Mux 3.0.0 builds against an unpublished MuxCloud.Protocol, so every job that builds checks out MuxCloud's main
-# into .muxcloud and points MuxCloudRoot at it. Once MuxCloud.Protocol 3.0.0 is on NuGet, drop the extra checkout
+# Mux builds against an unpublished MuxCloud.Protocol, so every job that builds checks out MuxCloud (the branch with
+# the same name when there is one, else main) into .muxcloud and points MuxCloudRoot at it. Once MuxCloud.Protocol 3.0.0 is on NuGet, drop the extra checkout
 # and the MuxCloudRoot variable (release.yml carries the same checkout).
 
 on:
@@ -49,11 +49,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Pick the MuxCloud branch (the same branch name when it exists, else main)
+        id: muxcloud
+        shell: bash
+        run: |
+          b="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          if git ls-remote --exit-code --heads https://github.com/jchristn/MuxCloud.git "$b" >/dev/null 2>&1; then
+            echo "ref=$b" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=main" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout MuxCloud (MuxCloud.Protocol source)
         uses: actions/checkout@v7
         with:
           repository: jchristn/MuxCloud
-          ref: main
+          ref: ${{ steps.muxcloud.outputs.ref }}
           path: .muxcloud
 
       - name: Set up .NET 10.0
@@ -156,11 +167,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Pick the MuxCloud branch (the same branch name when it exists, else main)
+        id: muxcloud
+        shell: bash
+        run: |
+          b="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          if git ls-remote --exit-code --heads https://github.com/jchristn/MuxCloud.git "$b" >/dev/null 2>&1; then
+            echo "ref=$b" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=main" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout MuxCloud (MuxCloud.Protocol source)
         uses: actions/checkout@v7
         with:
           repository: jchristn/MuxCloud
-          ref: main
+          ref: ${{ steps.muxcloud.outputs.ref }}
           path: .muxcloud
 
       - name: Set up .NET 10.0
@@ -213,11 +235,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Pick the MuxCloud branch (the same branch name when it exists, else main)
+        id: muxcloud
+        shell: bash
+        run: |
+          b="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          if git ls-remote --exit-code --heads https://github.com/jchristn/MuxCloud.git "$b" >/dev/null 2>&1; then
+            echo "ref=$b" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=main" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout MuxCloud (MuxCloud.Protocol source)
         uses: actions/checkout@v7
         with:
           repository: jchristn/MuxCloud
-          ref: main
+          ref: ${{ steps.muxcloud.outputs.ref }}
           path: .muxcloud
 
       - name: Set up .NET 10.0
@@ -356,11 +389,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Pick the MuxCloud branch (the same branch name when it exists, else main)
+        id: muxcloud
+        shell: bash
+        run: |
+          b="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          if git ls-remote --exit-code --heads https://github.com/jchristn/MuxCloud.git "$b" >/dev/null 2>&1; then
+            echo "ref=$b" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=main" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout MuxCloud (MuxCloud.Protocol source)
         uses: actions/checkout@v7
         with:
           repository: jchristn/MuxCloud
-          ref: main
+          ref: ${{ steps.muxcloud.outputs.ref }}
           path: .muxcloud
 
       - name: Set up .NET 10.0

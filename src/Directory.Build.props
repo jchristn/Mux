@@ -10,7 +10,7 @@
     <Copyright>(c)2026 Joel Christner</Copyright>
     <!-- The one product version for every Mux artifact (ENDPOINT_SYNC_PLAN.md section 2.1). Release tooling and
          scripts read it from here, and VersionConsistencySuite checks every other place that carries it. -->
-    <Version>3.0.0</Version>
+    <Version>3.1.0</Version>
     <!-- Shared package + repository metadata. These only take effect when a project is packed
          (dotnet pack); non-packable projects (exe/test) ignore them. Individual packable projects
          (Mux.Core, Mux.Search) add their own PackageId, Description, tags, README, and icon. -->

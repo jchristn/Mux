@@ -63,7 +63,7 @@
     <ProjectReference Include="$(MuxCloudRoot)/src/MuxCloud.Protocol/MuxCloud.Protocol.csproj" />
   </ItemGroup>
   <ItemGroup Condition="!Exists('$(MuxCloudRoot)/src/MuxCloud.Protocol/MuxCloud.Protocol.csproj')">
-    <PackageReference Include="MuxCloud.Protocol" Version="3.0.0" />
+    <PackageReference Include="MuxCloud.Protocol" Version="3.1.0" />
   </ItemGroup>
 
   <ItemGroup>
