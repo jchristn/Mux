@@ -47,7 +47,8 @@ export const home = {
     actionExplorer: 'Buka Penjelajah API',
     actionExplorerHint: 'Panggil mana-mana laluan pelayan ini.',
     external: 'Perkhidmatan luaran',
-    externalHint: 'Alat kebolehcerapan yang menerima eksport daripada pelayan ini, dengan alamat dan log masuk lalainya.',
+    externalHint:
+      'Alat kebolehcerapan yang menerima eksport daripada pelayan ini, dengan alamat dan log masuk lalainya.',
     externalNone: 'Eksport kebolehcerapan dimatikan. Hidupkannya dalam Tetapan untuk menghantar jejak dan metrik.',
     externalOpen: 'Buka {{name}}',
     credentials: 'Log masuk lalai',

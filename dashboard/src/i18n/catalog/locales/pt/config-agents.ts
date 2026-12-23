@@ -52,7 +52,8 @@ export const hooks = {
     'Comandos executados fora do processo quando ocorre um evento de sessão. O payload do evento chega pelo stdin.',
   add: 'Adicionar hook',
   empty: 'Ainda não há hooks',
-  emptyBody: 'Execute um script quando uma sessão começa, antes de uma ferramenta ser executada ou quando um prompt é enviado.',
+  emptyBody:
+    'Execute um script quando uma sessão começa, antes de uma ferramenta ser executada ou quando um prompt é enviado.',
   colName: 'Nome',
   colEvent: 'Evento',
   colMatcher: 'Ferramentas',

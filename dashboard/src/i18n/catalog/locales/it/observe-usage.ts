@@ -5,7 +5,7 @@ export const observeUsage = {
     subtitle:
       'Token, costi, velocità ed errori delle chiamate ai modelli da tutte le interfacce mux su questa macchina.',
     disabled:
-      'La registrazione dell\'utilizzo è disattivata, oppure non è stato ancora registrato nulla. Attiva la telemetria in Impostazioni, poi esegui un turno.',
+      "La registrazione dell'utilizzo è disattivata, oppure non è stato ancora registrato nulla. Attiva la telemetria in Impostazioni, poi esegui un turno.",
     range: 'Intervallo di tempo',
     rangeHour: 'Ora',
     rangeDay: 'Giorno',
@@ -61,8 +61,7 @@ export const observeUsage = {
     calls_other: '{{count, number}} chiamate',
     tokensPerSecond: '{{value}} token/s',
     distLine: '{{name}}: {{value}}',
-    chartAria:
-      '{{chart}}. Usa Sinistra e Destra per scegliere una colonna e Enter per elencarne le chiamate.',
+    chartAria: '{{chart}}. Usa Sinistra e Destra per scegliere una colonna e Enter per elencarne le chiamate.',
     drillHint: 'Seleziona una colonna per elencarne le chiamate qui sotto.',
     empty: 'Nessun utilizzo in questo intervallo.',
     exportCsv: 'Esporta CSV',

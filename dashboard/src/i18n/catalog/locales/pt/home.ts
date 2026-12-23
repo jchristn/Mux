@@ -50,7 +50,8 @@ export const home = {
     actionExplorerHint: 'Chame qualquer rota deste servidor.',
     external: 'Serviços externos',
     externalHint: 'Ferramentas de observabilidade para as quais este servidor exporta, com endereços e login padrão.',
-    externalNone: 'A exportação de observabilidade está desativada. Ative-a em Configurações para enviar traces e métricas.',
+    externalNone:
+      'A exportação de observabilidade está desativada. Ative-a em Configurações para enviar traces e métricas.',
     externalOpen: 'Abrir {{name}}',
     credentials: 'Login padrão',
     partialFailure: 'Parte desta página não pôde ser carregada.',

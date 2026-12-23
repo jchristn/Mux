@@ -10,7 +10,8 @@ export const chat = {
     noEndpoints: 'No endpoints',
     folder: 'Folder',
     folderPlaceholder: 'Server default folder',
-    folderHint: 'The folder on this machine that a new conversation runs its tools in. Pick a recent one or type any path.',
+    folderHint:
+      'The folder on this machine that a new conversation runs its tools in. Pick a recent one or type any path.',
     folderLocked: 'An open conversation keeps the folder it started in. Start a new chat to use another.',
     planMode: 'Plan first',
     planModeHint: 'The model proposes a plan for your approval before it changes anything.',
@@ -20,7 +21,8 @@ export const chat = {
     autoApproveRemoteOff: "Unavailable: this machine's owner does not allow tool approvals through Mux Cloud.",
     autoApproveReadOnly: 'Unavailable: this mux server denies tools that edit files or run commands.',
     contextLeft: '{{percent}}% context left',
-    contextHint: 'How much of the model context window this conversation has left. mux compacts older turns when it runs low.',
+    contextHint:
+      'How much of the model context window this conversation has left. mux compacts older turns when it runs low.',
     mirrored: 'Running elsewhere',
     mirroredHint: 'Another app on this machine is running a turn in this conversation. It shows here as it happens.',
     message: 'Message',
@@ -30,7 +32,8 @@ export const chat = {
     stop: 'Stop',
     stopHint: 'Stop the response (Esc)',
     attach: 'Attach files',
-    attachHint: 'Attach text files from this computer. To attach a file from the conversation folder on the machine, type @.',
+    attachHint:
+      'Attach text files from this computer. To attach a file from the conversation folder on the machine, type @.',
     attachTooLarge: '{{name}} is larger than 2 MB and was not attached.',
     attachBinary: '{{name}} is not a text file and was not attached.',
     attachFailed: '{{name}} could not be attached.',
@@ -43,7 +46,8 @@ export const chat = {
     hintFile: 'File',
     hintFolder: 'Folder',
     emptyTitle: 'Start a conversation',
-    emptyBody: 'mux can read and search this machine, edit files, and run commands, asking before anything that changes your files. Type /? for commands.',
+    emptyBody:
+      'mux can read and search this machine, edit files, and run commands, asking before anything that changes your files. Type /? for commands.',
     noEndpointsTitle: 'No model endpoint yet',
     noEndpointsBody: 'Add an endpoint so mux has a model to talk to.',
     addEndpoint: 'Add an endpoint',
@@ -53,6 +57,12 @@ export const chat = {
     warningTitle: 'Something went wrong during this turn',
     stopped: 'Stopped.',
     compacted: 'Older turns were summarized to save context ({{before}} messages became {{after}}).',
+    verifyStarted: 'Running verify: {{command}} (attempt {{attempt}}).',
+    verifyPassed: 'Verify passed: {{command}}.',
+    verifyHandedBack: 'Verify failed (exit code {{exitCode}}); the output went back to the model to fix.',
+    verifyLimitReached: 'Verify failed again (exit code {{exitCode}}) and the attempt limit for this run is used up.',
+    verifyReported:
+      'Verify failed (exit code {{exitCode}}). Hand-back is turned off, so the model was not asked to fix it.',
     thinking: 'Thinking',
     thinkingLive: 'Thinking...',
     copyReply: 'reply',
@@ -115,6 +125,6 @@ export const chat = {
     endpointNotFound: 'No endpoint is named {{name}}.',
     endpointSwitched: 'Now using {{name}}.',
     helpText:
-      '**Chat commands**\n\n- `/?`, `/help`: show this list\n- `/new`, `/clear`: start a new conversation\n- `/stats`, `/context`: the last turn\'s timing and tokens\n- `/compact`: summarize older turns to save context\n- `/endpoint <name>`: switch the endpoint\n- `/endpoints`, `/mcp`, `/prompts`, `/skills`, `/subagents`, `/hooks`, `/commands`, `/keybindings`, `/pricing`, `/usage`, `/sessions`, `/settings`: open that page\n- `/<skill> <arguments>`: run a skill, for example `/code-review main`\n\nType `@` to attach a file from the conversation folder.',
+      "**Chat commands**\n\n- `/?`, `/help`: show this list\n- `/new`, `/clear`: start a new conversation\n- `/stats`, `/context`: the last turn's timing and tokens\n- `/compact`: summarize older turns to save context\n- `/endpoint <name>`: switch the endpoint\n- `/endpoints`, `/mcp`, `/prompts`, `/skills`, `/subagents`, `/hooks`, `/commands`, `/keybindings`, `/pricing`, `/usage`, `/sessions`, `/settings`: open that page\n- `/<skill> <arguments>`: run a skill, for example `/code-review main`\n\nType `@` to attach a file from the conversation folder.",
   },
 };

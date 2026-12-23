@@ -60,6 +60,25 @@ describe('settings model', () => {
     expect(groups[2].fields.map((f) => f.path)).toEqual(['ignoreCertErrors', 'futureSetting']);
   });
 
+  it('puts the verify fields in their own General group, after runs, with labels in every language', () => {
+    const verify = [
+      field('verify.command', { value: 'dotnet test' }),
+      field('verify.maxAttempts', { type: 'integer', minimum: 0, maximum: 10, value: 2 }),
+      field('verify.timeoutMs', { type: 'integer', minimum: 1000, maximum: 3600000, value: 600000 }),
+      field('verify.outputBytes', { type: 'integer', minimum: 1024, maximum: 1048576, value: 16384 }),
+    ];
+    for (const f of verify) expect(tabOf(f)).toBe('general');
+    const groups = groupsFor([...FIELDS, ...verify], 'general');
+    expect(groups.map((g) => g.group)).toEqual(['runs', 'verify', 'conversation', 'other']);
+    expect(groups[1].fields.map((f) => f.path)).toEqual(verify.map((f) => f.path));
+    const fields = en.settings.fields as Record<string, string>;
+    for (const f of verify) {
+      expect(fields[labelKey(f.path).replace('settings.fields.', '')]).toBeTruthy();
+      expect(fields[hintKey(f.path).replace('settings.fields.', '')]).toBeTruthy();
+    }
+    expect(en.settings.groupVerify).toBe('Verify command');
+  });
+
   it('leaves the remote approval switch out of the Mux Cloud grid', () => {
     expect(groupsFor(FIELDS, 'cloud')[0].fields.map((f) => f.path)).toEqual(['cloud.heartbeatSeconds']);
     expect(groupsFor(FIELDS, 'search')).toEqual([]);

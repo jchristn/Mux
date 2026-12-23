@@ -29,7 +29,7 @@ describe('catalog', () => {
     }
   });
   it('pseudo-locales keep interpolation tokens', () => {
-    const value = resources["qps-ploc"].translation.endpoints.editTitle;
+    const value = resources['qps-ploc'].translation.endpoints.editTitle;
     expect(value).toContain('{{name}}');
     expect(value.length).toBeGreaterThan(en.endpoints.editTitle.length);
   });

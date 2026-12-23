@@ -9,4 +9,13 @@ import { system } from './system';
 import { workspace } from './workspace';
 
 /** hi catalog, merged from its area files. */
-export const hi: LocaleCatalog = { ...core, ...home, ...endpoints, ...chat, ...config, ...observe, ...system, ...workspace };
+export const hi: LocaleCatalog = {
+  ...core,
+  ...home,
+  ...endpoints,
+  ...chat,
+  ...config,
+  ...observe,
+  ...system,
+  ...workspace,
+};

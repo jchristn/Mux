@@ -4,8 +4,7 @@ import { settingsFields, settingsValues } from './system-fields';
 export const systemSettings = {
   settings: {
     title: 'Einstellungen',
-    subtitle:
-      'Alles aus settings.json für diesen mux-Server. Live-Einstellungen gelten, sobald Sie speichern.',
+    subtitle: 'Alles aus settings.json für diesen mux-Server. Live-Einstellungen gelten, sobald Sie speichern.',
     sections: {
       general: 'Allgemein',
       context: 'Kontext',
@@ -26,6 +25,7 @@ export const systemSettings = {
     groupConversation: 'Unterhaltung und Kontext',
     groupSkills: 'Skills',
     groupProcesses: 'Hintergrundprozesse',
+    groupVerify: 'Prüfbefehl',
     groupOther: 'Sonstiges',
     cloudConnection: 'Verbindungseinstellungen',
     fields: settingsFields,
@@ -103,8 +103,7 @@ export const systemSettings = {
     reasonNotHostedHere: 'Ein anderer mux-Prozess auf diesem Rechner hält die Verbindung.',
     reasonClockSkew:
       'Die Uhr dieses Rechners weicht zu stark ab. Korrigieren Sie die Uhrzeit, dann verbindet er sich wieder.',
-    reasonCredentialRejected:
-      'Mux Cloud hat die Anmeldedaten dieses Rechners abgelehnt. Melden Sie sich erneut an.',
+    reasonCredentialRejected: 'Mux Cloud hat die Anmeldedaten dieses Rechners abgelehnt. Melden Sie sich erneut an.',
     reasonRemoved:
       'Dieser Rechner wurde aus Ihrem Mux Cloud-Konto entfernt. Melden Sie sich erneut an, um ihn wieder hinzuzufügen.',
     reasonUpgradeRequired: 'Mux Cloud benötigt eine neuere Version von mux.',
@@ -126,8 +125,7 @@ export const systemSettings = {
     notHostedHere: 'Wird von einem anderen mux-Prozess auf diesem Rechner gehalten.',
     signIn: 'Anmelden',
     signInTitle: 'Diesen Rechner bei Mux Cloud anmelden',
-    signInSubtitle:
-      'Ihr Passwort wird einmal an Mux Cloud gesendet und nie auf diesem Rechner gespeichert.',
+    signInSubtitle: 'Ihr Passwort wird einmal an Mux Cloud gesendet und nie auf diesem Rechner gespeichert.',
     email: 'E-Mail',
     password: 'Passwort',
     passwordHint: 'Das Passwort Ihres Mux Cloud-Kontos.',
@@ -189,7 +187,6 @@ export const systemSettings = {
     invalidUrl: 'Geben Sie eine URL ein, die mit http:// oder https:// beginnt.',
     invalidTimeout: 'Geben Sie eine ganze Zahl an Millisekunden von 1 bis 600.000 ein.',
     deleteTitle: '{{name}} löschen?',
-    deleteBody:
-      'Das Modell kann über diesen Anbieter nicht mehr suchen. Sein gespeicherter Schlüssel wird gelöscht.',
+    deleteBody: 'Das Modell kann über diesen Anbieter nicht mehr suchen. Sein gespeicherter Schlüssel wird gelöscht.',
   },
 };

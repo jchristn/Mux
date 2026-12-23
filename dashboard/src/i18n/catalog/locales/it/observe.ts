@@ -18,7 +18,7 @@ const observeOther = {
     formHint: 'Dollari USA per milione di token.',
     modelIdHint: "Il nome del modello come lo riporta l'endpoint, ad esempio gpt-4.1 o claude-sonnet-4.",
     modelIdFixed: 'Per indicare il prezzo di un altro modello, aggiungi una nuova voce.',
-    modelIdSpaces: "Un ID modello non contiene spazi.",
+    modelIdSpaces: 'Un ID modello non contiene spazi.',
     cachedHint: "Per l'input servito dalla cache del provider. Lascia vuoto per zero.",
     priceInvalid: 'Inserisci un prezzo pari a zero o superiore.',
     exists: 'Questo modello ha già un prezzo. Modifica quella voce.',

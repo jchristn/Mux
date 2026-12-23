@@ -60,7 +60,8 @@ namespace Mux.Core.Settings
                 Rest = NormalizeRestServerSettings(settings.Rest),
                 Telemetry = NormalizeTelemetrySettings(settings.Telemetry),
                 Observability = NormalizeObservabilitySettings(settings.Observability),
-                Cloud = NormalizeCloudSettings(settings.Cloud)
+                Cloud = NormalizeCloudSettings(settings.Cloud),
+                Verify = (settings.Verify ?? new VerifySettings()).Clone()
             };
 
             return normalized;

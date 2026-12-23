@@ -176,7 +176,8 @@ export const core = {
     ValidationFailed: 'Sebahagian maklumat tidak sah. Semak medan yang diserlahkan.',
     Unauthorized: 'Log masuk untuk meneruskan.',
     Forbidden: 'Anda tiada kebenaran untuk melakukannya.',
-    OriginNotAllowed: 'Permintaan datang dari halaman yang tidak dipercayai oleh pelayan ini. Muat semula dan cuba lagi.',
+    OriginNotAllowed:
+      'Permintaan datang dari halaman yang tidak dipercayai oleh pelayan ini. Muat semula dan cuba lagi.',
     NotFound: 'Tidak ditemui.',
     Conflict: 'Ini bercanggah dengan sesuatu yang sudah wujud.',
     ProtectedRecord: 'Rekod ini terbina dalam dan tidak boleh diubah atau dipadam.',
@@ -186,7 +187,8 @@ export const core = {
     InternalServerError: 'Pelayan mengalami ralat yang tidak dijangka.',
     UpstreamError: 'mux tidak dapat mencapai penyedia model atau perkhidmatan yang diperlukannya.',
     Unavailable: 'Ini tidak tersedia sekarang. Cuba lagi sebentar lagi.',
-    RestartUnavailable: 'Pelayan ini tidak dapat dimulakan semula dengan sendiri. Mulakan semula mux sendiri untuk menggunakan perubahan.',
+    RestartUnavailable:
+      'Pelayan ini tidak dapat dimulakan semula dengan sendiri. Mulakan semula mux sendiri untuk menggunakan perubahan.',
     SettingsNotWritable: 'mux tidak dapat menulis settings.json pada mesin ini.',
     InvalidHost: 'Nama hos itu tidak dibenarkan.',
     ClientUpgradeRequired: 'Papan pemuka ini sudah lapuk. Muat semula untuk meneruskan.',

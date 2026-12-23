@@ -70,6 +70,16 @@ export const settingsFields = {
   backgroundProcessMaxConcurrent_hint: 'Hintergrundprozesse, die gleichzeitig laufen dürfen.',
   backgroundProcessOutputBytes: 'Behaltene Ausgabe pro Hintergrundprozess (Bytes)',
   backgroundProcessOutputBytes_hint: 'Ältere Ausgabe wird verworfen, sobald ein Prozess mehr als das schreibt.',
+  verify_command: 'Prüfbefehl',
+  verify_command_hint:
+    'Läuft nach einem Lauf, der Dateien geändert hat, zum Beispiel dotnet test. Ein Fehler geht an das Modell zurück. Leer schaltet die Prüfung aus.',
+  verify_maxAttempts: 'Prüfversuche pro Lauf',
+  verify_maxAttempts_hint:
+    'Wie oft eine fehlgeschlagene Prüfung in einem Lauf an das Modell zurückgeht. 0 meldet sie nur.',
+  verify_timeoutMs: 'Zeitlimit der Prüfung (ms)',
+  verify_timeoutMs_hint: 'Wie lange der Prüfbefehl laufen darf, bevor er beendet wird.',
+  verify_outputBytes: 'Behaltene Prüfausgabe (Zeichen)',
+  verify_outputBytes_hint: 'Das Ende der Ausgabe, das dem Modell bei einer fehlgeschlagenen Prüfung übergeben wird.',
   context_largeFileMode: 'Große Dateien',
   context_largeFileMode_hint: 'Was passiert, wenn eine Datei zu groß ist, um sie vollständig einzubinden.',
   context_inlineThresholdBytes: 'Größte vollständig eingebundene Datei (Bytes)',

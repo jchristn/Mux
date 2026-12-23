@@ -2,8 +2,7 @@
 export const workspaceOps = {
   worktrees: {
     title: 'Worktrees',
-    subtitle:
-      'Worktrees git que o mux criou para que subagentes e tarefas possam trabalhar sem mexer no seu checkout.',
+    subtitle: 'Worktrees git que o mux criou para que subagentes e tarefas possam trabalhar sem mexer no seu checkout.',
     colName: 'Nome',
     colBranch: 'Branch',
     colKind: 'Criada por',

@@ -63,6 +63,13 @@ export const chat = {
     stopped: 'Gestoppt.',
     compacted:
       'Ältere Züge wurden zusammengefasst, um Kontext zu sparen (aus {{before}} Nachrichten wurden {{after}}).',
+    verifyStarted: 'Prüfung läuft: {{command}} (Versuch {{attempt}}).',
+    verifyPassed: 'Prüfung bestanden: {{command}}.',
+    verifyHandedBack: 'Prüfung fehlgeschlagen (Exit-Code {{exitCode}}); die Ausgabe ging zur Korrektur an das Modell.',
+    verifyLimitReached:
+      'Prüfung erneut fehlgeschlagen (Exit-Code {{exitCode}}), und die Versuche für diesen Lauf sind aufgebraucht.',
+    verifyReported:
+      'Prüfung fehlgeschlagen (Exit-Code {{exitCode}}). Die Rückgabe ist aus, daher wurde das Modell nicht um eine Korrektur gebeten.',
     thinking: 'Denkprozess',
     thinkingLive: 'Denkt nach...',
     copyReply: 'Antwort',

@@ -26,8 +26,7 @@ export const settingsFields = {
   compactionPreserveTurns: 'Turni conservati durante la compattazione',
   compactionPreserveTurns_hint: 'I turni più recenti restano parola per parola.',
   contextWarningThresholdPercent: 'Avviso di contesto (%)',
-  contextWarningThresholdPercent_hint:
-    'Avvisa quando la conversazione usa questa quota della finestra di contesto.',
+  contextWarningThresholdPercent_hint: 'Avvisa quando la conversazione usa questa quota della finestra di contesto.',
   contextWindowSafetyMarginPercent: 'Margine di sicurezza del contesto (%)',
   contextWindowSafetyMarginPercent_hint: 'Quota della finestra di contesto lasciata libera per la risposta.',
   tokenEstimationRatio: 'Caratteri per token',
@@ -72,6 +71,16 @@ export const settingsFields = {
   backgroundProcessOutputBytes: 'Output conservato per processo in background (byte)',
   backgroundProcessOutputBytes_hint:
     "L'output più vecchio viene scartato quando un processo ne scrive più di questa quantità.",
+  verify_command: 'Comando di verifica',
+  verify_command_hint:
+    'Viene eseguito dopo un’esecuzione che ha modificato file, per esempio dotnet test. Un errore torna al modello. Vuoto disattiva la verifica.',
+  verify_maxAttempts: 'Tentativi di verifica per esecuzione',
+  verify_maxAttempts_hint:
+    'Quante volte una verifica fallita torna al modello in un’esecuzione. 0 la segnala soltanto.',
+  verify_timeoutMs: 'Timeout della verifica (ms)',
+  verify_timeoutMs_hint: 'Per quanto tempo il comando di verifica può girare prima di essere fermato.',
+  verify_outputBytes: 'Output di verifica conservato (caratteri)',
+  verify_outputBytes_hint: 'La parte finale dell’output passata al modello quando la verifica fallisce.',
   context_largeFileMode: 'File grandi',
   context_largeFileMode_hint: 'Cosa succede quando un file è troppo grande per essere incluso per intero.',
   context_inlineThresholdBytes: 'File più grande incluso per intero (byte)',
@@ -135,7 +144,8 @@ export const settingsFields = {
   cloud_machineName: 'Nome della macchina',
   cloud_machineName_hint: 'Il nome mostrato per questa macchina; lascia vuoto per usare il nome host.',
   cloud_allowRemoteToolApproval: "Consenti l'approvazione remota degli strumenti",
-  cloud_allowRemoteToolApproval_hint: 'Consenti agli utenti di Mux Cloud di approvare gli strumenti su questa macchina.',
+  cloud_allowRemoteToolApproval_hint:
+    'Consenti agli utenti di Mux Cloud di approvare gli strumenti su questa macchina.',
   cloud_heartbeatSeconds: 'Heartbeat (secondi)',
   cloud_heartbeatSeconds_hint: 'Ogni quanto la connessione segnala la sua presenza.',
   cloud_reconnectMaxDelaySeconds: 'Attesa massima di riconnessione (secondi)',

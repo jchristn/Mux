@@ -43,8 +43,7 @@ export const observeRequests = {
     sectionResponseBody: 'Antwort-Body',
     noHeaders: 'Es wurden keine Header erfasst.',
     noBody: 'Es wurde kein Body erfasst.',
-    bodiesExcluded:
-      'Für diese Route werden keine Bodys erfasst (Unterhaltungsinhalte werden nie gespeichert).',
+    bodiesExcluded: 'Für diese Route werden keine Bodys erfasst (Unterhaltungsinhalte werden nie gespeichert).',
     truncated: 'Die ersten {{shown}} von {{total}} werden angezeigt.',
     empty: 'Noch keine Anfragen aufgezeichnet',
     emptyBody:

@@ -88,8 +88,7 @@ export const systemTools = {
     bodySchema: 'Cuerpo de la solicitud: {{name}}.',
     responseSchema: 'Respuesta: {{name}}.',
     receiving: 'Recibiendo: {{size}} hasta ahora',
-    snippetNote:
-      'Estos llaman a este equipo en 127.0.0.1. Reemplaza YOUR_API_KEY por rest.apiKey de settings.json.',
+    snippetNote: 'Estos llaman a este equipo en 127.0.0.1. Reemplaza YOUR_API_KEY por rest.apiKey de settings.json.',
     curl: 'curl',
     fetch: 'JavaScript (fetch)',
     csharp: 'C#',

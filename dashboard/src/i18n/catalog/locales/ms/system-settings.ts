@@ -4,7 +4,8 @@ import { settingsFields, settingsValues } from './system-fields';
 export const systemSettings = {
   settings: {
     title: 'Tetapan',
-    subtitle: 'Semua yang ada dalam settings.json untuk pelayan mux ini. Tetapan langsung berkuat sebaik sahaja anda menyimpan.',
+    subtitle:
+      'Semua yang ada dalam settings.json untuk pelayan mux ini. Tetapan langsung berkuat sebaik sahaja anda menyimpan.',
     sections: {
       general: 'Umum',
       context: 'Konteks',
@@ -25,6 +26,7 @@ export const systemSettings = {
     groupConversation: 'Perbualan dan konteks',
     groupSkills: 'Kemahiran',
     groupProcesses: 'Proses latar belakang',
+    groupVerify: 'Arahan pengesahan',
     groupOther: 'Lain-lain',
     cloudConnection: 'Tetapan sambungan',
     fields: settingsFields,
@@ -100,7 +102,8 @@ export const systemSettings = {
     reasonNotHostedHere: 'Proses mux lain pada mesin ini memegang sambungan.',
     reasonClockSkew: 'Jam mesin ini terlalu jauh tersasar. Betulkan masa dan ia akan bersambung semula.',
     reasonCredentialRejected: 'Mux Cloud menolak kelayakan mesin ini. Log masuk semula.',
-    reasonRemoved: 'Mesin ini telah dialih keluar daripada akaun Mux Cloud anda. Log masuk semula untuk menambahnya kembali.',
+    reasonRemoved:
+      'Mesin ini telah dialih keluar daripada akaun Mux Cloud anda. Log masuk semula untuk menambahnya kembali.',
     reasonUpgradeRequired: 'Mux Cloud memerlukan versi mux yang lebih baharu.',
     reasonUnreachable: 'Mux Cloud tidak dapat dicapai. mux terus mencuba.',
     reasonConnectionDropped: 'Sambungan terputus. mux sedang menyambung semula.',
@@ -127,7 +130,8 @@ export const systemSettings = {
     signedIn: 'Mesin ini telah log masuk ke Mux Cloud.',
     signOut: 'Log keluar',
     signOutTitle: 'Log keluar mesin ini dari Mux Cloud?',
-    signOutBody: 'Mesin akan terputus, dan anda tidak lagi boleh mencapainya dari Mux Cloud sehingga ia log masuk semula.',
+    signOutBody:
+      'Mesin akan terputus, dan anda tidak lagi boleh mencapainya dari Mux Cloud sehingga ia log masuk semula.',
     signOutBodyRelayed:
       'Anda menggunakan halaman ini melalui Mux Cloud. Log keluar akan memutuskan mesin, dan halaman ini berhenti berfungsi sehingga seseorang melog masuknya semula dari mesin itu sendiri.',
     signedOut: 'Mesin ini telah log keluar dari Mux Cloud.',

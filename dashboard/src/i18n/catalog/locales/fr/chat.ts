@@ -63,6 +63,14 @@ export const chat = {
     stopped: 'Arrêté.',
     compacted:
       'Les tours les plus anciens ont été résumés pour économiser du contexte ({{before}} messages sont devenus {{after}}).',
+    verifyStarted: 'Vérification en cours : {{command}} (tentative {{attempt}}).',
+    verifyPassed: 'Vérification réussie : {{command}}.',
+    verifyHandedBack:
+      'La vérification a échoué (code de sortie {{exitCode}}) ; la sortie a été renvoyée au modèle pour correction.',
+    verifyLimitReached:
+      'La vérification a encore échoué (code de sortie {{exitCode}}) et les tentatives de cette exécution sont épuisées.',
+    verifyReported:
+      'La vérification a échoué (code de sortie {{exitCode}}). Le renvoi est désactivé, le modèle n’a donc pas été invité à corriger.',
     thinking: 'Raisonnement',
     thinkingLive: 'Réflexion...',
     copyReply: 'la réponse',

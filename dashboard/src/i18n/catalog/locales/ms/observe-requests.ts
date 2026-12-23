@@ -46,7 +46,8 @@ export const observeRequests = {
     bodiesExcluded: 'Badan tidak ditangkap untuk laluan ini (kandungan perbualan tidak pernah disimpan).',
     truncated: 'Menunjukkan {{shown}} pertama daripada {{total}}.',
     empty: 'Belum ada permintaan direkodkan',
-    emptyBody: 'Panggilan ke pelayan ini dipaparkan di sini semasa berlaku. Tempoh simpanan dan tangkapan ditetapkan dalam Tetapan.',
+    emptyBody:
+      'Panggilan ke pelayan ini dipaparkan di sini semasa berlaku. Tempoh simpanan dan tangkapan ditetapkan dalam Tetapan.',
     deleteTitle: 'Padam rekod permintaan ini?',
     deleteBody: 'Rekod {{method}} {{path}} dialih keluar daripada sejarah. Permintaan itu sendiri tidak terjejas.',
     deleteManyTitle_other: 'Padam {{count, number}} rekod permintaan?',

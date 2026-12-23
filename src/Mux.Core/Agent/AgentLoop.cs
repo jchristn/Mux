@@ -222,7 +222,10 @@ namespace Mux.Core.Agent
             LlmRunTiming modelTiming = new LlmRunTiming();
             int toolCallCount = 0;
             int errorCount = 0;
-            int stopHookReentries = 0;
+            StopHookGate stopHookGate = new StopHookGate(_HookRunner, MaxStopHookReentries);
+            Mux.Core.Verify.VerifyStep? verifyStep = _Options.Verify != null && _Options.Verify.Enabled && _Options.SandboxPosture != SandboxPostureEnum.ReadOnly
+                ? new Mux.Core.Verify.VerifyStep(_Options.Verify, _Options.WorkingDirectory) : null;
+            bool filesChangedSinceVerify = false;
             int assistantTextChars = 0;
             bool maxIterationsReached = false;
             bool budgetExceeded = false;
@@ -422,73 +425,27 @@ namespace Mux.Core.Agent
                         break;
                     }
 
-                    // Stop hooks run when the model finishes cleanly. A hook that exits 2 asks the model to keep
-                    // going with the hook's stderr as a new user message, at most MaxStopHookReentries times per run.
-                    IReadOnlyList<Mux.Core.Plugins.HookDefinition> stopHooks = streamErrorCode == null && _Options.Hooks != null
-                        ? _Options.Hooks.HooksFor(Mux.Core.Plugins.HookEventEnum.Stop)
-                        : new List<Mux.Core.Plugins.HookDefinition>();
-                    if (stopHooks.Count == 0)
+                    // The verify command runs after a run that changed files; a failure goes back to the model.
+                    if (verifyStep != null && verifyStep.ShouldRun(filesChangedSinceVerify))
                     {
-                        break;
-                    }
-
-                    IReadOnlyList<Mux.Core.Plugins.HookRunResult> stopResults = await _HookRunner.RunHooksAsync(
-                        stopHooks,
-                        Mux.Core.Plugins.HookEventEnum.Stop,
-                        Mux.Core.Plugins.ToolHookPayload.ForStop(_Options.SessionId, _Options.WorkingDirectory, stopHookReentries > 0, assistantText),
-                        _Options.WorkingDirectory,
-                        cancellationToken).ConfigureAwait(false);
-
-                    string? continueMessage = null;
-                    string continueHook = string.Empty;
-                    foreach (Mux.Core.Plugins.HookRunResult stopResult in stopResults)
-                    {
-                        if (IsHookFeedback(stopResult))
+                        filesChangedSinceVerify = false;
+                        yield return verifyStep.CreateStartedEvent();
+                        System.Diagnostics.Stopwatch verifyStopwatch = System.Diagnostics.Stopwatch.StartNew();
+                        Mux.Core.Verify.VerifyOutcome verifyOutcome = await verifyStep.RunAsync(cancellationToken).ConfigureAwait(false);
+                        MuxTelemetry.RecordAgentStage(MuxTelemetryNames.StageVerify, verifyOutcome.Event.Passed ? MuxTelemetryNames.OutcomeSuccess : MuxTelemetryNames.OutcomeFailure, verifyStopwatch.Elapsed.TotalSeconds);
+                        yield return verifyOutcome.Event;
+                        if (verifyOutcome.HandBack)
                         {
-                            if (continueMessage == null)
-                            {
-                                continueMessage = FirstNonEmpty(stopResult.StdErr, stopResult.StdOut, "A stop hook asked you to continue.");
-                                continueHook = stopResult.HookName;
-                            }
-                        }
-                        else if (IsHookWarning(stopResult))
-                        {
-                            yield return HookWarning("stop", stopResult, string.Empty, string.Empty);
+                            conversation.Add(new ConversationMessage { Role = RoleEnum.User, Content = verifyOutcome.FeedbackMessage });
+                            continue;
                         }
                     }
 
-                    if (continueMessage == null)
-                    {
-                        break;
-                    }
-
-                    if (stopHookReentries >= MaxStopHookReentries)
-                    {
-                        yield return new HookEvent
-                        {
-                            HookEventName = "stop",
-                            HookName = continueHook,
-                            Outcome = HookEvent.OutcomeWarning,
-                            ExitCode = 2,
-                            Message = "A stop hook asked to continue again, but the limit of " + MaxStopHookReentries + " continuations per run was reached."
-                        };
-                        break;
-                    }
-
-                    stopHookReentries++;
-                    yield return new HookEvent
-                    {
-                        HookEventName = "stop",
-                        HookName = continueHook,
-                        Outcome = HookEvent.OutcomeContinued,
-                        ExitCode = 2,
-                        Message = continueMessage
-                    };
-                    conversation.Add(new ConversationMessage
-                    {
-                        Role = RoleEnum.User,
-                        Content = "A stop hook asked to continue: " + continueMessage
-                    });
+                    // Stop hooks run when the model finishes cleanly; one that exits 2 asks the model to keep going.
+                    StopHookDecision stopDecision = await stopHookGate.EvaluateAsync(_Options.Hooks, _Options.SessionId, _Options.WorkingDirectory, assistantText, cancellationToken).ConfigureAwait(false);
+                    foreach (AgentEvent stopEvent in stopDecision.Events) yield return stopEvent;
+                    if (stopDecision.ContinueMessage == null) break;
+                    conversation.Add(new ConversationMessage { Role = RoleEnum.User, Content = stopDecision.ContinueMessage });
                     continue;
                 }
 
@@ -650,16 +607,16 @@ namespace Mux.Core.Agent
                             cancellationToken).ConfigureAwait(false);
                         foreach (Mux.Core.Plugins.HookRunResult preResult in preResults)
                         {
-                            if (IsHookFeedback(preResult))
+                            if (AgentHookOutcomes.IsFeedback(preResult))
                             {
-                                hookBlockMessage = FirstNonEmpty(preResult.StdErr, preResult.StdOut, "A pre-tool-use hook blocked this call.");
+                                hookBlockMessage = AgentHookOutcomes.FirstNonEmpty(preResult.StdErr, preResult.StdOut, "A pre-tool-use hook blocked this call.");
                                 hookBlockName = preResult.HookName;
                                 break;
                             }
 
-                            if (IsHookWarning(preResult))
+                            if (AgentHookOutcomes.IsWarning(preResult))
                             {
-                                yield return HookWarning("pre-tool-use", preResult, toolCall.Name, toolCall.Id);
+                                yield return AgentHookOutcomes.Warning("pre-tool-use", preResult, toolCall.Name, toolCall.Id);
                             }
                         }
                     }
@@ -762,9 +719,9 @@ namespace Mux.Core.Agent
                         foreach (Mux.Core.Plugins.HookRunResult postResult in postResults)
                         {
                             string? appended = null;
-                            if (IsHookFeedback(postResult))
+                            if (AgentHookOutcomes.IsFeedback(postResult))
                             {
-                                appended = FirstNonEmpty(postResult.StdErr, postResult.StdOut, string.Empty);
+                                appended = AgentHookOutcomes.FirstNonEmpty(postResult.StdErr, postResult.StdOut, string.Empty);
                             }
                             else if (postResult.Started && !postResult.TimedOut && postResult.ExitCode == 0)
                             {
@@ -772,7 +729,7 @@ namespace Mux.Core.Agent
                             }
                             else
                             {
-                                yield return HookWarning("post-tool-use", postResult, toolCall.Name, toolCall.Id);
+                                yield return AgentHookOutcomes.Warning("post-tool-use", postResult, toolCall.Name, toolCall.Id);
                             }
 
                             if (!string.IsNullOrWhiteSpace(appended))
@@ -791,6 +748,8 @@ namespace Mux.Core.Agent
                             }
                         }
                     }
+
+                    if (result.Success && ClassifyTool(toolCall.Name) == ToolMutationKind.Mutating) filesChangedSinceVerify = true;
 
                     yield return new ToolCallCompletedEvent
                     {
@@ -1743,42 +1702,6 @@ namespace Mux.Core.Agent
         private static string ProviderName(EndpointConfig endpoint)
         {
             return endpoint.AdapterType.ToString().ToLowerInvariant();
-        }
-
-        // A hook "speaks" to the model by exiting 2 (block, feedback, or continue). Start failures and timeouts never
-        // count, so a broken hook can never block work.
-        private static bool IsHookFeedback(Mux.Core.Plugins.HookRunResult result)
-        {
-            return result.Started && !result.TimedOut && result.ExitCode == 2;
-        }
-
-        private static bool IsHookWarning(Mux.Core.Plugins.HookRunResult result)
-        {
-            return !result.Started || result.TimedOut || (result.ExitCode != 0 && result.ExitCode != 2);
-        }
-
-        private static HookEvent HookWarning(string hookEventName, Mux.Core.Plugins.HookRunResult result, string toolName, string toolCallId)
-        {
-            string reason = !result.Started
-                ? "could not start: " + result.StdErr
-                : (result.TimedOut ? "timed out and was stopped" : "exited with code " + result.ExitCode + (string.IsNullOrWhiteSpace(result.StdErr) ? string.Empty : ": " + result.StdErr));
-            return new HookEvent
-            {
-                HookEventName = hookEventName,
-                HookName = result.HookName,
-                Outcome = HookEvent.OutcomeWarning,
-                ExitCode = result.ExitCode,
-                ToolName = toolName,
-                ToolCallId = toolCallId,
-                Message = "Hook '" + result.HookName + "' " + reason + "; continuing."
-            };
-        }
-
-        private static string FirstNonEmpty(string? first, string? second, string fallback)
-        {
-            if (!string.IsNullOrWhiteSpace(first)) return first!.Trim();
-            if (!string.IsNullOrWhiteSpace(second)) return second!.Trim();
-            return fallback;
         }
 
         private static ApprovalDecision MapPromptResponseToDecision(string response)

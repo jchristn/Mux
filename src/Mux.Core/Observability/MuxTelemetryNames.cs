@@ -360,6 +360,9 @@ namespace Mux.Core.Observability
         /// <summary>Agent stage: in-run context compaction.</summary>
         public const string StageCompaction = "compaction";
 
+        /// <summary>Agent stage: the verify command run after a run that changed files.</summary>
+        public const string StageVerify = "verify";
+
         /// <summary>Agent stage: waiting for the shared workspace write lease before a mutating tool.</summary>
         public const string StageWriteLeaseWait = "write_lease_wait";
 

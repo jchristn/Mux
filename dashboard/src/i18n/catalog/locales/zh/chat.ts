@@ -53,6 +53,11 @@ export const chat = {
     warningTitle: '本轮中出现了问题',
     stopped: '已停止。',
     compacted: '较早的轮次已被总结以节省上下文（{{before}} 条消息变为 {{after}} 条）。',
+    verifyStarted: '正在运行验证：{{command}}（第 {{attempt}} 次）。',
+    verifyPassed: '验证通过：{{command}}。',
+    verifyHandedBack: '验证失败（退出代码 {{exitCode}}），输出已交回模型修复。',
+    verifyLimitReached: '验证再次失败（退出代码 {{exitCode}}），本次运行的尝试次数已用完。',
+    verifyReported: '验证失败（退出代码 {{exitCode}}）。交回已关闭，因此没有要求模型修复。',
     thinking: '思考过程',
     thinkingLive: '正在思考...',
     copyReply: '回复',
@@ -103,7 +108,8 @@ export const chat = {
     skippedFiles: '未附加：{{files}}',
     unknownCommand: '未知命令：{{command}}。输入 /? 查看列表。',
     runningSkill: '正在运行技能 {{name}}',
-    commandTerminalOnly: '/{{name}} 是在这台机器上运行程序的自定义命令。请从 mux 终端应用运行它；控制台无法运行自定义命令。',
+    commandTerminalOnly:
+      '/{{name}} 是在这台机器上运行程序的自定义命令。请从 mux 终端应用运行它；控制台无法运行自定义命令。',
     noStats: '还没有已完成的轮次。',
     statsText:
       '**上一轮**\n\n- 模型：`{{model}}`\n- 首个令牌用时：{{ttft}}\n- 流式输出：{{streaming}}\n- 总计：{{total}}\n- 令牌：输入 {{input}}，输出 {{output}}，共 {{tokens}}',

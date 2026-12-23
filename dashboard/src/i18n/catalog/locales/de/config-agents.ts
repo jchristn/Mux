@@ -25,8 +25,7 @@ export const subagents = {
   sectionIdentity: 'Identität',
   sectionLimits: 'Modell und Grenzen',
   name: 'Name',
-  nameHint:
-    'Der Name, mit dem das Modell delegiert. Buchstaben, Ziffern, Punkte, Bindestriche und Unterstriche.',
+  nameHint: 'Der Name, mit dem das Modell delegiert. Buchstaben, Ziffern, Punkte, Bindestriche und Unterstriche.',
   nameFixed: 'Der Name kann nach dem Erstellen des Subagenten nicht geändert werden.',
   nameInvalid:
     'Verwenden Sie Buchstaben, Ziffern, Punkte, Bindestriche und Unterstriche, beginnend mit einem Buchstaben oder einer Ziffer.',
@@ -37,12 +36,10 @@ export const subagents = {
   endpoint: 'Endpunkt',
   endpointHint: 'Auf einem bestimmten Endpunkt ausführen, zum Beispiel einem günstigeren Modell.',
   maxIterations: 'Maximale Züge',
-  maxIterationsHint:
-    'Begrenzt die Modellzüge einer delegierten Aufgabe. Leer verwendet die Grenze des Aufrufers.',
+  maxIterationsHint: 'Begrenzt die Modellzüge einer delegierten Aufgabe. Leer verwendet die Grenze des Aufrufers.',
   iterationsInvalid: 'Geben Sie eine ganze Zahl ab 1 ein oder lassen Sie das Feld leer.',
   isolation: 'Isolierung',
-  isolationHint:
-    'Wo der Subagent arbeitet. Ein git-Worktree hält seine Änderungen auf einem eigenen Branch.',
+  isolationHint: 'Wo der Subagent arbeitet. Ein git-Worktree hält seine Änderungen auf einem eigenen Branch.',
   isolationDefault: 'Standard (gemeinsamer Arbeitsbaum)',
   isolationNone: 'Gemeinsamer Arbeitsbaum',
   isolationWorktree: 'Eigener git-Worktree',

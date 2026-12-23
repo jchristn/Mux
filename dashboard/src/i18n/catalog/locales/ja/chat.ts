@@ -61,6 +61,12 @@ export const chat = {
     stopped: '停止しました。',
     compacted:
       'コンテキストを節約するため、古いターンを要約しました（{{before}} 件のメッセージが {{after}} 件になりました）。',
+    verifyStarted: '検証を実行中: {{command}}（{{attempt}} 回目）。',
+    verifyPassed: '検証に合格しました: {{command}}。',
+    verifyHandedBack: '検証に失敗しました（終了コード {{exitCode}}）。出力を修正のためモデルに戻しました。',
+    verifyLimitReached: '検証が再び失敗しました（終了コード {{exitCode}}）。この実行の試行回数を使い切りました。',
+    verifyReported:
+      '検証に失敗しました（終了コード {{exitCode}}）。差し戻しがオフのため、モデルに修正を依頼していません。',
     thinking: '思考',
     thinkingLive: '考え中...',
     copyReply: '返信',

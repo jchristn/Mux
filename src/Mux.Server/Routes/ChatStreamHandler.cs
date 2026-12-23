@@ -251,6 +251,7 @@ namespace Mux.Server.Routes
                     WorkingDirectory = runDirectory,
                     MuxSettings = settings,
                     MaxIterations = settings.GetEffectiveMaxAgentIterations(endpoint),
+                    Verify = settings.Verify,
                     ConfigDirectory = SettingsLoader.GetConfigDirectory(),
                     CommandName = "dashboard",
                     SessionId = sessionId,

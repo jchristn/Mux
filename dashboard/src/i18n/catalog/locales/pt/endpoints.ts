@@ -89,7 +89,8 @@ export const endpoints = {
     reasoningEffortHint: 'Para modelos compatíveis. Vazio deixa o modelo decidir.',
     effortDefault: 'Padrão do modelo',
     authPlacement: 'Posição da chave de API',
-    authPlacementHint: 'Envie a chave como token bearer, em um cabeçalho personalizado ou como parâmetro de query string.',
+    authPlacementHint:
+      'Envie a chave como token bearer, em um cabeçalho personalizado ou como parâmetro de query string.',
     placementBearer: 'Authorization: Bearer',
     placementHeader: 'Cabeçalho personalizado',
     placementQuery: 'Parâmetro de consulta',
@@ -106,7 +107,8 @@ export const endpoints = {
     apiVersion: 'Versão da API',
     apiVersionHint: 'A versão da API do Azure OpenAI, por exemplo 2024-10-21.',
     headers: 'Cabeçalhos',
-    headersHint: 'Enviados com cada solicitação. Um cabeçalho armazenado mantém o valor quando você deixa o valor vazio.',
+    headersHint:
+      'Enviados com cada solicitação. Um cabeçalho armazenado mantém o valor quando você deixa o valor vazio.',
     headerName: 'Nome do cabeçalho',
     headerValue: 'Valor do cabeçalho',
     headerValueSet: 'Armazenado (inalterado)',

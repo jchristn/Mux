@@ -32,7 +32,8 @@ export const workspaceOps = {
   },
   processes: {
     title: 'Procesos',
-    subtitle: 'Procesos en segundo plano iniciados por herramientas de mux, como servidores de desarrollo y observadores.',
+    subtitle:
+      'Procesos en segundo plano iniciados por herramientas de mux, como servidores de desarrollo y observadores.',
     colName: 'Nombre',
     colCommand: 'Comando',
     colState: 'Estado',

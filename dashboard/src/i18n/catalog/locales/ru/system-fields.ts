@@ -70,6 +70,16 @@ export const settingsFields = {
   backgroundProcessMaxConcurrent_hint: 'Фоновые процессы, которые могут работать одновременно.',
   backgroundProcessOutputBytes: 'Хранимый вывод фонового процесса (байты)',
   backgroundProcessOutputBytes_hint: 'Когда процесс выводит больше этого объёма, старый вывод отбрасывается.',
+  verify_command: 'Команда проверки',
+  verify_command_hint:
+    'Запускается после запуска, изменившего файлы, например dotnet test. Ошибка возвращается модели. Пустое значение отключает проверку.',
+  verify_maxAttempts: 'Попыток проверки за запуск',
+  verify_maxAttempts_hint:
+    'Сколько раз неудачная проверка возвращается модели за один запуск. 0 только сообщает о ней.',
+  verify_timeoutMs: 'Тайм-аут проверки (мс)',
+  verify_timeoutMs_hint: 'Сколько может работать команда проверки, прежде чем её остановят.',
+  verify_outputBytes: 'Сохраняемый вывод проверки (символы)',
+  verify_outputBytes_hint: 'Конец вывода, который получает модель при неудачной проверке.',
   context_largeFileMode: 'Большие файлы',
   context_largeFileMode_hint: 'Что происходит, когда файл слишком велик, чтобы включить его целиком.',
   context_inlineThresholdBytes: 'Наибольший файл, включаемый целиком (байты)',

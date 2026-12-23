@@ -81,7 +81,8 @@ export const hooks = {
   event_postToolUse: 'Selepas alat berjalan',
   event_stop: 'Giliran selesai',
   matcher: 'Alat',
-  matcherHint: 'Nama alat yang terpakai untuk cangkuk ini: kad bebas * dan ?, | di antara nama. Kosong sepadan dengan setiap alat.',
+  matcherHint:
+    'Nama alat yang terpakai untuk cangkuk ini: kad bebas * dan ?, | di antara nama. Kosong sepadan dengan setiap alat.',
   command: 'Arahan',
   commandHint: 'Fail boleh laku untuk dijalankan.',
   args: 'Argumen',
@@ -95,7 +96,8 @@ export const hooks = {
 
 export const commands = {
   title: 'Arahan',
-  subtitle: 'Arahan garis miring tersuai: /name menjalankan arahan di luar proses dan menghantar outputnya ke dalam perbualan.',
+  subtitle:
+    'Arahan garis miring tersuai: /name menjalankan arahan di luar proses dan menghantar outputnya ke dalam perbualan.',
   add: 'Tambah arahan',
   empty: 'Belum ada arahan tersuai',
   emptyBody: 'Tambah /arahan yang menjalankan skrip, binaan atau ujian dari mana-mana antara muka mux.',

@@ -944,9 +944,8 @@ namespace Mux.Core.Jobs
 
         private static void ApplyLeaseWaitState(Job job, bool waiting)
         {
-            // Conditional transitions so a lease-wait flip can never clobber a concurrent
-            // cancellation/terminal state. Not published as a manager event; the transition is
-            // observable via Job.State and the lease's holder/waiter lists.
+            // Conditional transitions so a lease-wait flip never clobbers a concurrent cancellation or terminal
+            // state. Not a manager event; observable via Job.State and the lease's holder and waiter lists.
             if (waiting)
             {
                 job.TrySetAwaitingWriteLease();
@@ -1008,6 +1007,7 @@ namespace Mux.Core.Jobs
                 ReviewPlanFunc = templateOptions.ReviewPlanFunc,
                 PlanMode = job.PlanMode,
                 Hooks = templateOptions.Hooks,
+                Verify = templateOptions.Verify,
                 ExternalToolExecutor = templateOptions.ExternalToolExecutor,
                 OnRetry = templateOptions.OnRetry,
                 MuxSettings = templateOptions.MuxSettings,

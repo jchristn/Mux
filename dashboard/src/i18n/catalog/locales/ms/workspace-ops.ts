@@ -2,7 +2,8 @@
 export const workspaceOps = {
   worktrees: {
     title: 'Worktree',
-    subtitle: 'Git worktree yang dicipta oleh mux supaya subejen dan kerja boleh bekerja tanpa menyentuh salinan kerja anda.',
+    subtitle:
+      'Git worktree yang dicipta oleh mux supaya subejen dan kerja boleh bekerja tanpa menyentuh salinan kerja anda.',
     colName: 'Nama',
     colBranch: 'Cabang',
     colKind: 'Dicipta oleh',

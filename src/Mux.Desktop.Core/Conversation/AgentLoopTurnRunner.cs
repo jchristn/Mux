@@ -208,6 +208,7 @@ namespace Mux.Desktop.Conversation
                 WorkingDirectory = _WorkingDirectory,
                 MuxSettings = settings,
                 MaxIterations = settings.GetEffectiveMaxAgentIterations(endpoint),
+                Verify = settings.Verify,
                 ConfigDirectory = _ConfigDirectory,
                 CommandName = "desktop",
                 SessionId = _SessionId ?? string.Empty,

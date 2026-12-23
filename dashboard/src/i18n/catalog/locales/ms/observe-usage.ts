@@ -100,7 +100,8 @@ export const observeUsage = {
     deleteBody: 'Panggilan {{model}} pada {{when}} dialih keluar daripada analitik penggunaan.',
     deleteMatching: 'Padam panggilan ini',
     deleteMatchingTitle_other: 'Padam {{count, number}} rekod panggilan?',
-    deleteMatchingBody: 'Setiap panggilan dalam julat, penapis dan pilihan semasa dialih keluar daripada analitik penggunaan.',
+    deleteMatchingBody:
+      'Setiap panggilan dalam julat, penapis dan pilihan semasa dialih keluar daripada analitik penggunaan.',
     deleteEverythingBody:
       'Julat ialah Semua dan tiada penapis ditetapkan, jadi setiap panggilan yang direkodkan dialih keluar daripada analitik penggunaan.',
   },

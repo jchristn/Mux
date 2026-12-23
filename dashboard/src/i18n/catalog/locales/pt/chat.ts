@@ -26,7 +26,8 @@ export const chat = {
     contextHint:
       'Quanto da janela de contexto do modelo ainda resta nesta conversa. O mux compacta turnos antigos quando ela fica baixa.',
     mirrored: 'Em execução em outro lugar',
-    mirroredHint: 'Outro app nesta máquina está executando um turno nesta conversa. Ele aparece aqui enquanto acontece.',
+    mirroredHint:
+      'Outro app nesta máquina está executando um turno nesta conversa. Ele aparece aqui enquanto acontece.',
     message: 'Mensagem',
     placeholder: 'Pergunte qualquer coisa ao mux. Digite / para comandos, @ para anexar um arquivo.',
     keyboardHint: 'Enter envia, Shift+Enter adiciona uma linha, Esc interrompe.',
@@ -59,6 +60,13 @@ export const chat = {
     warningTitle: 'Algo deu errado durante este turno',
     stopped: 'Interrompido.',
     compacted: 'Turnos antigos foram resumidos para economizar contexto ({{before}} mensagens viraram {{after}}).',
+    verifyStarted: 'Executando a verificação: {{command}} (tentativa {{attempt}}).',
+    verifyPassed: 'Verificação aprovada: {{command}}.',
+    verifyHandedBack: 'A verificação falhou (código de saída {{exitCode}}); a saída voltou para o modelo corrigir.',
+    verifyLimitReached:
+      'A verificação falhou de novo (código de saída {{exitCode}}) e as tentativas desta execução acabaram.',
+    verifyReported:
+      'A verificação falhou (código de saída {{exitCode}}). A devolução está desativada, então o modelo não foi solicitado a corrigir.',
     thinking: 'Raciocínio',
     thinkingLive: 'Pensando...',
     copyReply: 'resposta',

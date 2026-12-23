@@ -443,9 +443,8 @@ namespace Mux.Cli
             ResolvedRuntime runtime = CommandRuntimeResolver.ResolveRuntime(
                 settings, "interactive", supportsMcp: true, allowAskApproval: true);
 
-            // The default "ask" policy maps to AutoSafe: read-only tools run automatically and mutating
-            // tools escalate to the interactive approval modal (wired below). --yolo / --approval-policy
-            // auto auto-approves everything; deny blocks all tools.
+            // The default "ask" policy maps to AutoSafe: read-only tools run automatically and mutating tools escalate
+            // to the approval modal (wired below). --yolo or --approval-policy auto approves all; deny blocks all.
             ApprovalPolicyEnum effectivePolicy = runtime.ApprovalPolicy;
             if (effectivePolicy == ApprovalPolicyEnum.Ask)
             {
@@ -813,6 +812,7 @@ namespace Mux.Cli
                 BuiltInToolCount = runtime.Capabilities.BuiltInToolCount,
                 EffectiveToolCount = runtime.Capabilities.EffectiveToolCount,
                 MaxTokenBudget = runtime.MuxSettings.MaxTokenBudget,
+                Verify = runtime.MuxSettings.Verify,
                 SandboxPosture = runtime.SandboxPosture,
                 AllowedTools = runtime.AllowedTools,
                 DeniedTools = runtime.DeniedTools,

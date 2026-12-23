@@ -213,7 +213,7 @@ namespace Mux.Core.Agent
             get => _CompactionStrategy;
             set
             {
-                _CompactionStrategy = MuxSettings.TryNormalizeCompactionStrategy(value, out string normalized)
+                _CompactionStrategy = MuxSettingsRules.TryNormalizeCompactionStrategy(value, out string normalized)
                     ? normalized
                     : "summary";
             }
@@ -601,6 +601,12 @@ namespace Mux.Core.Agent
         /// field is then left out of the run summary.
         /// </summary>
         public bool? SessionResumable { get; set; }
+
+        /// <summary>
+        /// The verify command settings for this run. Null (the default) or a setting with no command turns verify
+        /// off. Verify never runs under the read-only posture (plan mode). Subagent runs leave this null.
+        /// </summary>
+        public VerifySettings? Verify { get; set; }
 
         #endregion
     }

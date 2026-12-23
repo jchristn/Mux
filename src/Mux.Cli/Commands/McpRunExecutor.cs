@@ -87,6 +87,7 @@ namespace Mux.Cli.Commands
                 ApprovalPolicy = request.ApprovalPolicy,
                 WorkingDirectory = runtime.WorkingDirectory,
                 MaxTokenBudget = runtime.MuxSettings.MaxTokenBudget,
+                Verify = runtime.MuxSettings.Verify,
                 SandboxPosture = runtime.SandboxPosture,
                 AllowedTools = runtime.AllowedTools,
                 DeniedTools = runtime.DeniedTools,

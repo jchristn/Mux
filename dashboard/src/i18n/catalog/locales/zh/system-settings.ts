@@ -25,6 +25,7 @@ export const systemSettings = {
     groupConversation: '对话与上下文',
     groupSkills: '技能',
     groupProcesses: '后台进程',
+    groupVerify: '验证命令',
     groupOther: '其他',
     cloudConnection: '连接设置',
     fields: settingsFields,
@@ -68,7 +69,8 @@ export const systemSettings = {
     restart: '重启服务器',
     restartTitle: '重启服务器？',
     restartBody: '正在进行的运行会停止，服务器恢复后所有客户端会重新连接。此页面会等待服务器恢复。',
-    restartBodyUnsaved: '你有未保存的更改，重启不会应用这些更改。正在进行的运行会停止，服务器恢复后所有客户端会重新连接。',
+    restartBodyUnsaved:
+      '你有未保存的更改，重启不会应用这些更改。正在进行的运行会停止，服务器恢复后所有客户端会重新连接。',
     restarting: '正在重启...',
     restartingBody: '正在等待服务器恢复。编辑已暂停。',
     restartSlow: '服务器尚未响应。请确认 mux 正在运行，然后重试。',
@@ -125,7 +127,8 @@ export const systemSettings = {
     signOut: '退出登录',
     signOutTitle: '让这台机器退出 Mux Cloud？',
     signOutBody: '机器会断开连接，在重新登录之前你将无法从 Mux Cloud 访问它。',
-    signOutBodyRelayed: '你正在通过 Mux Cloud 使用此页面。退出登录会断开机器的连接，此页面将停止工作，直到有人在该机器本身上重新登录。',
+    signOutBodyRelayed:
+      '你正在通过 Mux Cloud 使用此页面。退出登录会断开机器的连接，此页面将停止工作，直到有人在该机器本身上重新登录。',
     signedOut: '这台机器已退出 Mux Cloud。',
     relayedNote: '你正在通过 Mux Cloud 使用此页面。只能在机器本身的浏览器中将机器登录。',
     approvalTitle: '远程工具批准',

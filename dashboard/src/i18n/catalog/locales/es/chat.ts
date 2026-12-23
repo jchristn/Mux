@@ -12,8 +12,7 @@ export const chat = {
     folderPlaceholder: 'Carpeta predeterminada del servidor',
     folderHint:
       'La carpeta de este equipo en la que una conversación nueva ejecuta sus herramientas. Elige una reciente o escribe cualquier ruta.',
-    folderLocked:
-      'Una conversación abierta conserva la carpeta en la que empezó. Inicia un chat nuevo para usar otra.',
+    folderLocked: 'Una conversación abierta conserva la carpeta en la que empezó. Inicia un chat nuevo para usar otra.',
     planMode: 'Planificar primero',
     planModeHint: 'El modelo propone un plan para que lo apruebes antes de cambiar nada.',
     autoApprove: 'Aprobar herramientas automáticamente',
@@ -62,6 +61,14 @@ export const chat = {
     warningTitle: 'Algo salió mal durante este turno',
     stopped: 'Detenido.',
     compacted: 'Se resumieron los turnos más antiguos para ahorrar contexto ({{before}} mensajes pasaron a {{after}}).',
+    verifyStarted: 'Ejecutando la verificación: {{command}} (intento {{attempt}}).',
+    verifyPassed: 'Verificación correcta: {{command}}.',
+    verifyHandedBack:
+      'La verificación falló (código de salida {{exitCode}}); la salida volvió al modelo para que lo corrija.',
+    verifyLimitReached:
+      'La verificación volvió a fallar (código de salida {{exitCode}}) y se agotaron los intentos de esta ejecución.',
+    verifyReported:
+      'La verificación falló (código de salida {{exitCode}}). La devolución está desactivada, así que no se pidió al modelo que lo corrija.',
     thinking: 'Razonamiento',
     thinkingLive: 'Pensando...',
     copyReply: 'respuesta',

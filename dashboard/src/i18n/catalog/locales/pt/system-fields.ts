@@ -70,6 +70,16 @@ export const settingsFields = {
   backgroundProcessMaxConcurrent_hint: 'Processos em segundo plano que podem ser executados ao mesmo tempo.',
   backgroundProcessOutputBytes: 'Saída mantida por processo em segundo plano (bytes)',
   backgroundProcessOutputBytes_hint: 'A saída mais antiga é descartada quando um processo grava mais do que isso.',
+  verify_command: 'Comando de verificação',
+  verify_command_hint:
+    'Executado após uma execução que alterou arquivos, por exemplo dotnet test. Uma falha volta para o modelo. Vazio desativa a verificação.',
+  verify_maxAttempts: 'Tentativas de verificação por execução',
+  verify_maxAttempts_hint:
+    'Vezes que uma verificação com falha volta para o modelo em uma execução. 0 apenas a relata.',
+  verify_timeoutMs: 'Tempo limite da verificação (ms)',
+  verify_timeoutMs_hint: 'Quanto tempo o comando de verificação pode rodar antes de ser interrompido.',
+  verify_outputBytes: 'Saída de verificação mantida (caracteres)',
+  verify_outputBytes_hint: 'O final da saída entregue ao modelo quando a verificação falha.',
   context_largeFileMode: 'Arquivos grandes',
   context_largeFileMode_hint: 'O que acontece quando um arquivo é grande demais para ser incluído inteiro.',
   context_inlineThresholdBytes: 'Maior arquivo incluído inteiro (bytes)',

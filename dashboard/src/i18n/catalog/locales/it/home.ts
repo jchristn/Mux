@@ -49,7 +49,8 @@ export const home = {
     actionExplorer: 'Apri Esplora API',
     actionExplorerHint: 'Chiama qualsiasi rotta di questo server.',
     external: 'Servizi esterni',
-    externalHint: 'Gli strumenti di osservabilità verso cui questo server esporta, con indirizzi e accesso predefinito.',
+    externalHint:
+      'Gli strumenti di osservabilità verso cui questo server esporta, con indirizzi e accesso predefinito.',
     externalNone:
       "L'esportazione per l'osservabilità è disattivata. Attivala in Impostazioni per inviare tracce e metriche.",
     externalOpen: 'Apri {{name}}',
@@ -68,7 +69,7 @@ export const home = {
     skip: 'Salta per ora',
     start: 'Configura ora',
     checking: 'Contatto con {{name}} in corso...',
-    checkOk: '{{name}} ha risposto. mux è pronto all\'uso.',
+    checkOk: "{{name}} ha risposto. mux è pronto all'uso.",
     checkFailed: '{{name}} non ha risposto: {{error}}',
     checkFailedHint:
       "Controlla l'URL di base e che il server del modello sia in esecuzione, poi riprova o modifica l'endpoint.",

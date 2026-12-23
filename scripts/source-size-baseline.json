@@ -8,7 +8,6 @@
     "src/Mux.Core/Agent/AgentLoop.cs": 1823,
     "src/Mux.Core/Jobs/JobManager.cs": 1039,
     "src/Mux.Core/Llm/LlmClient.cs": 1429,
-    "src/Mux.Core/Models/MuxSettings.cs": 829,
     "src/Mux.Core/Observability/MuxTelemetry.cs": 856,
     "src/Mux.Core/Skills/DefaultDatabaseSkills.cs": 811,
     "src/Mux.Core/Skills/SkillRuntime.cs": 856,

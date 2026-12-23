@@ -76,8 +76,7 @@ const observeOther = {
     canceled: 'Der Lauf wurde abgebrochen.',
     cancelNotNeeded: 'Der Lauf war bereits beendet ({{status}}).',
     empty: 'Derzeit keine Läufe',
-    emptyBody:
-      'Läufe erscheinen, während eine Unterhaltung arbeitet, von jeder Oberfläche auf diesem Rechner.',
+    emptyBody: 'Läufe erscheinen, während eine Unterhaltung arbeitet, von jeder Oberfläche auf diesem Rechner.',
     startChat: 'Chat starten',
   },
 };

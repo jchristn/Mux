@@ -22,8 +22,7 @@ export const prompts = {
   saved: '{{name}} salvato.',
   deleteTitle: 'Eliminare {{name}}?',
   deleteBody: "L'operazione non può essere annullata.",
-  deleteActiveBody:
-    "Questo è il profilo attivo; mux torna ai prompt integrati. L'operazione non può essere annullata.",
+  deleteActiveBody: "Questo è il profilo attivo; mux torna ai prompt integrati. L'operazione non può essere annullata.",
   name: 'Nome',
   nameFixed: 'Il nome non può essere modificato dopo la creazione del profilo.',
   isActive: 'Attivo',

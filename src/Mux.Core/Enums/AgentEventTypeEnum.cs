@@ -85,6 +85,18 @@ namespace Mux.Core.Enums
         /// A tool or stop hook blocked a call, added feedback, asked the model to continue, or failed (a warning).
         /// </summary>
         [EnumMember(Value = "hook")]
-        Hook
+        Hook,
+
+        /// <summary>
+        /// The verify command started after a run that changed files.
+        /// </summary>
+        [EnumMember(Value = "verify_started")]
+        VerifyStarted,
+
+        /// <summary>
+        /// The verify command finished: passed, handed back to the model, or out of attempts.
+        /// </summary>
+        [EnumMember(Value = "verify_completed")]
+        VerifyCompleted
     }
 }

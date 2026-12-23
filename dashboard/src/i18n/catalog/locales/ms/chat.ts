@@ -12,11 +12,13 @@ export const chat = {
     folderPlaceholder: 'Folder lalai pelayan',
     folderHint:
       'Folder pada mesin ini tempat perbualan baharu menjalankan alatnya. Pilih folder terkini atau taip mana-mana laluan.',
-    folderLocked: 'Perbualan yang terbuka mengekalkan folder tempat ia bermula. Mulakan sembang baharu untuk menggunakan folder lain.',
+    folderLocked:
+      'Perbualan yang terbuka mengekalkan folder tempat ia bermula. Mulakan sembang baharu untuk menggunakan folder lain.',
     planMode: 'Rancang dahulu',
     planModeHint: 'Model mencadangkan pelan untuk kelulusan anda sebelum ia mengubah apa-apa.',
     autoApprove: 'Luluskan alat secara automatik',
-    autoApproveHint: 'Jalankan alat yang menyunting fail atau menjalankan arahan tanpa bertanya. Disimpan dalam pelayar ini.',
+    autoApproveHint:
+      'Jalankan alat yang menyunting fail atau menjalankan arahan tanpa bertanya. Disimpan dalam pelayar ini.',
     autoApproveOn: 'Kelulusan automatik dihidupkan: alat dijalankan tanpa bertanya.',
     autoApproveRemoteOff: 'Tidak tersedia: pemilik mesin ini tidak membenarkan kelulusan alat melalui Mux Cloud.',
     autoApproveReadOnly: 'Tidak tersedia: pelayan mux ini menolak alat yang menyunting fail atau menjalankan arahan.',
@@ -24,7 +26,8 @@ export const chat = {
     contextHint:
       'Berapa banyak tetingkap konteks model yang masih berbaki untuk perbualan ini. mux memadatkan giliran lama apabila ia hampir habis.',
     mirrored: 'Berjalan di tempat lain',
-    mirroredHint: 'Aplikasi lain pada mesin ini sedang menjalankan giliran dalam perbualan ini. Ia dipaparkan di sini semasa berlaku.',
+    mirroredHint:
+      'Aplikasi lain pada mesin ini sedang menjalankan giliran dalam perbualan ini. Ia dipaparkan di sini semasa berlaku.',
     message: 'Mesej',
     placeholder: 'Tanya mux apa sahaja. Taip / untuk arahan, @ untuk melampirkan fail.',
     keyboardHint: 'Enter menghantar, Shift+Enter menambah baris, Esc menghentikan.',
@@ -57,6 +60,12 @@ export const chat = {
     warningTitle: 'Berlaku masalah semasa giliran ini',
     stopped: 'Dihentikan.',
     compacted: 'Giliran lama telah diringkaskan untuk menjimatkan konteks ({{before}} mesej menjadi {{after}}).',
+    verifyStarted: 'Menjalankan pengesahan: {{command}} (percubaan {{attempt}}).',
+    verifyPassed: 'Pengesahan lulus: {{command}}.',
+    verifyHandedBack: 'Pengesahan gagal (kod keluar {{exitCode}}); output dihantar semula kepada model untuk dibaiki.',
+    verifyLimitReached: 'Pengesahan gagal lagi (kod keluar {{exitCode}}) dan percubaan untuk larian ini telah habis.',
+    verifyReported:
+      'Pengesahan gagal (kod keluar {{exitCode}}). Penghantaran semula dimatikan, jadi model tidak diminta membaikinya.',
     thinking: 'Pemikiran',
     thinkingLive: 'Sedang berfikir...',
     copyReply: 'balasan',

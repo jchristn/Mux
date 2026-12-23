@@ -238,6 +238,22 @@ namespace Mux.Core.Agent
                     AddIfNotEmpty(payload, "message", Redact(hookEvent.Message));
                     break;
 
+                case VerifyStartedEvent verifyStartedEvent:
+                    payload["command"] = Redact(verifyStartedEvent.Command);
+                    payload["attempt"] = verifyStartedEvent.Attempt;
+                    break;
+
+                case VerifyCompletedEvent verifyCompletedEvent:
+                    payload["command"] = Redact(verifyCompletedEvent.Command);
+                    payload["attempt"] = verifyCompletedEvent.Attempt;
+                    payload["passed"] = verifyCompletedEvent.Passed;
+                    payload["exitCode"] = verifyCompletedEvent.ExitCode;
+                    payload["timedOut"] = verifyCompletedEvent.TimedOut;
+                    payload["durationMs"] = verifyCompletedEvent.DurationMs;
+                    payload["outcome"] = verifyCompletedEvent.Outcome;
+                    payload["output"] = Redact(verifyCompletedEvent.Output);
+                    break;
+
                 case TaskPlanUpdatedEvent taskPlanEvent:
                     payload["changeKind"] = GetTaskChangeKindName(taskPlanEvent.ChangeKind);
                     payload["changedTaskId"] = taskPlanEvent.ChangedTaskId;
@@ -478,6 +494,8 @@ namespace Mux.Core.Agent
                 AgentEventTypeEnum.RunCompleted => "run_completed",
                 AgentEventTypeEnum.TaskPlanUpdated => "task_plan_updated",
                 AgentEventTypeEnum.Hook => "hook",
+                AgentEventTypeEnum.VerifyStarted => "verify_started",
+                AgentEventTypeEnum.VerifyCompleted => "verify_completed",
                 _ => eventType.ToString()
             };
         }

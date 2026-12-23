@@ -2,8 +2,7 @@
 export const workspaceOps = {
   worktrees: {
     title: 'Worktree',
-    subtitle:
-      'Worktree git creati da mux perché subagenti e job possano lavorare senza toccare il tuo checkout.',
+    subtitle: 'Worktree git creati da mux perché subagenti e job possano lavorare senza toccare il tuo checkout.',
     colName: 'Nome',
     colBranch: 'Branch',
     colKind: 'Creato da',
@@ -23,7 +22,8 @@ export const workspaceOps = {
     pruned_one: '{{count, number}} worktree rimosso.',
     pruned_many: '{{count, number}} worktree rimossi.',
     pruned_other: '{{count, number}} worktree rimossi.',
-    deleteBody: 'La cartella del worktree viene rimossa. Viene eliminato anche il suo branch, a meno che tu non lo conservi.',
+    deleteBody:
+      'La cartella del worktree viene rimossa. Viene eliminato anche il suo branch, a meno che tu non lo conservi.',
     force: 'Rimuovi anche con modifiche non sottoposte a commit',
     forceHint: 'Le modifiche non sottoposte a commit nel worktree vanno perse.',
     keepBranch: 'Conserva il branch',

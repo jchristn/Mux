@@ -35,7 +35,8 @@ export const home = {
     recentFailuresNone: 'No failed requests are recorded.',
     viewAllFailures: 'Inspect failures',
     recentSessions: 'Recent sessions',
-    recentSessionsNone: 'No saved sessions yet. Conversations from the terminal, desktop, VS Code, and chat show up here.',
+    recentSessionsNone:
+      'No saved sessions yet. Conversations from the terminal, desktop, VS Code, and chat show up here.',
     allSessions: 'All sessions',
     messages_one: '{{count, number}} message',
     messages_other: '{{count, number}} messages',

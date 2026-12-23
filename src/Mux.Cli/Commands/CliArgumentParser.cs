@@ -81,6 +81,12 @@ namespace Mux.Cli.Commands
                     case "--plan":
                         settings.Plan = ReadBool(option, inlineValue, defaultValue: true);
                         return true;
+                    case "--verify":
+                        settings.Verify = ReadValue(option, inlineValue, values, ref index);
+                        return true;
+                    case "--no-verify":
+                        settings.NoVerify = ReadBool(option, inlineValue, defaultValue: true);
+                        return true;
                     case "--loop":
                         settings.Loop = ReadValue(option, inlineValue, values, ref index);
                         return true;

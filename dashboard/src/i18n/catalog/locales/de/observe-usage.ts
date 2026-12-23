@@ -2,8 +2,7 @@
 export const observeUsage = {
   usage: {
     title: 'Nutzung',
-    subtitle:
-      'Tokens, Kosten, Geschwindigkeit und Fehler von Modellaufrufen aller mux-Oberflächen auf diesem Rechner.',
+    subtitle: 'Tokens, Kosten, Geschwindigkeit und Fehler von Modellaufrufen aller mux-Oberflächen auf diesem Rechner.',
     disabled:
       'Die Nutzungsaufzeichnung ist aus, oder es wurde noch nichts aufgezeichnet. Aktivieren Sie die Telemetrie in den Einstellungen und führen Sie dann einen Zug aus.',
     range: 'Zeitraum',
@@ -60,8 +59,7 @@ export const observeUsage = {
     calls_other: '{{count, number}} Aufrufe',
     tokensPerSecond: '{{value}} Tokens/s',
     distLine: '{{name}}: {{value}}',
-    chartAria:
-      '{{chart}}. Mit Links und Rechts wählen Sie eine Spalte, mit Enter listen Sie ihre Aufrufe auf.',
+    chartAria: '{{chart}}. Mit Links und Rechts wählen Sie eine Spalte, mit Enter listen Sie ihre Aufrufe auf.',
     drillHint: 'Wählen Sie eine Spalte, um ihre Aufrufe unten aufzulisten.',
     empty: 'Keine Nutzung in diesem Zeitraum.',
     exportCsv: 'CSV exportieren',
@@ -69,8 +67,7 @@ export const observeUsage = {
     exported: '{{file}} heruntergeladen.',
     heatmapLess: 'Weniger',
     heatmapMore: 'Mehr',
-    heatmapHint:
-      'Nach Quartil der Tokens gesamt schattiert. Wählen Sie eine Zelle, um ihre Aufrufe aufzulisten.',
+    heatmapHint: 'Nach Quartil der Tokens gesamt schattiert. Wählen Sie eine Zelle, um ihre Aufrufe aufzulisten.',
     heatmapCell: '{{window}}: {{tokens}} Tokens, {{calls}} Aufrufe',
     failureReasons: 'Fehlergründe',
     noFailures: 'Keine Fehler in diesem Zeitraum.',

@@ -13,7 +13,7 @@ export const chat = {
     folderHint:
       'La cartella su questa macchina in cui una nuova conversazione esegue i suoi strumenti. Scegline una recente o digita un percorso qualsiasi.',
     folderLocked:
-      'Una conversazione aperta mantiene la cartella in cui è iniziata. Avvia una nuova chat per usarne un\'altra.',
+      "Una conversazione aperta mantiene la cartella in cui è iniziata. Avvia una nuova chat per usarne un'altra.",
     planMode: 'Prima il piano',
     planModeHint: 'Il modello propone un piano da approvare prima di modificare qualsiasi cosa.',
     autoApprove: 'Approva gli strumenti automaticamente',
@@ -63,6 +63,14 @@ export const chat = {
     stopped: 'Interrotto.',
     compacted:
       'I turni più vecchi sono stati riassunti per risparmiare contesto ({{before}} messaggi sono diventati {{after}}).',
+    verifyStarted: 'Verifica in corso: {{command}} (tentativo {{attempt}}).',
+    verifyPassed: 'Verifica superata: {{command}}.',
+    verifyHandedBack:
+      'Verifica fallita (codice di uscita {{exitCode}}); l’output è tornato al modello per la correzione.',
+    verifyLimitReached:
+      'Verifica fallita di nuovo (codice di uscita {{exitCode}}) e i tentativi di questa esecuzione sono esauriti.',
+    verifyReported:
+      'Verifica fallita (codice di uscita {{exitCode}}). Il rinvio è disattivato, quindi al modello non è stato chiesto di correggere.',
     thinking: 'Ragionamento',
     thinkingLive: 'Sto ragionando...',
     copyReply: 'risposta',
@@ -113,14 +121,14 @@ export const chat = {
     attachedFiles_many: '{{count}} file allegati: {{files}}',
     attachedFiles_other: '{{count}} file allegati: {{files}}',
     skippedFiles: 'Non allegati: {{files}}',
-    unknownCommand: 'Comando sconosciuto: {{command}}. Digita /? per l\'elenco.',
+    unknownCommand: "Comando sconosciuto: {{command}}. Digita /? per l'elenco.",
     runningSkill: 'Esecuzione della skill {{name}}',
     commandTerminalOnly:
       "/{{name}} è un comando personalizzato che esegue un programma su questa macchina. Eseguilo dall'app da terminale di mux; la dashboard non può eseguire comandi personalizzati.",
     noStats: 'Ancora nessun turno completato.',
     statsText:
-      "**Ultimo turno**\n\n- Modello: `{{model}}`\n- Tempo al primo token: {{ttft}}\n- Streaming: {{streaming}}\n- Totale: {{total}}\n- Token: {{input}} in ingresso, {{output}} in uscita, {{tokens}} in totale",
-    compactNothing: 'Non c\'è ancora una conversazione salvata da compattare.',
+      '**Ultimo turno**\n\n- Modello: `{{model}}`\n- Tempo al primo token: {{ttft}}\n- Streaming: {{streaming}}\n- Totale: {{total}}\n- Token: {{input}} in ingresso, {{output}} in uscita, {{tokens}} in totale',
+    compactNothing: "Non c'è ancora una conversazione salvata da compattare.",
     compactDone: 'La conversazione è stata compattata.',
     endpointList: 'Endpoint: {{names}}',
     endpointNotFound: 'Nessun endpoint si chiama {{name}}.',

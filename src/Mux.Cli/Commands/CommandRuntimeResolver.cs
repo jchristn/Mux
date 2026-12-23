@@ -425,7 +425,7 @@ namespace Mux.Cli.Commands
 
             if (!string.IsNullOrWhiteSpace(settings.CompactionStrategy))
             {
-                if (!MuxSettings.TryNormalizeCompactionStrategy(settings.CompactionStrategy, out string normalizedStrategy))
+                if (!MuxSettingsRules.TryNormalizeCompactionStrategy(settings.CompactionStrategy, out string normalizedStrategy))
                 {
                     throw new InvalidOperationException(
                         $"Unsupported compaction strategy '{settings.CompactionStrategy}'. Supported values: summary, trim.");

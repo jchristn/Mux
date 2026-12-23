@@ -55,7 +55,8 @@ export const settingsFields = {
   projectInstructionsEnabled: 'Leer instrucciones del proyecto',
   projectInstructionsEnabled_hint: 'Lee los archivos de instrucciones de la carpeta del proyecto.',
   projectInstructionsMaxBytes: 'Límite de instrucciones del proyecto (bytes)',
-  projectInstructionsMaxBytes_hint: 'La mayor cantidad de texto de instrucciones del proyecto que se lee en una ejecución.',
+  projectInstructionsMaxBytes_hint:
+    'La mayor cantidad de texto de instrucciones del proyecto que se lee en una ejecución.',
   memoryEnabled: 'Usar memorias',
   memoryEnabled_hint: 'Lee y escribe memorias persistentes entre sesiones.',
   memoryMaxBytes: 'Límite de memoria por turno (bytes)',
@@ -70,6 +71,15 @@ export const settingsFields = {
   backgroundProcessMaxConcurrent_hint: 'Procesos en segundo plano que pueden ejecutarse a la vez.',
   backgroundProcessOutputBytes: 'Salida conservada por proceso en segundo plano (bytes)',
   backgroundProcessOutputBytes_hint: 'La salida más antigua se descarta cuando un proceso escribe más que esto.',
+  verify_command: 'Comando de verificación',
+  verify_command_hint:
+    'Se ejecuta tras una ejecución que cambió archivos, por ejemplo dotnet test. Un fallo vuelve al modelo. Vacío desactiva la verificación.',
+  verify_maxAttempts: 'Intentos de verificación por ejecución',
+  verify_maxAttempts_hint: 'Veces que una verificación fallida vuelve al modelo en una ejecución. 0 solo la informa.',
+  verify_timeoutMs: 'Tiempo límite de verificación (ms)',
+  verify_timeoutMs_hint: 'Cuánto puede durar el comando de verificación antes de detenerse.',
+  verify_outputBytes: 'Salida de verificación conservada (caracteres)',
+  verify_outputBytes_hint: 'El final de la salida que recibe el modelo cuando la verificación falla.',
   context_largeFileMode: 'Archivos grandes',
   context_largeFileMode_hint: 'Qué pasa cuando un archivo es demasiado grande para incluirlo entero.',
   context_inlineThresholdBytes: 'Archivo más grande incluido entero (bytes)',
@@ -96,7 +106,8 @@ export const settingsFields = {
   rest_allowedOrigins: 'Orígenes de navegador permitidos',
   rest_allowedOrigins_hint: 'Otras páginas web que pueden llamar a esta API desde un navegador.',
   rest_requestHistory_enabled: 'Registrar el historial de solicitudes',
-  rest_requestHistory_enabled_hint: 'Guarda un registro de las llamadas a este servidor para el Historial de solicitudes.',
+  rest_requestHistory_enabled_hint:
+    'Guarda un registro de las llamadas a este servidor para el Historial de solicitudes.',
   rest_requestHistory_retentionDays: 'Retención del historial de solicitudes (días)',
   rest_requestHistory_retentionDays_hint: 'Días que se conservan las solicitudes registradas.',
   rest_requestHistory_maxBodyBytes: 'Límite de cuerpo registrado (bytes)',
@@ -139,8 +150,7 @@ export const settingsFields = {
   cloud_reconnectMaxDelaySeconds: 'Espera máxima de reconexión (segundos)',
   cloud_reconnectMaxDelaySeconds_hint: 'La espera más larga entre intentos de reconexión.',
   cloud_allowInvalidCertificates: 'Aceptar certificados no válidos',
-  cloud_allowInvalidCertificates_hint:
-    'Acepta certificados TLS no válidos de Mux Cloud. Úsalo solo para pruebas.',
+  cloud_allowInvalidCertificates_hint: 'Acepta certificados TLS no válidos de Mux Cloud. Úsalo solo para pruebas.',
 };
 
 /** Display names of enum setting values. */

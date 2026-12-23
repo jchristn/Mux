@@ -7,7 +7,8 @@ export const prompts = {
   tabCatalog: 'Prompts operativos',
   add: 'Añadir perfil',
   empty: 'Aún no hay perfiles de prompt',
-  emptyBody: 'Un perfil reemplaza el prompt del sistema integrado. Los campos en blanco heredan los valores predeterminados.',
+  emptyBody:
+    'Un perfil reemplaza el prompt del sistema integrado. Los campos en blanco heredan los valores predeterminados.',
   colName: 'Nombre',
   colSystem: 'Prompt del sistema',
   active: 'Activo',
