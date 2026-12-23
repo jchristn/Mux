@@ -10,6 +10,7 @@
   "tui.commands.export": "Экспорт сеанса",
   "tui.commands.undo": "Отменить изменения последнего хода",
   "tui.commands.redo": "Повторить отменённые изменения",
+  "tui.commands.retry": "Повторить последний ход (можно с новым текстом)",
   "tui.commands.queue": "Правка очереди",
   "tui.commands.prompts": "Запросы",
   "tui.commands.promptCatalog": "Служебные запросы",

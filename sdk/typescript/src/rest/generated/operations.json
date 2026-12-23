@@ -896,6 +896,14 @@
     "hasQuery": false
   },
   {
+    "operationId": "retrySession",
+    "method": "POST",
+    "path": "/v3.0/api/sessions/{id}/retry",
+    "group": "sessions",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
     "operationId": "deleteSession",
     "method": "DELETE",
     "path": "/v3.0/api/sessions/{id}",

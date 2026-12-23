@@ -100,6 +100,16 @@ namespace Mux.Core.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool DisplayOnly { get; set; }
 
+        /// <summary>
+        /// Where a user message came from when mux, not the person, added it inside a turn: one of the
+        /// <see cref="ConversationMessageOrigins"/> values. Null (the default) for a prompt the person typed and
+        /// for every other role. A rewind (<c>/retry</c>, <c>/undo --conversation</c>) treats only a user message
+        /// with no origin as the start of a turn.
+        /// </summary>
+        [JsonPropertyName("origin")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? Origin { get; set; }
+
         /// <summary>Creates the portable transcript entry for an endpoint selection.</summary>
         public static ConversationMessage ModelSwitch(string endpoint, string model) => new ConversationMessage
         {

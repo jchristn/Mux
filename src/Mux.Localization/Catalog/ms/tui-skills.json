@@ -10,6 +10,7 @@
   "tui.commands.export": "Eksport sesi",
   "tui.commands.undo": "Buat asal perubahan giliran terakhir",
   "tui.commands.redo": "Buat semula perubahan yang dibuat asal",
+  "tui.commands.retry": "Cuba semula giliran terakhir (secara pilihan dengan teks baharu)",
   "tui.commands.queue": "Edit baris gilir",
   "tui.commands.prompts": "Gesaan",
   "tui.commands.promptCatalog": "Gesaan operasi",

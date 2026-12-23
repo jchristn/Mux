@@ -47,5 +47,14 @@ namespace Mux.Server.Runs
 
         /// <summary>A pre-serialized canonical envelope frame to relay to subscribers (publish action).</summary>
         public string? Frame { get; set; }
+
+        /// <summary>For <c>notify_rewound</c>: how many messages the conversation holds after the rewind.</summary>
+        public int MessageCount { get; set; }
+
+        /// <summary>For <c>notify_rewound</c>: how many messages the rewind cut.</summary>
+        public int RemovedCount { get; set; }
+
+        /// <summary>For <c>notify_rewound</c>: whether the files were restored too.</summary>
+        public bool FilesRestored { get; set; }
     }
 }

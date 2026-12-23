@@ -124,10 +124,16 @@ export const chat = {
       '**直前のターン**\n\n- モデル: `{{model}}`\n- 最初のトークンまでの時間: {{ttft}}\n- ストリーミング: {{streaming}}\n- 合計: {{total}}\n- トークン: 入力 {{input}}、出力 {{output}}、合計 {{tokens}}',
     compactNothing: '圧縮できる保存済みの会話はまだありません。',
     compactDone: '会話を圧縮しました。',
+    retryTurn: '再試行',
+    retryTurnTitle: 'このターンを再試行: ファイルと会話をその前の状態に戻してから、もう一度実行します',
+    retryNothing: '再試行するターンがありません。',
+    retryRestored: 'ファイルと会話を最後のターンの前に戻しました。',
+    retryConversationOnly: 'git リポジトリではないため、会話だけを巻き戻しました。ファイルは変更されていません。',
+    retryFilesSkipped: '会話を巻き戻しました。最新のチェックポイントが別のターンのものなので、ファイルは変更されていません。',
     endpointList: 'エンドポイント: {{names}}',
     endpointNotFound: '{{name}} という名前のエンドポイントはありません。',
     endpointSwitched: '{{name}} を使用中です。',
     helpText:
-      '**チャットコマンド**\n\n- `/?`、`/help`: この一覧を表示\n- `/new`、`/clear`: 新しい会話を開始\n- `/stats`、`/context`: 直前のターンの時間とトークン数\n- `/compact`: コンテキストを節約するため古いターンを要約\n- `/endpoint <name>`: エンドポイントを切り替え\n- `/endpoints`、`/mcp`、`/prompts`、`/skills`、`/subagents`、`/hooks`、`/commands`、`/keybindings`、`/pricing`、`/usage`、`/sessions`、`/settings`: そのページを開く\n- `/<skill> <arguments>`: スキルを実行（例: `/code-review main`）\n\n`@` と入力すると、会話フォルダーのファイルを添付できます。',
+      '**チャットコマンド**\n\n- `/?`、`/help`: この一覧を表示\n- `/new`、`/clear`: 新しい会話を開始\n- `/stats`、`/context`: 直前のターンの時間とトークン数\n- `/compact`: コンテキストを節約するため古いターンを要約\n- `/retry [text]`: 最後のターンをもう一度実行 (テキストを付けるとその内容で)。ファイルも元に戻します\n- `/endpoint <name>`: エンドポイントを切り替え\n- `/endpoints`、`/mcp`、`/prompts`、`/skills`、`/subagents`、`/hooks`、`/commands`、`/keybindings`、`/pricing`、`/usage`、`/sessions`、`/settings`: そのページを開く\n- `/<skill> <arguments>`: スキルを実行（例: `/code-review main`）\n\n`@` と入力すると、会話フォルダーのファイルを添付できます。',
   },
 };

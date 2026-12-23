@@ -228,6 +228,7 @@ namespace Mux.Desktop.Shell
             string watched = sessionId;
             client.RunCompleted += () => Dispatcher.UIThread.Post(() => { _ = OnExternalRunCompletedAsync(watched); });
             client.TranscriptChanged += () => Dispatcher.UIThread.Post(() => { _ = OnExternalRunCompletedAsync(watched); });
+            client.SessionRewound += notice => Dispatcher.UIThread.Post(() => { _ = OnExternalRewindAsync(watched); });
             Mirror = client;
             _ = client.StartAsync(sessionId, CancellationToken.None);
         }
@@ -274,20 +275,26 @@ namespace Mux.Desktop.Shell
                 return;
             }
 
-            TabContext context = _Shell.TabsController.Active;
-            _Shell.TabsController.AttachConversation(context, new ConversationService(context.Runner, snapshot.ConversationHistory));
-            _Shell.Renderer.ResetStreamingState();
-            context.Transcript.Children.Clear();
-            _Shell.TabsController.WithContext(context, () =>
-            {
-                foreach (ConversationMessage message in snapshot.ConversationHistory)
-                {
-                    _Shell.Renderer.RenderPersistedMessage(message);
-                }
-            });
-
-            _Shell.Renderer.UpdateEmptyState();
+            _Shell.TurnController.Rewind.ShowConversation(_Shell.TabsController.Active, snapshot.ConversationHistory);
             await LoadThreadsAsync();
+        }
+
+        // Another surface cut the watched conversation back (/retry, /undo --conversation). A shorter transcript never
+        // passes the "more turns" check above, so reload it from the store unconditionally while the tab is idle.
+        private async Task OnExternalRewindAsync(string sessionId)
+        {
+            TabContext? context = _Shell.TabsController.Active;
+            if (context == null || !string.Equals(context.Id, sessionId, StringComparison.Ordinal) || context.TurnCts != null || context.IsBusy)
+            {
+                return;
+            }
+
+            SessionSnapshot? snapshot = await _Shell.Store.LoadAsync(sessionId, CancellationToken.None);
+            if (snapshot != null && ReferenceEquals(_Shell.TabsController.Active, context) && !context.IsBusy)
+            {
+                context.LastTurn = null;
+                _Shell.TurnController.Rewind.ShowConversation(context, snapshot.ConversationHistory);
+            }
         }
 
         internal async Task PersistCurrentAsync(TabContext context)

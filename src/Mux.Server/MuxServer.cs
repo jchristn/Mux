@@ -397,6 +397,7 @@ namespace Mux.Server
             ChatRoutes chat = new ChatRoutes(apiKey, _EndpointsProvider, _UsageRecorder, _SessionStore, _AllowInteractiveTools, _Checkpoints, _Runs, _Processes, _CloudPolicy);
             chat.Register(routes);
             new SessionCompactRoutes(apiKey, _SessionStore, _Runs, _EndpointsProvider).Register(routes);
+            new SessionRetryRoutes(_SessionStore, _Runs, _Checkpoints).Register(routes);
             new ProcessRoutes(_Processes).Register(routes);
             new TrustRoutes(apiKey, () => chat.SkillsRuntime).Register(routes);
             new SearchProviderRoutes().Register(routes);

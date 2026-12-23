@@ -48,6 +48,9 @@ namespace Mux.Desktop.Shell
         internal Stopwatch? TurnStopwatch { get; set; }
         internal int LastEstimatedTokens { get; set; }
 
+        // The last turn this tab started (typed prompt, conversation length at its start), for /retry.
+        internal Mux.Core.Checkpoints.TurnMarker? LastTurn { get; set; }
+
         // ---- per-turn streaming widgets ----
         internal TextBlock? StreamingBlock { get; set; }
         internal Border? AssistantBorder { get; set; }

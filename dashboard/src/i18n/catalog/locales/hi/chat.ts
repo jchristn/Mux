@@ -117,10 +117,16 @@ export const chat = {
       '**पिछला टर्न**\n\n- मॉडल: `{{model}}`\n- पहले टोकन तक का समय: {{ttft}}\n- स्ट्रीमिंग: {{streaming}}\n- कुल: {{total}}\n- टोकन: {{input}} इनपुट, {{output}} आउटपुट, {{tokens}} कुल',
     compactNothing: 'संक्षिप्त करने के लिए अभी कोई सहेजी गई बातचीत नहीं है।',
     compactDone: 'बातचीत संक्षिप्त कर दी गई।',
+    retryTurn: 'दोबारा चलाएँ',
+    retryTurnTitle: 'यह टर्न दोबारा चलाएँ: इसकी फ़ाइलें और बातचीत इससे पहले की स्थिति में लाएँ, फिर इसे फिर से चलाएँ',
+    retryNothing: 'दोबारा चलाने के लिए कोई टर्न नहीं है।',
+    retryRestored: 'फ़ाइलें और बातचीत आखिरी टर्न से पहले की स्थिति में बहाल की गईं।',
+    retryConversationOnly: 'यह git रिपॉज़िटरी नहीं है, इसलिए केवल बातचीत पीछे की गई; फ़ाइलें नहीं बदलीं।',
+    retryFilesSkipped: 'बातचीत पीछे की गई; फ़ाइलें नहीं बदलीं क्योंकि नवीनतम चेकपॉइंट किसी दूसरे टर्न का है।',
     endpointList: 'एंडपॉइंट: {{names}}',
     endpointNotFound: '{{name}} नाम का कोई एंडपॉइंट नहीं है।',
     endpointSwitched: 'अब {{name}} इस्तेमाल हो रहा है।',
     helpText:
-      '**चैट कमांड**\n\n- `/?`, `/help`: यह सूची दिखाएँ\n- `/new`, `/clear`: नई बातचीत शुरू करें\n- `/stats`, `/context`: पिछले टर्न का समय और टोकन\n- `/compact`: कॉन्टेक्स्ट बचाने के लिए पुराने टर्न का सारांश बनाएँ\n- `/endpoint <name>`: एंडपॉइंट बदलें\n- `/endpoints`, `/mcp`, `/prompts`, `/skills`, `/subagents`, `/hooks`, `/commands`, `/keybindings`, `/pricing`, `/usage`, `/sessions`, `/settings`: वह पेज खोलें\n- `/<skill> <arguments>`: एक स्किल चलाएँ, उदाहरण के लिए `/code-review main`\n\nबातचीत के फ़ोल्डर से फ़ाइल जोड़ने के लिए `@` लिखें।',
+      '**चैट कमांड**\n\n- `/?`, `/help`: यह सूची दिखाएँ\n- `/new`, `/clear`: नई बातचीत शुरू करें\n- `/stats`, `/context`: पिछले टर्न का समय और टोकन\n- `/compact`: कॉन्टेक्स्ट बचाने के लिए पुराने टर्न का सारांश बनाएँ\n- `/retry [text]`: आखिरी टर्न फिर से चलाएँ (नया टेक्स्ट दिया हो तो उसके साथ), उसकी फ़ाइलें बहाल करते हुए\n- `/endpoint <name>`: एंडपॉइंट बदलें\n- `/endpoints`, `/mcp`, `/prompts`, `/skills`, `/subagents`, `/hooks`, `/commands`, `/keybindings`, `/pricing`, `/usage`, `/sessions`, `/settings`: वह पेज खोलें\n- `/<skill> <arguments>`: एक स्किल चलाएँ, उदाहरण के लिए `/code-review main`\n\nबातचीत के फ़ोल्डर से फ़ाइल जोड़ने के लिए `@` लिखें।',
   },
 };

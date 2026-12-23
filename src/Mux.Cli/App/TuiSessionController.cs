@@ -27,6 +27,7 @@ namespace Mux.Cli.App
         private List<Mux.Core.Sessions.SessionTag>? _LaunchTags;
         private bool _LaunchMetadataSeeded;
         private string _MirrorSession = string.Empty;
+        private readonly TuiRewindCommands _Rewind;
 
         #endregion
 
@@ -44,6 +45,7 @@ namespace Mux.Cli.App
             _Shell = shell ?? throw new ArgumentNullException(nameof(shell));
             _Context = context ?? throw new ArgumentNullException(nameof(context));
             _Controllers = controllers ?? throw new ArgumentNullException(nameof(controllers));
+            _Rewind = new TuiRewindCommands(shell, context, controllers, RedrawTranscriptFromHistory);
         }
 
         #endregion
@@ -301,58 +303,24 @@ namespace Mux.Cli.App
         /// <summary>
         /// Restores the working tree to the state before the most recent turn, if checkpointing is active.
         /// </summary>
-        internal void UndoLastTurn()
-        {
-            if (_Context.CheckpointManager == null)
-            {
-                _Shell.WriteNotice(Loc.T("tui.session.undoUnavailable"));
-                return;
-            }
-
-            try
-            {
-                Mux.Core.Checkpoints.Checkpoint? restored = _Context.CheckpointManager.UndoAsync(_Shell.ShutdownToken).GetAwaiter().GetResult();
-                if (restored == null)
-                {
-                    _Shell.WriteNotice(Loc.T("tui.session.nothingToUndo"));
-                    return;
-                }
-
-                _Shell.WriteNotice(Loc.T("tui.session.undid", restored.Label));
-            }
-            catch (Exception ex)
-            {
-                _Shell.WriteNotice(Loc.T("tui.session.undoFailed", ex.Message));
-            }
-        }
+        internal void UndoLastTurn() => _Rewind.UndoFiles();
 
         /// <summary>
-        /// Re-applies the most recently undone change, if checkpointing is active.
+        /// <c>/undo [--conversation]</c>: files only, or files and the conversation.
         /// </summary>
-        internal void RedoLastUndo()
-        {
-            if (_Context.CheckpointManager == null)
-            {
-                _Shell.WriteNotice(Loc.T("tui.session.redoUnavailable"));
-                return;
-            }
+        /// <param name="argument">The text after <c>/undo</c>.</param>
+        internal void HandleUndoArgument(string argument) => _Rewind.HandleUndoArgument(argument);
 
-            try
-            {
-                Mux.Core.Checkpoints.Checkpoint? restored = _Context.CheckpointManager.RedoAsync(_Shell.ShutdownToken).GetAwaiter().GetResult();
-                if (restored == null)
-                {
-                    _Shell.WriteNotice(Loc.T("tui.session.nothingToRedo"));
-                    return;
-                }
+        /// <summary>
+        /// Re-applies the most recently undone change (and the conversation it cut, if any).
+        /// </summary>
+        internal void RedoLastUndo() => _Rewind.Redo();
 
-                _Shell.WriteNotice(Loc.T("tui.session.redid", restored.Label));
-            }
-            catch (Exception ex)
-            {
-                _Shell.WriteNotice(Loc.T("tui.session.redoFailed", ex.Message));
-            }
-        }
+        /// <summary>
+        /// <c>/retry [text]</c>: rewinds the last turn and runs it again, or the text when given.
+        /// </summary>
+        /// <param name="argument">Replacement prompt text, or empty.</param>
+        internal void Retry(string argument) => _Rewind.Retry(argument);
 
         /// <summary>
         /// Clears the transcript and the conversation.
@@ -409,6 +377,7 @@ namespace Mux.Cli.App
             string watched = target;
             client.RunCompleted += () => { _ = ReloadMirroredSessionAsync(watched); };
             client.TranscriptChanged += () => { _ = ReloadMirroredSessionAsync(watched); };
+            client.SessionRewound += notice => { _Context.LastTurn = null; };
             _Context.Mirror = client;
             _ = client.StartAsync(target, CancellationToken.None);
         }

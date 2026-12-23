@@ -4,6 +4,7 @@ namespace Mux.Core.Sessions
     using System.Collections.Generic;
     using System.Threading;
     using System.Threading.Tasks;
+    using Mux.Core.Models;
 
     /// <summary>
     /// The single, surface-agnostic entry point for reading and persisting sessions. Every mux surface (the
@@ -116,6 +117,34 @@ namespace Mux.Core.Sessions
 
             await _Store.SaveAsync(incoming, cancellationToken).ConfigureAwait(false);
             return incoming;
+        }
+
+        /// <summary>
+        /// Replaces a saved session's conversation with a shorter one after a rewind (<c>/retry</c>,
+        /// <c>/undo --conversation</c>). Unlike <see cref="PersistConversationAsync"/> this skips the anti-truncation
+        /// reconcile on purpose: cutting the conversation is the point. Every other stored field is kept.
+        /// </summary>
+        /// <param name="id">The session id. Required.</param>
+        /// <param name="conversation">The conversation to store. Required; copied.</param>
+        /// <param name="cancellationToken">A token to cancel the operation.</param>
+        /// <returns>The saved snapshot, or null when no session has the id (nothing was saved yet).</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="conversation"/> is null.</exception>
+        /// <exception cref="ArgumentException"><paramref name="id"/> is null or blank.</exception>
+        public async Task<SessionSnapshot?> RewindConversationAsync(string id, IReadOnlyList<ConversationMessage> conversation, CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Session id is required.", nameof(id));
+            ArgumentNullException.ThrowIfNull(conversation);
+
+            SessionSnapshot? existing = await _Store.LoadAsync(id, cancellationToken).ConfigureAwait(false);
+            if (existing == null)
+            {
+                return null;
+            }
+
+            existing.ConversationHistory = new List<ConversationMessage>(conversation);
+            existing.UpdatedUtc = DateTime.UtcNow;
+            await _Store.SaveAsync(existing, cancellationToken).ConfigureAwait(false);
+            return existing;
         }
 
         #endregion

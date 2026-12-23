@@ -26,6 +26,7 @@ import {
     PromptProfile,
     SessionDetail,
     SessionMetadataPatch,
+    SessionRetryResult,
     SessionSummary,
     SkillCategories,
     SkillExpansion,
@@ -107,6 +108,16 @@ export class ApiClient {
     /** Loads one session's full transcript. */
     public getSessionDetail(id: string, signal?: AbortSignal): Promise<SessionDetail> {
         return this.mux.sessions.getSession(id, { signal });
+    }
+
+    /**
+     * Rewinds a saved conversation's last turn so it can run again (`POST /v3.0/api/sessions/{id}/retry`): the
+     * server cuts the turn, restores its files in a git work tree, and returns the prompt and the shorter
+     * conversation. Blank `prompt` reruns the original. Throws an ApiError 409 when a run is in progress or there
+     * is no turn to retry.
+     */
+    public retrySession(id: string, prompt: string, signal?: AbortSignal): Promise<SessionRetryResult> {
+        return this.mux.sessions.retrySession(id, { prompt: prompt.trim() || null, restoreFiles: true }, { signal });
     }
 
     /**

@@ -123,10 +123,16 @@ export const chat = {
       '**Giliran terakhir**\n\n- Model: `{{model}}`\n- Masa ke token pertama: {{ttft}}\n- Penstriman: {{streaming}}\n- Jumlah: {{total}}\n- Token: {{input}} masuk, {{output}} keluar, {{tokens}} jumlah',
     compactNothing: 'Belum ada perbualan disimpan untuk dipadatkan.',
     compactDone: 'Perbualan telah dipadatkan.',
+    retryTurn: 'Cuba semula',
+    retryTurnTitle: 'Cuba semula giliran ini: pulihkan fail dan perbualan kepada keadaan sebelumnya, kemudian jalankannya sekali lagi',
+    retryNothing: 'Tiada giliran untuk dicuba semula.',
+    retryRestored: 'Fail dan perbualan dipulihkan kepada keadaan sebelum giliran terakhir.',
+    retryConversationOnly: 'Bukan repositori git, jadi hanya perbualan yang diundur; fail tidak berubah.',
+    retryFilesSkipped: 'Perbualan telah diundur; fail tidak berubah kerana titik semak terbaharu adalah daripada giliran lain.',
     endpointList: 'Titik akhir: {{names}}',
     endpointNotFound: 'Tiada titik akhir bernama {{name}}.',
     endpointSwitched: 'Kini menggunakan {{name}}.',
     helpText:
-      '**Arahan sembang**\n\n- `/?`, `/help`: tunjukkan senarai ini\n- `/new`, `/clear`: mulakan perbualan baharu\n- `/stats`, `/context`: masa dan token giliran terakhir\n- `/compact`: ringkaskan giliran lama untuk menjimatkan konteks\n- `/endpoint <name>`: tukar titik akhir\n- `/endpoints`, `/mcp`, `/prompts`, `/skills`, `/subagents`, `/hooks`, `/commands`, `/keybindings`, `/pricing`, `/usage`, `/sessions`, `/settings`: buka halaman itu\n- `/<skill> <arguments>`: jalankan kemahiran, contohnya `/code-review main`\n\nTaip `@` untuk melampirkan fail dari folder perbualan.',
+      '**Arahan sembang**\n\n- `/?`, `/help`: tunjukkan senarai ini\n- `/new`, `/clear`: mulakan perbualan baharu\n- `/stats`, `/context`: masa dan token giliran terakhir\n- `/compact`: ringkaskan giliran lama untuk menjimatkan konteks\n- `/retry [text]`: jalankan giliran terakhir sekali lagi (dengan teks baharu jika diberi), memulihkan failnya\n- `/endpoint <name>`: tukar titik akhir\n- `/endpoints`, `/mcp`, `/prompts`, `/skills`, `/subagents`, `/hooks`, `/commands`, `/keybindings`, `/pricing`, `/usage`, `/sessions`, `/settings`: buka halaman itu\n- `/<skill> <arguments>`: jalankan kemahiran, contohnya `/code-review main`\n\nTaip `@` untuk melampirkan fail dari folder perbualan.',
   },
 };

@@ -103,6 +103,7 @@ namespace Mux.Server.Runs
             Action<RunHandle>? watcher = null;
             Action<string>? sessionsListener = null;
             Action<string>? transcriptListener = null;
+            Action<SessionRewoundNotice>? rewindListener = null;
             Action<string>? configListener = null;
 
             void Attach(RunHandle handle, bool closeOnComplete)
@@ -151,6 +152,12 @@ namespace Mux.Server.Runs
                         string changed = frame.SessionId ?? string.Empty;
                         _Runs.NotifyTranscriptChanged(changed);
                         _Runs.NotifySessionsChanged(changed);
+                    }
+                    else if (action == "notify_rewound")
+                    {
+                        // An in-process surface cut a session's conversation back (/retry, /undo --conversation).
+                        // session_rewound reaches the session's viewers, then transcript_changed and sessions_changed.
+                        _Runs.NotifySessionRewound(new SessionRewoundNotice { SessionId = frame.SessionId ?? string.Empty, MessageCount = frame.MessageCount, RemovedCount = frame.RemovedCount, FilesRestored = frame.FilesRestored });
                     }
                     else if (action == "subscribe" && frame.All && sessionsListener == null)
                     {
@@ -210,6 +217,16 @@ namespace Mux.Server.Runs
                                 }
                             };
                             _Runs.AddTranscriptListener(transcriptListener);
+
+                            // A rewind (a shorter conversation) is announced before its transcript_changed.
+                            rewindListener = notice =>
+                            {
+                                if (string.Equals(notice.SessionId, targetSession, StringComparison.Ordinal))
+                                {
+                                    _ = SafeSendAsync(session, sendLock, notice.ToFrameJson(), ctx.Token);
+                                }
+                            };
+                            _Runs.AddRewindListener(rewindListener);
                         }
                     }
                     else if (action == "approve" && _Policy != null && !_Policy.AllowsApprovalDecision(relayed))
@@ -288,6 +305,11 @@ namespace Mux.Server.Runs
                 if (transcriptListener != null)
                 {
                     _Runs.RemoveTranscriptListener(transcriptListener);
+                }
+
+                if (rewindListener != null)
+                {
+                    _Runs.RemoveRewindListener(rewindListener);
                 }
 
                 if (configListener != null)

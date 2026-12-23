@@ -10,6 +10,7 @@
   "tui.commands.export": "सत्र निर्यात करें",
   "tui.commands.undo": "पिछले टर्न के बदलाव पूर्ववत करें",
   "tui.commands.redo": "पूर्ववत बदलाव फिर से करें",
+  "tui.commands.retry": "आखिरी टर्न दोबारा चलाएँ (चाहें तो नए टेक्स्ट के साथ)",
   "tui.commands.queue": "कतार संपादित करें",
   "tui.commands.prompts": "प्रॉम्प्ट",
   "tui.commands.promptCatalog": "परिचालन प्रॉम्प्ट",

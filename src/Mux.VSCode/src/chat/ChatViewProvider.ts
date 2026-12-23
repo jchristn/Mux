@@ -10,6 +10,7 @@ import { promptAskUser } from './askUser';
 import { askUserStrings, vscodeAskUserUi } from './askUserUi';
 import { approvalRequest, asText, toolRow, verifyNotice } from './chatEvents';
 import { verifyText } from './verifyText';
+import { TypedTurn, historyFromMessages, prepareRetry } from './retryTurn';
 import { LargeFileMode, readSettings } from '../config/settings';
 import { collectContext, workspaceRootPath } from '../context/providers';
 import { ContextItem, composePrompt } from '../context/composePrompt';
@@ -23,9 +24,10 @@ type InboundMessage =
     | { type: 'ready' }
     | { type: 'send'; text: string }
     | { type: 'stop' }
+    | { type: 'retry' }
     | { type: 'approve'; runId: string; toolCallId: string; decision: 'y' | 'always' | 'n' };
 
-const CHAT_SLASH_COMMANDS = ["?", "help", "clear", "new", "endpoints", "endpoint", "models", "model", "usage", "settings", "about", "reconnect", "cwd"];
+const CHAT_SLASH_COMMANDS = ["?", "help", "clear", "new", "endpoints", "endpoint", "models", "model", "usage", "settings", "about", "reconnect", "cwd", "retry"];
 
 /**
  * Drives the chat panel. It owns the workspace-bound session, streams a run over the server's SSE surface,
@@ -48,6 +50,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
     private syncSessionId = '';
     private listWatch: MirrorClient | undefined;
     private client: ApiClient | undefined;
+    private lastTurn: TypedTurn | undefined;
 
     /**
      * Creates the provider.
@@ -79,6 +82,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
         this.stopSessionSync();
         this.history = [];
         this.sessionId = '';
+        this.lastTurn = undefined;
         this.post({ type: 'reset' });
     }
 
@@ -165,9 +169,8 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
             this.client = client;
             const detail = await client.getSessionDetail(id);
             this.sessionId = detail.id;
-            this.history = detail.messages
-                .filter((m) => m.displayOnly || m.role === 'user' || m.role === 'assistant')
-                .map((m) => ({ role: m.role, content: m.content, reasoning: m.reasoning ?? null, providerState: m.providerState, toolCalls: m.toolCalls, toolCallId: m.toolCallId, displayOnly: !!m.displayOnly }));
+            this.history = historyFromMessages(detail.messages);
+            this.lastTurn = undefined;
             this.post({ type: 'load', messages: this.history, title: detail.title });
             this.startSessionSync(client, detail.id);
         } catch (error) {
@@ -207,6 +210,12 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
                 // Only react to a run finishing elsewhere; ignore our own in-flight turn.
                 if (event.kind === 'done' && !this.activeRun && this.sessionId === sessionId) {
                     void this.reloadSessionSilent(sessionId);
+                }
+            },
+            onSessionRewound: () => {
+                if (!this.activeRun && this.sessionId === sessionId) {
+                    this.lastTurn = undefined;
+                    void this.reloadSessionSilent(sessionId, true);
                 }
             },
             onTranscriptChanged: () => {
@@ -271,7 +280,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
         this.syncSessionId = '';
     }
 
-    private async reloadSessionSilent(id: string): Promise<void> {
+    private async reloadSessionSilent(id: string, rewound = false): Promise<void> {
         // The producer publishes run_completed slightly BEFORE it finishes persisting the turn, so a single
         // fetch can read stale content. Poll until the store has more messages than we're showing (the new
         // turn landed), or give up after a few tries.
@@ -289,10 +298,8 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
                     return;
                 }
 
-                const messages = detail.messages
-                    .filter((m) => m.displayOnly || m.role === 'user' || m.role === 'assistant')
-                    .map((m) => ({ role: m.role, content: m.content, reasoning: m.reasoning ?? null, providerState: m.providerState, toolCalls: m.toolCalls, toolCallId: m.toolCallId, displayOnly: !!m.displayOnly }));
-                if (messages.length > before || attempt === 7) {
+                const messages = historyFromMessages(detail.messages);
+                if (messages.length > before || rewound || attempt === 7) {
                     this.history = messages;
                     this.post({ type: 'load', messages: this.history, title: detail.title });
                     await vscode.commands.executeCommand('mux.sessions.refresh');
@@ -364,6 +371,9 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
             case 'approve':
                 await this.answerApproval(message.runId, message.toolCallId, message.decision);
                 break;
+            case 'retry':
+                await this.retryLastTurn('');
+                break;
             default:
                 break;
         }
@@ -405,6 +415,9 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
             case '/cwd':
                 await vscode.commands.executeCommand('mux.setWorkingDirectory');
                 break;
+            case '/retry':
+                await this.retryLastTurn(input.slice('/retry'.length));
+                break;
             default: {
                 // Anything else may name a skill: expand it and run it, as the terminal and dashboard do.
                 const expanded = await this.tryExpandSkill(input);
@@ -433,10 +446,32 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
                 { cmd: '/usage', desc: vscode.l10n.t('Open the usage dashboard') },
                 { cmd: '/settings', desc: vscode.l10n.t('Edit mux settings') },
                 { cmd: '/cwd', desc: vscode.l10n.t('Show the working directory') },
+                { cmd: '/retry [text]', desc: vscode.l10n.t('Retry the last turn (add text to change the prompt)') },
                 { cmd: '/reconnect', desc: vscode.l10n.t('Reconnect to the server') },
                 { cmd: '/about', desc: vscode.l10n.t('About mux') },
             ],
         });
+    }
+
+    // Rewinds the last turn (files too, in a git work tree) and runs it again, or the edited text in its place.
+    private async retryLastTurn(edited: string): Promise<void> {
+        if (this.activeRun) return this.post({ type: 'notice', message: vscode.l10n.t('Wait for the current turn to finish (or stop it), then try again.') });
+        try {
+            const client = (this.client ??= await this.lifecycle.getClient(new vscode.CancellationTokenSource().token));
+            const outcome = await prepareRetry(client, this.sessionId, this.history, edited, this.lastTurn);
+            if (!outcome) return this.post({ type: 'notice', message: vscode.l10n.t('There is no turn to retry.') });
+            this.history = outcome.history;
+            this.post({ type: 'load', messages: this.history });
+            this.post({ type: 'echo', text: outcome.text });
+            const notice = outcome.files === 'restored' ? vscode.l10n.t('Files and conversation restored to before the last turn.')
+                : outcome.files === 'conversationOnly' ? vscode.l10n.t('Not a git repository, so only the conversation was rewound; files are unchanged.')
+                : outcome.files === 'skipped' ? vscode.l10n.t('The conversation was rewound; files are unchanged because the newest checkpoint is from a different turn.') : '';
+            await this.runTurn(outcome.text);
+            if (notice) this.post({ type: 'notice', message: notice });
+        } catch (error) {
+            logError('Retry failed.', error);
+            this.post({ type: 'error', message: vscode.l10n.t('Retry failed: {0}', error instanceof Error ? error.message : String(error)) });
+        }
     }
 
     private async answerApproval(runId: string, toolCallId: string, decision: 'y' | 'always' | 'n'): Promise<void> {
@@ -562,6 +597,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
             }
 
             submittedMessage = { role: 'user', content: composed.prompt };
+            this.lastTurn = { text, composed: composed.prompt };
             this.history.push(submittedMessage);
             let assistant = '';
 
@@ -751,6 +787,8 @@ ${paletteStyleTag(nonce, PaletteService.css)}
             'stats.input': vscode.l10n.t('Input tokens'),
             'stats.output': vscode.l10n.t('Output tokens'),
             'stats.totalTokens': vscode.l10n.t('Total tokens'),
+            'retry.label': vscode.l10n.t('Retry'),
+            'retry.title': vscode.l10n.t('Retry this turn: restore its files and the conversation to before it, then run it again'),
         };
     }
 }

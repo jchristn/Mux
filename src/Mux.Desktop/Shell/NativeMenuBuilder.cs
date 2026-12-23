@@ -41,6 +41,7 @@ namespace Mux.Desktop.Shell
             bar.Items.Add(NativeMenuFactory.Submenu(_Shell.L("menu.edit"),
                 NativeMenuFactory.Item(_Shell.L("menu.undoLastTurn"), () => _ = _Shell.TurnController.UndoLastTurnAsync()),
                 NativeMenuFactory.Item(_Shell.L("menu.redoTurn"), () => _ = _Shell.TurnController.RedoLastUndoAsync()),
+                NativeMenuFactory.Item(_Shell.L("menu.retryTurn"), () => _ = _Shell.TurnController.Rewind.RetryAsync(string.Empty)),
                 null,
                 NativeMenuFactory.Item(_Shell.L("menu.compactConversation"), () => _ = _Shell.TurnController.CompactCurrentAsync())));
             bar.Items.Add(NativeMenuFactory.Submenu(_Shell.L("menu.view"),

@@ -52,6 +52,8 @@ export interface ChatMessageDto {
   providerState?: Record<string, unknown> | null;
   /** A transcript-only notice, never included in model context. */
   displayOnly: boolean;
+  /** For a user message mux added inside a turn, where it came from: `verify`, `stop_hook`, or `steering`. Omitted for a typed prompt and for other roles. A rewind starts the last turn at the last user message without one. */
+  origin?: string | null;
   /** The model that produced this message, when known. */
   model?: string | null;
   stats?: ChatStats;

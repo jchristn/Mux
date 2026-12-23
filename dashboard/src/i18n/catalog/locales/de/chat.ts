@@ -128,10 +128,16 @@ export const chat = {
       '**Letzter Zug**\n\n- Modell: `{{model}}`\n- Zeit bis zum ersten Token: {{ttft}}\n- Streaming: {{streaming}}\n- Gesamt: {{total}}\n- Tokens: {{input}} Eingabe, {{output}} Ausgabe, {{tokens}} gesamt',
     compactNothing: 'Es gibt noch keine gespeicherte Unterhaltung zum Verdichten.',
     compactDone: 'Die Unterhaltung wurde verdichtet.',
+    retryTurn: 'Wiederholen',
+    retryTurnTitle: 'Diesen Turn wiederholen: Dateien und Unterhaltung auf den Stand davor setzen und erneut ausführen',
+    retryNothing: 'Es gibt keinen Turn zum Wiederholen.',
+    retryRestored: 'Dateien und Unterhaltung auf den Stand vor dem letzten Turn gesetzt.',
+    retryConversationOnly: 'Kein Git-Repository, daher wurde nur die Unterhaltung zurückgesetzt; die Dateien sind unverändert.',
+    retryFilesSkipped: 'Die Unterhaltung wurde zurückgesetzt; die Dateien sind unverändert, weil der neueste Checkpoint von einem anderen Turn stammt.',
     endpointList: 'Endpunkte: {{names}}',
     endpointNotFound: 'Kein Endpunkt heißt {{name}}.',
     endpointSwitched: 'Jetzt wird {{name}} verwendet.',
     helpText:
-      '**Chat-Befehle**\n\n- `/?`, `/help`: diese Liste anzeigen\n- `/new`, `/clear`: eine neue Unterhaltung beginnen\n- `/stats`, `/context`: Zeiten und Tokens des letzten Zugs\n- `/compact`: ältere Züge zusammenfassen, um Kontext zu sparen\n- `/endpoint <name>`: den Endpunkt wechseln\n- `/endpoints`, `/mcp`, `/prompts`, `/skills`, `/subagents`, `/hooks`, `/commands`, `/keybindings`, `/pricing`, `/usage`, `/sessions`, `/settings`: diese Seite öffnen\n- `/<skill> <arguments>`: einen Skill ausführen, zum Beispiel `/code-review main`\n\nGeben Sie `@` ein, um eine Datei aus dem Unterhaltungsordner anzuhängen.',
+      '**Chat-Befehle**\n\n- `/?`, `/help`: diese Liste anzeigen\n- `/new`, `/clear`: eine neue Unterhaltung beginnen\n- `/stats`, `/context`: Zeiten und Tokens des letzten Zugs\n- `/compact`: ältere Züge zusammenfassen, um Kontext zu sparen\n- `/retry [text]`: den letzten Turn erneut ausführen (mit neuem Text, falls angegeben) und seine Dateien wiederherstellen\n- `/endpoint <name>`: den Endpunkt wechseln\n- `/endpoints`, `/mcp`, `/prompts`, `/skills`, `/subagents`, `/hooks`, `/commands`, `/keybindings`, `/pricing`, `/usage`, `/sessions`, `/settings`: diese Seite öffnen\n- `/<skill> <arguments>`: einen Skill ausführen, zum Beispiel `/code-review main`\n\nGeben Sie `@` ein, um eine Datei aus dem Unterhaltungsordner anzuhängen.',
   },
 };

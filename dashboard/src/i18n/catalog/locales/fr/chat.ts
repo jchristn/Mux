@@ -130,10 +130,16 @@ export const chat = {
       '**Dernier tour**\n\n- Modèle : `{{model}}`\n- Délai avant le premier token : {{ttft}}\n- Streaming : {{streaming}}\n- Total : {{total}}\n- Tokens : {{input}} en entrée, {{output}} en sortie, {{tokens}} au total',
     compactNothing: "Il n'y a pas encore de conversation enregistrée à compacter.",
     compactDone: 'La conversation a été compactée.',
+    retryTurn: 'Relancer',
+    retryTurnTitle: 'Relancer ce tour : restaurer ses fichiers et la conversation à l’état d’avant, puis le relancer',
+    retryNothing: 'Il n’y a aucun tour à relancer.',
+    retryRestored: 'Fichiers et conversation restaurés à l’état d’avant le dernier tour.',
+    retryConversationOnly: 'Ce n’est pas un dépôt git : seule la conversation a été rembobinée ; les fichiers sont inchangés.',
+    retryFilesSkipped: 'La conversation a été rembobinée ; les fichiers sont inchangés car le point de contrôle le plus récent vient d’un autre tour.',
     endpointList: 'Endpoints : {{names}}',
     endpointNotFound: "Aucun endpoint ne s'appelle {{name}}.",
     endpointSwitched: '{{name}} est désormais utilisé.',
     helpText:
-      "**Commandes du chat**\n\n- `/?`, `/help` : afficher cette liste\n- `/new`, `/clear` : démarrer une nouvelle conversation\n- `/stats`, `/context` : durée et tokens du dernier tour\n- `/compact` : résumer les tours les plus anciens pour économiser du contexte\n- `/endpoint <name>` : changer d'endpoint\n- `/endpoints`, `/mcp`, `/prompts`, `/skills`, `/subagents`, `/hooks`, `/commands`, `/keybindings`, `/pricing`, `/usage`, `/sessions`, `/settings` : ouvrir la page correspondante\n- `/<skill> <arguments>` : exécuter une compétence, par exemple `/code-review main`\n\nTapez `@` pour joindre un fichier du dossier de la conversation.",
+      "**Commandes du chat**\n\n- `/?`, `/help` : afficher cette liste\n- `/new`, `/clear` : démarrer une nouvelle conversation\n- `/stats`, `/context` : durée et tokens du dernier tour\n- `/compact` : résumer les tours les plus anciens pour économiser du contexte\n- `/retry [text]`: relancer le dernier tour (avec un nouveau texte s’il est donné) en restaurant ses fichiers\n- `/endpoint <name>` : changer d'endpoint\n- `/endpoints`, `/mcp`, `/prompts`, `/skills`, `/subagents`, `/hooks`, `/commands`, `/keybindings`, `/pricing`, `/usage`, `/sessions`, `/settings` : ouvrir la page correspondante\n- `/<skill> <arguments>` : exécuter une compétence, par exemple `/code-review main`\n\nTapez `@` pour joindre un fichier du dossier de la conversation.",
   },
 };

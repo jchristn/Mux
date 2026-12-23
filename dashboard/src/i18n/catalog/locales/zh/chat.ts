@@ -115,10 +115,16 @@ export const chat = {
       '**上一轮**\n\n- 模型：`{{model}}`\n- 首个令牌用时：{{ttft}}\n- 流式输出：{{streaming}}\n- 总计：{{total}}\n- 令牌：输入 {{input}}，输出 {{output}}，共 {{tokens}}',
     compactNothing: '还没有可压缩的已保存对话。',
     compactDone: '对话已压缩。',
+    retryTurn: '重试',
+    retryTurnTitle: '重试此轮：将其文件和对话恢复到之前的状态，然后重新运行',
+    retryNothing: '没有可重试的轮次。',
+    retryRestored: '文件和对话已恢复到上一轮之前。',
+    retryConversationOnly: '不是 git 仓库，因此只回退了对话；文件未更改。',
+    retryFilesSkipped: '对话已回退；由于最新检查点属于另一轮，文件未更改。',
     endpointList: '端点：{{names}}',
     endpointNotFound: '没有名为 {{name}} 的端点。',
     endpointSwitched: '现在使用 {{name}}。',
     helpText:
-      '**聊天命令**\n\n- `/?`、`/help`：显示此列表\n- `/new`、`/clear`：开始新对话\n- `/stats`、`/context`：上一轮的用时和令牌数\n- `/compact`：总结较早的轮次以节省上下文\n- `/endpoint <name>`：切换端点\n- `/endpoints`、`/mcp`、`/prompts`、`/skills`、`/subagents`、`/hooks`、`/commands`、`/keybindings`、`/pricing`、`/usage`、`/sessions`、`/settings`：打开对应页面\n- `/<skill> <arguments>`：运行技能，例如 `/code-review main`\n\n输入 `@` 可附加对话文件夹中的文件。',
+      '**聊天命令**\n\n- `/?`、`/help`：显示此列表\n- `/new`、`/clear`：开始新对话\n- `/stats`、`/context`：上一轮的用时和令牌数\n- `/compact`：总结较早的轮次以节省上下文\n- `/retry [text]`: 重新运行上一轮（如提供新文本则使用新文本），并恢复其文件\n- `/endpoint <name>`：切换端点\n- `/endpoints`、`/mcp`、`/prompts`、`/skills`、`/subagents`、`/hooks`、`/commands`、`/keybindings`、`/pricing`、`/usage`、`/sessions`、`/settings`：打开对应页面\n- `/<skill> <arguments>`：运行技能，例如 `/code-review main`\n\n输入 `@` 可附加对话文件夹中的文件。',
   },
 };

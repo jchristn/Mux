@@ -95,6 +95,24 @@ Sent to sockets subscribed to that session. Reload with `GET /v3.0/api/sessions/
 | --- | --- | --- |
 | `sessionId` | string | The session |
 
+### `session_rewound`
+
+A session's conversation was cut back by a rewind: `/retry` or `/undo --conversation` on any surface, or
+`POST /v3.0/api/sessions/{id}/retry`. Sent to sockets subscribed to that session, just before the
+`transcript_changed` that follows every rewind. Replace the shown transcript with `GET /v3.0/api/sessions/{id}`: the
+saved conversation is now shorter than what the client shows, so a client that only appends must drop the cut turn.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `sessionId` | string | The session |
+| `messageCount` | int | Messages in the conversation after the rewind |
+| `removedCount` | int | Messages the rewind cut |
+| `filesRestored` | bool | Whether the files were restored to the state before the cut turn (git work trees only) |
+
+```json
+{ "eventType": "session_rewound", "sessionId": "9f1c...", "messageCount": 4, "removedCount": 2, "filesRestored": true }
+```
+
 ### `endpoints_changed`
 
 The endpoint list in `endpoints.json` changed on disk, whoever changed it: a REST call, the terminal or desktop app,
@@ -268,6 +286,15 @@ A surface changed the conversation list out of band (rename, duplicate, delete).
 
 An in-process surface persisted a turn without streaming a run through the hub. The hub broadcasts
 `transcript_changed` to the session's subscribers and `sessions_changed` to list subscribers.
+
+### `notify_rewound`
+
+```json
+{ "action": "notify_rewound", "sessionId": "9f1c...", "messageCount": 4, "removedCount": 2, "filesRestored": true }
+```
+
+An in-process surface (the terminal or desktop app) cut a session's conversation back and saved it. The hub broadcasts
+`session_rewound` and `transcript_changed` to the session's subscribers and `sessions_changed` to list subscribers.
 
 ## 6. Tool approvals
 

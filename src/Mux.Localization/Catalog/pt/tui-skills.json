@@ -10,6 +10,7 @@
   "tui.commands.export": "Exportar sessão",
   "tui.commands.undo": "Desfazer alterações do último turno",
   "tui.commands.redo": "Refazer alterações desfeitas",
+  "tui.commands.retry": "Tentar o último turno de novo (opcionalmente com novo texto)",
   "tui.commands.queue": "Editar fila",
   "tui.commands.prompts": "Prompts",
   "tui.commands.promptCatalog": "Prompts operacionais",

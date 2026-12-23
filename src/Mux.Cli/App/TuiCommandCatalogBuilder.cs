@@ -34,7 +34,8 @@ namespace Mux.Cli.App
             catalog.Add(new CommandDescriptor("mux.sidebar.toggle", Loc.T("tui.commands.sidebarToggle"), "ctrl+b", shell.ToggleSidebar, Loc.T("tui.commands.groupView"), new[] { "sidebar" }));
             catalog.Add(new CommandDescriptor("mux.save", Loc.T("tui.commands.save"), "ctrl+s", controllers.Session.SaveSession, Loc.T("tui.commands.groupSession"), new[] { "save" }));
             catalog.Add(new CommandDescriptor("mux.export", Loc.T("tui.commands.export"), null, controllers.Session.ExportSession, Loc.T("tui.commands.groupSession"), new[] { "export", "share" }));
-            catalog.Add(new CommandDescriptor("mux.undo", Loc.T("tui.commands.undo"), null, controllers.Session.UndoLastTurn, Loc.T("tui.commands.groupSession"), new[] { "undo" }));
+            catalog.Add(new CommandDescriptor("mux.undo", Loc.T("tui.commands.undo"), null, controllers.Session.UndoLastTurn, Loc.T("tui.commands.groupSession"), new[] { "undo" }, controllers.Session.HandleUndoArgument));
+            catalog.Add(new CommandDescriptor("mux.retry", Loc.T("tui.commands.retry"), null, () => controllers.Session.Retry(string.Empty), Loc.T("tui.commands.groupSession"), new[] { "retry" }, controllers.Session.Retry));
             catalog.Add(new CommandDescriptor("mux.redo", Loc.T("tui.commands.redo"), null, controllers.Session.RedoLastUndo, Loc.T("tui.commands.groupSession"), new[] { "redo" }));
             catalog.Add(new CommandDescriptor("mux.queue", Loc.T("tui.commands.queue"), "ctrl+g", controllers.Turns.OpenQueueEditor, Loc.T("tui.commands.groupSession"), new[] { "queue", "edit queue", "pending" }));
             catalog.Add(new CommandDescriptor("mux.prompts", Loc.T("tui.commands.prompts"), "ctrl+p", controllers.ModelSettings.OpenPromptEditor, Loc.T("tui.commands.groupModel"), new[] { "prompts", "prompt", "system prompt" }));
