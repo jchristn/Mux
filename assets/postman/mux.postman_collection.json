@@ -4418,6 +4418,70 @@
               "body": "{\n  \"name\": \"filesystem\",\n  \"connected\": false,\n  \"method\": \"stdio\",\n  \"toolCount\": 0,\n  \"tools\": [],\n  \"error\": \"Failed to start MCP server 'filesystem' (npx): the process started but the MCP handshake failed: initialize failed: The connection closed before the response arrived.\",\n  \"details\": \"Command: npx -y @modelcontextprotocol/server-filesystem /home/ada/src/app\\nResolved: /home/ada/.nvm/versions/node/v24.21.0/bin/npx\\nClient log: [16:27:32.969Z] Launched MCP server: npx -y @modelcontextp ...\",\n  \"elapsedMs\": 1935\n}"
             }
           ]
+        },
+        {
+          "name": "List MCP servers to import from other tools",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v3.0/api/mcp/import/candidates?projectDirectory=/home/ada/src/app",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3.0",
+                "api",
+                "mcp",
+                "import",
+                "candidates"
+              ],
+              "query": [
+                {
+                  "key": "projectDirectory",
+                  "value": "/home/ada/src/app",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "List MCP servers to import from other tools. Reads the MCP configuration of Claude Desktop, Claude Code, Cursor, VS Code, Codex, and Gemini CLI on this machine and lists every server they define, with its status (`new`, `duplicate`, `unsupported`, `disabled`, `invalid`) and `reasonCode`. Changes nothing. Literal secrets are never returned. Project files are listed only with `projectDirectory`.\n\nOperation id: `listMcpImportCandidates`. Status codes: 200, 400, 401. Reference: docs/REST_API.md, `GET /v3.0/api/mcp/import/candidates`."
+          },
+          "response": []
+        },
+        {
+          "name": "Import MCP servers from other tools",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v3.0/api/mcp/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3.0",
+                "api",
+                "mcp",
+                "import"
+              ]
+            },
+            "description": "Import MCP servers from other tools. Imports the new servers of the named `sources` (for example `cursor` or `claude-code:project`) or the listed `candidates` into mcp-servers.json, with environment references in place of literal secrets unless the id is in `includeSecrets`. `decline` and imported files are remembered in mcp-import.json unless `remember` is false. `dryRun` saves nothing.\n\nOperation id: `importMcpServers`. Status codes: 200, 400, 401. Reference: docs/REST_API.md, `POST /v3.0/api/mcp/import`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sources\": [\"cursor\"],\n  \"dryRun\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
         }
       ]
     },

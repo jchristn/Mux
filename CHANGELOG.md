@@ -8,6 +8,18 @@ released goes under `## [Unreleased]`.
 mux 3.1.0, in step with Mux Cloud 3.1.0. The API stays at `/v3.0` and the tunnel protocol at 3; every change is
 additive. The work is tracked in [MUX_IMPROVEMENTS_3.md](MUX_IMPROVEMENTS_3.md).
 
+### Added
+
+- `mux mcp import` brings MCP servers set up in Claude Desktop, Claude Code, Cursor, VS Code, Codex, and Gemini CLI
+  into `mcp-servers.json`. It lists what it finds grouped by source and asks once per source (a project's checked-in
+  file defaults to no), with `--source`, `--all`, `--project`, `--dry-run`, `--list`, `--forget`, `--include-secrets`,
+  and `--output-format json`. Duplicates by name, command, or URL are skipped; `${VAR}` references are kept; literal
+  secrets are saved as environment references unless you agree to copy them for that server. Answers are remembered in
+  `mcp-import.json` in the configuration directory, and mux never scans on its own. The same import is in the TUI's
+  `/mcp` menu, the desktop MCP servers window, the dashboard's MCP servers page, and the REST API
+  (`GET /v3.0/api/mcp/import/candidates`, `POST /v3.0/api/mcp/import`, in the TypeScript SDK as
+  `listMcpImportCandidates` and `importMcpServers`).
+
 ## [3.0.0] - 2026-12-04
 
 mux 3.0.0, in step with Mux Cloud 3.0.0. A breaking release of the local server's API: everything moved from `/v1.0`

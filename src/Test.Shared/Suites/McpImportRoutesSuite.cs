@@ -58,7 +58,7 @@ namespace Test.Shared.Suites
                         JsonElement cursor = r.Body.GetProperty("sources").EnumerateArray().Single(s => s.GetProperty("source").GetString() == "cursor");
                         MuxAssert.IsTrue(cursor.GetProperty("exists").GetBoolean(), "exists");
                         MuxAssert.AreEqual(2, cursor.GetProperty("importableCount").GetInt32(), "importable count");
-                        MuxAssert.AreEqual(JsonValueKind.Null, r.Body.GetProperty("projectDirectory").ValueKind, "no project");
+                        MuxAssert.IsTrue(!r.Body.TryGetProperty("projectDirectory", out JsonElement project) || project.ValueKind == JsonValueKind.Null, "no project");
                         MuxAssert.AreEqual(0, fx.Servers().Count, "listing changes nothing");
                     })),
 

@@ -222,7 +222,7 @@ The applicability of the authentication requirements to a single-user local serv
 | [Subagents](#subagents) | `GET /v3.0/api/subagents`, `POST /v3.0/api/subagents`, `GET /v3.0/api/subagents/{id}`, `PUT /v3.0/api/subagents/{id}`, `DELETE /v3.0/api/subagents/{id}` |
 | [Hooks and custom commands](#hooks-and-custom-commands) | `GET /v3.0/api/hooks`, `POST /v3.0/api/hooks`, `GET /v3.0/api/commands`, `POST /v3.0/api/commands`, `GET /v3.0/api/hooks/{id}`, `PUT /v3.0/api/hooks/{id}`, `DELETE /v3.0/api/hooks/{id}`, `GET /v3.0/api/commands/{id}`, `PUT /v3.0/api/commands/{id}`, `DELETE /v3.0/api/commands/{id}` |
 | [Keybindings](#keybindings) | `GET /v3.0/api/keybindings`, `GET /v3.0/api/keybindings/commands`, `PUT /v3.0/api/keybindings/{commandId}`, `DELETE /v3.0/api/keybindings/{commandId}` |
-| [MCP servers](#mcp-servers) | `GET /v3.0/api/mcp-servers`, `POST /v3.0/api/mcp-servers`, `POST /v3.0/api/mcp-servers/validate`, `GET /v3.0/api/mcp-servers/{id}`, `PUT /v3.0/api/mcp-servers/{id}`, `DELETE /v3.0/api/mcp-servers/{id}`, `POST /v3.0/api/mcp-servers/{id}/validate` |
+| [MCP servers](#mcp-servers) | `GET /v3.0/api/mcp-servers`, `POST /v3.0/api/mcp-servers`, `POST /v3.0/api/mcp-servers/validate`, `GET /v3.0/api/mcp-servers/{id}`, `PUT /v3.0/api/mcp-servers/{id}`, `DELETE /v3.0/api/mcp-servers/{id}`, `POST /v3.0/api/mcp-servers/{id}/validate`, `GET /v3.0/api/mcp/import/candidates`, `POST /v3.0/api/mcp/import` |
 | [Skills](#skills) | `GET /v3.0/api/skill-packs`, `GET /v3.0/api/skills`, `POST /v3.0/api/skills`, `POST /v3.0/api/skills/expand`, `GET /v3.0/api/skill-categories`, `GET /v3.0/api/skill-packs/{id}`, `POST /v3.0/api/skill-packs/{id}/install`, `POST /v3.0/api/skill-packs/{id}/uninstall`, `GET /v3.0/api/skills/{id}`, `PUT /v3.0/api/skills/{id}`, `DELETE /v3.0/api/skills/{id}`, `PUT /v3.0/api/skills/{id}/enabled`, `PUT /v3.0/api/skills/{id}/category` |
 | [Project trust](#project-trust) | `GET /v3.0/api/trust`, `PUT /v3.0/api/trust` |
 | [Settings](#settings) | `GET /v3.0/api/settings`, `PUT /v3.0/api/settings`, `PATCH /v3.0/api/settings`, `GET /v3.0/api/settings/fields`, `POST /v3.0/api/restart` |
@@ -4609,6 +4609,143 @@ curl -X POST "http://127.0.0.1:8710/v3.0/api/mcp-servers/mcp_mx975ui9_hHHmtIKhHl
   -H "Authorization: Bearer $MUX_KEY" \
   -H "Content-Type: application/json" \
   -d '{"timeoutSeconds": 5}'
+```
+
+### `GET /v3.0/api/mcp/import/candidates`
+
+**List MCP servers to import from other tools.** Reads the MCP configuration of Claude Desktop, Claude Code (`~/.claude.json`, `.mcp.json`), Cursor, VS Code (stable and Insiders, `mcp.json` and `settings.json`, JSONC), Codex (`config.toml`), and Gemini CLI on this machine and lists every server they define. Changes nothing, and runs only when called: mux never scans on its own. `sources` has one report per file mux knows of (`exists`, `error`, `serverCount`, `importableCount`, and the remembered `decision`, `accepted` or `declined`). Each candidate has a `status`: `new`, or skipped as `duplicate` (same name, same command and arguments, or same URL as a server mux has, or an earlier source in the scan), `unsupported` (for example the legacy SSE transport), `disabled`, or `invalid`, with a stable `reasonCode` (`duplicate-name`, `duplicate-definition`, `duplicate-in-scan`, `sse-unsupported`, `unknown-transport`, `disabled`, `incomplete`, `bad-url`). Literal secrets are never returned: `secrets` names each one and `server` carries the environment reference mux would store instead (auth secrets are masked as in `GET /v3.0/api/mcp-servers`). Project files are listed only when `projectDirectory` is given.
+
+Operation id: `listMcpImportCandidates`. Authentication: required.
+
+| Parameter | In | Type | Description |
+| --- | --- | --- | --- |
+| `projectDirectory` | query | string | Optional. An absolute, existing directory whose checked-in files (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.gemini/settings.json`) to include. |
+
+Response `200` (McpImportCandidatesResponseDto, `application/json`): Success.
+
+```json
+{
+  "projectDirectory": null,
+  "sources": [
+    {
+      "source": "cursor",
+      "sourceName": "Cursor",
+      "scope": "user",
+      "sourceKey": "cursor:user",
+      "path": "/home/ada/.cursor/mcp.json",
+      "exists": true,
+      "error": null,
+      "serverCount": 2,
+      "importableCount": 1,
+      "decision": null,
+      "decidedUtc": null
+    }
+  ],
+  "candidates": [
+    {
+      "id": "cursor:user:github",
+      "source": "cursor",
+      "sourceName": "Cursor",
+      "scope": "user",
+      "sourceKey": "cursor:user",
+      "path": "/home/ada/.cursor/mcp.json",
+      "name": "github",
+      "status": "new",
+      "reasonCode": null,
+      "reason": null,
+      "importable": true,
+      "warnings": [],
+      "secrets": [
+        { "field": "env", "key": "GITHUB_TOKEN", "reference": "${GITHUB_TOKEN}" }
+      ],
+      "server": {
+        "name": "github",
+        "transport": "stdio",
+        "command": "npx",
+        "args": ["-y", "@modelcontextprotocol/server-github"],
+        "env": ["GITHUB_TOKEN=${GITHUB_TOKEN}"],
+        "authType": "none",
+        "authSecretSet": false
+      }
+    },
+    {
+      "id": "cursor:user:filesystem",
+      "source": "cursor",
+      "sourceName": "Cursor",
+      "scope": "user",
+      "sourceKey": "cursor:user",
+      "path": "/home/ada/.cursor/mcp.json",
+      "name": "filesystem",
+      "status": "duplicate",
+      "reasonCode": "duplicate-name",
+      "reason": "mux already has a server named 'filesystem'.",
+      "importable": false,
+      "warnings": [],
+      "secrets": [],
+      "server": { "name": "filesystem", "transport": "stdio", "command": "npx", "args": [], "env": [], "authType": "none", "authSecretSet": false }
+    }
+  ]
+}
+```
+
+| Status | Code | When |
+| --- | --- | --- |
+| 200 |  | Success. |
+| 400 | `ValidationFailed` | `projectDirectory` is not an absolute path or does not exist. |
+| 401 | `Unauthorized` | Authentication required: send the API key as a bearer token or the dashboard session cookie. |
+
+Example:
+
+```bash
+curl "http://127.0.0.1:8710/v3.0/api/mcp/import/candidates" \
+  -H "Authorization: Bearer $MUX_KEY"
+```
+
+### `POST /v3.0/api/mcp/import`
+
+**Import MCP servers from other tools.** Imports the new servers of the named `sources` (source keys such as `cursor:user` or `claude-code:project`, or bare ids such as `cursor`, which mean the user scope) or only the listed `candidates` (ids from the candidates route), into `mcp-servers.json`. Servers are saved with environment references in place of literal secrets unless their id is in `includeSecrets`. Sources in `decline` are remembered as declined, and imported files as accepted, in `mcp-import.json` (unless `remember` is false), so clients never ask twice. `dryRun` saves and remembers nothing. A project file is imported only when named explicitly. Sources: `claude-code`, `claude-desktop`, `cursor`, `vscode`, `codex`, `gemini`.
+
+Operation id: `importMcpServers`. Authentication: required.
+
+Request (McpImportRequestDto, required): At least one of `sources`, `candidates`, or `decline`. Optional `includeSecrets` (candidate ids), `dryRun` (default false), `remember` (default true), and `projectDirectory` (absolute, existing).
+
+```json
+{
+  "sources": ["cursor", "claude-code"],
+  "includeSecrets": [],
+  "dryRun": false
+}
+```
+
+Response `200` (McpImportResponseDto, `application/json`): Success. `imported` and `skipped` are candidates as above; `declined` lists the declined source keys; `errors` lists files of the selected sources that could not be read.
+
+```json
+{
+  "dryRun": false,
+  "imported": [
+    { "id": "cursor:user:github", "name": "github", "status": "new", "importable": true, "secrets": [{ "field": "env", "key": "GITHUB_TOKEN", "reference": "${GITHUB_TOKEN}" }] }
+  ],
+  "skipped": [
+    { "id": "cursor:user:filesystem", "name": "filesystem", "status": "duplicate", "reasonCode": "duplicate-name", "importable": false }
+  ],
+  "declined": [],
+  "errors": []
+}
+```
+
+| Status | Code | When |
+| --- | --- | --- |
+| 200 |  | Success. |
+| 400 | `ValidationFailed` | Nothing named, an unknown source or scope, an unknown candidate id, or a bad `projectDirectory`. |
+| 401 | `Unauthorized` | Authentication required: send the API key as a bearer token or the dashboard session cookie. |
+
+Example:
+
+```bash
+curl -X POST "http://127.0.0.1:8710/v3.0/api/mcp/import" \
+  -H "Authorization: Bearer $MUX_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"sources": ["cursor"]}'
 ```
 
 ## Skills
