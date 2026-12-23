@@ -568,6 +568,38 @@
     "hasQuery": true
   },
   {
+    "operationId": "listPricingProviders",
+    "method": "GET",
+    "path": "/v3.0/api/pricing/providers",
+    "group": "usage",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "refreshPricing",
+    "method": "POST",
+    "path": "/v3.0/api/pricing/refresh",
+    "group": "usage",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "getPricingSource",
+    "method": "GET",
+    "path": "/v3.0/api/pricing/source",
+    "group": "usage",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "setPricingSource",
+    "method": "PUT",
+    "path": "/v3.0/api/pricing/source",
+    "group": "usage",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
     "operationId": "getProcessOutput",
     "method": "GET",
     "path": "/v3.0/api/processes/{id}/output",
