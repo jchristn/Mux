@@ -1,6 +1,6 @@
 // The chat panel's webview script. It renders the transcript the extension host streams to it and sends the
 // user's messages and approval decisions back. It is dependency-free; the only HTML it injects is the output
-// of the Markdown renderer (which escapes untrusted model text first) — all other text goes through
+// of the Markdown renderer (which escapes untrusted model text first), all other text goes through
 // textContent, so a reply can never inject markup.
 
 (function () {
@@ -86,7 +86,7 @@
     }
 
     // Renders a persisted message, including a collapsed "💭 Thinking" disclosure when the assistant message
-    // carries reasoning — so thinking survives a reload and appears the same as it did while streaming.
+    // carries reasoning, so thinking survives a reload and appears the same as it did while streaming.
     function addHistoryMessage(item) {
         if (item.displayOnly) return addMessage('notice', item.content);
         const m = createMessage(item.role);
@@ -143,7 +143,7 @@
     }
 
     // Replaces the streaming plain-text body with rendered Markdown once the turn completes, and appends the
-    // per-turn stats footer (time and tokens), revealed in full on hover — matching the web and desktop apps.
+    // per-turn stats footer (time and tokens), revealed in full on hover, matching the web and desktop apps.
     // Prefers the server's authoritative final content when provided, so a dropped stream token can't leave
     // the rendered answer incomplete.
     function finalizeAssistant(stats, content) {

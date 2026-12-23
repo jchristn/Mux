@@ -383,7 +383,7 @@ namespace Mux.Cli
             Mux.Cli.App.TuiRoutingSession.LaunchProfile = settings.Routing;
 
             // Durable usage telemetry: one store/recorder per process, shared by every job (and, through
-            // the template, by subagents). Best-effort — a disabled or unopenable store yields a no-op
+            // the template, by subagents). Best-effort, a disabled or unopenable store yields a no-op
             // recorder and never affects the run. Disposed in the finally below to flush buffered events.
             Mux.Core.Telemetry.UsageTelemetry usageTelemetry = Mux.Core.Telemetry.UsageTelemetry.Create(
                 runtime.MuxSettings, runtime.Metadata.ConfigDirectory, null);
@@ -479,7 +479,7 @@ namespace Mux.Cli
                     : $"{runtime.Endpoint.Name} · {runtime.Endpoint.Model}";
 
                 // Resolve the sessions directory the same way every other surface does (serve, desktop, tray
-                // agent, export/print) so the interactive TUI reads and writes the SAME store — honoring
+                // agent, export/print) so the interactive TUI reads and writes the SAME store, honoring
                 // MUX_CONFIG_DIR. Using the bare default would pin the TUI to ~/.mux/sessions and hide sessions
                 // created by the other surfaces whenever the config directory is relocated.
                 SessionStore sessionStore = new SessionStore(

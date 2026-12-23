@@ -1329,7 +1329,7 @@ namespace Mux.Core.Agent
         {
             // Nothing worth recording: no completed call this iteration and no error to note. (The
             // compaction sidecar uses the non-streaming path, which reports no usage, so its spend is not
-            // captured here — a known gap pending a provider-library change.)
+            // captured here, a known gap pending a provider-library change.)
             bool errored = !string.IsNullOrEmpty(errorCode);
             if (metrics == null && !errored)
             {
@@ -1358,7 +1358,7 @@ namespace Mux.Core.Agent
             }
             catch (Exception)
             {
-                // Intentionally swallowed — usage recording must never affect the agent loop.
+                // Intentionally swallowed, usage recording must never affect the agent loop.
             }
         }
 
@@ -1693,7 +1693,7 @@ namespace Mux.Core.Agent
                 return provider.GetMutationKind(toolName);
             }
 
-            // Unknown/external tools are treated as mutating — the safe default.
+            // Unknown/external tools are treated as mutating, the safe default.
             return ToolMutationKind.Mutating;
         }
 

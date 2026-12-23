@@ -632,7 +632,7 @@ namespace Mux.Core.Telemetry
 
         // Breakdown grouped by label or by key:value tag. Because usage rows carry no metadata, each distinct
         // value's session set is resolved from the index and summarized with a per-value session filter. A
-        // session with N labels contributes to all N label buckets (intentional fan-out — per-label totals can
+        // session with N labels contributes to all N label buckets (intentional fan-out, per-label totals can
         // exceed the grand total); this is documented and asserted in tests.
         private async Task<List<UsageBreakdownRow>> BreakdownByMetadataAsync(string dim, UsageFilter? filter, CancellationToken token)
         {

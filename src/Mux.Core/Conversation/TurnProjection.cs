@@ -11,8 +11,8 @@ namespace Mux.Core.Conversation
     /// statuses, the terminal error (if any), and the run-completed summary. Feed each event to
     /// <see cref="Apply"/>; a front end reads the properties to render (the desktop rebuilds its view from
     /// this state) and/or subscribes to the streaming signals (the TUI dismisses and resumes its "thinking"
-    /// indicator from them). Pure and deterministic apart from those signal callbacks — no threading or UI
-    /// assumptions — so it is unit-testable with synthetic events and shared across both front ends.
+    /// indicator from them). Pure and deterministic apart from those signal callbacks, no threading or UI
+    /// assumptions, so it is unit-testable with synthetic events and shared across both front ends.
     /// </summary>
     /// <remarks>
     /// This is the single shared turn accumulator (§4.2). The desktop reads the state properties; the TUI's
@@ -56,7 +56,7 @@ namespace Mux.Core.Conversation
         public event Action? ModelResponded;
 
         /// <summary>
-        /// Raised on a heartbeat — the model is about to be called again after a step's tool calls, with
+        /// Raised on a heartbeat, the model is about to be called again after a step's tool calls, with
         /// nothing yet to show. Used to bring a "thinking" indicator back so a working turn never looks
         /// stalled between tool runs.
         /// </summary>

@@ -11,13 +11,13 @@ namespace Mux.Cli.App
 
     /// <summary>
     /// A single modal form for editing the global <see cref="MuxSettings"/>. It hosts a <see cref="Form"/>
-    /// with fields for every scalar/boolean setting — the agent-loop run limits (max iterations, optional
+    /// with fields for every scalar/boolean setting, the agent-loop run limits (max iterations, optional
     /// token budget, concurrency), approval/queue defaults, tool and process timeouts, context and
     /// compaction tuning, the skills and task-planning toggles, and the network/UI flags. Navigate with
     /// Tab/↑↓; Enter validates and returns the mutated <see cref="MuxSettings"/> (via
     /// <see cref="Modal.Completion"/>); Escape cancels (returns null and leaves the settings untouched).
-    /// Nested settings the caller manages elsewhere — <see cref="MuxSettings.ExternalSearch"/> and
-    /// <see cref="MuxSettings.SystemPromptPath"/> — are not surfaced here and are carried over unchanged
+    /// Nested settings the caller manages elsewhere, <see cref="MuxSettings.ExternalSearch"/> and
+    /// <see cref="MuxSettings.SystemPromptPath"/>, are not surfaced here and are carried over unchanged
     /// because the same instance is edited in place. Per-model overrides (for example an endpoint's own
     /// max-agent-iterations) live in the endpoint editor, not here.
     /// </summary>

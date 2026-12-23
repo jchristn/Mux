@@ -14,7 +14,7 @@ namespace Mux.Desktop.Views
     using Mux.Desktop.I18n;
 
     /// <summary>
-    /// A grouped, form-based editor over the mux settings — general, context and compaction, jobs and
+    /// A grouped, form-based editor over the mux settings, general, context and compaction, jobs and
     /// concurrency, tools and timeouts, skills, and telemetry. Reads and writes <c>settings.json</c> through
     /// <see cref="SettingsLoader"/>. The action buttons sit outside the scrollable form. All labels resolve
     /// through the ambient <see cref="Localizer"/>; dropdowns show localized labels but persist canonical

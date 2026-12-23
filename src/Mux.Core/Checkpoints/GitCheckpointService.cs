@@ -16,7 +16,7 @@ namespace Mux.Core.Checkpoints
     /// working-tree content at capture time. Restoring resets the working tree to a snapshot: modified and
     /// deleted files are brought back, and files created after the snapshot are removed.
     /// <para>
-    /// This is the substrate for per-turn undo/redo. Its reach is the git working tree only — it cannot
+    /// This is the substrate for per-turn undo/redo. Its reach is the git working tree only, it cannot
     /// reverse effects outside it (spawned processes, network calls, files under <c>.gitignore</c>). Callers
     /// should treat <see cref="IsRepositoryAsync"/> as the gate: outside a git work tree, checkpointing is
     /// unavailable.

@@ -99,7 +99,7 @@ Fields:
 |---|---|---|
 | `name` | string | unique endpoint name |
 | `adapterType` | string | `ollama`, `ollama-cloud`, `openai`, `vllm`, `openai-compatible`, `anthropic`, `gemini`, `azure-openai`, `vertex`, `bedrock`, or `xai`. See [provider setup](PROVIDERS.md) |
-| `baseUrl` | string | API root URL. For `openai`/`openai-compatible`/`vllm`, mux appends `/v1/chat/completions` (a base already ending in `/v1` is fine). For `ollama`, mux uses Ollama's native API root, usually `http://localhost:11434` — a trailing `/v1` is stripped for this adapter. For `anthropic`/`gemini`, optional — blank uses the provider's public API root. For `ollama-cloud`, fixed at `https://ollama.com`. For `xai`, optional — blank uses `https://api.x.ai/v1`. For `azure-openai`, **required** — the Azure resource endpoint (e.g. `https://my-resource.openai.azure.com`). For `vertex`/`bedrock`, optional — blank derives the regional host from `region` |
+| `baseUrl` | string | API root URL. For `openai`/`openai-compatible`/`vllm`, mux appends `/v1/chat/completions` (a base already ending in `/v1` is fine). For `ollama`, mux uses Ollama's native API root, usually `http://localhost:11434`, a trailing `/v1` is stripped for this adapter. For `anthropic`/`gemini`, optional, blank uses the provider's public API root. For `ollama-cloud`, fixed at `https://ollama.com`. For `xai`, optional, blank uses `https://api.x.ai/v1`. For `azure-openai`, **required**, the Azure resource endpoint (e.g. `https://my-resource.openai.azure.com`). For `vertex`/`bedrock`, optional, blank derives the regional host from `region` |
 | `model` | string | model identifier sent to the backend. For `azure-openai`, this is the **deployment name** |
 | `isDefault` | bool | preferred default endpoint |
 | `maxTokens` | int | max output tokens |
@@ -114,7 +114,7 @@ Fields:
 | `reasoningEffort` | object or null | optional reasoning effort. Omit (or `null`) to send no reasoning field. A `level` (`none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`) drives provider defaults: `none` asks the provider to turn reasoning off (unlike omitting the field), and `xhigh`/`max` map to a provider's highest level where it lacks them; optional `openAiValue` (an exact OpenAI value from the same set), `geminiThinkingBudget` (`-1`..`32768`), and `ollamaThink` (`low`/`medium`/`high`/`true`/`false`) override individual per-provider values |
 | `showThinking` | bool | whether the model's reasoning ("thinking") is captured and displayed when this endpoint is active. Defaults to false; toggle live with `/thinking` or override a headless run with `--show-thinking` |
 | `apiKey` | string or null | API key. For `ollama`, `openai-compatible`, and `vllm` it is placed per `authPlacement` (below). For `openai`, `xai`, and `ollama-cloud` it is a bearer key; for `anthropic` (`x-api-key`), `gemini` (`x-goog-api-key` header), and `azure-openai` (`api-key` header) it is passed to the provider's client. Literal value or a `${VAR}` reference. A reference to an unset variable fails the run before any request (`config_unresolved_env`), naming the variable. When absent, `openai` falls back to `OPENAI_API_KEY`, `anthropic` to `ANTHROPIC_API_KEY`, `gemini` to `GEMINI_API_KEY` then `GOOGLE_API_KEY`, `xai` to `XAI_API_KEY`, and `ollama-cloud` to `OLLAMA_API_KEY`; these keyed adapters fail with a clear configuration error when no key is found (an `openai` endpoint may instead carry `Authorization: Bearer ...` in `headers`). Ignored by `vertex`/`bedrock` (environment credentials). Mux supports API keys only, not account sign-in |
-| `authPlacement` | string | how `apiKey` is presented for `ollama`, `openai-compatible`, and `vllm`: `bearer` (default — `Authorization: Bearer <key>`), `header` (a custom header named by `authParameterName`), or `query` (a query-string parameter named by `authParameterName`). Use `header`/`query` for services that don't accept bearer tokens. An explicit `headers` entry with the same name wins, and an existing query parameter is not duplicated. Ignored by `openai` (since 1.8, the Responses API with a bearer key; `mux probe` and `mux endpoint show` note it) and by the native adapters, which carry a fixed scheme |
+| `authPlacement` | string | how `apiKey` is presented for `ollama`, `openai-compatible`, and `vllm`: `bearer` (default, `Authorization: Bearer <key>`), `header` (a custom header named by `authParameterName`), or `query` (a query-string parameter named by `authParameterName`). Use `header`/`query` for services that don't accept bearer tokens. An explicit `headers` entry with the same name wins, and an existing query parameter is not duplicated. Ignored by `openai` (since 1.8, the Responses API with a bearer key; `mux probe` and `mux endpoint show` note it) and by the native adapters, which carry a fixed scheme |
 | `authParameterName` | string or null | the header name (`header` placement) or query-string parameter name (`query` placement) that carries `apiKey`, e.g. `x-api-key` or `key`. Ignored when `authPlacement` is `bearer` |
 | `region` | string or null | cloud region for `vertex` (e.g. `us-central1`) and `bedrock` (e.g. `us-east-1`). Literal or `${VAR}` |
 | `project` | string or null | Google Cloud project id, required by `vertex`. Literal or `${VAR}` |
@@ -130,7 +130,7 @@ Header values support environment expansion:
 }
 ```
 
-For `ollama`, `openai-compatible`, and `vllm` you can instead set `apiKey` and let `authPlacement` decide where it goes — no
+For `ollama`, `openai-compatible`, and `vllm` you can instead set `apiKey` and let `authPlacement` decide where it goes, no
 hand-written header needed. This is the way to reach services that authenticate with a **custom header** or a
 **query-string value** rather than a bearer token:
 
@@ -168,9 +168,9 @@ mux reaches these through PolyPrompt's native provider clients (PolyPrompt 4.0):
 ```
 
 Credential notes:
-- `anthropic` / `gemini` / `azure-openai` — set `apiKey` (literal or `${VAR}`). Gemini sends it in the `x-goog-api-key` header, never in the URL.
-- `vertex` — credentials come from **Application Default Credentials**; set `GOOGLE_APPLICATION_CREDENTIALS` (a service-account key file) or run on GCP with a metadata server. `project` and `region` are required.
-- `bedrock` — credentials come from the **AWS environment** (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, optional `AWS_SESSION_TOKEN`), SigV4-signed per request. `region` is required.
+- `anthropic` / `gemini` / `azure-openai`: set `apiKey` (literal or `${VAR}`). Gemini sends it in the `x-goog-api-key` header, never in the URL.
+- `vertex`: credentials come from **Application Default Credentials**; set `GOOGLE_APPLICATION_CREDENTIALS` (a service-account key file) or run on GCP with a metadata server. `project` and `region` are required.
+- `bedrock`: credentials come from the **AWS environment** (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, optional `AWS_SESSION_TOKEN`), SigV4-signed per request. `region` is required.
 
 Interactive endpoint management:
 - `/endpoint`, `/endpoint list`, `/endpoint ls`, `/model`, `/model list`, or `/model ls` show saved endpoints and highlight the current session endpoint
@@ -378,7 +378,7 @@ Fields:
 | `taskPlanningEnabled` | bool | offer the `plan_tasks`/`update_task` tools and teach the model to decompose large requests into a tracked task plan; default `true` |
 | `taskParallelismEnabled` | bool | allow the opt-in orchestration engine to run independent tasks as parallel jobs under the shared write lease; has no effect unless `taskPlanningEnabled` is also true; default `false` |
 | `setupCompleted` | bool | set once the first-run setup wizard has been completed or dismissed on this machine; when `false` and no endpoint names a model, each surface offers the wizard on launch. Re-run it any time (`/setup` in the terminal, the Setup entry on the other surfaces); default `false` |
-| `defaultEnqueueBehavior` | string | how the interactive shell handles a submit while a job is active: `ask` (show the chooser), `run_now`, `queue_after` (both start a new job — the concurrency cap governs parallelism), or `add_to_focused` (append to the focused job); default `ask` |
+| `defaultEnqueueBehavior` | string | how the interactive shell handles a submit while a job is active: `ask` (show the chooser), `run_now`, `queue_after` (both start a new job, the concurrency cap governs parallelism), or `add_to_focused` (append to the focused job); default `ask` |
 | `externalSearch` | object | optional Tavily/You.com provider configuration for the `web_search` tool |
 | `approvalRules` | array | rules that allow, ask, or deny tool calls by tool and pattern; see [Approval rules](#approval-rules); default empty |
 
@@ -667,7 +667,7 @@ transcript notice), and its usage record carries the rule in `routingRule`. Usag
 
 ## `prompts.json`
 
-Named, switchable **prompt profiles** — the prompts mux sends to the model. Edit them in the interactive shell with **`Ctrl+P`** or the **`/prompts`** command (also in the `F1` menu): a large editor lets you switch the active profile, edit each prompt, and add / rename / remove profiles. Changes apply to the running session and are saved here.
+Named, switchable **prompt profiles**, the prompts mux sends to the model. Edit them in the interactive shell with **`Ctrl+P`** or the **`/prompts`** command (also in the `F1` menu): a large editor lets you switch the active profile, edit each prompt, and add / rename / remove profiles. Changes apply to the running session and are saved here.
 
 Each profile carries three prompts; **an empty field inherits the built-in default**, so a profile only stores what it customizes:
 
@@ -691,7 +691,7 @@ Each profile carries three prompts; **an empty field inherits the built-in defau
 }
 ```
 
-Exactly one profile is active. The active profile's `systemPrompt` (when non-empty) is the primary source for the system prompt — see the resolution priority below.
+Exactly one profile is active. The active profile's `systemPrompt` (when non-empty) is the primary source for the system prompt, see the resolution priority below.
 
 ## `system-prompt.md`
 
@@ -840,8 +840,8 @@ machine runs the tunnel (a `cloud-tunnel.lock` file in the config directory). Th
 
 ## Usage telemetry (`settings.json` `telemetry`)
 
-Every model call is recorded to a local SQLite database (`~/.mux/usage.db` by default) — token counts,
-time-to-first-token, streaming time, total latency, throughput, finish reason, and success — tagged with the
+Every model call is recorded to a local SQLite database (`~/.mux/usage.db` by default), token counts,
+time-to-first-token, streaming time, total latency, throughput, finish reason, and success, tagged with the
 endpoint, model, command, session, and call kind. The store is written concurrently by every mux instance
 (WAL mode, no external process) and read by the TUI `/usage` view and the `mux serve` dashboard. Capture is
 best-effort: a telemetry fault never affects a run.
@@ -997,8 +997,8 @@ Adding another provider takes one class that implements `IPricingProvider` (`Mux
 ## `subagents.json` (subagent delegation)
 
 Subagents are named personas the model can delegate a self-contained sub-task to via the
-`spawn_subagent` tool. Each runs in an **isolated conversation** — it never sees or mutates the
-parent's history — so delegating focused work (a review, a scoped search, a mechanical change) keeps
+`spawn_subagent` tool. Each runs in an **isolated conversation**, it never sees or mutates the
+parent's history, so delegating focused work (a review, a scoped search, a mechanical change) keeps
 the primary agent's context clean and lets a cheaper or more specialized model do the work. The tool is
 offered to the model only when at least one valid subagent is defined.
 
@@ -1035,7 +1035,7 @@ does not hold the workspace write lease, so a delegated task's own mutating tool
 
 Overrides the default key chord bound to any command, by command id. A chord uses TUIKit syntax
 (`"ctrl+k"`, `"f5"`); `null` unbinds the command's default chord. An unparseable chord is ignored (the
-built-in binding stays), so a typo never breaks startup. The override applies to every surface — key
+built-in binding stays), so a typo never breaks startup. The override applies to every surface, key
 bindings, the menu bar, and footer hints. Run `/help` (or press `F1`) to see the current command ids and
 their chords.
 
@@ -1054,7 +1054,7 @@ Common command ids: `mux.quit`, `mux.endpoint`, `mux.clear`, `mux.sidebar.toggle
 
 ## `hooks.json` (plugin system: hooks & custom commands)
 
-The plugin system extends mux with **out-of-process** event hooks and custom slash commands — no code is
+The plugin system extends mux with **out-of-process** event hooks and custom slash commands, no code is
 loaded into the mux process. Both are launched as a literal argument vector (never through a shell), so
 arguments are passed verbatim with no interpolation.
 

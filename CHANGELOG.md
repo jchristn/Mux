@@ -724,7 +724,7 @@ or Google accounts, and does not use subscription quotas.
   now defaults to **256** and clamps to **1-1024** (was default 50, clamp 1-100;
   `max_turns` was 1-200). Settings forms, the web dashboard, the desktop app, the REST
   API docs, and all localized desktop labels reflect the new range.
-- Process timeouts: the `processTimeoutMs` setting is now actually consumed — it is the
+- Process timeouts: the `processTimeoutMs` setting is now actually consumed: it is the
   default `timeout_ms` for `run_process` (previously hardcoded at 120000 while the
   setting was exposed in every UI). The `processTimeoutMs` clamp ceiling rose from
   10 minutes to **1 hour** (`1000-3600000`), and an explicit per-call `timeout_ms`
@@ -1421,7 +1421,7 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
   desktop app, the tray agent (`Mux.Agent`), and the CLI (`mux`) into one payload, so a single installer
   (Inno `.exe`, WiX `.msi`, `.dmg`, `.deb`/`.rpm`, AppImage, and the package managers built from them)
   installs all three. The tray agent sits beside the desktop binary so the app's autostart finds it, and the
-  CLI is put on `PATH` — Windows adds the install dir to the system `PATH`, `.deb`/`.rpm` symlink `mux` into
+  CLI is put on `PATH`, Windows adds the install dir to the system `PATH`, `.deb`/`.rpm` symlink `mux` into
   `/usr/bin`; on macOS the CLI ships inside the `.app` with a logged `ln -s` hint. CLI-only channels (Scoop,
   Homebrew formula, NuGet) still ship just the `mux` tool.
 - **Installers require MIT license acceptance.** The interactive installers now display the license from
@@ -1464,40 +1464,40 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
 
 - **Adaptive endpoint configuration with flexible API-key placement.** Configuring an endpoint now shows only
   the fields that apply to the selected adapter (base URL and model for everyone; region/project for
-  Vertex/Bedrock; api-version for Azure; a custom-headers editor for the HTTP adapters) on every surface —
+  Vertex/Bedrock; api-version for Azure; a custom-headers editor for the HTTP adapters) on every surface,
   web dashboard, terminal, desktop, and VS Code. Critically, the OpenAI-family adapters
   (`ollama`/`openai`/`openai-compatible`/`vllm`) gained an **auth-placement** control: the API key can be sent
-  as an `Authorization: Bearer` header (the default), a caller-named header, or a query-string parameter —
+  as an `Authorization: Bearer` header (the default), a caller-named header, or a query-string parameter,
   so services that authenticate with a custom header or a query-string value, not a bearer token, are now
   first-class. Backed by a new `AuthPlacement` model on the endpoint (persisted and exposed over REST) and a
   query-string auth handler in the engine; native adapters keep their fixed credential scheme.
-- **Usage analytics in the terminal.** `/usage` opens a full-screen, **paged** analytics view — one chart per
+- **Usage analytics in the terminal.** `/usage` opens a full-screen, **paged** analytics view, one chart per
   page (tokens over time, cost over time, top models by cost, and a min–avg–p95–p99–max latency
   **distribution**), navigated with ←/→. A **range picker** (keys 1–4: last hour / day / week / month)
   re-queries live, on the same window+bucket grid the web and desktop use. Time-series pages carry a labeled
   Y axis and X-axis time ticks; the latency page uses TUIKit 0.13.1's new vertical `BoxPlotChart`. Reaches
   parity with the web/desktop/VS Code usage dashboards.
-- **First-run setup wizard on every UI surface.** On a fresh install — no user-configured endpoint yet — each
+- **First-run setup wizard on every UI surface.** On a fresh install: no user-configured endpoint yet, each
   surface (terminal, desktop, web, VS Code) guides you through defining your first endpoint, checking its
   connectivity, and sending your first prompt, then records completion so it does not reappear. Re-run it any
   time (`/setup` in the terminal, "mux: Run setup wizard" in VS Code, a command on desktop, a "Setup wizard"
   button on the web dashboard). The trigger disregards the built-in seed endpoint, so a brand-new install is
   guided rather than silently treated as already configured.
-- **Universal prompt management.** Every string mux feeds a model is now legible and editable — no prompt is
+- **Universal prompt management.** Every string mux feeds a model is now legible and editable, no prompt is
   buried in a `.cs` file. A single code-defined catalog (`PromptCatalog`) inventories every model-facing
   prompt with a sensible default, grouped by kind (compaction, task-planning, title generation, tool-section
   lead-ins, all tool descriptions, tool-result payloads, and diagnostics), and one resolver (`PromptResolver`)
-  is the single read path — an override else the coded default, with runtime placeholder substitution.
+  is the single read path, an override else the coded default, with runtime placeholder substitution.
   Overrides persist to a forward-tolerant `operational` map in `~/.mux/prompts.json`; a missing key resolves
   to the default and deleting it is the reset. Overrides are validated so an edit can't drop a required
   placeholder. Persona prompts stay in the switchable prompt profiles, which now expose all three fields
-  (system, tools-disabled, and compaction) on every surface — earlier releases hid the latter two. Every
+  (system, tools-disabled, and compaction) on every surface, earlier releases hid the latter two. Every
   surface (web dashboard, terminal, desktop, VS Code) can browse the catalog by kind and edit or reset any
   entry; subagent personas are surfaced read-through and deep-link to the subagent editor. New REST routes
   `GET`/`PUT /v1.0/api/prompts/catalog` expose it, and the duplicated compaction literals are consolidated
   into the catalog. See `docs/PROMPTS.md`.
 - **Smart large-file context.** A file too big to inline is no longer truncated (or, for the agent's own
-  `read_file` tool, refused outright) — it becomes a navigable block. The default **map** mode emits a
+  `read_file` tool, refused outright), it becomes a navigable block. The default **map** mode emits a
   structural outline with line ranges plus the first lines, so the model can pull an exact range with
   `read_file(offset, limit)`; **summarize** runs an iterative map-reduce and emits a dense summary that keeps
   line-range pointers; **truncate** preserves the strict head-slice/refusal. Summaries are cached on disk,
@@ -1530,8 +1530,8 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
   manual refresh, the conversation list stays live everywhere, and a turn is never silently overwritten by a
   surface that hadn't seen it. The fix makes the on-disk session store the trigger rather than depending on a
   run streaming through one hub:
-  - **The server watches the session-store directory** and rebroadcasts any change — including a turn written
-    straight to disk by an in-process terminal or desktop run, or by a second server — to its WebSocket
+  - **The server watches the session-store directory** and rebroadcasts any change: including a turn written
+    straight to disk by an in-process terminal or desktop run, or by a second server, to its WebSocket
     clients. A thin client (the dashboard, the VS Code extension) therefore learns of every write regardless of
     which hub or run produced it, which also survives a fragmented hub (any server watching the shared store
     tells its own clients).
@@ -1542,15 +1542,15 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
     (read-only) session the process launched with, so a conversation resumed from `/sessions` never updated;
     it now re-anchors to the resumed session, and the reload is marshaled onto the UI loop so the transcript
     actually repaints.
-  - **The VS Code extension now keeps a conversation live-synced whenever it has one open** — a locally created
-    or streamed conversation, not only one manually resumed from the tree — so it reloads when the turn was
+  - **The VS Code extension now keeps a conversation live-synced whenever it has one open**, a locally created
+    or streamed conversation, not only one manually resumed from the tree, so it reloads when the turn was
     made elsewhere.
   - A message-level `transcript_changed` WebSocket event (distinct from the list-level `sessions_changed`) and
     a `notify-transcript` action carry the signal; every turn persist fires it.
   - **The thin clients also reload the open transcript on the list-level `sessions_changed` signal**, not only
     the per-session `transcript_changed`. Because `sessions_changed` fires on every store write and rides the
     surface's persistent global watch (which reconnects independently), content still lands when the
-    session-scoped subscription missed a frame or hadn't finished attaching — the case where a conversation
+    session-scoped subscription missed a frame or hadn't finished attaching, the case where a conversation
     appeared in the list but its messages did not.
   - Because a stale tray-agent hub runs the old bridge and silently breaks this sync, the product version bump
     forces the agent launcher to replace an older running hub with this build.
@@ -1562,26 +1562,26 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
 - **Run lifecycle: cancel, inspect, and a live WebSocket event bridge.** `mux serve` now tracks each streamed
   run as a first-class, addressable object. New routes: `GET /v1.0/api/runs` (list active + recently-finished
   runs), `GET /v1.0/api/runs/{runId}` (inspect status, counters, current tool, and the task-plan checklist),
-  and `POST /v1.0/api/runs/{runId}/cancel` (cooperative server-side cancellation — trips the run's linked
+  and `POST /v1.0/api/runs/{runId}/cancel` (cooperative server-side cancellation, trips the run's linked
   cancellation token so the agent loop and any in-flight tool stop). The chat stream now emits a `run` event
   first (carrying the run and session ids). The `/v1.0/ws` WebSocket is now a real per-run event bridge:
   authenticate the upgrade (bearer header or `?apiKey=`), subscribe by run or session id, and replay-then-tail
-  the **canonical event envelope** — byte-identical to the `mux print --output-format jsonl` contract, because
+  the **canonical event envelope**, byte-identical to the `mux print --output-format jsonl` contract, because
   both now share one serializer (`Mux.Core.Agent.AgentEventSerializer`). Approvals can be answered over the
   socket too.
 - **Stop actually stops, everywhere.** The web dashboard and the VS Code extension (**mux: Stop the current
   run**) now cancel the run server-side rather than only aborting the local stream, so a stopped run no longer
   keeps running on the server.
-- **Live session mirroring — a shared run fabric across every surface.** A run on any surface can be watched
+- **Live session mirroring: a shared run fabric across every surface.** A run on any surface can be watched
   live, read-only, on any other. The run types (`RunRegistry`/`RunHandle`/`RunStatusEnum`/`RunSubscription`)
   moved into `Mux.Core`, and the run stream now carries pre-serialized canonical envelope frames so a run
   driven in another process is indistinguishable from a local one. The WebSocket bridge gained a **publish**
   action (a producer streams its run into the hub) and **session-scoped subscribe** (attach to a session and
-  receive whatever run happens there — current or future — without erroring when idle; this is what makes
+  receive whatever run happens there, current or future, without erroring when idle; this is what makes
   mirroring "on by default"). A new `Mux.Core.RunPublisher` is the producer client. **Every surface
   participates:** `mux serve`/dashboard/VS Code produce natively; the **desktop app** and the **terminal**
   publish their in-process runs to the hub; and each surface ensures the hub (the tray agent) is running,
-  starting it if needed. **Every surface also consumes by default** — opening a conversation subscribes to
+  starting it if needed. **Every surface also consumes by default**, opening a conversation subscribes to
   its session and reflects a run finishing on any other surface with no manual refresh (web dashboard, VS
   Code, desktop, and the terminal/TUI, via `Mux.Core.Runs.SessionMirrorClient`), each de-duplicating its own
   in-flight run. Explicit read-only tails remain (`mux mirror <sessionId>`; dashboard `/mirror on|off`).
@@ -1609,7 +1609,7 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
   help and an About panel; chat slash commands (`/help`, `/new`, `/usage`, …); and localization into twelve
   languages. See `docs/VSCODE.md`.
 - **Change the working directory mid-session (`/cwd`).** The terminal UI and desktop app can now show or
-  change the directory the agent runs in without relaunching — `/cwd` reports it, `/cwd <path>` changes it for
+  change the directory the agent runs in without relaunching, `/cwd` reports it, `/cwd <path>` changes it for
   subsequent turns (re-probing git checkpoints and re-substituting `{WorkingDirectory}` in the system prompt).
   Backed by a shared, tested `Mux.Core.Utility.WorkingDirectoryResolver`.
 - **Tray-agent launchers.** The system-tray agent's menu now offers **Launch Dashboard**, **Launch Terminal**,
@@ -1620,7 +1620,7 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
   (`/v1.0/api/checkpoints`).
 - **Cross-surface session portability & parity.** The terminal UI, desktop app, and web dashboard are now
   three windows onto one session store (`~/.mux/sessions`, keyed by a shared session id), so a conversation
-  started in any surface can be resumed in any other — in any ordering — with its full transcript intact.
+  started in any surface can be resumed in any other, in any ordering, with its full transcript intact.
   - **Working directory** is now recorded on every session (`SessionSnapshot.WorkingDirectory`) so a resumed
     agent continues against the same project directory (falling back to the current directory when the path
     no longer exists). Additive and forward-tolerant on disk.
@@ -1629,7 +1629,7 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
     the TUI showed an empty transcript.
   - **Non-destructive persistence.** The desktop app and web upsert now load-then-mutate, preserving fields
     they do not author (the CLI job projection, prompt history, compaction count, working directory) instead
-    of dropping them — so a session survives a TUI → Desktop → TUI round trip.
+    of dropping them, so a session survives a TUI → Desktop → TUI round trip.
   - **Shared management verbs.** A single `Mux.Core.Sessions.SessionManager` (`ISessionManager`) implements
     list/create/rename/pin/duplicate/delete/export for every surface; the desktop `ThreadService` now delegates
     to it, and the TUI `/sessions` browser gained rename, duplicate, export, and delete (not just resume).
@@ -1676,12 +1676,12 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
     (guide) and `archive/DESKTOP_APP.md` (implementation plan). Launch it with
     `run-desktop.bat` / `run-desktop.sh`.
 - **`Mux.Core` published to NuGet.** `Mux.Core` (and its `Mux.Search` dependency) now carry full package
-  metadata — MIT license, project/repository URLs, README, icon, tags — and produce a symbol package
+  metadata, MIT license, project/repository URLs, README, icon, tags, and produce a symbol package
   (`.snupkg`) with SourceLink, so others can build their own experiences on top of the mux engine.
 - **Version bump to 0.10.0** across `Mux.Core`, `Mux.Cli`, `Mux.Agent`, `Mux.Server`, `Mux.Desktop`, and
   `Defaults.ProductVersion`.
 - **Usage telemetry (durable, cross-process).** Every model call is recorded to a local SQLite database
-  (`~/.mux/usage.db`, WAL mode — no external process) with token counts, time-to-first-token, streaming
+  (`~/.mux/usage.db`, WAL mode, no external process) with token counts, time-to-first-token, streaming
   time, total latency, throughput, finish reason, and success, tagged by endpoint, model, provider,
   command, session, and call kind (primary/compaction/subagent/chat). Multiple mux instances write the
   same database concurrently and safely. The `mux serve` dashboard gains **Usage** (KPI strip; token, cost,
@@ -1705,32 +1705,32 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
 - **Subagents (delegated, isolated sub-tasks).** Define named subagents in `~/.mux/subagents.json` (name,
   description, system prompt, optional endpoint override, tool allow-list, and iteration cap) and the model
   can hand a self-contained sub-task to one with the new `spawn_subagent` tool. A subagent runs as a nested
-  agent loop in an **isolated conversation** — it never sees or mutates the parent's history — and returns
+  agent loop in an **isolated conversation**, it never sees or mutates the parent's history, and returns
   only its final answer, keeping the primary agent's context clean. It cannot spawn further subagents, never
   carries the parent's task plan, and `spawn_subagent` does not hold the workspace write lease (so a
   delegated task's own mutating tools serialize normally). The tool is offered only when a valid subagent is
   defined. New `Mux.Core/Subagents` (`SubagentDefinition`, `SubagentRegistry`, `ISubagentExecutor`,
-  `AgentLoopSubagentExecutor`, `SubagentResult`). A curated **default set covering the product lifecycle** —
+  `AgentLoopSubagentExecutor`, `SubagentResult`). A curated **default set covering the product lifecycle**,
   `product-manager`, `architect`, `software-engineer`, `test-engineer`, `ux-engineer`, `experience-evaluator`,
-  `code-reviewer`, `devops-engineer` — is seeded into `subagents.json`, each tool-scoped to its role (review/
+  `code-reviewer`, `devops-engineer`, is seeded into `subagents.json`, each tool-scoped to its role (review/
   planning personas are read-only). Seeding is manifest-tracked so new defaults appear on upgrade without
   resurrecting ones the user deleted or overwriting edits.
 - **Local session export / sharing.** `/export` (`/share`) in the shell writes the current session to a
-  self-contained HTML file and a Markdown file in the working directory — no server, no network. A new
+  self-contained HTML file and a Markdown file in the working directory, no server, no network. A new
   `mux export <id>` CLI verb renders a saved session (`--format md|html`, `--output <path>`, `--list`). The
   HTML is a single file with inline styles, no external requests, and all dynamic text escaped. New
   `Mux.Core/Sessions/SessionExporter`.
 - **Custom keybindings.** `~/.mux/keybindings.json` overrides the key chord bound to any command by id
-  (rebind, or `null` to unbind). Overrides flow through every surface — key bindings, menu bar, footer — and
+  (rebind, or `null` to unbind). Overrides flow through every surface, key bindings, menu bar, footer, and
   an unparseable chord is ignored so a typo never breaks startup.
 - **Undo/redo via git checkpoints.** In a git repository, mux snapshots the working tree before each turn;
   `/undo` rolls back the last turn's file changes and `/redo` re-applies them. Snapshots capture tracked and
   untracked (non-ignored) files (reverting edits, restoring deletions, removing new files) using git plumbing
-  only — the branch, history, stash, and staged index are never touched. Its reach is the git working tree;
+  only, the branch, history, stash, and staged index are never touched. Its reach is the git working tree;
   it cannot reverse effects outside it. New `Mux.Core/Checkpoints` (`GitCheckpointService`,
   `CheckpointManager`, `Checkpoint`).
 - **Plugin system: out-of-process hooks and custom commands.** `~/.mux/hooks.json` configures event hooks
-  (`session-start`, `user-prompt-submit` — vetoable by a blocking hook — and `session-end`) and custom
+  (`session-start`, `user-prompt-submit`, vetoable by a blocking hook, and `session-end`) and custom
   `/<name>` slash commands. Hooks receive the event payload on stdin and their stdout is surfaced into the
   transcript; everything runs as a literal argument vector, never through a shell. New `mux plugin list` verb
   and `Mux.Core/Plugins` (`HookRunner`, `PluginRegistry`, `CustomCommandRunner`, config models).
@@ -1739,23 +1739,23 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
 
 ### Web dashboard (`mux serve`)
 
-- **Internationalization (11 languages).** The dashboard ships a first-class i18n runtime — a `t(key)`
+- **Internationalization (11 languages).** The dashboard ships a first-class i18n runtime, a `t(key)`
   lookup with per-locale inline catalogs for **English (default), Spanish, Portuguese, French, Italian,
   German, Mandarin Chinese, Arabic, Russian, Malay, and Hindi**. A topbar language picker persists the
   choice in `localStorage` and falls back to English for any missing string; **Arabic switches the page to
   RTL** (`dir="rtl"` with mirrored accents), and counts/dates format via the browser's `Intl`. The primary
-  chrome — navigation, view titles, table headers, row-action menus, empty states, toolbar/pagination,
-  toasts, confirmations, the Home overview, chat, and settings section headers — is fully localized. (Long
+  chrome, navigation, view titles, table headers, row-action menus, empty states, toolbar/pagination,
+  toasts, confirmations, the Home overview, chat, and settings section headers, is fully localized. (Long
   help-text tooltips and form-field labels remain English for now and fall back cleanly.)
 - **Full configuration management.** The dashboard now manages every mux config surface, not just settings:
   **Endpoints, MCP servers, prompts, subagents, hooks & custom commands, keybindings, skills** (enable/
   disable/view/delete), and **sessions** (browse, export to HTML/Markdown, delete). Each is a full-width
-  table with icon row-actions and custom modal add/edit forms — no browser `alert`/`confirm` dialogs. Secrets
+  table with icon row-actions and custom modal add/edit forms, no browser `alert`/`confirm` dialogs. Secrets
   (endpoint API keys/headers, MCP auth) are never sent to the client and are preserved when left blank. New
   REST routes back each domain (see `docs/REST_API.md`).
 - **Per-turn chat stats.** Assistant messages show an **(i)** hover with time-to-first-token, streaming time,
   total latency, and provider token counts (the chat route now streams server-side to measure them).
-- **Markdown rendering fixed** — code blocks preserve their line breaks and escaping, and lists, headings,
+- **Markdown rendering fixed**: code blocks preserve their line breaks and escaping, and lists, headings,
   blockquotes, and inline formatting render correctly (the previous renderer mangled code blocks and ignored
   lists).
 - **Bearer-only auth.** The REST server and dashboard standardize on `Authorization: Bearer <key>`; the
@@ -1776,7 +1776,7 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
 ### Added
 
 - **Local REST server & system-tray agent (opt-in).** A new `mux serve` command starts a loopback-bound
-  (`127.0.0.1`), token-guarded REST + WebSocket server (Watson 7) over mux's existing in-process services —
+  (`127.0.0.1`), token-guarded REST + WebSocket server (Watson 7) over mux's existing in-process services,
   it never auto-starts from a plain `mux`/`mux print` run. Routes: `GET /v1.0/api/health` (anonymous),
   `GET /v1.0/api/endpoints` and `GET /v1.0/api/sessions` (API-key gated, secrets never surfaced), plus a
   `GET /v1.0/ws` WebSocket that announces connection with the JSONL-style event envelope. Auth is a single
@@ -1800,7 +1800,7 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
   register/unregister the tray agent to launch at login (Windows HKCU `Run` key; Linux systemd `--user`
   service or `autostart` desktop entry; macOS launchd LaunchAgent). The agent runs the local REST server.
 - **Startup model warming.** The interactive shell now warms/validates the active endpoint's model at launch
-  (the same background load an endpoint switch performs — pulling lazily loading Ollama models into memory and
+  (the same background load an endpoint switch performs, pulling lazily loading Ollama models into memory and
   confirming hosted credentials/URLs), instead of only on switch. Surfaced as a "Loading model … / loaded"
   notice.
 - **Theme-aware, full-size tray icon.** The tray agent now uses the high-resolution `assets/` PNG logos and
@@ -1810,12 +1810,12 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
   already latest). Full self-test suite green after the upgrades.
 - **`/settings` global settings editor.** A new interactive command (aliases `/config`, `/preferences`,
   `/prefs`; also in the `F1` menu) opens a scrolling form over `settings.json` covering every scalar/boolean
-  setting: the agent-loop run limits (**max agent iterations** — the 1–100 cap on model turns per run — and
+  setting: the agent-loop run limits (**max agent iterations**, the 1–100 cap on model turns per run, and
   the optional **max token budget**), max concurrency, the default approval and enqueue behaviors, tool and
   process timeouts, the context and compaction tuning, the skills and task-planning toggles, and the
   cert-error and boundary-line flags. Saving persists to `settings.json` and applies the run-affecting values
   (iteration cap, token budget, compaction, context tuning, cert errors) to the next turn; concurrency and
-  startup-only wiring apply on the next launch. The editor sets the **global** defaults — a per-model
+  startup-only wiring apply on the next launch. The editor sets the **global** defaults, a per-model
   iteration override still lives in the endpoint Add/Edit form and wins for that endpoint. Switching
   endpoints now also re-resolves the effective iteration cap so a per-model override takes effect on the next
   turn instead of staying pinned to the startup endpoint's value.
@@ -1835,15 +1835,15 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
   positional prompt (`mux "do the thing"`) does the same, aligning behavior with the long-documented
   `mux [prompt]` usage line; an explicit `--prompt` wins over stray positionals.
 - **`mux endpoint models [name]`.** Live-enumerates the models each configured endpoint's backend
-  advertises — Ollama via its native `/api/tags`, and OpenAI / vLLM / OpenAI-compatible via
-  `GET /v1/models` (sending the endpoint's configured auth headers) — as a text table or, with
+  advertises, Ollama via its native `/api/tags`, and OpenAI / vLLM / OpenAI-compatible via
+  `GET /v1/models` (sending the endpoint's configured auth headers), as a text table or, with
   `--output-format json`, a machine-readable payload. Query a single endpoint by name or sweep them all;
   per-endpoint failures are classified (`auth_error`, `backend_unreachable`, `models_endpoint_not_found`,
   …) and captured rather than aborting the sweep.
 - **Consistent command-output spacing.** The table-rendering commands (`probe`, `endpoint`, `skill`) now
   bracket their stdout with exactly one leading and one trailing blank line, so output is always visually
   separated from the shell prompt. JSON and JSONL consumers are unaffected (surrounding whitespace is
-  tolerated). `print` is intentionally excluded — it streams the assistant's answer to stdout terminated
+  tolerated). `print` is intentionally excluded, it streams the assistant's answer to stdout terminated
   by a single newline, with no leading or trailing blank line, so it stays clean for humans and pipes.
 
 ### Changed
@@ -1858,7 +1858,7 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
   (`ColumnFormatter`), the composer's submit-vs-newline resolver (`SubmitKeyResolver`), the Ollama-import
   multi-select dialog (`MultiSelectModal<T>`), and the "thinking" spinner-plus-phrase indicator
   (`ActivityIndicator`). Behavior is unchanged except the Ollama import picker now renders in TUIKit's
-  rounded dialog. The remaining 0.6.0 components were evaluated and either deferred (larger refactors —
+  rounded dialog. The remaining 0.6.0 components were evaluated and either deferred (larger refactors,
   `DialogModal`, `CommandRegistry`, `StreamingTranscript`) or left as-is where TUIKit has a real gap; the
   full per-component assessment is in `TUIKIT_0.6.0_ADOPTION.md`.
 - **Bumped TUIKit `0.8.1 → 0.8.2`.** The interactive selection surfaces now support page and jump
@@ -1873,7 +1873,7 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
   refusal or reset (a local model still warming, or a busy loopback listener under load) instead of failing
   the run. Streaming turns already retried but hammered back-to-back with no delay; they now space attempts
   with exponential backoff (100ms → 500ms, capped). The non-streaming path used by `mux probe` and the
-  interactive endpoint model-load probe previously made a single attempt with no retry — both now retry
+  interactive endpoint model-load probe previously made a single attempt with no retry, both now retry
   transport-level failures the same way. HTTP error statuses (4xx/5xx) remain definitive and are not retried.
   This also removes intermittent CI failures in the in-process CLI test suites, where dense back-to-back mock
   servers occasionally triggered a transient loopback refusal.
@@ -1883,8 +1883,8 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
 ### Added
 
 - **Reasoning effort.** A per-endpoint reasoning level (`minimal`, `low`, `medium`, `high`) that mux
-  translates per backend through PolyPrompt 2.1.0 — OpenAI `reasoning_effort`, Gemini
-  `thinkingConfig` budget, and Ollama `think` — and omits entirely when unset, so existing endpoints are
+  translates per backend through PolyPrompt 2.1.0, OpenAI `reasoning_effort`, Gemini
+  `thinkingConfig` budget, and Ollama `think`, and omits entirely when unset, so existing endpoints are
   unchanged. Stored in `endpoints.json` under `reasoningEffort`, with optional per-provider overrides
   (`openAiValue`, `geminiThinkingBudget`, `ollamaThink`).
 - **`/effort` (alias `/reasoning`).** An interactive picker (Off / Minimal / Low / Medium / High) that
@@ -1899,7 +1899,7 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
 
 - **Model thinking display.** A per-endpoint `showThinking` property (in `endpoints.json`, off by default)
   that captures and displays a reasoning model's thinking. When on, thinking streams into the TUI transcript
-  under a dim `💭 thinking` header — kept separate from the answer and never sent back to the model — and is
+  under a dim `💭 thinking` header, kept separate from the answer and never sent back to the model, and is
   surfaced in headless as `assistant_thinking` JSONL events (or on stderr in text mode). `/thinking` (alias
   `/think`) toggles it live and persists it; the endpoint Add/Edit form has a **Show thinking** checkbox; the
   sidebar shows a `THINK` line; `--show-thinking` overrides a headless run. `run_started` reports
@@ -1913,32 +1913,32 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
 
 ### Added
 
-- **Driver SDKs — TypeScript (`sdk/typescript`, `@mux/sdk`) and Python (`sdk/python`, `mux-sdk`).** Each
+- **Driver SDKs: TypeScript (`sdk/typescript`, `@mux/sdk`) and Python (`sdk/python`, `mux-sdk`).** Each
   spawns `mux print --output-format jsonl`, parses the event stream into typed events, and returns an
-  aggregated result — with a `Mux` client, streaming and buffered runs, and multi-turn `Thread`s that
+  aggregated result, with a `Mux` client, streaming and buffered runs, and multi-turn `Thread`s that
   persist through mux sessions (`--session-id`). They wrap the CLI rather than binding to internals, so
   they stay in lockstep with the versioned JSONL contract and any language can integrate the same way.
   Each ships with a hermetic test harness (a fake mux, no network or model) and a README.
 - **Multi-turn stdin input (`--input-format jsonl`).** `mux print --input-format jsonl` reads a stream of
-  turn records from stdin — one JSON value per line (`{"prompt":"..."}`, or `text`/`content`, or a bare
-  string) — and runs each as a turn against the accumulating conversation, so turn N sees turns 1..N-1.
+  turn records from stdin, one JSON value per line (`{"prompt":"..."}`, or `text`/`content`, or a bare
+  string), and runs each as a turn against the accumulating conversation, so turn N sees turns 1..N-1.
   Output follows `--output-format` per turn; `--output-last-message` captures the final turn; a session
   flag persists the whole conversation as one session; and MCP servers connect once and are shared across
   turns. Malformed records are reported and skipped without ending the stream.
-- **Headless MCP for `print`.** `--mcp-config <path|json>` connects MCP servers for a single `print` run —
-  reusing the same runtime as the interactive shell — waits (bounded) for tool discovery, exposes the
+- **Headless MCP for `print`.** `--mcp-config <path|json>` connects MCP servers for a single `print` run,
+  reusing the same runtime as the interactive shell, waits (bounded) for tool discovery, exposes the
   discovered tools to the model, and disposes the connections when the run ends. `--strict-mcp-config`
   uses only the flag's servers, ignoring `mcp-servers.json`. MCP stays off unless `--mcp-config` is given,
   so a plain `mux print` remains hermetic; the active state is reported on `run_started.mcp`.
 - **`--output-schema <path>` for `print`.** Folds a JSON Schema directive into the prompt and validates the
-  final response against it recursively — `type` (including union type arrays and `integer`), `enum`,
-  `required`, nested `properties`, and array `items` — reporting the first violation with a JSON path.
+  final response against it recursively, `type` (including union type arrays and `integer`), `enum`,
+  `required`, nested `properties`, and array `items`, reporting the first violation with a JSON path.
   Value-level bounds/patterns/formats are not enforced, and validation is client-side (mux's LLM layer,
   PolyPrompt, exposes no `response_format` field, so provider-native structured output is not available);
   the approach is backend-agnostic. Code fences are unwrapped; a non-conforming response fails with
   `schema_validation_failed` (exit `1`) and suppresses the artifact and `json` summary.
 - **Tool governance and a confinement posture.** `--allow-tools`/`--deny-tools` take comma-separated
-  tool-name globs (`*`/`?`) to restrict which tools a run may use — deny always wins, and an excluded tool
+  tool-name globs (`*`/`?`) to restrict which tools a run may use, deny always wins, and an excluded tool
   is neither advertised to the model nor allowed to execute. `--sandbox` adds an application-level posture:
   `read-only` refuses every mutating tool, and `workspace-write` confines built-in file writes to the
   working directory plus any `--add-dir` roots (repeatable), refusing writes that escape them. Refusals use
@@ -1950,14 +1950,14 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
   <id|title>` continues a persisted session, `--continue` picks up the most recently updated one,
   `--session-id <id>` runs under a specific id (creating it if absent), `--fork-session` saves the
   resumed run under a new id, and `--no-session-persistence` runs without writing to disk. Persistence
-  is opt-in — a plain `mux print` stays stateless — and print sessions share the one session store with
+  is opt-in, a plain `mux print` stays stateless, and print sessions share the one session store with
   the interactive `/sessions` browser, so a session started in either surface can be continued in the
   other. The resolved session id is now carried on the `run_started` and `run_completed` events (and in
   the `json` run summary) so an orchestrator can capture it from one run and pass it to the next.
 - **Single-object `json` output for `print`.** `mux print --output-format json` emits one summary object
-  at the end of the run — `result`, `status`, `sessionId`, `iterationsCompleted`, `toolCallCount`,
+  at the end of the run, `result`, `status`, `sessionId`, `iterationsCompleted`, `toolCallCount`,
   `errorCount`, `durationMs`, `finalEstimatedTokens`, `compactionCount`, optional `taskSummary`, and
-  `contractVersion` — with the same secret redaction as the `jsonl` stream. The streaming `jsonl` form is
+  `contractVersion`, with the same secret redaction as the `jsonl` stream. The streaming `jsonl` form is
   unchanged; `text` remains the default.
 - **`--max-turns <int>`.** Overrides the agent loop iteration cap for a single run (clamped to 1-100),
   without editing `settings.json` or the endpoint.
@@ -1979,7 +1979,7 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
 ### Added
 
 - **HTTP MCP server authentication.** When configuring an HTTP MCP server through `/mcp`, you can now
-  choose an auth scheme — none, a bearer token, or an API key sent in a caller-specified header
+  choose an auth scheme, none, a bearer token, or an API key sent in a caller-specified header
   (default `X-API-Key`). The credential is persisted in `mcp-servers.json` under the server's `auth`
   object and attached to every request the client makes to that server (via `SetRequestHeader`),
   including the connection handshake. Token and API-key values support `${VAR}` environment-variable
@@ -1989,7 +1989,7 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
 ### Fixed
 
 - **The MCP server form no longer mixes transports.** The add/edit form now shows only the selected
-  transport's fields — command / args / env for `stdio`, or url / mcp-path / auth for `http` — so
+  transport's fields, command / args / env for `stdio`, or url / mcp-path / auth for `http`, so
   switching transports no longer leaves the other transport's stale values on screen. Only the fields
   relevant to the chosen transport are collected and persisted.
 
@@ -1997,7 +1997,7 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
 
 ### Added
 
-- **Background tasks** — the model can decompose a job into a tracked plan of tasks and advance them
+- **Background tasks**: the model can decompose a job into a tracked plan of tasks and advance them
   as it works, and the interactive shell renders a live checklist that updates in place (pending →
   running → done). Two model tools, `plan_tasks` and `update_task`, are the write path; the plan is
   per-job, persists across session save and resume, and is summarized in the sidebar as `TASKS n/m`.
@@ -2013,15 +2013,15 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
 
 ### Added
 
-- **Skills** — versioned Markdown-plus-code capabilities in `~/.mux/skills` that turn a request into a
+- **Skills**: versioned Markdown-plus-code capabilities in `~/.mux/skills` that turn a request into a
   fixed, deterministic procedure. Each skill is a folder with a `SKILL.md` (YAML frontmatter plus a body)
   and optional bundled scripts; its commands run a fenced code block or a script through an allowlisted
   interpreter (`bash`, `sh`, `pwsh`, `python`, `node`, `dotnet-script`) with a timeout and captured output.
   On startup the interactive shell discovers skills, lists the enabled ones in the system prompt, and
-  exposes two tools — `skill` (read a skill's instructions) and `run_skill` (execute a command, returned
+  exposes two tools, `skill` (read a skill's instructions) and `run_skill` (execute a command, returned
   like `run_process` and gated by the approval policy and write lease). A curated library of 46 default
-  skills — spanning git/GitHub, .NET build and quality, repository hygiene, scaffolding, documentation, and
-  developer workflow — is seeded on first run and, on upgrade, tops up an existing `~/.mux/skills` with any
+  skills, spanning git/GitHub, .NET build and quality, repository hygiene, scaffolding, documentation, and
+  developer workflow, is seeded on first run and, on upgrade, tops up an existing `~/.mux/skills` with any
   newly shipped defaults (tracked in a `.seeded-defaults` manifest) without resurrecting ones you deleted or
   overwriting your edits. Manage skills in-app with `/skills`
   (inventory with status glyphs, per-skill view/in-app edit/enable/disable/duplicate/remove, a create
@@ -2050,7 +2050,7 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
   Model-plus-endpoint combinations already present in `endpoints.json` are excluded from the checklist so
   re-imports never create duplicates, and each selected model is saved as a new `ollama` endpoint at the
   normalized base URL, uniquely named after the model.
-- `Mux.Core.Utility.OllamaModelLister` — a small utility that normalizes an Ollama base URL and lists a
+- `Mux.Core.Utility.OllamaModelLister`: a small utility that normalizes an Ollama base URL and lists a
   server's installed model names from `GET /api/tags`.
 - **Optional boundary lines** in the interactive shell, off by default. A new `/borders` command (aliases
   `/boundaries`, `/lines`; also on the `F1` menu under **View**) toggles dark-grey rules: a horizontal
@@ -2061,8 +2061,8 @@ Fixes for tools that run `mux print` headless, found while integrating mux into 
   also on the `F1` menu under **Model**). It opens a picker over the servers configured in
   `mcp-servers.json` with **Add**, **Edit** (select a server row), and **Remove** (with confirmation)
   actions. The add/edit form collects a name, a transport (`stdio` or `http`), and the transport-specific
-  fields — command / space-separated args / comma-separated `KEY=VALUE` env for `stdio`; url / mcp path
-  (default `/mcp`) for `http` — validating that `stdio` has a command and `http` has a url. Changes
+  fields, command / space-separated args / comma-separated `KEY=VALUE` env for `stdio`; url / mcp path
+  (default `/mcp`) for `http`, validating that `stdio` has a command and `http` has a url. Changes
   persist to `mcp-servers.json`, with a notice that mux must be restarted for them to take effect.
 
 ### Changed
@@ -2103,7 +2103,7 @@ unaffected.
   serializing file-mutating tools ("parallel reads, single writer"), per-job approval routing, and
   atomic session persistence.
 - Rebuilt the interactive UI on TUIKit: `mux` with no non-interactive command launches the `MuxTuiApp`
-  shell — a sidebar / transcript / composer / footer layout with a streaming `AgentEvent` projector.
+  shell, a sidebar / transcript / composer / footer layout with a streaming `AgentEvent` projector.
   `Ctrl+Q` quits, `Ctrl+L` clears, `Ctrl+N` cycles jobs, `Esc` cancels the focused job, double-tap
   `Ctrl+C` exits. The terminal backend is injected so the shell is driven headlessly in tests.
 - Each job renders into its **own** transcript pane; only the focused pane is shown, so concurrent jobs
@@ -2113,11 +2113,11 @@ unaffected.
   focus by number (`Alt+1`–`Alt+9`) or `Ctrl+N`, toggle with `Ctrl+B`, and it auto-collapses below 100
   columns.
 - Multi-line composer with prompt history (`Up`/`Down`) and an enqueue-while-busy chooser: `Enter`
-  submits (opening the chooser when a job is active — start a new job, append to the focused job, or
+  submits (opening the chooser when a job is active, start a new job, append to the focused job, or
   remember the choice), `Alt+Enter`/`Shift+Enter` insert a newline, `Ctrl+Enter` bypasses the chooser.
   The default is read from `settings.json` (`defaultEnqueueBehavior`).
-- Command surfaces over a single catalog — a `/`-slash router, key bindings, and a catalog-derived menu
-  (`F1`) — all resolving to the same handlers; `/help` lists commands and keys, and the footer shows
+- Command surfaces over a single catalog: a `/`-slash router, key bindings, and a catalog-derived menu
+  (`F1`), all resolving to the same handlers; `/help` lists commands and keys, and the footer shows
   live `jobs/focused` status.
 - Interactive tool approval: read-only tools run automatically and mutating tools prompt with an
   approval modal (Approve once / Deny / Always this session). A jobs modal (`F2` / `/jobs`) lists jobs
@@ -2126,8 +2126,8 @@ unaffected.
   `/save`; `/sessions` browses and resumes saved sessions. Restored sessions render completed
   conversations read-only and mark interrupted jobs as re-run-required (never auto-running them), and
   prompt history survives a restart.
-- Appearance and input: pick a theme from a selector (`/theme`) — the whole UI, including the panes
-  behind the text, conforms to the chosen theme — open the endpoints / models picker with `Ctrl+E`, and
+- Appearance and input: pick a theme from a selector (`/theme`): the whole UI, including the panes
+  behind the text, conforms to the chosen theme, open the endpoints / models picker with `Ctrl+E`, and
   toggle mouse capture (`F12` / `/mouse`), which is on by default.
 - Built-in `web_retrieve` tool for fetching rendered URL content through headless Playwright Chromium or
   Firefox, with browser installation handled on demand.
@@ -2173,7 +2173,7 @@ unaffected.
 
 - Removed direct and transitive `Spectre.Console` usage from `Mux.Cli`, including `Spectre.Console.Cli`.
 - Tore down the legacy hand-rolled interactive renderer (`InteractiveCommand`, cursor/chrome layout,
-  `LineBuffer`, prompt history, paste heuristics — 11 files) and replaced it with the TUIKit-based
+  `LineBuffer`, prompt history, paste heuristics, 11 files) and replaced it with the TUIKit-based
   `MuxTuiApp` shell.
 - Removed the previous REPL's queued-message support, `/queue` commands, and `Alt+Up` queued-prompt
   editing (superseded by the concurrent job model and enqueue chooser).
@@ -2184,7 +2184,7 @@ unaffected.
 
 - The interactive shell is fully covered by deterministic headless suites driven through TUIKit's
   `HeadlessBackend` (no real terminal, no live LLM): shell, projector, sidebar, composer/chooser,
-  command surfaces, modals, persistence, rendered-frame golden snapshots, and polish — 335 passing
+  command surfaces, modals, persistence, rendered-frame golden snapshots, and polish, 335 passing
   checks (plus 7 documented skips) across the console, xUnit, and NUnit runners on `net8.0` and
   `net10.0`, with positive and negative cases throughout.
 - Added engine coverage for the job manager/scheduler, the write lease, approval routing, and session

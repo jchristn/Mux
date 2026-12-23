@@ -218,8 +218,8 @@ namespace Mux.Server
 
             _App.Start(_TokenSource.Token);
 
-            // Watch the shared session store so a turn written directly to disk by ANY process — an in-process
-            // terminal or desktop run, or a second server — is rebroadcast to this server's WebSocket clients
+            // Watch the shared session store so a turn written directly to disk by ANY process, an in-process
+            // terminal or desktop run, or a second server, is rebroadcast to this server's WebSocket clients
             // (the dashboard and the VS Code extension). Without this, a thin client only learns of turns this
             // particular server persisted; with it, every store change reaches every connected surface,
             // independent of which hub or run produced it.

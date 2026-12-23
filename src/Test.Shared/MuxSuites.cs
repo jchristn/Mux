@@ -266,7 +266,7 @@ namespace Test.Shared
                     // Skills: execution and the skill / run_skill tools.
                     SkillProviderSuite.Create(),
 
-                    // Skills: the trust boundary — arguments reach the interpreter without a shell.
+                    // Skills: the trust boundary, arguments reach the interpreter without a shell.
                     SkillSecuritySuite.Create(),
 
                     // Skills: interactive runtime lifecycle and template composition.
@@ -423,6 +423,7 @@ namespace Test.Shared
 
                     // Source guardrails: size budget, em-dashes, and loopback by name (scripts/check-source).
                     SourceGuardrailsSuite.Create(),
+                    CSharpStyleSuite.Create(),
 
                     // Every suite class in Test.Shared is registered here, once, with valid identifiers.
                     SuiteRegistrationSuite.Create()

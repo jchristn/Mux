@@ -959,7 +959,7 @@ namespace Mux.Cli.Commands
         private static string BuildSchemaDirective(string schemaJson)
         {
             return "You must respond with a single JSON value that strictly conforms to the following JSON " // i18n: ignore
-                + "Schema. Output only the JSON value — no prose, no explanation, and no Markdown code fences." // i18n: ignore
+                + "Schema. Output only the JSON value: no prose, no explanation, and no Markdown code fences." // i18n: ignore
                 + Environment.NewLine + Environment.NewLine
                 + "JSON Schema:" + Environment.NewLine + schemaJson; // i18n: ignore
         }

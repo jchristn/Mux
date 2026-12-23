@@ -57,8 +57,8 @@ export class ManageNode extends vscode.TreeItem {
 }
 
 /**
- * The mux management tree: a single view that surfaces the server's live configuration — connection status,
- * endpoints, MCP servers, prompt profiles, subagents, skills, settings, and usage — so a user has the same
+ * The mux management tree: a single view that surfaces the server's live configuration, connection status,
+ * endpoints, MCP servers, prompt profiles, subagents, skills, settings, and usage, so a user has the same
  * visibility and control the terminal UI and desktop app give, without leaving the editor. Sections read the
  * REST API on expand; the context-menu actions in {@link ../manage/actions} mutate through the same API and
  * refresh the tree.
@@ -141,7 +141,7 @@ export class ManageTreeProvider implements vscode.TreeDataProvider<ManageNode> {
             ? { command: 'mux.about', title: vscode.l10n.t('About') }
             : { command: 'mux.showHelp', title: vscode.l10n.t('Help') };
 
-        // Not connected: show only the status row and a help row — the config sections cannot load, and a wall
+        // Not connected: show only the status row and a help row, the config sections cannot load, and a wall
         // of "failed to load" nodes is noise. The help row tells the user exactly what to do.
         if (!state.connected) {
             const help = new ManageNode(vscode.l10n.t('How to connect'), 'info', vscode.TreeItemCollapsibleState.None);
@@ -232,7 +232,7 @@ export class ManageTreeProvider implements vscode.TreeDataProvider<ManageNode> {
             logError('Failed to load the prompt catalog.', error);
         }
 
-        // Subagent personas live in subagents.json, not the catalog — surface them here read-through, with a
+        // Subagent personas live in subagents.json, not the catalog, surface them here read-through, with a
         // click that deep-links to the existing subagent editor.
         const personas = new ManageNode(vscode.l10n.t('Subagent personas'), 'catalog-subagents', vscode.TreeItemCollapsibleState.Collapsed);
         personas.iconPath = new vscode.ThemeIcon('organization');
@@ -363,7 +363,7 @@ export class ManageTreeProvider implements vscode.TreeDataProvider<ManageNode> {
     }
 
     /**
-     * Wires an item node so a single click opens its editor — the same command the context menu runs, invoked
+     * Wires an item node so a single click opens its editor, the same command the context menu runs, invoked
      * with the node as its argument. This makes the whole row actionable, not just the right-click menu.
      *
      * @param node The item node to make clickable.

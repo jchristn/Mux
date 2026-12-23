@@ -10,7 +10,7 @@ namespace Test.Shared.Suites
 
     /// <summary>
     /// Touchstone suite for the SQLite usage-telemetry store. Verifies schema creation, single and batched
-    /// inserts, retention pruning, and — the load-bearing guarantee — that many concurrent writers (the
+    /// inserts, retention pruning, and, the load-bearing guarantee, that many concurrent writers (the
     /// stand-in for multiple mux instances sharing one WAL database) all land their rows with no loss and
     /// no corruption. Each case runs against a throwaway database in a temp directory.
     /// </summary>

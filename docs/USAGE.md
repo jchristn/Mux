@@ -137,7 +137,7 @@ Anything else that names an enabled skill runs that skill: `/code-review main` s
 instructions with `main` as its arguments (see [Skills](#skills)). Built-in commands win, then custom
 commands, then skills.
 
-Key chords for these commands can be rebound in `~/.mux/keybindings.json` — see
+Key chords for these commands can be rebound in `~/.mux/keybindings.json`, see
 [CONFIG.md](CONFIG.md#keybindingsjson-custom-key-chords). `/help` lists the current command ids.
 
 `/theme` (or `/palette`) opens the color palette picker: fourteen built-in palettes plus your own, with
@@ -154,8 +154,8 @@ environment fallback), key placement for the Chat Completions adapters, a region
 project for Vertex. **Import models from an endpoint…** asks an endpoint's backend which models its
 credentials can use and adds the ones you pick as copies of that endpoint.
 
-`/effort` (`/reasoning`) opens a reasoning-effort picker — Off, None, Minimal, Low, Medium, High, Extra
-high, Max — for the active endpoint. The choice persists to `endpoints.json` and applies to the next turn,
+`/effort` (`/reasoning`) opens a reasoning-effort picker, Off, None, Minimal, Low, Medium, High, Extra
+high, Max, for the active endpoint. The choice persists to `endpoints.json` and applies to the next turn,
 and the sidebar's `EFFORT` line shows the active level. Off sends no reasoning field; None asks the provider
 to turn reasoning off; Extra high and Max map to a provider's highest level where it lacks them. Selecting a
 level drives provider-appropriate defaults: OpenAI `reasoning.effort` (or `reasoning_effort` on Chat
@@ -175,10 +175,10 @@ kept separate from the answer and never fed back to the model. Headless runs sur
 the answer.
 
 `/settings` (`/config`, `/preferences`, `/prefs`) opens a global settings editor over `settings.json`.
-It covers the agent-loop run limits — **max agent iterations** (the 1–1024 cap on model turns per run, default 256; each iteration may issue several tool calls) and an optional **max token budget** — plus max concurrency, the default approval and enqueue behaviors, tool/process timeouts (`processTimeoutMs` is the default `run_process` timeout; an explicit per-call `timeout_ms` wins, both capped at one hour), the context and compaction tuning, the skills and task-planning toggles, and the cert-error and boundary-line flags. Save (Enter) persists to
+It covers the agent-loop run limits, **max agent iterations** (the 1–1024 cap on model turns per run, default 256; each iteration may issue several tool calls) and an optional **max token budget**, plus max concurrency, the default approval and enqueue behaviors, tool/process timeouts (`processTimeoutMs` is the default `run_process` timeout; an explicit per-call `timeout_ms` wins, both capped at one hour), the context and compaction tuning, the skills and task-planning toggles, and the cert-error and boundary-line flags. Save (Enter) persists to
 `settings.json`; the run-affecting values (iteration cap, token budget, compaction, context tuning, cert
 errors) apply on the next turn, while concurrency and startup-only wiring apply on the next launch. This
-editor sets the **global** defaults — a per-model iteration override lives in the endpoint Add/Edit form
+editor sets the **global** defaults, a per-model iteration override lives in the endpoint Add/Edit form
 (the **Max agent iterations (blank = global)** field) and wins over the global value for that endpoint.
 
 `/help` (`/?`) opens the keybinding/command reference in a modal; `F1` opens the command menu (the same
@@ -190,7 +190,7 @@ usual interactive shell. Quitting (`Ctrl+Q` / `/quit`) asks for confirmation.
 
 `/endpoint` (alias `/model`) opens a modal listing your configured endpoints; pick one to switch the
 active endpoint for subsequent prompts. The same modal offers **+ Add endpoint…** (a short wizard for
-name, adapter type, base URL, and model) and **- Remove endpoint…** (with a confirmation) — both persist
+name, adapter type, base URL, and model) and **- Remove endpoint…** (with a confirmation), both persist
 to `endpoints.json`. You can still select an endpoint at launch with `--endpoint <name>` or an ad-hoc
 `--base-url`/`--model`/`--adapter-type`, and inspect with `mux endpoint list` / `mux endpoint show`.
 
@@ -294,7 +294,7 @@ warning once while a cap is set.
 
 The session autosaves at each turn boundary. `Ctrl+S` / `/save` saves on demand; `/sessions` lists and
 resumes saved sessions (under `~/.mux/sessions`). A resumed session shows the completed conversation
-read-only and marks an interrupted turn as re-run-required — it never silently re-runs it.
+read-only and marks an interrupted turn as re-run-required, it never silently re-runs it.
 
 `/rename <name>` (or `/title <name>`) names the current session and shows the name in the terminal tab. A bare
 `/rename` asks for the name, and `/rename --reset` drops it and gives the tab its original title back. The name is
@@ -331,15 +331,15 @@ mux session <id> show          # or --json
 mux session --list             # id, labels, tags per session
 ```
 
-Tag **keys** are normalized — trimmed, lowercased, and slugified to `[a-z0-9._-]` (so `Env` and `env` are
-one facet) — while tag **values** and labels are free-form UTF-8. Labels dedupe case-insensitively. The
+Tag **keys** are normalized, trimmed, lowercased, and slugified to `[a-z0-9._-]` (so `Env` and `env` are
+one facet), while tag **values** and labels are free-form UTF-8. Labels dedupe case-insensitively. The
 same edits are available from the Desktop app and VS Code (right-click a session → Edit labels / Edit
 tags) and from the web dashboard's **Sessions** page.
 
 ### Exporting / sharing a session
 
 `/export` (`/share`) writes the current session to a self-contained **HTML** file and a **Markdown**
-file in the working directory — a local, server-free way to share a transcript. The HTML is a single
+file in the working directory, a local, server-free way to share a transcript. The HTML is a single
 file with inline styles and no external requests. From the command line, `mux export <session-id>`
 renders a saved session; `--format md|html` picks the format, `--output <path>` writes to a file (else
 stdout), and `mux export --list` lists saved session ids. Titles work in place of ids.
@@ -355,7 +355,7 @@ mux export "Refactor auth" --format md > transcript.md
 When the working directory is a git repository, mux snapshots the working tree before each turn, so
 `/undo` rolls the tree back to the state before the last turn and `/redo` re-applies it. A snapshot
 captures tracked and untracked (non-ignored) files: undo reverts modifications, restores deletions, and
-removes files created during the turn. It uses git plumbing only — it never touches your branch, commit
+removes files created during the turn. It uses git plumbing only, it never touches your branch, commit
 history, stash, or staged index. Its reach is the git working tree: it cannot reverse effects outside it
 (spawned processes, network calls, `.gitignore`d files). Outside a git repository the commands report the
 feature is unavailable.
@@ -364,8 +364,8 @@ feature is unavailable.
 
 For a request that spans several steps or files, the model decomposes the work into a plan of tasks
 (through the `plan_tasks` and `update_task` tools it calls on its own) and advances them as it goes. The
-transcript shows a live checklist that updates in place — `◻` pending, `◼` running, `✔` done, `✗` failed,
-`▦` blocked, `⊘` skipped — and the sidebar shows overall progress as `TASKS n/m`. The plan is saved with
+transcript shows a live checklist that updates in place, `◻` pending, `◼` running, `✔` done, `✗` failed,
+`▦` blocked, `⊘` skipped, and the sidebar shows overall progress as `TASKS n/m`. The plan is saved with
 the session and restored on resume.
 
 `/tasks` opens a viewer for the focused job's plan. Inside it, arrow keys move the selection and single
@@ -490,7 +490,7 @@ Set `MUX_BLOCK_ART=cells` or `MUX_BLOCK_ART=glyphs` to choose for any terminal.
 
 ### Usage analytics
 
-Every model call — interactive, `print`, subagent, or dashboard chat — is recorded to a local SQLite
+Every model call, interactive, `print`, subagent, or dashboard chat, is recorded to a local SQLite
 database (`~/.mux/usage.db`) with its token counts, time-to-first-token, streaming time, latency,
 throughput, and the reasoning effort actually sent (shown in the web dashboard's call details, as a tooltip on
 each row of the desktop app's call table, and in the REST call records). Mux 1.8 migrates an existing database
@@ -573,8 +573,8 @@ write lease for programmatic orchestration; it is not yet wired into the interac
 
 Define named subagents in `~/.mux/subagents.json` (see
 [CONFIG.md](CONFIG.md#subagentsjson-subagent-delegation)) and the model can delegate a self-contained
-sub-task to one via the `spawn_subagent` tool. A subagent runs in an **isolated conversation** — it never
-sees or mutates the parent's history — and returns only its final answer, so delegating focused work (a
+sub-task to one via the `spawn_subagent` tool. A subagent runs in an **isolated conversation**, it never
+sees or mutates the parent's history, and returns only its final answer, so delegating focused work (a
 review, a scoped search, a mechanical change) keeps the primary agent's context clean. Each subagent can
 have its own system prompt, endpoint, tool allow-list, and iteration cap; the tool is offered only when
 at least one valid subagent is defined. A subagent cannot spawn further subagents.
@@ -648,7 +648,7 @@ A `matcher` (glob, `|` between alternatives) limits tool hooks to some tools, fo
 `tool_input`, and (after the call) `tool_response`. Any other exit code, a timeout, or a missing command is a
 warning and the turn continues. Outcomes appear as `hook` events in `jsonl` output. See
 [CONFIG.md](CONFIG.md#hooksjson-plugin-system-hooks--custom-commands) for the full schema. Custom commands register as `/<name>` and run an external command, posting its output. Both
-run as a literal argument vector — never through a shell. Inspect what is configured with
+run as a literal argument vector, never through a shell. Inspect what is configured with
 `mux plugin list` (add `--output-format json` for machine-readable output).
 
 ## Built-In Process Execution
@@ -698,7 +698,7 @@ Commands that keep running (a dev server, `docker compose up`, a watch-mode test
 
 | Tool | Kind | What it does |
 |---|---|---|
-| `process_start` | mutating | Starts `command` through the same shell as `run_process` and returns an id (`p1`, `p2`, ...) at once. With `wait_for` (a regular expression) and `timeout_ms` (default 30000, at most 3600000 — one hour; a wait that times out never stops the process) it first waits for a ready line, such as `Local:\s+(\S+)`. Optional `working_directory` and `name`. |
+| `process_start` | mutating | Starts `command` through the same shell as `run_process` and returns an id (`p1`, `p2`, ...) at once. With `wait_for` (a regular expression) and `timeout_ms` (default 30000, at most 3600000, one hour; a wait that times out never stops the process) it first waits for a ready line, such as `Local:\s+(\S+)`. Optional `working_directory` and `name`. |
 | `process_output` | read-only | Returns only the output produced since the previous read, with `running` and `exit_code`. With `wait_for` it waits until that pattern appears, the process exits, or the timeout passes (`matched`, `timed_out`). |
 | `process_list` | read-only | Lists every process with its id, command, pid, state, and unread output. |
 | `process_stop` | mutating | Stops a process and its children and returns its last output. `id: "all"` stops every one. |
@@ -978,13 +978,13 @@ mux print --mcp-config ./mcp-servers.json --strict-mcp-config \
 
 `mux print --output-schema <path>` points at a JSON Schema file. mux folds a directive into the system
 prompt telling the model to return a single JSON value conforming to that schema, and after the run it
-validates the response recursively. It enforces the widely-used keywords — `type` (including union type
+validates the response recursively. It enforces the widely-used keywords, `type` (including union type
 arrays and `integer`), `enum`, `required`, `properties` (validated recursively into nested objects), and
-array `items` (validated recursively per element) — reporting the first violation with a JSON path (for
+array `items` (validated recursively per element), reporting the first violation with a JSON path (for
 example `$.user.id`). Value-level constraints such as numeric bounds, string patterns, and formats are not
 enforced. mux does not use provider-native structured-output APIs: its LLM layer (PolyPrompt) does not
 expose a `response_format`/`json_schema` request field, so mux stays backend-agnostic by constraining via
-the prompt and validating the result itself — which works identically against any model.
+the prompt and validating the result itself, which works identically against any model.
 
 ```bash
 mux print --yolo --output-schema ./person.schema.json "extract the person from bio.txt" | jq .
@@ -1049,7 +1049,7 @@ active posture is reported as `sandboxPosture` on the `run_started` event, and g
 ## Multi-Turn Input (`--input-format jsonl`)
 
 By default `mux print` runs one prompt. With `--input-format jsonl`, stdin becomes a stream of turn
-records — one JSON value per line — and each runs as a turn against the accumulating conversation, so turn
+records, one JSON value per line, and each runs as a turn against the accumulating conversation, so turn
 N sees turns 1..N-1. A record is an object with a `prompt` (or `text`, or `content`) string, or a bare
 JSON string. Blank lines are skipped; a malformed record is reported and skipped without ending the stream.
 
@@ -1148,7 +1148,7 @@ When config isolation is used:
 
 ### Ollama
 
-Mux's `ollama` adapter speaks Ollama's **native** API (`/api/chat`), which lives at the server root, so the base URL is just `http://localhost:11434` — no `/v1`. (A trailing `/v1` targets Ollama's separate OpenAI-compatible surface and is tolerated — mux strips it for this adapter — but the canonical form omits it. If you specifically want Ollama's OpenAI-compatible surface, use `adapterType: "openai-compatible"` with `http://localhost:11434/v1`.)
+Mux's `ollama` adapter speaks Ollama's **native** API (`/api/chat`), which lives at the server root, so the base URL is just `http://localhost:11434`, no `/v1`. (A trailing `/v1` targets Ollama's separate OpenAI-compatible surface and is tolerated, mux strips it for this adapter, but the canonical form omits it. If you specifically want Ollama's OpenAI-compatible surface, use `adapterType: "openai-compatible"` with `http://localhost:11434/v1`.)
 
 ```json
 {
