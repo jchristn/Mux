@@ -1,0 +1,30 @@
+/** Portuguese strings: importing MCP servers from other tools. */
+export const mcpImport = {
+  open: 'Importar',
+  openHint: 'Importar servidores MCP do Claude Desktop, Claude Code, Cursor, VS Code, Codex e Gemini CLI nesta máquina',
+  title: 'Importar servidores MCP de outras ferramentas',
+  intro:
+    'Servidores configurados no Claude Desktop, Claude Code, Cursor, VS Code, Codex e Gemini CLI nesta máquina. Os segredos são salvos como referências de ambiente, a menos que você opte por copiá-los.',
+  scanning: 'Procurando servidores MCP...',
+  none: 'Nenhum servidor MCP foi encontrado na configuração de outras ferramentas nesta máquina.',
+  nothingNew: 'Nada novo para importar: todos os servidores encontrados já estão no mux ou não podem ser importados.',
+  projectDirectory: 'Diretório do projeto',
+  projectDirectoryHint:
+    'Opcional. Um caminho absoluto nesta máquina cujos arquivos versionados (.mcp.json e outros) são incluídos. Qualquer pessoa que possa fazer commit no projeto pode alterá-los.',
+  scan: 'Procurar de novo',
+  projectFile: 'arquivo de projeto do {{source}}',
+  unreadable: 'Não foi possível ler: {{error}}',
+  skipped: 'Ignorado',
+  copySecrets: 'Copiar seus segredos ({{keys}})',
+  import: 'Importar selecionados',
+  done: 'Importados: {{imported}}. Ignorados: {{skipped}}.',
+  setEnv: 'Defina {{names}} no ambiente para que os servidores importados possam iniciar.',
+  reasonDuplicateName: 'O mux já tem um servidor com este nome.',
+  reasonDuplicateDefinition: 'O mux já tem um servidor que executa o mesmo comando ou URL.',
+  reasonDuplicateInScan: 'Outra ferramenta oferece o mesmo servidor, e esse é importado no lugar.',
+  reasonSseUnsupported: 'Ele usa o transporte SSE legado, que o mux não suporta.',
+  reasonUnknownTransport: 'Ele usa um transporte que o mux não suporta.',
+  reasonDisabled: 'Ele está desativado na ferramenta de origem.',
+  reasonIncomplete: 'Ele não tem nome, comando nem URL.',
+  reasonBadUrl: 'A URL dele não é uma URL http ou https absoluta.',
+};

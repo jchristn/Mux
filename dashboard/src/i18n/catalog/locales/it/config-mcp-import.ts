@@ -1,0 +1,30 @@
+/** Italian strings: importing MCP servers from other tools. */
+export const mcpImport = {
+  open: 'Importa',
+  openHint: 'Importa server MCP da Claude Desktop, Claude Code, Cursor, VS Code, Codex e Gemini CLI su questa macchina',
+  title: 'Importa server MCP da altri strumenti',
+  intro:
+    "Server configurati in Claude Desktop, Claude Code, Cursor, VS Code, Codex e Gemini CLI su questa macchina. I segreti vengono salvati come riferimenti d'ambiente, a meno che tu non scelga di copiarli.",
+  scanning: 'Ricerca dei server MCP...',
+  none: 'Nessun server MCP trovato nella configurazione degli altri strumenti di questa macchina.',
+  nothingNew: 'Niente di nuovo da importare: ogni server trovato è già in mux o non può essere importato.',
+  projectDirectory: 'Cartella del progetto',
+  projectDirectoryHint:
+    'Facoltativo. Un percorso assoluto su questa macchina i cui file versionati (.mcp.json e altri) vengono inclusi. Chiunque possa fare commit nel progetto può modificarli.',
+  scan: 'Cerca di nuovo',
+  projectFile: 'file di progetto di {{source}}',
+  unreadable: 'Impossibile leggerlo: {{error}}',
+  skipped: 'Saltato',
+  copySecrets: 'Copia i suoi segreti ({{keys}})',
+  import: 'Importa selezionati',
+  done: 'Importati: {{imported}}. Saltati: {{skipped}}.',
+  setEnv: "Imposta {{names}} nell'ambiente perché i server importati possano avviarsi.",
+  reasonDuplicateName: 'mux ha già un server con questo nome.',
+  reasonDuplicateDefinition: 'mux ha già un server che esegue lo stesso comando o URL.',
+  reasonDuplicateInScan: 'Un altro strumento offre lo stesso server, e viene importato quello.',
+  reasonSseUnsupported: 'Usa il vecchio trasporto SSE, che mux non supporta.',
+  reasonUnknownTransport: 'Usa un trasporto che mux non supporta.',
+  reasonDisabled: 'È disattivato nello strumento di origine.',
+  reasonIncomplete: 'Non ha nome, comando o URL.',
+  reasonBadUrl: 'Il suo URL non è un URL http o https assoluto.',
+};

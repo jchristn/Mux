@@ -27,6 +27,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Test.Shared" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Mux.Core\Mux.Core.csproj" />
     <ProjectReference Include="..\Mux.Localization\Mux.Localization.csproj" />
   </ItemGroup>

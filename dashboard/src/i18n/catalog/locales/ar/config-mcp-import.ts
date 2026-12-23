@@ -1,0 +1,30 @@
+/** Arabic strings: importing MCP servers from other tools. */
+export const mcpImport = {
+  open: 'استيراد',
+  openHint: 'استيراد خوادم MCP من Claude Desktop وClaude Code وCursor وVS Code وCodex وGemini CLI على هذا الجهاز',
+  title: 'استيراد خوادم MCP من أدوات أخرى',
+  intro:
+    'خوادم مهيأة في Claude Desktop وClaude Code وCursor وVS Code وCodex وGemini CLI على هذا الجهاز. تُحفظ الأسرار كمراجع لمتغيرات البيئة ما لم تختر نسخها.',
+  scanning: 'جارٍ البحث عن خوادم MCP...',
+  none: 'لم يُعثر على خوادم MCP في إعدادات الأدوات الأخرى على هذا الجهاز.',
+  nothingNew: 'لا جديد للاستيراد: كل خادم عُثر عليه موجود في mux بالفعل أو لا يمكن استيراده.',
+  projectDirectory: 'مجلد المشروع',
+  projectDirectoryHint:
+    'اختياري. مسار مطلق على هذا الجهاز تُضمَّن ملفاته المودعة (.mcp.json وغيرها). يمكن لأي شخص يملك صلاحية الإيداع في المشروع تغييرها.',
+  scan: 'البحث مجددًا',
+  projectFile: 'ملف مشروع {{source}}',
+  unreadable: 'تعذّرت القراءة: {{error}}',
+  skipped: 'تم التخطي',
+  copySecrets: 'نسخ أسراره ({{keys}})',
+  import: 'استيراد المحدد',
+  done: 'المستورد: {{imported}}. المتخطى: {{skipped}}.',
+  setEnv: 'عيّن {{names}} في البيئة لتتمكن الخوادم المستوردة من البدء.',
+  reasonDuplicateName: 'لدى mux خادم بهذا الاسم بالفعل.',
+  reasonDuplicateDefinition: 'لدى mux خادم يشغّل الأمر نفسه أو عنوان URL نفسه بالفعل.',
+  reasonDuplicateInScan: 'أداة أخرى تقدّم الخادم نفسه، وسيُستورد ذلك الخادم بدلًا منه.',
+  reasonSseUnsupported: 'يستخدم نقل SSE القديم الذي لا يدعمه mux.',
+  reasonUnknownTransport: 'يستخدم نقلًا لا يدعمه mux.',
+  reasonDisabled: 'إنه معطّل في الأداة التي جاء منها.',
+  reasonIncomplete: 'ليس له اسم ولا أمر ولا عنوان URL.',
+  reasonBadUrl: 'عنوان URL الخاص به ليس عنوان http أو https مطلقًا.',
+};
