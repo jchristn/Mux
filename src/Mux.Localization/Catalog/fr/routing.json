@@ -7,7 +7,7 @@
   "routing.cmd.none": "Aucun profil de routage pour l'instant. Ajoutez-en dans routing.json, dans le tableau de bord web ou dans l'application de bureau.",
   "routing.cmd.header": "Profils de routage (actif : {0}) :",
   "routing.cmd.off": "désactivé",
-  "routing.cmd.profileLine": "{0}{1}",
+  "routing.cmd.profileLine": "{0}{1} (règles: {2})",
   "routing.cmd.ruleLine": "    {0}. {1} : si {2}, utiliser {3}",
   "routing.cmd.catchAll": "tous les appels",
   "routing.cmd.selected": "Le profil de routage {0} est actif (enregistré dans routing.json) ; il s'applique dès le prochain tour.",

@@ -33,6 +33,7 @@ namespace Test.Shared.Suites.Routing
                 commands.Handle(string.Empty);
                 string listed = String.Join("\n", shell.Notices);
                 MuxAssert.Contains("frugal", listed, "profile listed");
+                MuxAssert.Contains("frugal (rules: 2)", listed, "profile line shows its rule count");
                 MuxAssert.Contains("cheap compaction", listed, "rule label");
                 MuxAssert.Contains("callKind=compaction", listed, "conditions");
                 MuxAssert.Contains("$2.00", listed, "run cap shown");

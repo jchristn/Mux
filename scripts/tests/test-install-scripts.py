@@ -794,6 +794,16 @@ class StaticChecks(unittest.TestCase):
             self.assertNotIn('\u2014'.encode(), data, path.name + ' must not contain em-dashes')
             self.assertNotIn(('local' + 'host').encode(), data, path.name + ' must name the loopback address 127.0.0.1')
 
+    def test_install_ps1_needs_no_script_module_functions(self):
+        # Get-FileHash and Expand-Archive are script-module functions in Windows PowerShell 5.1 that fail to load when
+        # it starts from PowerShell 7 (PSModulePath points at 7's modules); the installer uses .NET for both.
+        text = INSTALL_PS1.read_text(encoding='utf-8')
+        code = '\n'.join(line for line in text.splitlines() if not line.lstrip().startswith('#'))
+        for name in ('Get-FileHash', 'Expand-Archive'):
+            self.assertNotIn(name, code, 'install.ps1 must not call ' + name)
+        self.assertIn('SHA256]::Create()', code)
+        self.assertIn('ZipFile]::ExtractToDirectory', code)
+
     def test_install_sh_is_executable_posix(self):
         self.assertTrue(INSTALL_SH.read_text(encoding='utf-8').startswith('#!/bin/sh\n'))
         self.assertNotIn('[[', INSTALL_SH.read_text(encoding='utf-8'), 'no bash-only tests in a POSIX script')

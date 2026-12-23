@@ -7,7 +7,7 @@
   "routing.cmd.none": "Todavía no hay perfiles de enrutamiento. Añádalos en routing.json, en el panel web o en la aplicación de escritorio.",
   "routing.cmd.header": "Perfiles de enrutamiento (activo: {0}):",
   "routing.cmd.off": "desactivado",
-  "routing.cmd.profileLine": "{0}{1}",
+  "routing.cmd.profileLine": "{0}{1} (reglas: {2})",
   "routing.cmd.ruleLine": "    {0}. {1}: cuando {2}, usar {3}",
   "routing.cmd.catchAll": "todas las llamadas",
   "routing.cmd.selected": "El perfil de enrutamiento {0} está activo (guardado en routing.json); se aplica desde el siguiente turno.",

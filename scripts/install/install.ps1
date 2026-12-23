@@ -152,14 +152,24 @@ function Install-Mux {
             throw "mux-install: SHA256SUMS for $ver has no entry for $asset; refusing to install an unverified file."
         }
 
-        $actual = (Get-FileHash -Algorithm SHA256 -Path $zipPath).Hash.ToLowerInvariant()
+        # .NET rather than Get-FileHash or Expand-Archive: those are script-module functions in Windows PowerShell 5.1
+        # and fail to load when it starts from PowerShell 7 with that version's PSModulePath.
+        $sha = [System.Security.Cryptography.SHA256]::Create()
+        $stream = [System.IO.File]::OpenRead($zipPath)
+        try {
+            $actual = ([System.BitConverter]::ToString($sha.ComputeHash($stream)) -replace '-', '').ToLowerInvariant()
+        } finally {
+            $stream.Dispose()
+            $sha.Dispose()
+        }
         if ($actual -ne $expected) {
             throw "mux-install: checksum mismatch for $asset (expected $expected, got $actual). The download is corrupt or was tampered with; nothing was installed."
         }
         Write-MuxInstall "checksum verified ($actual)"
 
         $staging = Join-Path $tmp 'staging'
-        Expand-Archive -Path $zipPath -DestinationPath $staging -Force
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [System.IO.Compression.ZipFile]::ExtractToDirectory($zipPath, $staging)
         if (-not (Test-Path (Join-Path $staging 'mux.exe'))) {
             throw "mux-install: $asset has no mux.exe at its top level."
         }

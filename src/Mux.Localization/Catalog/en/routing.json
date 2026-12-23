@@ -7,7 +7,7 @@
   "routing.cmd.none": "No routing profiles yet. Add them to routing.json, or in the web dashboard or the desktop app.",
   "routing.cmd.header": "Routing profiles (active: {0}):",
   "routing.cmd.off": "off",
-  "routing.cmd.profileLine": "{0}{1}",
+  "routing.cmd.profileLine": "{0}{1} (rules: {2})",
   "routing.cmd.ruleLine": "    {0}. {1}: when {2}, use {3}",
   "routing.cmd.catchAll": "every call",
   "routing.cmd.selected": "Routing profile {0} is now active (saved to routing.json); it applies from the next turn.",

@@ -7,7 +7,7 @@
   "routing.cmd.none": "Noch keine Routing-Profile. Legen Sie sie in routing.json, im Web-Dashboard oder in der Desktop-App an.",
   "routing.cmd.header": "Routing-Profile (aktiv: {0}):",
   "routing.cmd.off": "aus",
-  "routing.cmd.profileLine": "{0}{1}",
+  "routing.cmd.profileLine": "{0}{1} (Regeln: {2})",
   "routing.cmd.ruleLine": "    {0}. {1}: wenn {2}, {3} verwenden",
   "routing.cmd.catchAll": "jeder Aufruf",
   "routing.cmd.selected": "Das Routing-Profil {0} ist jetzt aktiv (in routing.json gespeichert); es gilt ab dem nächsten Zug.",

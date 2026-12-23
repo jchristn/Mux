@@ -7,7 +7,7 @@
   "routing.cmd.none": "尚无路由配置。请在 routing.json、网页仪表板或桌面应用中添加。",
   "routing.cmd.header": "路由配置（当前：{0}）：",
   "routing.cmd.off": "关闭",
-  "routing.cmd.profileLine": "{0}{1}",
+  "routing.cmd.profileLine": "{0}{1} (规则: {2})",
   "routing.cmd.ruleLine": "    {0}. {1}：当 {2} 时，使用 {3}",
   "routing.cmd.catchAll": "所有调用",
   "routing.cmd.selected": "路由配置 {0} 已启用（已保存到 routing.json），从下一轮开始生效。",

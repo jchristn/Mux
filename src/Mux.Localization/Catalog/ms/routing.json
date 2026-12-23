@@ -7,7 +7,7 @@
   "routing.cmd.none": "Belum ada profil penghalaan. Tambahkannya dalam routing.json, papan pemuka web atau aplikasi desktop.",
   "routing.cmd.header": "Profil penghalaan (aktif: {0}):",
   "routing.cmd.off": "mati",
-  "routing.cmd.profileLine": "{0}{1}",
+  "routing.cmd.profileLine": "{0}{1} (peraturan: {2})",
   "routing.cmd.ruleLine": "    {0}. {1}: apabila {2}, guna {3}",
   "routing.cmd.catchAll": "setiap panggilan",
   "routing.cmd.selected": "Profil penghalaan {0} kini aktif (disimpan dalam routing.json); ia berkuat kuasa mulai giliran seterusnya.",

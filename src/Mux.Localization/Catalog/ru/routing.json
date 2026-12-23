@@ -7,7 +7,7 @@
   "routing.cmd.none": "Профилей маршрутизации пока нет. Добавьте их в routing.json, в веб-панели или в настольном приложении.",
   "routing.cmd.header": "Профили маршрутизации (активный: {0}):",
   "routing.cmd.off": "выкл.",
-  "routing.cmd.profileLine": "{0}{1}",
+  "routing.cmd.profileLine": "{0}{1} (правила: {2})",
   "routing.cmd.ruleLine": "    {0}. {1}: если {2}, использовать {3}",
   "routing.cmd.catchAll": "любой вызов",
   "routing.cmd.selected": "Профиль маршрутизации {0} активен (сохранён в routing.json); он действует со следующего хода.",

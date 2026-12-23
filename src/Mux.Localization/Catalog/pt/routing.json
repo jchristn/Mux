@@ -7,7 +7,7 @@
   "routing.cmd.none": "Ainda não há perfis de roteamento. Adicione-os em routing.json, no painel web ou no aplicativo desktop.",
   "routing.cmd.header": "Perfis de roteamento (ativo: {0}):",
   "routing.cmd.off": "desligado",
-  "routing.cmd.profileLine": "{0}{1}",
+  "routing.cmd.profileLine": "{0}{1} (regras: {2})",
   "routing.cmd.ruleLine": "    {0}. {1}: quando {2}, usar {3}",
   "routing.cmd.catchAll": "todas as chamadas",
   "routing.cmd.selected": "O perfil de roteamento {0} está ativo (salvo em routing.json); vale a partir do próximo turno.",

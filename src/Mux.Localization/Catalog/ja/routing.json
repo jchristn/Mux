@@ -7,7 +7,7 @@
   "routing.cmd.none": "ルーティングプロファイルはまだありません。routing.json、Web ダッシュボード、またはデスクトップアプリで追加してください。",
   "routing.cmd.header": "ルーティングプロファイル（有効: {0}）:",
   "routing.cmd.off": "オフ",
-  "routing.cmd.profileLine": "{0}{1}",
+  "routing.cmd.profileLine": "{0}{1} (ルール: {2})",
   "routing.cmd.ruleLine": "    {0}. {1}: {2} のとき {3} を使用",
   "routing.cmd.catchAll": "すべての呼び出し",
   "routing.cmd.selected": "ルーティングプロファイル {0} を有効にしました（routing.json に保存）。次のターンから適用されます。",

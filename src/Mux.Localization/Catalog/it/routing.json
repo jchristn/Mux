@@ -7,7 +7,7 @@
   "routing.cmd.none": "Ancora nessun profilo di instradamento. Aggiungili in routing.json, nella dashboard web o nell'app desktop.",
   "routing.cmd.header": "Profili di instradamento (attivo: {0}):",
   "routing.cmd.off": "disattivato",
-  "routing.cmd.profileLine": "{0}{1}",
+  "routing.cmd.profileLine": "{0}{1} (regole: {2})",
   "routing.cmd.ruleLine": "    {0}. {1}: quando {2}, usa {3}",
   "routing.cmd.catchAll": "ogni chiamata",
   "routing.cmd.selected": "Il profilo di instradamento {0} è attivo (salvato in routing.json); vale dal prossimo turno.",

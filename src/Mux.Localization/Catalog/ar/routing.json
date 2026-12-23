@@ -7,7 +7,7 @@
   "routing.cmd.none": "لا توجد ملفات توجيه بعد. أضفها في routing.json أو في لوحة الويب أو في تطبيق سطح المكتب.",
   "routing.cmd.header": "ملفات التوجيه (النشط: {0}):",
   "routing.cmd.off": "متوقف",
-  "routing.cmd.profileLine": "{0}{1}",
+  "routing.cmd.profileLine": "{0}{1} (القواعد: {2})",
   "routing.cmd.ruleLine": "    {0}. {1}: عندما {2}، استخدم {3}",
   "routing.cmd.catchAll": "كل استدعاء",
   "routing.cmd.selected": "ملف التوجيه {0} نشط الآن (محفوظ في routing.json)؛ ويُطبق من الدور التالي.",
