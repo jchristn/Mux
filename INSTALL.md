@@ -39,8 +39,8 @@ Options: `--version <v>` (or `MUX_VERSION`), `--dir <path>` (or `MUX_INSTALL_DIR
 passed as `curl -fsSL https://usemux.ai/install.sh | sh -s -- --version 3.1.0`; `-Version`, `-Dir`, `-DryRun`, and
 `-NoPath` on Windows, or the same environment variables before `irm ... | iex`. Musl-based Linux (Alpine) is not
 supported; the Linux builds need glibc. The scripts are in [scripts/install](scripts/install) and are attached to
-every release, so `https://github.com/jchristn/Mux/releases/latest/download/install.sh` works too. Run the same line
-again to update. To uninstall, delete `~/.local/bin/mux` and `~/.mux/cli` (macOS and Linux) or
+every release, so `https://github.com/jchristn/Mux/releases/latest/download/install.sh` works too. To update, run
+`mux update` (or the same line again); see [Updating](docs/USAGE.md#updating). To uninstall, delete `~/.local/bin/mux` and `~/.mux/cli` (macOS and Linux) or
 `%LOCALAPPDATA%\Programs\mux-cli` and its `PATH` entry (Windows).
 
 ## Which file to download
@@ -175,6 +175,10 @@ sha256sum -c SHA256SUMS --ignore-missing            # Linux
 ```powershell
 (Get-FileHash .\mux-<version>-win-x64-setup.exe -Algorithm SHA256).Hash   # Windows: compare with SHA256SUMS
 ```
+
+`SHA256SUMS.minisig` signs `SHA256SUMS`; check it with
+`minisign -Vm SHA256SUMS -P RWQvSl03wtuNbxtGrEDcrmQURRbmzoxEP1INvNmAD49iZYR7YuU+AS+M` (the key is in
+[SECURITY.md](SECURITY.md#release-signatures)). `mux update` does both checks itself.
 
 ## The command only
 

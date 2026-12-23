@@ -391,23 +391,23 @@ This installs the CLI only. The desktop app and tray agent still come from the n
 
 **Goal.** Curl and portable installs keep themselves current. Each download is checked with a minisign signature on `SHA256SUMS`.
 
-- [ ] Generate a minisign key pair:
+- [ ] Generate a minisign key pair: (cc 2026-12-22: pair made, key id 6F8DDBC2375D4A2F; public key in `UpdateTrust` and SECURITY.md. Open: the owner stores the secret as `MINISIGN_SECRET_KEY`.)
   - The owner keeps the secret key as a repository secret.
   - The public key is built into `Mux.Core` (`ProductLinks`, or a new `UpdateTrust` class) and published in `SECURITY.md`.
-- [ ] `release.yml` signs `SHA256SUMS` to produce `SHA256SUMS.minisig`, which is attached to the release. Any release change waits for the owner's go-ahead.
-- [ ] Add an `UpdateService` in `Mux.Core/Setup`:
+- [x] `release.yml` signs `SHA256SUMS` to produce `SHA256SUMS.minisig`, which is attached to the release. Any release change waits for the owner's go-ahead. (cc 2026-12-22: step added, skips with a warning without the secret, checks the signature against the built-in key; not yet run in a real release.)
+- [x] Add an `UpdateService` in `Mux.Core/Setup`: (cc 2026-12-22; BouncyCastle.Cryptography instead of NSec, which needs a native libsodium)
   - It fetches the latest release metadata and checks the signature with an Ed25519 library. Pick one (for example NSec) and record it in `THIRD_PARTY_NOTICES.md`.
   - It checks the asset hash, extracts to `~/.mux/cli/<version>`, then switches the symlink (or `mux.exe` on Windows, using rename-on-next-start).
-- [ ] Add `mux update [--check] [--version <v>]`.
-- [ ] A daily background check is on by default only for installs made by `install.sh` or `install.ps1`. Turn it off with `autoUpdate: false` or `MUX_NO_UPDATE=1`.
-- [ ] Package-manager and native-installer installs are detected and never replaced. `mux update` prints the right command for them (brew, apt, winget, or the installer).
-- [ ] The desktop app, tray and dashboard show "Update available" and do not install the update themselves.
-- [ ] Add an `UpdateServiceSuite` that covers a good signature, a bad signature, a hash mismatch, package-manager detection, the opt-outs and an offline check that fails without noise.
+- [x] Add `mux update [--check] [--version <v>]`. (cc 2026-12-22; also `--json` with `--check`)
+- [x] A daily background check is on by default only for installs made by `install.sh` or `install.ps1`. Turn it off with `autoUpdate: false` or `MUX_NO_UPDATE=1`. (cc 2026-12-22: the setting is `update.autoCheck`, `auto`/`on`/`off`)
+- [x] Package-manager and native-installer installs are detected and never replaced. `mux update` prints the right command for them (brew, apt, winget, or the installer). (cc 2026-12-22)
+- [x] The desktop app, tray and dashboard show "Update available" and do not install the update themselves. (cc 2026-12-22; plus `GET /v3.0/api/update`)
+- [x] Add an `UpdateServiceSuite` that covers a good signature, a bad signature, a hash mismatch, package-manager detection, the opt-outs and an offline check that fails without noise. (cc 2026-12-22)
 
 **Done when**
 
-- [ ] A curl install of 3.1.0 updates itself to a signed test release from a local `127.0.0.1` feed.
-- [ ] A tampered feed is refused.
+- [ ] A curl install of 3.1.0 updates itself to a signed test release from a local `127.0.0.1` feed. (cc 2026-12-22: covered by `UpdateService/EndToEndUnix` and `CommandUpdatesScriptInstall` on the exact layout install.sh writes; a run with real release binaries waits for a signed release.)
+- [x] A tampered feed is refused. (cc 2026-12-22)
 
 ---
 

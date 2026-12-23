@@ -60,6 +60,7 @@ namespace Mux.Core.Models
         private TelemetrySettings _Telemetry = new TelemetrySettings();
         private ObservabilitySettings _Observability = new ObservabilitySettings();
         private VerifySettings _Verify = new VerifySettings();
+        private UpdateSettings _Update = new UpdateSettings();
         private CloudSettings _Cloud = new CloudSettings();
         private List<Mux.Core.Approvals.Rules.ApprovalRule> _ApprovalRules = new List<Mux.Core.Approvals.Rules.ApprovalRule>();
         private PricingSettings _Pricing = new PricingSettings();
@@ -662,6 +663,16 @@ namespace Mux.Core.Models
         {
             get => _Verify;
             set => _Verify = value ?? new VerifySettings();
+        }
+
+        /// <summary>
+        /// Background update checks (<c>update.autoCheck</c>). Never null; a null value assigns defaults.
+        /// </summary>
+        [JsonPropertyName("update")]
+        public UpdateSettings Update
+        {
+            get => _Update;
+            set => _Update = value ?? new UpdateSettings();
         }
 
         /// <summary>

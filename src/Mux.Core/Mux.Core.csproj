@@ -49,6 +49,9 @@
     <PackageReference Include="PolyPrompt" Version="4.0.0" />
     <PackageReference Include="PrettyId" Version="2.0.2" />
     <PackageReference Include="Voltaic" Version="2.4.0" />
+    <!-- Ed25519 and BLAKE2b for checking minisign signatures on release SHA256SUMS (mux update). Fully managed, so it
+         works on every runtime the release builds without a native library. -->
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.6.2" />
     <!-- SourceLink is bundled in the .NET SDK; PublishRepositoryUrl/EmbedUntrackedSources
          (in Directory.Build.props) drive the source-linked .snupkg with no extra package. -->
   </ItemGroup>

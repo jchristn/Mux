@@ -65,6 +65,17 @@ additive. The work is tracked in [MUX_IMPROVEMENTS_3.md](MUX_IMPROVEMENTS_3.md).
   `GET /v3.0/api/pricing/models` now lists the effective table and adds `origin` and `upstream` to each price. The
   TypeScript SDK has the four new methods. A provider is one class implementing `IPricingProvider` plus one
   registration in `PricingProviderRegistry`.
+- Signed self-update: `mux update` updates a one-line install to the latest release (or `--version <v>`, newer or
+  older), and `mux update --check [--json]` only reports. It installs nothing unless the release's `SHA256SUMS` carries
+  a minisign signature (`SHA256SUMS.minisig`) from the key built into mux, published in SECURITY.md, and the archive
+  matches its signed SHA-256; then it unpacks to `~/.mux/cli/<version>` and switches the `~/.local/bin/mux` link (or
+  swaps the files on Windows), keeping the previous version. Homebrew, apt, dnf, Scoop, Chocolatey, winget, installer,
+  and `dotnet tool` copies are told the command that updates them. A daily check, on by default only for one-line
+  installs, prints one line in the interactive terminal; `update.autoCheck` (`auto`, `on`, `off`) and `MUX_NO_UPDATE=1`
+  control it, and an offline check is silent. The tray agent, desktop app (Help, Check for Updates), and dashboard Home
+  page show "Update available" and link to the release; none of them installs. New route `GET /v3.0/api/update`
+  (`?refresh=true` checks now). The release workflow signs `SHA256SUMS` when the `MINISIGN_SECRET_KEY` secret is set.
+  Ed25519 verification uses the BouncyCastle.Cryptography package (MIT, see THIRD_PARTY_NOTICES.md).
 
 ### Changed
 

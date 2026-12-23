@@ -78,6 +78,9 @@ export const settingsFields = {
   verify_timeoutMs_hint: '検証コマンドが停止されるまで実行できる時間。',
   verify_outputBytes: '保持する検証出力（文字）',
   verify_outputBytes_hint: '検証が失敗したときにモデルに渡す出力の末尾。',
+  update_autoCheck: 'アップデートの確認',
+  update_autoCheck_hint:
+    'mux が 1 日 1 回新しいリリースを探すタイミング: auto（ワンライナーでのインストールのみ）、on、off。MUX_NO_UPDATE=1 で無効になります。mux がインストールするのは mux update を実行したときだけです。',
   context_largeFileMode: '大きなファイル',
   context_largeFileMode_hint: 'ファイルが大きすぎて全体を含められない場合の扱い。',
   context_inlineThresholdBytes: '全体を含めるファイルの最大サイズ（バイト）',

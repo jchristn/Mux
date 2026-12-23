@@ -294,6 +294,7 @@ Example:
   "maxAgentIterations": 256,
   "maxTokenBudget": null,
   "verify": { "command": null, "maxAttempts": 2, "timeoutMs": 600000, "outputBytes": 16384 },
+  "update": { "autoCheck": "auto" },
   "ignoreCertErrors": false,
   "showBoundaryLines": false,
   "colorPalette": "midnight",
@@ -346,6 +347,7 @@ Fields:
 | `maxAgentIterations` | int | default loop guard for tool-using runs; clamped to `1-1024`, defaults to `256`, and overridden by endpoint `maxAgentIterations` when that value is set; `--max-turns` overrides per run |
 | `maxTokenBudget` | int or null | optional ceiling on estimated working-context tokens; when set and exceeded before a model call, the run stops with a `budget_exceeded` error; backend-agnostic (mux's estimate, not provider billing); overridden per run by `--max-token-budget`; `null` (default) disables the cap |
 | `verify` | object | the command mux runs after a run that changed files, with its failures handed back to the model; see [`verify`](#verify) |
+| `update` | object | when mux looks for a new release; see [`update`](#update) |
 | `ignoreCertErrors` | bool | disable TLS certificate validation for mux-owned network requests; default `false` |
 | `showBoundaryLines` | bool | draw dark-grey boundary lines in the interactive shell (above the prompt input, above the queued-messages strip, and left of the sidebar); toggle live with `/borders`; default `false` |
 | `colorPalette` | string or omitted | the color palette every surface renders with: a built-in id (`mux`, `mux-light`, `midnight`, `ocean`, `aurora`, `forest`, `ember`, `rosewood`, `lavender`, `graphite`, `glacier`, `sandstone`, `meadow`, `high-contrast`), a custom palette id, or `system` (follow the OS light/dark setting; the terminal reads it as `mux`). Omitted until a palette is chosen, in which case the terminal uses `tuiTheme`, the desktop app its own theme mode, and the web dashboard its light/dark toggle. See [Color palettes](#color-palettes) |
@@ -570,6 +572,19 @@ Use `/search add`, `/search edit`, `/search show`, and `/search remove`/`delete`
 The command is your own configuration, so it runs without an approval prompt. It never runs in plan mode or under
 `--sandbox read-only`, and subagent runs do not inherit it. See [Verify after changes](USAGE.md#verify-after-changes).
 
+### `update`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `autoCheck` | string | When mux looks for a new release, at most once a day: `auto` (default; only copies installed by the one-line installer), `on` (every copy), or `off`. Unknown values read as `auto`. `MUX_NO_UPDATE=1` turns it off whatever this says. |
+
+The check asks the release feed for the latest version and records the answer in `update-check.json` in the config
+directory; the terminal, tray agent, desktop app, and dashboard (`GET /v3.0/api/update`) all read that one record. A
+failed check (offline, a timeout) is silent and keeps the last good answer. Nothing installs by itself: `mux update`
+installs, and only for copies made by the one-line installer, after checking the release's minisign signature
+(SECURITY.md) and the archive's SHA-256. Copies from Homebrew, apt, dnf, Scoop, Chocolatey, winget, the installers,
+or `dotnet tool` are told the command that updates them. See [Updating](USAGE.md#updating).
+
 ### Color palettes
 
 Every surface (terminal, desktop app, web dashboard, and VS Code when `mux.colorPalette` is `mux`) renders
@@ -657,6 +672,8 @@ Resolution priority:
 | `MUX_CLOUD_ENABLED` | turn the Mux Cloud connection on or off (`cloud.enabled`) |
 | `MUX_CLOUD_SERVER_URL` | Mux Cloud server URL (`cloud.serverUrl`) |
 | `MUX_CLOUD_ALLOW_REMOTE_TOOL_APPROVAL` | allow or refuse tool approvals from Mux Cloud (`cloud.allowRemoteToolApproval`) |
+| `MUX_NO_UPDATE` | set to `1`, `true`, or `yes` to turn off the daily update check (overrides `update.autoCheck`); `mux update` still works when run by hand |
+| `MUX_UPDATE_BASE_URL` | the release feed `mux update` and the update check use, in the GitHub release layout (default `https://github.com/jchristn/Mux/releases`, or the one the installer recorded); for mirrors and tests |
 
 Config values may reference environment variables using `${VAR_NAME}`, `%VAR_NAME%`, `$VAR_NAME`, or `$env:VAR_NAME`. The interactive endpoint wizard accepts the same forms and writes stored references as `${VAR_NAME}`. If both `--config-dir` and `MUX_CONFIG_DIR` are present, the CLI flag wins.
 

@@ -27,6 +27,7 @@ export const systemSettings = {
     groupSkills: 'Kemahiran',
     groupProcesses: 'Proses latar belakang',
     groupVerify: 'Arahan pengesahan',
+    groupUpdate: 'Kemas kini',
     groupOther: 'Lain-lain',
     cloudConnection: 'Tetapan sambungan',
     fields: settingsFields,

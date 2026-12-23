@@ -45,9 +45,18 @@ const GENERAL_GROUPS: Record<string, string[]> = {
   ],
   processes: ['backgroundProcessMaxConcurrent', 'backgroundProcessOutputBytes'],
   verify: ['verify.command', 'verify.maxAttempts', 'verify.timeoutMs', 'verify.outputBytes'],
+  update: ['update.autoCheck'],
 };
 
-export const GENERAL_GROUP_ORDER = ['runs', 'verify', 'conversation', 'skills', 'processes', 'other'] as const;
+export const GENERAL_GROUP_ORDER = [
+  'runs',
+  'verify',
+  'conversation',
+  'skills',
+  'processes',
+  'update',
+  'other',
+] as const;
 
 /** Catalog keys of the General groups' titles. */
 export const GROUP_TITLES: Record<string, string> = {
@@ -56,6 +65,7 @@ export const GROUP_TITLES: Record<string, string> = {
   skills: 'settings.groupSkills',
   processes: 'settings.groupProcesses',
   verify: 'settings.groupVerify',
+  update: 'settings.groupUpdate',
   other: 'settings.groupOther',
 };
 

@@ -26,6 +26,7 @@ export const systemSettings = {
     groupSkills: 'المهارات',
     groupProcesses: 'عمليات الخلفية',
     groupVerify: 'أمر التحقق',
+    groupUpdate: 'التحديثات',
     groupOther: 'أخرى',
     cloudConnection: 'إعدادات الاتصال',
     fields: settingsFields,

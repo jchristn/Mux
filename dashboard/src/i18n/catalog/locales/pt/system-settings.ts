@@ -27,6 +27,7 @@ export const systemSettings = {
     groupSkills: 'Skills',
     groupProcesses: 'Processos em segundo plano',
     groupVerify: 'Comando de verificação',
+    groupUpdate: 'Atualizações',
     groupOther: 'Outros',
     cloudConnection: 'Configurações de conexão',
     fields: settingsFields,

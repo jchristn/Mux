@@ -4,6 +4,7 @@ namespace Mux.Core.Startup
     using System.Collections.Generic;
     using Mux.Core.Cloud;
     using Mux.Core.Settings;
+    using Mux.Core.Setup;
 
     /// <summary>
     /// The tray agent's menus and the text they show, independent of the UI toolkit so they can be tested without one.
@@ -29,8 +30,23 @@ namespace Mux.Core.Startup
         /// <returns>The top-level entries. Never null.</returns>
         public static List<TrayMenuEntry> Tray(string? serverBaseUrl, CloudStatus? cloud)
         {
+            return Tray(serverBaseUrl, cloud, null);
+        }
+
+        /// <summary>
+        /// The tray menu, with an "Update available" item under the version line when <paramref name="update"/> found
+        /// a newer release. The item opens the release page; the tray never installs.
+        /// </summary>
+        /// <param name="serverBaseUrl">The local server's base URL, or null or blank when it is not running.</param>
+        /// <param name="cloud">The Mux Cloud status, or null when the tunnel host is off.</param>
+        /// <param name="update">The last update check, or null when none was made.</param>
+        /// <returns>The top-level entries. Never null.</returns>
+        public static List<TrayMenuEntry> Tray(string? serverBaseUrl, CloudStatus? cloud, UpdateCheckResult? update)
+        {
             List<TrayMenuEntry> menu = new List<TrayMenuEntry>();
             menu.Add(TrayMenuEntry.Label(VersionLine()));
+            string? updateLine = UpdateLine(update);
+            if (updateLine != null) menu.Add(TrayMenuEntry.Item(updateLine, TrayCommandEnum.OpenUrl, update!.ReleaseUrl ?? ReleaseFeed.DefaultBaseUrl + "/latest"));
             menu.Add(TrayMenuEntry.Label(ServerLine(serverBaseUrl)));
             menu.Add(TrayMenuEntry.Separator());
             menu.AddRange(Launchers());
@@ -77,6 +93,17 @@ namespace Mux.Core.Startup
                 TrayMenuEntry.Item("Open Data Folder", TrayCommandEnum.OpenDataFolder),
                 TrayMenuEntry.Item("Open Agent Log", TrayCommandEnum.OpenAgentLog)
             });
+        }
+
+        /// <summary>
+        /// The tray's update item, for example <c>Update available: Mux 3.1.1…</c>, or null when there is no newer release.
+        /// </summary>
+        /// <param name="update">The last update check, or null.</param>
+        /// <returns>The item text, or null.</returns>
+        public static string? UpdateLine(UpdateCheckResult? update)
+        {
+            if (update == null || !update.UpdateAvailable || string.IsNullOrEmpty(update.LatestVersion)) return null;
+            return "Update available: " + ProductName + " " + update.LatestVersion + "…";
         }
 
         /// <summary>

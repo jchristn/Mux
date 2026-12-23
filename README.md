@@ -156,7 +156,9 @@ The script picks the archive for your machine from the latest release, checks it
 `sh -s -- --version 3.1.0` or `$env:MUX_VERSION = '3.1.0'`, and preview with `--dry-run` / `-DryRun`. Read the scripts
 first if you like: [install.sh](scripts/install/install.sh) and [install.ps1](scripts/install/install.ps1); every
 release also attaches them, at `https://github.com/jchristn/Mux/releases/latest/download/install.sh` and `install.ps1`.
-For the desktop app and tray agent, use an installer below.
+Update later with `mux update`: it installs a new release only after checking its signed `SHA256SUMS` (see
+[SECURITY.md](SECURITY.md#release-signatures)), and `mux update --check` only reports. For the desktop app and tray
+agent, use an installer below.
 
 ### Download an installer
 

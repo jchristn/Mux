@@ -412,6 +412,7 @@ namespace Mux.Server
             new TrustRoutes(apiKey, () => chat.SkillsRuntime).Register(routes);
             new SearchProviderRoutes().Register(routes);
             new CloudRoutes(apiKey, this).Register(routes);
+            new UpdateRoutes().Register(routes);
             new CheckpointRoutes(apiKey, _Checkpoints).Register(routes);
             new SettingsRoutes(apiKey, _Admin).Register(routes);
             new ApprovalRulesRoutes(_Admin).Register(routes);

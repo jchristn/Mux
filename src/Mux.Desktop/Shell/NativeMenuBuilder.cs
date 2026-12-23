@@ -83,6 +83,7 @@ namespace Mux.Desktop.Shell
                 NativeMenuFactory.Item(_Shell.L("menu.reportIssue"), () => BrowserLauncher.OpenUrl(ProductLinks.NewIssueUrl)),
                 NativeMenuFactory.Item(_Shell.L("menu.discord"), () => BrowserLauncher.OpenUrl(ProductLinks.DiscordUrl)),
                 null,
+                NativeMenuFactory.Item(_Shell.L("menu.checkUpdates"), _Shell.WindowLauncher.CheckForUpdates),
                 NativeMenuFactory.Item(_Shell.L("menu.about"), _Shell.WindowLauncher.OpenAboutWindow)));
             NativeMenu.SetMenu(_Shell, bar);
         }

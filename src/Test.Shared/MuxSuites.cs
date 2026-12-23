@@ -383,6 +383,8 @@ namespace Test.Shared
 
                     // Retry and rewind: /retry, /undo --conversation, session_rewound, and the retry endpoint.
                     RetryRewindSuite.Create(),
+                    // Signed self-update: minisign verification, install detection, the daily check, and mux update.
+                    UpdateServiceSuite.Create(),
 
                     // Usage telemetry: SQLite store schema, inserts, retention, and concurrent writers.
                     UsageStoreSuite.Create(),

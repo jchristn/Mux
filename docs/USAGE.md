@@ -408,6 +408,28 @@ dashboard's Settings page; `mux print --verify "<command>"` sets it for one run 
   chat, and the VS Code chat; `verify_started` and `verify_completed` events in JSONL, WebSocket, and SSE.
 - Stop hooks run after verify passes or gives up.
 
+### Updating
+
+`mux update` brings the command up to date; `mux update --check` only reports (add `--json` for the details), and
+`mux update --version 3.1.0` installs that release, newer or older.
+
+- **One-line installs** (`curl ... | sh`, `irm ... | iex`) update themselves. mux downloads the release's
+  `SHA256SUMS` and `SHA256SUMS.minisig`, refuses the release unless the signature verifies against the key built into
+  mux ([SECURITY.md](../SECURITY.md#release-signatures)) and the archive matches its signed SHA-256, unpacks it to
+  `~/.mux/cli/<version>`, and switches `~/.local/bin/mux` to it (on Windows it swaps the files in
+  `%LOCALAPPDATA%\Programs\mux-cli`, moving the running ones aside). It keeps the previous version for a rollback
+  and changes nothing when any step fails.
+- **Everything else** is told how it updates: `brew upgrade mux`, `sudo apt install --only-upgrade mux`,
+  `sudo dnf upgrade mux`, `scoop update mux`, `choco upgrade mux`, `winget upgrade jchristn.mux`,
+  `dotnet tool update -g Mux.Cli`, or a download link for the installers and the macOS app.
+- **A daily check** looks for a new release, by default only on one-line installs, and the interactive terminal
+  prints one line when there is one. Set `update.autoCheck` to `on` or `off` in settings
+  ([CONFIG.md](CONFIG.md#update)), or set `MUX_NO_UPDATE=1`. A failed check (offline) is silent.
+- The tray agent, desktop app (Help, Check for Updates, or the command palette), and dashboard Home page show
+  "Update available" with a link to the release. They never install. The dashboard reads `GET /v3.0/api/update`.
+
+Exit codes: `0` done (or nothing to do), `1` the check or install failed, `2` a usage error.
+
 ### Questions from the model
 
 When a decision is genuinely yours, the model can ask with the `ask_user` tool: a question with 2 to 4 options, and

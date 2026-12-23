@@ -1208,6 +1208,14 @@
     "hasQuery": false
   },
   {
+    "operationId": "getUpdate",
+    "method": "GET",
+    "path": "/v3.0/api/update",
+    "group": "health",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
     "operationId": "getUsageBreakdown",
     "method": "GET",
     "path": "/v3.0/api/usage/breakdown",

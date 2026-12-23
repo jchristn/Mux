@@ -209,7 +209,7 @@ The applicability of the authentication requirements to a single-user local serv
 | Section | Operations |
 | --- | --- |
 | [API documents](#api-documents) | `GET /openapi.json`, `GET /swagger` |
-| [Health](#health) | `GET /v3.0/api/health` |
+| [Health](#health) | `GET /v3.0/api/health`, `GET /v3.0/api/update` |
 | [Sign-in and tickets](#sign-in-and-tickets) | `GET /v3.0/api/session`, `POST /v3.0/api/session`, `DELETE /v3.0/api/session`, `POST /v3.0/api/bootstrap-codes`, `POST /v3.0/api/ws-tickets`, `GET /v3.0/api/auth/context` |
 | [Overview](#overview) | `GET /v3.0/api/overview` |
 | [Endpoints](#endpoints) | `GET /v3.0/api/endpoints`, `POST /v3.0/api/endpoints`, `GET /v3.0/api/endpoints/export`, `POST /v3.0/api/endpoints/export/unmasked`, `POST /v3.0/api/endpoints/import`, `GET /v3.0/api/endpoints/{id}`, `PATCH /v3.0/api/endpoints/{id}`, `DELETE /v3.0/api/endpoints/{id}`, `POST /v3.0/api/endpoints/{id}/rename`, `POST /v3.0/api/endpoints/{id}/default`, `POST /v3.0/api/endpoints/{id}/duplicate`, `POST /v3.0/api/endpoints/{id}/load`, `GET /v3.0/api/endpoints/{id}/models` |
@@ -295,7 +295,7 @@ curl "http://127.0.0.1:8710/swagger"
 
 ## Health
 
-The one anonymous API route. Health checks, the tray agent, the VS Code extension, and `scripts/smoke-serve.sh` poll it. `apiVersion` is the REST API major version (`3`), and `features` lists optional capabilities a client can test for: `ws-tickets`, `config-records`, `endpoint-revisions`, and `endpoint-export`.
+Liveness and update status. `GET /v3.0/api/health` is the one anonymous API route: health checks, the tray agent, the VS Code extension, and `scripts/smoke-serve.sh` poll it. `apiVersion` is the REST API major version (`3`), and `features` lists optional capabilities a client can test for: `ws-tickets`, `config-records`, `endpoint-revisions`, and `endpoint-export`.
 
 ### `GET /v3.0/api/health`
 
@@ -330,6 +330,46 @@ Example:
 
 ```bash
 curl "http://127.0.0.1:8710/v3.0/api/health"
+```
+
+### `GET /v3.0/api/update`
+
+**Update status.** Reports whether a newer mux release is available: the running and latest versions, the release page, how this copy was installed, and the command that updates it. It never installs. A plain call answers from the last check (no network) and starts the daily background check when `update.autoCheck` allows; `refresh=true` checks the release feed now. A failed check is reported in `error` with status 200.
+
+Operation id: `getUpdate`. Authentication: required.
+
+| Parameter | In | Type | Description |
+| --- | --- | --- | --- |
+| `refresh` | query | boolean | `true` checks the release feed now instead of answering from the last check. |
+
+Response `200` (UpdateCheckResult, `application/json`): Success.
+
+```json
+{
+  "currentVersion": "3.1.0",
+  "latestVersion": "3.1.1",
+  "updateAvailable": true,
+  "checkedUtc": "2026-12-22T09:00:00Z",
+  "releaseUrl": "https://github.com/jchristn/Mux/releases/tag/v3.1.1",
+  "error": null,
+  "installMethod": "install-script",
+  "canSelfUpdate": true,
+  "updateCommand": "mux update"
+}
+```
+
+`installMethod` is one of `install-script`, `homebrew`, `homebrew-cask`, `apt`, `dnf`, `scoop`, `chocolatey`, `windows-installer`, `mac-app`, `appimage`, `dotnet-tool`, `development`, or `unknown`. Only `install-script` copies update themselves (`canSelfUpdate`), with `mux update`, which checks the release's minisign signature (see SECURITY.md) and the archive's SHA-256. Other copies show `updateCommand` (for example `brew upgrade mux`), or a download from `releaseUrl` when it is null.
+
+| Status | Code | When |
+| --- | --- | --- |
+| 200 |  | Success, including a failed check (see `error`). |
+| 401 | `Unauthorized` | Not authenticated. |
+
+Example:
+
+```bash
+curl "http://127.0.0.1:8710/v3.0/api/update?refresh=true" \
+  -H "Authorization: Bearer $MUX_KEY"
 ```
 
 ## Sign-in and tickets

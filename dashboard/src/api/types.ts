@@ -90,6 +90,7 @@ export type {
   SkillPackResultDto,
   SkillPackSkillDto,
   SubagentDto,
+  UpdateCheckResult,
   UsageDistribution,
   UsageErrorCount,
   UsageEventRow,

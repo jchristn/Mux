@@ -79,6 +79,18 @@ describe('settings model', () => {
     expect(en.settings.groupVerify).toBe('Verify command');
   });
 
+  it('puts update.autoCheck in its own Updates group, before Other, labeled', () => {
+    const update = field('update.autoCheck', { value: 'auto', allowedValues: ['auto', 'on', 'off'] });
+    expect(tabOf(update)).toBe('general');
+    const groups = groupsFor([...FIELDS, update], 'general');
+    expect(groups.map((g) => g.group)).toEqual(['runs', 'conversation', 'update', 'other']);
+    expect(groups[2].fields.map((f) => f.path)).toEqual(['update.autoCheck']);
+    const fields = en.settings.fields as Record<string, string>;
+    expect(fields[labelKey(update.path).replace('settings.fields.', '')]).toBe('Check for updates');
+    expect(fields[hintKey(update.path).replace('settings.fields.', '')]).toContain('MUX_NO_UPDATE');
+    expect(en.settings.groupUpdate).toBe('Updates');
+  });
+
   it('leaves the remote approval switch out of the Mux Cloud grid', () => {
     expect(groupsFor(FIELDS, 'cloud')[0].fields.map((f) => f.path)).toEqual(['cloud.heartbeatSeconds']);
     expect(groupsFor(FIELDS, 'search')).toEqual([]);
