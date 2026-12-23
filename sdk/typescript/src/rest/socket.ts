@@ -50,6 +50,9 @@ type Handler = (event: SocketEvent) => void;
 /** Events kept for the async iterator before the oldest is dropped (the server's own per-subscriber bound). */
 const MAX_QUEUED = 1024;
 
+/** A decision for {@link MuxSocket.approve}, as the server's `approve` action accepts it. */
+export type ApprovalDecision = "y" | "always" | "always-tool" | "always-pattern" | `always-pattern:${string}` | "n";
+
 /**
  * A connection to `/v3.0/ws`: server frames arrive as typed events (run envelopes, `sessions_changed`,
  * `transcript_changed`, `endpoints_changed`, `config_changed`, `error`), and the client frames are methods. Open one
@@ -155,8 +158,12 @@ export class MuxSocket {
     this.send({ action: "subscribe", sessionId });
   }
 
-  /** Answer a tool approval: `y` approves once, `always` approves and remembers, anything else denies. */
-  approve(runId: string | undefined, toolCallId: string, decision: "y" | "always" | "n"): void {
+  /**
+   * Answer a tool approval: `y` approves once, `always` approves for the session, `always-tool` approves and saves an
+   * allow rule for the tool, `always-pattern` (or `always-pattern:<glob>`) approves and saves an allow rule for the
+   * frame's suggested pattern (or the glob given), and `n` denies.
+   */
+  approve(runId: string | undefined, toolCallId: string, decision: ApprovalDecision): void {
     this.send({ action: "approve", runId, toolCallId, decision });
   }
 
