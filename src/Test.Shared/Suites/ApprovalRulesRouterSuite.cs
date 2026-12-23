@@ -33,7 +33,7 @@ namespace Test.Shared.Suites
             {
                 new TestCaseDescriptor(SuiteId, "AllowRuleSkipsPrompt", "Ask policy: an allow rule approves without a prompt; other calls still prompt", async (CancellationToken ct) =>
                 {
-                    Counter prompts = new Counter();
+                    ApprovalRulesCounter prompts = new ApprovalRulesCounter();
                     ApprovalRouter router = Router(ApprovalPolicyEnum.Ask, new ApprovalRule("run_process", "dotnet test *", ApprovalRuleActionEnum.Allow));
                     ApprovalRequest allowed = Request("run_process", "dotnet test a.csproj");
                     MuxAssert.IsTrue(await router.RequestApprovalAsync(allowed, Escalate(ApprovalDecision.Denied, prompts), ct).ConfigureAwait(false), "allowed");
@@ -46,7 +46,7 @@ namespace Test.Shared.Suites
 
                 new TestCaseDescriptor(SuiteId, "DenyRuleRefusesWithMessage", "Ask policy: a deny rule refuses without a prompt and names the rule", async (CancellationToken ct) =>
                 {
-                    Counter prompts = new Counter();
+                    ApprovalRulesCounter prompts = new ApprovalRulesCounter();
                     ApprovalRouter router = Router(ApprovalPolicyEnum.Ask, new ApprovalRule("run_process", "git push*", ApprovalRuleActionEnum.Deny) { Description = "push from the terminal" });
                     ApprovalRequest request = Request("run_process", "git push origin main");
                     MuxAssert.IsFalse(await router.RequestApprovalAsync(request, Escalate(ApprovalDecision.Approved, prompts), ct).ConfigureAwait(false), "denied");
@@ -57,7 +57,7 @@ namespace Test.Shared.Suites
 
                 new TestCaseDescriptor(SuiteId, "AskRuleOverridesAutoSafeAndSessionGrant", "An ask rule prompts even for read-only tools under AutoSafe and after an always answer", async (CancellationToken ct) =>
                 {
-                    Counter prompts = new Counter();
+                    ApprovalRulesCounter prompts = new ApprovalRulesCounter();
                     ApprovalRouter router = Router(ApprovalPolicyEnum.AutoSafe, new ApprovalRule("read_file", ".env*", ApprovalRuleActionEnum.Ask));
                     MuxAssert.IsTrue(await router.RequestApprovalAsync(Request("read_file", "src/a.cs", ToolMutationKind.ReadOnly), Escalate(ApprovalDecision.Denied, prompts), ct).ConfigureAwait(false), "ordinary read auto-approved");
                     MuxAssert.AreEqual(0, prompts.Value, "no prompt for an ordinary read");
@@ -69,7 +69,7 @@ namespace Test.Shared.Suites
 
                 new TestCaseDescriptor(SuiteId, "AutoApproveHonorsOnlyHardDeny", "AutoApprove: a soft deny does not apply, a hard deny does", async (CancellationToken ct) =>
                 {
-                    Counter prompts = new Counter();
+                    ApprovalRulesCounter prompts = new ApprovalRulesCounter();
                     ApprovalRouter router = Router(ApprovalPolicyEnum.AutoApprove,
                         new ApprovalRule("run_process", "git push*", ApprovalRuleActionEnum.Deny),
                         new ApprovalRule("run_process", "rm -rf *", ApprovalRuleActionEnum.Deny, true));
@@ -82,7 +82,7 @@ namespace Test.Shared.Suites
 
                 new TestCaseDescriptor(SuiteId, "DenyPolicyAllowList", "Deny policy: allow rules form a safe list for headless runs; everything else is refused", async (CancellationToken ct) =>
                 {
-                    Counter prompts = new Counter();
+                    ApprovalRulesCounter prompts = new ApprovalRulesCounter();
                     ApprovalRouter router = Router(ApprovalPolicyEnum.Deny, new ApprovalRule("run_process", "dotnet build*", ApprovalRuleActionEnum.Allow));
                     MuxAssert.IsTrue(await router.RequestApprovalAsync(Request("run_process", "dotnet build"), Escalate(ApprovalDecision.Denied, prompts), ct).ConfigureAwait(false), "allowed under Deny");
                     ApprovalRequest other = Request("run_process", "curl evil");
@@ -93,9 +93,9 @@ namespace Test.Shared.Suites
 
                 new TestCaseDescriptor(SuiteId, "SavedToolAnswerPersists", "Answering always-tool saves an allow rule for the tool and applies it at once", async (CancellationToken ct) =>
                 {
-                    RecordingPersister persister = new RecordingPersister();
+                    RecordingApprovalRulePersister persister = new RecordingApprovalRulePersister();
                     ApprovalRouter router = new ApprovalRouter(ApprovalPolicyEnum.Ask, null, new ApprovalRuleSet(), Path.GetTempPath(), persister);
-                    Counter prompts = new Counter();
+                    ApprovalRulesCounter prompts = new ApprovalRulesCounter();
                     ApprovalRequest first = Request("write_file", "a.txt");
                     MuxAssert.IsTrue(await router.RequestApprovalAsync(first, Escalate(ApprovalDecision.AlwaysToolSaved, prompts), ct).ConfigureAwait(false), "approved");
                     MuxAssert.AreEqual(1, persister.Saved.Count, "persisted");
@@ -109,9 +109,9 @@ namespace Test.Shared.Suites
 
                 new TestCaseDescriptor(SuiteId, "SavedPatternAnswerPersists", "Answering always-pattern saves the chosen or suggested pattern", async (CancellationToken ct) =>
                 {
-                    RecordingPersister persister = new RecordingPersister();
+                    RecordingApprovalRulePersister persister = new RecordingApprovalRulePersister();
                     ApprovalRouter router = new ApprovalRouter(ApprovalPolicyEnum.Ask, null, new ApprovalRuleSet(), Path.GetTempPath(), persister);
-                    Counter prompts = new Counter();
+                    ApprovalRulesCounter prompts = new ApprovalRulesCounter();
                     ApprovalRequest suggested = Request("run_process", "npm run build");
                     MuxAssert.IsTrue(await router.RequestApprovalAsync(suggested, Escalate(ApprovalDecision.AlwaysPatternSaved, prompts), ct).ConfigureAwait(false), "approved");
                     MuxAssert.AreEqual("npm run *", suggested.SuggestedPattern, "suggested");
@@ -127,10 +127,10 @@ namespace Test.Shared.Suites
 
                 new TestCaseDescriptor(SuiteId, "SavedPatternWithoutPatternApprovesOnce", "always-pattern with no pattern to save approves once and never saves an allow-all rule", async (CancellationToken ct) =>
                 {
-                    RecordingPersister persister = new RecordingPersister();
+                    RecordingApprovalRulePersister persister = new RecordingApprovalRulePersister();
                     ApprovalRouter router = new ApprovalRouter(ApprovalPolicyEnum.Ask, null, new ApprovalRuleSet(), Path.GetTempPath(), persister);
                     ApprovalRequest request = Request("github.create_issue", "{\"a\":1}");
-                    MuxAssert.IsTrue(await router.RequestApprovalAsync(request, Escalate(ApprovalDecision.AlwaysPatternSaved, new Counter()), ct).ConfigureAwait(false), "approved once");
+                    MuxAssert.IsTrue(await router.RequestApprovalAsync(request, Escalate(ApprovalDecision.AlwaysPatternSaved, new ApprovalRulesCounter()), ct).ConfigureAwait(false), "approved once");
                     MuxAssert.AreEqual(0, persister.Saved.Count, "nothing saved");
                     MuxAssert.AreEqual(0, router.Rules.Count, "no live rule");
                     MuxAssert.IsNotNull(request.SaveError, "the reason is reported");
@@ -138,15 +138,15 @@ namespace Test.Shared.Suites
 
                 new TestCaseDescriptor(SuiteId, "PersistFailureStillApproves", "A failing save approves the call and reports the error; a bad pattern is not saved", async (CancellationToken ct) =>
                 {
-                    RecordingPersister failing = new RecordingPersister { Fail = true };
+                    RecordingApprovalRulePersister failing = new RecordingApprovalRulePersister { Fail = true };
                     ApprovalRouter router = new ApprovalRouter(ApprovalPolicyEnum.Ask, null, new ApprovalRuleSet(), Path.GetTempPath(), failing);
                     ApprovalRequest request = Request("write_file", "a.txt");
-                    MuxAssert.IsTrue(await router.RequestApprovalAsync(request, Escalate(ApprovalDecision.AlwaysToolSaved, new Counter()), ct).ConfigureAwait(false), "approved");
+                    MuxAssert.IsTrue(await router.RequestApprovalAsync(request, Escalate(ApprovalDecision.AlwaysToolSaved, new ApprovalRulesCounter()), ct).ConfigureAwait(false), "approved");
                     MuxAssert.Contains("Could not save", request.SaveError, "error reported");
 
                     ApprovalRequest bad = Request("run_process", "ls");
                     Func<ApprovalRequest, CancellationToken, Task<ApprovalDecision>> answer = (ApprovalRequest r, CancellationToken token) => Task.FromResult(ApprovalResponseParser.Apply("always-pattern:a\u0001b", r));
-                    RecordingPersister ok = new RecordingPersister();
+                    RecordingApprovalRulePersister ok = new RecordingApprovalRulePersister();
                     ApprovalRouter second = new ApprovalRouter(ApprovalPolicyEnum.Ask, null, new ApprovalRuleSet(), Path.GetTempPath(), ok);
                     MuxAssert.IsTrue(await second.RequestApprovalAsync(bad, answer, ct).ConfigureAwait(false), "approved once");
                     MuxAssert.AreEqual(0, ok.Saved.Count, "invalid pattern not saved");
@@ -200,7 +200,7 @@ namespace Test.Shared.Suites
                         MuxAssert.IsNotNull(error, "denied");
                         MuxAssert.Contains("denied by approval rule #1", error!.Message, "rule named in the denial");
 
-                        RecordingPersister persister = new RecordingPersister();
+                        RecordingApprovalRulePersister persister = new RecordingApprovalRulePersister();
                         List<AgentEvent> saved = await RunOneToolAsync(tempDir, new ApprovalRuleSet(), persister, "always-pattern", ct).ConfigureAwait(false);
                         ToolCallApprovedEvent? approved = saved.OfType<ToolCallApprovedEvent>().FirstOrDefault();
                         MuxAssert.IsNotNull(approved, "approved event");
@@ -261,32 +261,13 @@ namespace Test.Shared.Suites
             };
         }
 
-        private static Func<ApprovalRequest, CancellationToken, Task<ApprovalDecision>> Escalate(ApprovalDecision decision, Counter counter)
+        private static Func<ApprovalRequest, CancellationToken, Task<ApprovalDecision>> Escalate(ApprovalDecision decision, ApprovalRulesCounter counter)
         {
             return (ApprovalRequest request, CancellationToken token) =>
             {
                 counter.Value++;
                 return Task.FromResult(decision);
             };
-        }
-
-        private sealed class Counter
-        {
-            public int Value { get; set; }
-        }
-
-        private sealed class RecordingPersister : IApprovalRulePersister
-        {
-            public List<ApprovalRule> Saved { get; } = new List<ApprovalRule>();
-
-            public bool Fail { get; set; }
-
-            public Task<bool> PersistAsync(ApprovalRule rule, CancellationToken token)
-            {
-                if (Fail) throw new IOException("disk full");
-                Saved.Add(rule.Clone());
-                return Task.FromResult(true);
-            }
         }
     }
 }

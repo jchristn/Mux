@@ -359,22 +359,6 @@ namespace Mux.Core.Checkpoints
             return new GitResult(process.ExitCode, stdout.ToString(), stderr.ToString());
         }
 
-        private readonly struct GitResult
-        {
-            public GitResult(int exitCode, string stdOut, string stdErr)
-            {
-                ExitCode = exitCode;
-                StdOut = stdOut ?? string.Empty;
-                StdErr = stdErr ?? string.Empty;
-            }
-
-            public int ExitCode { get; }
-
-            public string StdOut { get; }
-
-            public string StdErr { get; }
-        }
-
         #endregion
     }
 }

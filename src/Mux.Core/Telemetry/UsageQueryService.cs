@@ -537,7 +537,7 @@ namespace Mux.Core.Telemetry
             {
                 foreach (SessionTag tag in entry.Tags)
                 {
-                    string key = tag.Key + " " + tag.Value;
+                    string key = tag.Key + "\0" + tag.Value;
                     if (!distinct.ContainsKey(key))
                     {
                         distinct[key] = new SessionTag(tag.Key, tag.Value);

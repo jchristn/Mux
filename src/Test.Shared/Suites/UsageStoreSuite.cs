@@ -114,8 +114,8 @@ VALUES (500, 'primary', 'legacy', 'OpenAiCompatible', 'old-model', 7, 9);";
                         pricing.Models["beta"] = new ModelPricing(3, 0, 4);
                         UsageQueryService query = new UsageQueryService(store, () => pricing);
                         UsageFilter filter = new UsageFilter { FromUnixMs = 1000, ToUnixMs = 3999 };
-                        var models = await query.GetModelTimeseriesAsync(filter, 1000, ct);
-                        var totals = await query.GetTimeseriesAsync(filter, 1000, ct);
+                        Dictionary<string, List<UsageBucket>> models = await query.GetModelTimeseriesAsync(filter, 1000, ct);
+                        List<UsageBucket> totals = await query.GetTimeseriesAsync(filter, 1000, ct);
                         MuxAssert.AreEqual(2, models.Count, "both models");
                         MuxAssert.IsTrue(models["alpha"][0].Metrics.CostUsd > 0, "priced model has cost");
                         MuxAssert.AreEqual(3, models["alpha"].Count, "dense buckets");
@@ -129,7 +129,7 @@ VALUES (500, 'primary', 'legacy', 'OpenAiCompatible', 'old-model', 7, 9);";
                         }
                         MuxAssert.AreEqual(0L, models["beta"][1].Metrics.Calls, "empty bucket stays empty");
                         filter.EndpointName = "anthropic-endpoint";
-                        var filtered = await query.GetModelTimeseriesAsync(filter, 1000, ct);
+                        Dictionary<string, List<UsageBucket>> filtered = await query.GetModelTimeseriesAsync(filter, 1000, ct);
                         MuxAssert.AreEqual(1, filtered.Count, "endpoint filter");
                         MuxAssert.AreEqual(1L, filtered["alpha"][0].Metrics.Calls, "matching call only");
                     }),

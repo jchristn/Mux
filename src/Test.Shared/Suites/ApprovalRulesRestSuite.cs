@@ -154,12 +154,12 @@ namespace Test.Shared.Suites
                     using ScriptedToolCallLlm llm = ScriptedToolCallLlm.Start();
                     await WithHubAsync(llm, async (MuxServer server, int port, string configDir, string workDir) =>
                     {
-                        StreamResult plain = await StreamAsync(port, workDir, false, "y", ct).ConfigureAwait(false);
+                        ApprovalRulesStreamResult plain = await StreamAsync(port, workDir, false, "y", ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(1, plain.Approvals, "prompted by the policy");
                         MuxAssert.IsNull(plain.MatchedRule, "no rule asked");
 
                         await new ApprovalRuleStore(configDir).SaveAsync(new List<ApprovalRule?> { new ApprovalRule("run_process", "echo *", ApprovalRuleActionEnum.Ask) { Description = "check echoes" } }, ct).ConfigureAwait(false);
-                        StreamResult asked = await StreamAsync(port, workDir, false, "y", ct).ConfigureAwait(false);
+                        ApprovalRulesStreamResult asked = await StreamAsync(port, workDir, false, "y", ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(1, asked.Approvals, "prompted");
                         MuxAssert.Contains("#1 ask run_process \"echo *\"", asked.MatchedRule, "the asking rule is named");
                     }).ConfigureAwait(false);
@@ -171,17 +171,17 @@ namespace Test.Shared.Suites
                     await WithHubAsync(llm, async (MuxServer server, int port, string configDir, string workDir) =>
                     {
                         server.CloudPolicy.AllowRemoteToolApproval = false;
-                        StreamResult unruled = await StreamAsync(port, workDir, true, null, ct).ConfigureAwait(false);
+                        ApprovalRulesStreamResult unruled = await StreamAsync(port, workDir, true, null, ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(0, unruled.Approvals, "no prompt for a relayed caller");
                         MuxAssert.Contains("TOOL_OUTPUT_MISSING", unruled.Text, "a call left as ask is denied");
 
                         await new ApprovalRuleStore(configDir).SaveAsync(new List<ApprovalRule?> { new ApprovalRule("run_process", "echo *", ApprovalRuleActionEnum.Allow) }, ct).ConfigureAwait(false);
-                        StreamResult allowed = await StreamAsync(port, workDir, true, null, ct).ConfigureAwait(false);
+                        ApprovalRulesStreamResult allowed = await StreamAsync(port, workDir, true, null, ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(0, allowed.Approvals, "still no prompt");
                         MuxAssert.Contains("TOOL_OUTPUT_SEEN", allowed.Text, "the owner's allow rule applies to the relayed caller as to a local one");
 
                         await new ApprovalRuleStore(configDir).SaveAsync(new List<ApprovalRule?> { new ApprovalRule("run_process", "echo *", ApprovalRuleActionEnum.Allow), new ApprovalRule("run_process", "echo auto*", ApprovalRuleActionEnum.Deny) }, ct).ConfigureAwait(false);
-                        StreamResult denied = await StreamAsync(port, workDir, false, null, ct).ConfigureAwait(false);
+                        ApprovalRulesStreamResult denied = await StreamAsync(port, workDir, false, null, ct).ConfigureAwait(false);
                         MuxAssert.AreEqual(0, denied.Approvals, "no prompt for a denied call");
                         MuxAssert.Contains("TOOL_OUTPUT_MISSING", denied.Text, "the later deny rule wins");
                     }).ConfigureAwait(false);
@@ -194,7 +194,7 @@ namespace Test.Shared.Suites
             using ScriptedToolCallLlm llm = ScriptedToolCallLlm.Start();
             await WithHubAsync(llm, async (MuxServer server, int port, string configDir, string workDir) =>
             {
-                StreamResult first = await StreamAsync(port, workDir, relayed, "always-pattern", ct).ConfigureAwait(false);
+                ApprovalRulesStreamResult first = await StreamAsync(port, workDir, relayed, "always-pattern", ct).ConfigureAwait(false);
                 MuxAssert.AreEqual(1, first.Approvals, "prompted once");
                 MuxAssert.AreEqual("echo auto-tool-ran|echo auto-tool-ran *", first.SuggestedPattern, "suggested pattern in the approval_requested frame");
                 MuxAssert.AreEqual("always-pattern", first.RecordedDecision, "the decision is recorded as sent");
@@ -204,13 +204,13 @@ namespace Test.Shared.Suites
                 MuxAssert.AreEqual(1, rules.Count, "rule saved to settings.json");
                 MuxAssert.AreEqual("echo auto-tool-ran|echo auto-tool-ran *", rules[0].Pattern, "the suggested pattern was saved");
 
-                StreamResult second = await StreamAsync(port, workDir, relayed, null, ct).ConfigureAwait(false);
+                ApprovalRulesStreamResult second = await StreamAsync(port, workDir, relayed, null, ct).ConfigureAwait(false);
                 MuxAssert.AreEqual(0, second.Approvals, "no prompt the second time");
                 MuxAssert.Contains("TOOL_OUTPUT_SEEN", second.Text, "the saved rule approved the call");
             }).ConfigureAwait(false);
         }
 
-        private static async Task<StreamResult> StreamAsync(int port, string workDir, bool relayed, string? decision, CancellationToken ct)
+        private static async Task<ApprovalRulesStreamResult> StreamAsync(int port, string workDir, bool relayed, string? decision, CancellationToken ct)
         {
             using HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
             http.DefaultRequestHeaders.Add("Authorization", "Bearer " + Key);
@@ -225,7 +225,7 @@ namespace Test.Shared.Suites
             using HttpResponseMessage response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
             MuxAssert.AreEqual(200, (int)response.StatusCode, "stream status");
 
-            StreamResult result = new StreamResult();
+            ApprovalRulesStreamResult result = new ApprovalRulesStreamResult();
             StringBuilder text = new StringBuilder();
             using Stream stream = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
             using StreamReader reader = new StreamReader(stream, Encoding.UTF8);
@@ -334,19 +334,6 @@ namespace Test.Shared.Suites
             int port = ((IPEndPoint)probe.LocalEndpoint).Port;
             probe.Stop();
             return port;
-        }
-
-        private sealed class StreamResult
-        {
-            public int Approvals { get; set; }
-
-            public string Text { get; set; } = string.Empty;
-
-            public string? SuggestedPattern { get; set; }
-
-            public string? RecordedDecision { get; set; }
-
-            public string? MatchedRule { get; set; }
         }
     }
 }

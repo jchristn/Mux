@@ -258,18 +258,5 @@ namespace Mux.Desktop.Views
                 _Rows.Add(new PricingRow(pair.Key, pair.Value));
             }
         }
-
-        private sealed class PricingRow
-        {
-            public PricingRow(string model, ModelPricing pricing)
-            {
-                Model = model ?? string.Empty;
-                Pricing = pricing ?? new ModelPricing();
-            }
-
-            public string Model { get; set; }
-
-            public ModelPricing Pricing { get; }
-        }
     }
 }
