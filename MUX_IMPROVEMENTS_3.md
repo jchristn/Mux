@@ -206,61 +206,61 @@ This installs the CLI only. The desktop app and tray agent still come from the n
 
 **Abstraction (`src/Mux.Core/Pricing/`)**
 
-- [ ] `IPricingProvider` with:
+- [x] `IPricingProvider` with: (Claude 2026-12-22)
   - `Name`
   - `DisplayName`
   - `FetchAsync(PricingFetchRequest, CancellationToken)`, which returns a `PricingSnapshot`
   - `EstimateAsync(PricingEstimateRequest, CancellationToken)`, optional, for exact costs that need tiers and variants
-- [ ] `PricingSnapshot`: the provider name, fetch time, source URL, per-model `ModelPricing` keyed by model id, and warnings (for example a provider on its fallback data).
-- [ ] `PricingProviderRegistry`: providers register by name, so a new provider is one class plus one registration. Ship two:
+- [x] `PricingSnapshot`: the provider name, fetch time, source URL, per-model `ModelPricing` keyed by model id, and warnings (for example a provider on its fallback data). (Claude 2026-12-22)
+- [x] `PricingProviderRegistry`: providers register by name, so a new provider is one class plus one registration. Ship two: (Claude 2026-12-22)
   - `file`: the current `pricing.json` behavior
   - `weathertop`
-- [ ] `EffectivePricingService` builds the `PricingTable` every caller already uses (`AgentLoop`, `UsageQueryService`, the sidebar, the dashboard). The table is the active provider's cached snapshot with `pricing.json` entries on top. Cost stays synchronous and works offline.
-- [ ] `PricingCache` saves each snapshot to `~/.mux/pricing-cache/<provider>.json` with an atomic write. A failed refresh keeps the last good snapshot. With no snapshot at all, mux falls back to `pricing.json` and the curated defaults, and says so.
+- [x] `EffectivePricingService` builds the `PricingTable` every caller already uses (`AgentLoop`, `UsageQueryService`, the sidebar, the dashboard). The table is the active provider's cached snapshot with `pricing.json` entries on top. Cost stays synchronous and works offline. (Claude 2026-12-22)
+- [x] `PricingCache` saves each snapshot to `~/.mux/pricing-cache/<provider>.json` with an atomic write. A failed refresh keeps the last good snapshot. With no snapshot at all, mux falls back to `pricing.json` and the curated defaults, and says so. (Claude 2026-12-22)
 
 **Weathertop provider**
 
-- [ ] `WeathertopPricingProvider` calls `GET /v1/rates?provider=<p>` for each configured provider, by default `openai`, `anthropic`, `google`, `xai` and `google-vertex`.
-- [ ] Map the `input_tokens`, `cache_read_tokens` and `output_tokens` dimensions to `ModelPricing`:
+- [x] `WeathertopPricingProvider` calls `GET /v1/rates?provider=<p>` for each configured provider, by default `openai`, `anthropic`, `google`, `xai` and `google-vertex`. (Claude 2026-12-22)
+- [x] Map the `input_tokens`, `cache_read_tokens` and `output_tokens` dimensions to `ModelPricing`: (Claude 2026-12-22)
   - Prices are decimal strings over `per` units, so parse them with `decimal`, never `double`.
   - Record the long-context tiers and variants that cannot be represented in `ModelPricing` as warnings.
-- [ ] Handle Weathertop's limits and errors:
+- [x] Handle Weathertop's limits and errors: (Claude 2026-12-22)
   - On `429`, wait for `Retry-After`.
   - Show providers on `fallback` in the UI.
   - Never send prompts or usage. A refresh sends only provider names.
-- [ ] Settings:
+- [x] Settings: (Claude 2026-12-22)
   - `pricing.source`: `file` (default) or `weathertop`
   - `pricing.weathertop.baseUrl`: default `https://weathertop.info`, settable for self-hosting
   - `pricing.weathertop.providers`
   - `pricing.refreshHours`: default 24, range 1 to 168
   - `pricing.overridesWin`: default true
-- [ ] When the same model id is priced by more than one Weathertop provider, use the one that matches the endpoint's adapter (`anthropic` for an Anthropic endpoint, `google-vertex` for Vertex), then the order of `pricing.weathertop.providers`. Keep both in the snapshot.
-- [ ] Refresh at startup in the background, if the snapshot is stale, and on demand. Never block a run on a refresh.
+- [x] When the same model id is priced by more than one Weathertop provider, use the one that matches the endpoint's adapter (`anthropic` for an Anthropic endpoint, `google-vertex` for Vertex), then the order of `pricing.weathertop.providers`. Keep both in the snapshot. (Claude 2026-12-22)
+- [x] Refresh at startup in the background, if the snapshot is stale, and on demand. Never block a run on a refresh. (Claude 2026-12-22)
 
 **Surfaces (all of them)**
 
-- [ ] CLI:
+- [x] CLI: (Claude 2026-12-22)
   - `mux pricing source [file|weathertop]`
   - `mux pricing refresh`
   - `mux pricing show [model]`, which shows the price, where it came from and how old it is
   - `mux pricing providers`
   - `--output-format json` on each
-- [ ] TUI: `/pricing` shows the source, the last refresh and a Refresh action. Each model's rate is marked as override, provider or default.
-- [ ] REST:
+- [x] TUI: `/pricing` shows the source, the last refresh and a Refresh action. Each model's rate is marked as override, provider or default. (Claude 2026-12-22)
+- [x] REST: (Claude 2026-12-22)
   - `GET` and `PUT /v3.0/api/pricing/source`
   - `POST /v3.0/api/pricing/refresh`
   - `GET /v3.0/api/pricing/providers`
   - the source and age are added to the existing pricing responses
   - a `pricing_refreshed` WebSocket event
   - Postman, SDK and docs updates
-- [ ] Dashboard Pricing page: a source picker, a Refresh button, the last refresh time, a source badge on each row, and an "Override" action that writes to `pricing.json`.
-- [ ] Desktop `PricingWindow`: the same controls.
-- [ ] VS Code: `Mux: Refresh pricing` and `Mux: Choose pricing source` commands, and the source in the usage view.
-- [ ] Mux Cloud web and mobile apps: the machine's pricing source and last refresh, plus a Refresh action, through the tunnel.
+- [x] Dashboard Pricing page: a source picker, a Refresh button, the last refresh time, a source badge on each row, and an "Override" action that writes to `pricing.json`. (Claude 2026-12-22)
+- [x] Desktop `PricingWindow`: the same controls. (Claude 2026-12-22)
+- [ ] VS Code: `Mux: Refresh pricing` and `Mux: Choose pricing source` commands, and the source in the usage view. Commands done (Claude 2026-12-22); the source in the usage view is open, because `UsagePanel.ts` is on the size baseline and may not grow.
+- [ ] Mux Cloud web and mobile apps: the machine's pricing source and last refresh, plus a Refresh action, through the tunnel. Open: lives in MuxCloud; the machine side (REST routes and `pricing_refreshed` through the tunnel) is ready.
 
 **Tests**
 
-- [ ] A `PricingProviderSuite` and a `WeathertopPricingSuite`, run against a fake Weathertop on `127.0.0.1` built from recorded responses. They cover:
+- [x] A `PricingProviderSuite` and a `WeathertopPricingSuite`, run against a fake Weathertop on `127.0.0.1` built from recorded responses. They cover: (Claude 2026-12-22)
   - mapping each dimension
   - decimal parsing
   - a model priced by two providers, chosen by adapter
@@ -272,13 +272,13 @@ This installs the CLI only. The desktop app and tray agent still come from the n
   - a malformed payload, which must not replace the cache
   - providers on fallback
   - the registry accepting a third test provider with no core changes
-- [ ] Surface tests for the REST routes, the CLI verbs and the dashboard.
+- [x] Surface tests for the REST routes, the CLI verbs and the dashboard. (Claude 2026-12-22)
 
 **Done when**
 
-- [ ] With `pricing.source = weathertop` and an empty `pricing.json`, an Anthropic or OpenAI run shows a cost on every surface.
-- [ ] Editing a `pricing.json` entry overrides that one model.
-- [ ] Unplugging the network keeps the last snapshot working.
+- [ ] With `pricing.source = weathertop` and an empty `pricing.json`, an Anthropic or OpenAI run shows a cost on every surface. Open: owner validation on a live endpoint (the print path and usage routes price from the effective table, covered by tests).
+- [x] Editing a `pricing.json` entry overrides that one model. (Claude 2026-12-22)
+- [x] Unplugging the network keeps the last snapshot working. (Claude 2026-12-22)
 
 ---
 

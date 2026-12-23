@@ -439,8 +439,29 @@ each usage row to its session's *current* metadata, so relabeling a session refi
 retroactively. A session that carries several labels counts under each in a label breakdown, so per-label
 totals can add up to more than the grand total. In the terminal, `/usage label <label>` or
 `/usage tag <key:value>` opens the charts scoped to that label or tag, including the drill-down lists.
-Cost is derived from `pricing.json` at read time, so correcting a rate re-values history. Disable capture with `telemetry.enabled: false` (or the
+Cost is derived from `pricing.json` at read time, so correcting a rate re-values history. To have prices kept
+current for you, switch the pricing source to a provider such as Weathertop (see [Pricing sources](#pricing-sources)). Disable capture with `telemetry.enabled: false` (or the
 `MUX_TELEMETRY_ENABLED` environment variable). See [CONFIG.md](CONFIG.md#usage-telemetry-settingsjson-telemetry).
+
+### Pricing sources
+
+By default usage cost comes from `pricing.json`. `mux pricing` shows and changes where prices come from:
+
+```bash
+mux pricing                              # source, freshness, model count, last error
+mux pricing providers                    # registered sources (file, weathertop)
+mux pricing source weathertop            # switch and fetch now (--no-refresh to skip the fetch)
+mux pricing refresh                      # fetch the configured provider's prices now
+mux pricing show claude-opus-5-5         # one model's effective price and where it came from
+mux pricing show --adapter Vertex        # the table as a Vertex endpoint sees it
+mux pricing estimate --provider anthropic --model claude-opus-5-5 --input 120000 --output 4000
+mux pricing source file                  # back to pricing.json only
+```
+
+Every verb takes `--output-format json`. In the terminal, `/pricing` (alias `/prices`) shows the status and
+`/pricing refresh` or `/pricing source <name>` act on it. Entries you add or edit in `pricing.json` stay as overrides
+on top of the provider's prices, and a refresh runs in the background so a turn never waits for it. See
+[CONFIG.md](CONFIG.md#pricing-sources-settingsjson-pricing).
 
 Interactively, the model works one job's plan at a time (it keeps a single task `in_progress`), so the
 checklist tracks progress rather than fanning out to concurrent jobs. The opt-in `taskParallelismEnabled`

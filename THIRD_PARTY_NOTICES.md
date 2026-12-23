@@ -1,6 +1,16 @@
 # Third-Party Notices
 
-mux includes material adapted from the projects below. Each is distributed under the MIT License, whose notice is reproduced here as that license requires. mux's own code is under its own license; these notices cover only the files and text named in each section.
+mux includes material adapted from the projects below. Each is distributed under the MIT License, whose notice is reproduced here as that license requires. mux's own code is under its own license; these notices cover only the files and text named in each section. The Weathertop section describes an external service mux can call, not adapted material.
+
+## Weathertop (service)
+
+mux can read model prices from Weathertop (https://weathertop.info, source https://github.com/blakemartz/weathertop),
+when you set `pricing.source` to `weathertop`. mux includes none of Weathertop's code: it calls the service's public
+HTTP API (`GET /v1/providers`, `GET /v1/rates`, and, only from `mux pricing estimate`, `POST /v1/estimates`) and
+caches the responses locally. Weathertop's source and data are published under the Apache License, Version 2.0
+(https://www.apache.org/licenses/LICENSE-2.0); the prices it reports are each AI provider's published list prices.
+The recorded responses under `src/Test.Shared/Fixtures/Weathertop` are trimmed copies of that data, used only by the
+tests.
 
 ## alirezarezvani/claude-skills
 

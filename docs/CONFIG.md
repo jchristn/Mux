@@ -728,6 +728,64 @@ Rates are US dollars per million tokens: `inputPerMTok` (uncached prompt), `cach
 and `outputPerMTok` (completion). Cost for a call is `(input − cached)·input + cached·cachedInput + output·output`.
 Local models (Ollama, vLLM) have no default entry and cost 0.
 
+A model id with a date suffix (`claude-opus-5-5-20261101`, `gpt-5.5-2026-11-01`), an `@version` tag, or a
+`publishers/.../models/` prefix is priced by its base entry when it has no entry of its own.
+
+### Pricing sources (`settings.json` `pricing`)
+
+Instead of keeping `pricing.json` current by hand, you can let a pricing provider supply the prices. The default
+source is `file`: prices come only from `pricing.json`, exactly as before. Set the source to `weathertop` to read
+live list prices from [Weathertop](https://weathertop.info), a public service that reads each AI provider's official
+pricing page every hour.
+
+```json
+{
+  "pricing": {
+    "source": "weathertop",
+    "refreshHours": 24,
+    "overridesWin": true,
+    "autoRefresh": true,
+    "weathertop": {
+      "baseUrl": "https://weathertop.info",
+      "providers": ["openai", "anthropic", "google", "xai", "google-vertex"],
+      "timeoutSeconds": 20,
+      "maxRetryAfterSeconds": 30
+    }
+  }
+}
+```
+
+| Field | Default | Notes |
+|---|---|---|
+| `source` | `file` | `file` (pricing.json only) or a registered provider name (`weathertop`). An unknown name falls back to pricing.json with a warning. |
+| `refreshHours` | `24` | Hours before cached provider prices count as stale. Clamped to 1 through 168. |
+| `overridesWin` | `true` | When true, an entry you added or edited in `pricing.json` beats the provider's price for that model; when false, the provider wins. |
+| `autoRefresh` | `true` | Refresh stale prices in the background when they are next used. A refresh never blocks a run. |
+| `weathertop.baseUrl` | `https://weathertop.info` | Point it at a self-hosted Weathertop (the service is Apache-2.0). |
+| `weathertop.providers` | the five shown | Upstream providers to fetch; an unknown one is skipped with a warning. |
+| `weathertop.timeoutSeconds` | `20` | Per request, 1 through 300. |
+| `weathertop.maxRetryAfterSeconds` | `30` | Longest `Retry-After` honored once after a 429, 0 through 120. |
+
+How the effective table is built: the curated defaults, then the provider's cached prices, then your `pricing.json`
+overrides (an entry that is not a default, or whose rate differs from the default). With `overridesWin: false` the
+provider is applied last. When a model is offered by several upstreams (Anthropic and Vertex, for example) the
+endpoint's own provider is preferred.
+
+Provider prices are cached in `pricing-cache/<provider>.json` under the config directory, written atomically, and
+never replaced by an empty or malformed response; `pricing-cache/<provider>.status.json` records the last attempt and
+error. Until the first refresh succeeds, or while the service is unreachable, the last good cache (or `pricing.json`)
+stays in use, and a failed refresh is retried no sooner than 15 minutes later. Mux sends Weathertop only `GET`
+requests naming upstream providers; no prompts, files, or usage leave the machine. The one exception is
+`mux pricing estimate`, which you run yourself and which posts only the model id and token counts you give it.
+
+Every surface can read and change the source: `mux pricing` (CLI), `/pricing` (terminal), the **Pricing** page
+(dashboard), the Pricing window (desktop), **mux: Choose pricing source** and **mux: Refresh pricing** (VS Code), and
+`GET`/`PUT /v3.0/api/pricing/source`, `POST /v3.0/api/pricing/refresh`, and `GET /v3.0/api/pricing/providers` (REST).
+A finished refresh is announced on the WebSocket as `pricing_refreshed`.
+
+Adding another provider takes one class that implements `IPricingProvider` (`Mux.Core.Pricing`) and one line in
+`PricingProviderRegistry.CreateDefault`.
+
 ## `subagents.json` (subagent delegation)
 
 Subagents are named personas the model can delegate a self-contained sub-task to via the
