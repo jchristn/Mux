@@ -441,6 +441,7 @@
   "vscode.pricingRefreshing": "جارٍ تحديث الأسعار…",
   "vscode.pricingCurrent": "(الحالي)",
   "vscode.pricingChoose": "اختيار مصدر الأسعار",
+  "vscode.pricingRefreshButton": "تحديث الأسعار",
   "vscode.alwaysAllow": "السماح دائمًا بـ {0}",
   "vscode.approvalRules": "قواعد الموافقة",
   "vscode.approvalRulesNone": "لا توجد قواعد موافقة",

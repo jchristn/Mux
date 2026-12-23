@@ -441,6 +441,7 @@
   "vscode.pricingRefreshing": "Menyegarkan harga…",
   "vscode.pricingCurrent": "(semasa)",
   "vscode.pricingChoose": "Pilih sumber harga",
+  "vscode.pricingRefreshButton": "Segarkan harga",
   "vscode.alwaysAllow": "Sentiasa benarkan {0}",
   "vscode.approvalRules": "Peraturan kelulusan",
   "vscode.approvalRulesNone": "Tiada peraturan kelulusan",

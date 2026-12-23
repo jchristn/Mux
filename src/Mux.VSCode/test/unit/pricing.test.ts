@@ -62,3 +62,16 @@ test('refresh message reports skipped, success, and failure', () => {
     assert.equal(failed.failed, true);
     assert.match(failed.text, /timed out\. The last good prices stay in use\./);
 });
+
+test('the usage view pricing line warns on stale, failed, and fallback sources and offers Refresh only for a provider', () => {
+    const text = loadPricingText();
+    const file = text.pricingSourceLine({ ...base, source: 'file', displayName: 'pricing.json', remote: false });
+    assert.deepEqual([file.warning, file.refreshable], [false, false]);
+    assert.match(file.text, /Prices come from pricing.json/);
+    const fresh = text.pricingSourceLine({ ...base, fetchedUtc: '2026-12-22T09:00:00Z' });
+    assert.deepEqual([fresh.warning, fresh.refreshable], [false, true]);
+    assert.match(fresh.text, /8 prices, fetched/);
+    assert.equal(text.pricingSourceLine({ ...base, usingFallback: true }).warning, true, 'pricing.json standing in for the provider');
+    assert.equal(text.pricingSourceLine({ ...base, fetchedUtc: '2026-12-20T09:00:00Z', stale: true }).warning, true, 'stale prices');
+    assert.equal(text.pricingSourceLine({ ...base, fetchedUtc: '2026-12-22T09:00:00Z', lastError: 'offline' }).warning, true, 'failed refresh');
+});

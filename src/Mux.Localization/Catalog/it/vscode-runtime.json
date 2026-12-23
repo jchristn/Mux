@@ -441,6 +441,7 @@
   "vscode.pricingRefreshing": "Aggiornamento dei prezzi…",
   "vscode.pricingCurrent": "(attuale)",
   "vscode.pricingChoose": "Scegli la fonte dei prezzi",
+  "vscode.pricingRefreshButton": "Aggiorna prezzi",
   "vscode.alwaysAllow": "Consenti sempre {0}",
   "vscode.approvalRules": "Regole di approvazione",
   "vscode.approvalRulesNone": "Nessuna regola di approvazione",
