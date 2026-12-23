@@ -3,8 +3,8 @@
   "files": {
     "src/Mux.Cli/App/MuxTuiApp.cs": 1406,
     "src/Mux.Cli/App/UsageChartsModal.cs": 1519,
-    "src/Mux.Cli/Commands/PrintCommand.cs": 1370,
-    "src/Mux.Core/Agent/AgentLoop.cs": 1753,
+    "src/Mux.Cli/Commands/PrintCommand.cs": 1028,
+    "src/Mux.Core/Agent/AgentLoop.cs": 1626,
     "src/Mux.Core/Jobs/JobManager.cs": 1038,
     "src/Mux.Core/Llm/LlmClient.cs": 1429,
     "src/Mux.Core/Observability/MuxTelemetry.cs": 856,

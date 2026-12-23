@@ -1050,11 +1050,11 @@ namespace Mux.Core.Agent
 
             List<AgentEvent> events = new List<AgentEvent>();
             ContextBudgetSnapshot snapshot = GetContextBudgetSnapshot(conversation, allTools);
-            string warningLevel = GetWarningLevel(snapshot);
+            string warningLevel = AgentLoopContextHelpers.GetWarningLevel(snapshot);
 
             if (!string.Equals(warningLevel, "ok", StringComparison.Ordinal))
             {
-                events.Add(CreateContextStatusEvent(snapshot, conversation.Count, trigger));
+                events.Add(AgentLoopContextHelpers.CreateContextStatusEvent(snapshot, conversation.Count, trigger));
             }
 
             if (!snapshot.IsOverLimit)
@@ -1064,7 +1064,7 @@ namespace Mux.Core.Agent
 
             if (!_Options.AutoCompactEnabled)
             {
-                events.Add(CreateContextLimitExceededError(snapshot, "automatic compaction is disabled"));
+                events.Add(AgentLoopContextHelpers.CreateContextLimitExceededError(snapshot, "automatic compaction is disabled"));
                 shouldAbort = true;
                 return events;
             }
@@ -1102,7 +1102,7 @@ namespace Mux.Core.Agent
 
             if (compactionEvent == null)
             {
-                events.Add(CreateContextLimitExceededError(snapshot, failureDetail));
+                events.Add(AgentLoopContextHelpers.CreateContextLimitExceededError(snapshot, failureDetail));
                 shouldAbort = true;
                 return events;
             }
@@ -1112,11 +1112,11 @@ namespace Mux.Core.Agent
 
             ContextBudgetSnapshot afterSnapshot = GetContextBudgetSnapshot(conversation, allTools);
             events.Add(compactionEvent);
-            events.Add(CreateContextStatusEvent(afterSnapshot, conversation.Count, "post_compaction"));
+            events.Add(AgentLoopContextHelpers.CreateContextStatusEvent(afterSnapshot, conversation.Count, "post_compaction"));
 
             if (afterSnapshot.IsOverLimit)
             {
-                events.Add(CreateContextLimitExceededError(afterSnapshot, "active conversation still exceeds the usable context budget after compaction"));
+                events.Add(AgentLoopContextHelpers.CreateContextLimitExceededError(afterSnapshot, "active conversation still exceeds the usable context budget after compaction"));
                 shouldAbort = true;
             }
 
@@ -1224,11 +1224,11 @@ namespace Mux.Core.Agent
         {
             List<ConversationMessage> result = new List<ConversationMessage>(conversation);
             int usedTokensBefore = GetContextBudgetSnapshot(result, allTools).UsedTokens;
-            int protectedPrefixCount = GetLeadingSystemMessageCount(result);
+            int protectedPrefixCount = AgentLoopContextHelpers.GetLeadingSystemMessageCount(result);
 
             while (GetContextBudgetSnapshot(result, allTools).UsedTokens > targetUsedTokens)
             {
-                int latestUserIndex = FindLastUserIndex(result);
+                int latestUserIndex = AgentLoopContextHelpers.FindLastUserIndex(result);
                 int protectedTailStart = Math.Max(protectedPrefixCount, result.Count - InRunProtectedTailMessageCount);
                 int removeIndex = -1;
 
@@ -1268,12 +1268,12 @@ namespace Mux.Core.Agent
             out List<ConversationMessage> compactedConversation,
             out string? failureMessage)
         {
-            int protectedPrefixCount = GetLeadingSystemMessageCount(conversation);
+            int protectedPrefixCount = AgentLoopContextHelpers.GetLeadingSystemMessageCount(conversation);
             List<ConversationMessage> protectedPrefix = new List<ConversationMessage>();
 
             for (int i = 0; i < protectedPrefixCount; i++)
             {
-                if (!IsSyntheticSummaryMessage(conversation[i]))
+                if (!AgentLoopContextHelpers.IsSyntheticSummaryMessage(conversation[i]))
                 {
                     protectedPrefix.Add(conversation[i]);
                 }
@@ -1376,7 +1376,7 @@ namespace Mux.Core.Agent
 
         private string GenerateCompactionSummary(List<ConversationMessage> messagesToCompact, CancellationToken cancellationToken)
         {
-            string compactableDigest = BuildConversationDigest(messagesToCompact, maxChars: 12000);
+            string compactableDigest = AgentLoopContextHelpers.BuildConversationDigest(messagesToCompact, maxChars: 12000);
             string systemPrompt = string.IsNullOrWhiteSpace(_Options.CompactionSystemPrompt)
                 ? PromptCatalog.DefaultFor("compaction.system")
                 : _Options.CompactionSystemPrompt;
@@ -1429,133 +1429,6 @@ namespace Mux.Core.Agent
             sidecarEndpoint.Temperature = 0.0;
             sidecarEndpoint.MaxTokens = Math.Min(sidecarEndpoint.MaxTokens, 2048);
             return sidecarEndpoint;
-        }
-
-        private static bool IsSyntheticSummaryMessage(ConversationMessage message)
-        {
-            return message.Role == RoleEnum.System
-                && !string.IsNullOrWhiteSpace(message.Content)
-                && message.Content.StartsWith(SyntheticSummaryPrefix, StringComparison.Ordinal);
-        }
-
-        private static string BuildConversationDigest(IEnumerable<ConversationMessage> messages, int maxChars)
-        {
-            StringBuilder sb = new StringBuilder();
-
-            foreach (ConversationMessage message in messages)
-            {
-                if (string.IsNullOrWhiteSpace(message.Content) && (message.ToolCalls == null || message.ToolCalls.Count == 0))
-                {
-                    continue;
-                }
-
-                sb.Append('[');
-                sb.Append(message.Role.ToString().ToLowerInvariant());
-                sb.Append("] ");
-
-                if (!string.IsNullOrWhiteSpace(message.Content))
-                {
-                    sb.Append(message.Content.Trim());
-                }
-                else if (message.ToolCalls != null && message.ToolCalls.Count > 0)
-                {
-                    sb.Append("tool calls: ");
-
-                    for (int i = 0; i < message.ToolCalls.Count; i++)
-                    {
-                        if (i > 0)
-                        {
-                            sb.Append(", ");
-                        }
-
-                        sb.Append(message.ToolCalls[i].Name);
-                    }
-                }
-
-                sb.AppendLine();
-                sb.AppendLine();
-            }
-
-            string digest = sb.ToString().Trim();
-
-            if (digest.Length <= maxChars)
-            {
-                return digest;
-            }
-
-            int half = Math.Max(1, (maxChars - 24) / 2);
-            return digest.Substring(0, half).TrimEnd()
-                + Environment.NewLine
-                + PromptResolver.Shared.GetEffective("digest.truncation-marker")
-                + Environment.NewLine
-                + digest.Substring(Math.Max(0, digest.Length - half)).TrimStart();
-        }
-
-        private static int GetLeadingSystemMessageCount(List<ConversationMessage> conversation)
-        {
-            int count = 0;
-
-            while (count < conversation.Count && conversation[count].Role == RoleEnum.System)
-            {
-                count++;
-            }
-
-            return count;
-        }
-
-        private static int FindLastUserIndex(List<ConversationMessage> conversation)
-        {
-            for (int i = conversation.Count - 1; i >= 0; i--)
-            {
-                if (conversation[i].Role == RoleEnum.User)
-                {
-                    return i;
-                }
-            }
-
-            return -1;
-        }
-
-        private static string GetWarningLevel(ContextBudgetSnapshot snapshot)
-        {
-            if (snapshot.IsOverLimit)
-            {
-                return "critical";
-            }
-
-            if (snapshot.IsApproachingLimit)
-            {
-                return "approaching";
-            }
-
-            return "ok";
-        }
-
-        private static ContextStatusEvent CreateContextStatusEvent(ContextBudgetSnapshot snapshot, int messageCount, string trigger)
-        {
-            return new ContextStatusEvent
-            {
-                Scope = "active_conversation",
-                EstimatedTokens = snapshot.UsedTokens,
-                UsableInputLimit = snapshot.UsableInputLimit,
-                RemainingTokens = snapshot.RemainingTokens,
-                RemainingPercent = snapshot.UsableInputLimit <= 0
-                    ? 0
-                    : Math.Round((snapshot.RemainingTokens / (double)snapshot.UsableInputLimit) * 100.0, 1),
-                WarningThresholdTokens = snapshot.WarningThresholdTokens,
-                MessageCount = messageCount,
-                Trigger = trigger,
-                WarningLevel = GetWarningLevel(snapshot)
-            };
-        }
-
-        private static ErrorEvent CreateContextLimitExceededError(ContextBudgetSnapshot snapshot, string detail)
-        {
-            return new ErrorEvent
-            {
-                Code = "context_limit_exceeded",
-                Message = $"Estimated context usage exceeds the usable limit ({snapshot.UsedTokens} / {snapshot.UsableInputLimit} tokens); {detail}."
-            };
         }
 
         private async Task<ToolResult> ExecuteToolCallAsync(ToolCall toolCall, CancellationToken cancellationToken)
