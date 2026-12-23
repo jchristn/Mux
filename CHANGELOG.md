@@ -5,6 +5,13 @@ released goes under `## [Unreleased]`.
 
 ## [Unreleased]
 
+### Fixed
+
+- Dashboard: the sidebar logo is no longer cropped on its left and right, and the sidebar's scrollbar uses the sidebar's
+  colors in both themes.
+- Dashboard: a live-update socket that opens and is closed straight away now backs off (1 second doubling to 30)
+  instead of retrying every second, which made the status pill flicker.
+
 ## [3.0.0] - 2026-12-04
 
 mux 3.0.0, in step with Mux Cloud 3.0.0. A breaking release of the local server's API: everything moved from `/v1.0`

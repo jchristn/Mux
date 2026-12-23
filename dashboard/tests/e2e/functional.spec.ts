@@ -79,6 +79,23 @@ test('the shell shows health, live status, and the local context', async ({ page
   await expect(page.getByTestId('relay-chip')).toContainText('Local');
 });
 
+test('the sidebar logo keeps its proportions and the nav scrollbar matches the sidebar', async ({ page }) => {
+  await mockServer(page);
+  await page.goto(at('/'));
+  const logo = page.locator('.brand-logo');
+  await expect(logo).toBeVisible();
+  const shape = await logo.evaluate((img: HTMLImageElement) => ({
+    shown: img.clientWidth / img.clientHeight,
+    natural: img.naturalWidth / img.naturalHeight,
+  }));
+  expect(Math.abs(shape.shown - shape.natural)).toBeLessThan(0.1);
+  const colors = await page.locator('.sidebar-nav').evaluate((nav) => ({
+    scrollbar: getComputedStyle(nav).scrollbarColor,
+    sidebar: getComputedStyle(nav.closest('.sidebar')!).backgroundColor,
+  }));
+  expect(colors.scrollbar.endsWith(colors.sidebar)).toBe(true);
+});
+
 test('creates an endpoint with POST and edits it with PATCH and If-Match', async ({ page }) => {
   const mock = await mockServer(page);
   let ifMatch: string | null = null;

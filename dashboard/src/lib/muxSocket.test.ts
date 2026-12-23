@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { MuxSocket, parseMuxEvent, type SocketLike } from './muxSocket';
+import { isAcceptedFrame, MuxSocket, parseMuxEvent, type SocketLike } from './muxSocket';
 
 function fakeSocket(): SocketLike & { sent: string[] } {
   return {
@@ -60,6 +60,44 @@ describe('MuxSocket', () => {
     socket.onclose?.({ code: 1008 });
     expect(onRefused).toHaveBeenCalledOnce();
     expect(timers).toEqual([1000]);
+  });
+
+  it('keeps backing off when sockets open but are closed before a frame, and resets after one', async () => {
+    const sockets: ReturnType<typeof fakeSocket>[] = [];
+    const timers: { fn: () => void; ms: number }[] = [];
+    const client = new MuxSocket({
+      getUrl: async () => 'ws://x',
+      socketFactory: () => {
+        const socket = fakeSocket();
+        sockets.push(socket);
+        return socket;
+      },
+      onEvent: () => undefined,
+      setTimer: (fn, ms) => timers.push({ fn, ms }),
+      clearTimer: () => undefined,
+    });
+    client.start();
+    for (let i = 0; i < 3; i++) {
+      await Promise.resolve();
+      await Promise.resolve();
+      sockets[i].onopen?.({});
+      sockets[i].onclose?.({ code: 4401 });
+      timers[i].fn();
+    }
+    expect(timers.map((t) => t.ms)).toEqual([1000, 2000, 4000]);
+    await Promise.resolve();
+    await Promise.resolve();
+    sockets[3].onopen?.({});
+    sockets[3].onmessage?.({ data: '{"type":"server_connected"}' });
+    sockets[3].onclose?.({ code: 1006 });
+    expect(timers[3].ms).toBe(1000);
+    client.stop();
+  });
+
+  it('counts any frame but an error as accepted', () => {
+    expect(isAcceptedFrame('{"type":"server_connected"}')).toBe(true);
+    expect(isAcceptedFrame('{"eventType":"error","code":"Unauthorized"}')).toBe(false);
+    expect(isAcceptedFrame('not json')).toBe(false);
   });
 
   it('parses only objects with an eventType', () => {

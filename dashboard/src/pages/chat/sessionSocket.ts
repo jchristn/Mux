@@ -3,7 +3,7 @@
  * the open conversation, whichever surface started it, plus `transcript_changed` when another surface saves a turn.
  * The app-wide socket (EventsContext) subscribes with `all: true` only, so the chat page keeps its own.
  */
-import { parseMuxEvent, type MuxEvent, type SocketLike } from '../../lib/muxSocket';
+import { isAcceptedFrame, parseMuxEvent, type MuxEvent, type SocketLike } from '../../lib/muxSocket';
 
 export interface SessionSocketOptions {
   sessionId: string;
@@ -58,7 +58,6 @@ export class SessionSocket {
     }
     this.socket = socket;
     socket.onopen = () => {
-      this.attempt = 0;
       try {
         socket.send(JSON.stringify({ action: 'subscribe', sessionId: this.options.sessionId }));
       } catch {
@@ -66,6 +65,7 @@ export class SessionSocket {
       }
     };
     socket.onmessage = (message) => {
+      if (isAcceptedFrame(message.data)) this.attempt = 0;
       const event = parseMuxEvent(message.data);
       if (event) this.options.onEvent(event);
     };

@@ -103,7 +103,6 @@ export class MuxSocket {
     }
     this.socket = socket;
     socket.onopen = () => {
-      this.attempt = 0;
       this.setState('open');
       try {
         socket.send(JSON.stringify({ action: 'subscribe', all: true }));
@@ -112,6 +111,9 @@ export class MuxSocket {
       }
     };
     socket.onmessage = (message) => {
+      // An upgrade can succeed and still be refused by a close right after it, so the first accepted frame, not the
+      // open, ends the backoff.
+      if (isAcceptedFrame(message.data)) this.attempt = 0;
       const event = parseMuxEvent(message.data);
       if (event) this.options.onEvent(event);
     };
@@ -136,6 +138,17 @@ export class MuxSocket {
       this.timer = null;
       void this.connect();
     }, delay);
+  }
+}
+
+/** True for any JSON object frame except an `error`: the server (`server_connected` first) accepted the socket. */
+export function isAcceptedFrame(data: unknown): boolean {
+  if (typeof data !== 'string') return false;
+  try {
+    const parsed = JSON.parse(data) as { eventType?: unknown } | null;
+    return !!parsed && typeof parsed === 'object' && parsed.eventType !== 'error';
+  } catch {
+    return false;
   }
 }
 
