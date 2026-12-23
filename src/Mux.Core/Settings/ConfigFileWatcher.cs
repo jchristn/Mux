@@ -23,8 +23,8 @@ namespace Mux.Core.Settings
         /// The files watched by default, each with its section name: <c>settings.json</c> (<c>settings</c>),
         /// <c>mcp-servers.json</c> (<c>mcpServers</c>), <c>prompts.json</c> and <c>system-prompt.md</c>
         /// (<c>prompts</c>), <c>subagents.json</c> (<c>subagents</c>), <c>hooks.json</c> (<c>hooks</c>, which also holds
-        /// commands), <c>keybindings.json</c> (<c>keybindings</c>), <c>pricing.json</c> (<c>pricing</c>), and
-        /// <c>skills.json</c> (<c>skills</c>). Never null.
+        /// commands), <c>keybindings.json</c> (<c>keybindings</c>), <c>pricing.json</c> (<c>pricing</c>),
+        /// <c>skills.json</c> (<c>skills</c>), and <c>routing.json</c> (<c>routing</c>). Never null.
         /// </summary>
         public static IReadOnlyDictionary<string, string> DefaultFiles => _DefaultFiles;
 
@@ -45,7 +45,8 @@ namespace Mux.Core.Settings
             { PluginConfigStore.FileName, "hooks" },
             { KeybindingStore.FileName, "keybindings" },
             { PricingStore.FileName, "pricing" },
-            { SkillIndexStore.FileName, "skills" }
+            { SkillIndexStore.FileName, "skills" },
+            { RoutingStore.FileName, "routing" }
         };
 
         private readonly ConfigFileSetWatcher _Files;

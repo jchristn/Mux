@@ -447,5 +447,17 @@
   "vscode.approvalRulesEdit": "Изменить в панели",
   "vscode.approvalRuleProject": "проект",
   "vscode.approvalRuleSkipped": "проект, пропущено, пока проект не доверенный",
-  "vscode.approvalAskedBy": "Запрошено правилом подтверждения {0}"
+  "vscode.approvalAskedBy": "Запрошено правилом подтверждения {0}",
+  "vscode.couldNotReadRouting": "Не удалось прочитать маршрутизацию: {0}",
+  "vscode.noRoutingProfilesYet": "Профилей маршрутизации пока нет. Добавьте их в веб-панели, настольном приложении или routing.json.",
+  "vscode.routingEveryCallUsesRun": "Каждый вызов использует собственный endpoint запуска",
+  "vscode.chooseTheRoutingProfile": "Выберите профиль маршрутизации для новых запусков",
+  "vscode.routingIsOff": "Маршрутизация выключена.",
+  "vscode.routingProfileIsActive": "Профиль маршрутизации {0} активен для новых запусков.",
+  "vscode.couldNotChangeRouting": "Не удалось изменить маршрутизацию: {0}",
+  "vscode.routingCapNone": "нет",
+  "vscode.routingSpentTodayShort": "{0} сегодня",
+  "vscode.modelRoutingTitle": "Маршрутизация моделей: {0}",
+  "vscode.routingSpendLine": "Потрачено сегодня: {0}. Лимиты расходов: {1} за запуск, {2} в день.",
+  "vscode.dailySpendCapReached": "Дневной лимит расходов достигнут: новые запуски останавливаются до первого вызова модели."
 }

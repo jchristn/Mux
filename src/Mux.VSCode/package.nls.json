@@ -73,5 +73,6 @@
   "config.colorPalette.mux": "Use the shared mux color palette.",
   "cmd.pricingRefresh": "Refresh pricing",
   "cmd.pricingSource": "Choose pricing source",
-  "cmd.openApprovalRules": "Edit approval rules in the dashboard"
+  "cmd.openApprovalRules": "Edit approval rules in the dashboard",
+  "cmd.routing": "Choose model routing profile"
 }

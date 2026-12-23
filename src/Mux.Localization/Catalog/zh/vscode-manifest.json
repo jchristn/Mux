@@ -73,5 +73,6 @@
   "vscode.manifest.config.colorPalette.mux": "使用共享的 mux 调色板。",
   "vscode.manifest.cmd.pricingRefresh": "刷新价格",
   "vscode.manifest.cmd.pricingSource": "选择价格来源",
-  "vscode.manifest.cmd.openApprovalRules": "在仪表板中编辑审批规则"
+  "vscode.manifest.cmd.openApprovalRules": "在仪表板中编辑审批规则",
+  "vscode.manifest.cmd.routing": "选择模型路由配置"
 }

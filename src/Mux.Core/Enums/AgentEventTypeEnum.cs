@@ -103,6 +103,18 @@ namespace Mux.Core.Enums
         /// A message the user sent into the running turn was added to the conversation before the next model call.
         /// </summary>
         [EnumMember(Value = "run_steered")]
-        RunSteered
+        RunSteered,
+
+        /// <summary>
+        /// A routing rule chose the endpoint for the run's next model call.
+        /// </summary>
+        [EnumMember(Value = "route_selected")]
+        RouteSelected,
+
+        /// <summary>
+        /// The run's and today's spend, after a model call when a spend cap is set or a model is unpriced.
+        /// </summary>
+        [EnumMember(Value = "spend_status")]
+        SpendStatus
     }
 }

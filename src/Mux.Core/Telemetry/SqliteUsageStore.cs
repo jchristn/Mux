@@ -25,8 +25,8 @@ namespace Mux.Core.Telemetry
     {
         #region Private-Members
 
-        // Version 2 (mux 1.8) adds applied_effort.
-        private const int CurrentSchemaVersion = 2;
+        // Version 2 (mux 1.8) adds applied_effort; version 3 (mux 3.1) adds routing_rule. See UsageSchemaMigrator.
+        private const int CurrentSchemaVersion = 3;
 
         private readonly string _DatabasePath = string.Empty;
         private readonly string _ConnectionString = string.Empty;
@@ -72,7 +72,8 @@ CREATE TABLE IF NOT EXISTS usage_events (
     error_code        TEXT,
     retry_count       INTEGER NOT NULL DEFAULT 0,
     pricing_ver       TEXT,
-    applied_effort    TEXT
+    applied_effort    TEXT,
+    routing_rule      TEXT
 );
 
 CREATE INDEX IF NOT EXISTS ix_usage_ts       ON usage_events (ts_utc);
@@ -86,12 +87,12 @@ INSERT INTO usage_events
     (ts_utc, run_id, session_id, job_id, call_kind, command, endpoint_name, adapter_type, model,
      base_host, project, iteration, input_tokens, cached_tokens, output_tokens, reasoning_tokens,
      total_tokens, ttft_ms, stream_ms, total_ms, tokens_per_sec, finish_reason, success, error_code,
-     retry_count, pricing_ver, applied_effort)
+     retry_count, pricing_ver, applied_effort, routing_rule)
 VALUES
     ($ts, $run, $session, $job, $kind, $command, $endpoint, $adapter, $model,
      $host, $project, $iteration, $input, $cached, $output, $reasoning,
      $total, $ttft, $stream, $totalms, $tps, $finish, $success, $error,
-     $retry, $pricing, $effort);
+     $retry, $pricing, $effort, $rule);
 ";
 
         #endregion
@@ -473,7 +474,7 @@ WHERE id IN (
             System.Text.StringBuilder sql = new System.Text.StringBuilder();
             sql.Append("SELECT id, ts_utc, run_id, session_id, call_kind, command, endpoint_name, adapter_type, model, ");
             sql.Append("base_host, project, input_tokens, cached_tokens, output_tokens, reasoning_tokens, total_tokens, ");
-            sql.Append("ttft_ms, stream_ms, total_ms, tokens_per_sec, finish_reason, success, error_code, applied_effort FROM usage_events");
+            sql.Append("ttft_ms, stream_ms, total_ms, tokens_per_sec, finish_reason, success, error_code, applied_effort, routing_rule FROM usage_events");
 
             await using SqliteConnection connection = await OpenConnectionAsync(token).ConfigureAwait(false);
             await using SqliteCommand command = connection.CreateCommand();
@@ -512,7 +513,8 @@ WHERE id IN (
                     FinishReason = reader.IsDBNull(20) ? null : reader.GetString(20),
                     Success = reader.GetInt64(21) != 0,
                     ErrorCode = reader.IsDBNull(22) ? null : reader.GetString(22),
-                    AppliedReasoningEffort = reader.IsDBNull(23) ? null : reader.GetString(23)
+                    AppliedReasoningEffort = reader.IsDBNull(23) ? null : reader.GetString(23),
+                    RoutingRule = reader.IsDBNull(24) ? null : reader.GetString(24)
                 });
             }
 
@@ -650,64 +652,7 @@ WHERE id IN (
                 schemaCommand.ExecuteNonQuery();
             }
 
-            EnsureSchemaVersion(_KeepAlive);
-        }
-
-        private static void EnsureSchemaVersion(SqliteConnection connection)
-        {
-            long existing;
-            using (SqliteCommand read = connection.CreateCommand())
-            {
-                read.CommandText = "SELECT version FROM schema_version LIMIT 1;";
-                object? value = read.ExecuteScalar();
-                existing = value == null || value == DBNull.Value ? -1L : Convert.ToInt64(value, CultureInfo.InvariantCulture);
-            }
-
-            if (existing < 0)
-            {
-                using SqliteCommand insert = connection.CreateCommand();
-                insert.CommandText = "INSERT INTO schema_version (version) VALUES ($v);";
-                insert.Parameters.AddWithValue("$v", CurrentSchemaVersion);
-                insert.ExecuteNonQuery();
-            }
-
-            // Migrations. Each step is idempotent, so several processes opening the same database at once (the
-            // TUI, the tray agent, the desktop app) can all run it safely: an already-added column is detected
-            // and skipped, and a concurrent ALTER that wins the race is tolerated.
-            if (existing >= 0 && existing < 2)
-            {
-                if (!HasColumn(connection, "usage_events", "applied_effort"))
-                {
-                    try
-                    {
-                        using SqliteCommand alter = connection.CreateCommand();
-                        alter.CommandText = "ALTER TABLE usage_events ADD COLUMN applied_effort TEXT;";
-                        alter.ExecuteNonQuery();
-                    }
-                    catch (SqliteException) when (HasColumn(connection, "usage_events", "applied_effort"))
-                    {
-                        // Another process added the column first.
-                    }
-                }
-
-                using SqliteCommand bump = connection.CreateCommand();
-                bump.CommandText = "UPDATE schema_version SET version = $v WHERE version < $v;";
-                bump.Parameters.AddWithValue("$v", CurrentSchemaVersion);
-                bump.ExecuteNonQuery();
-            }
-        }
-
-        private static bool HasColumn(SqliteConnection connection, string table, string column)
-        {
-            using SqliteCommand info = connection.CreateCommand();
-            info.CommandText = "PRAGMA table_info(" + table + ");";
-            using SqliteDataReader reader = info.ExecuteReader();
-            while (reader.Read())
-            {
-                if (string.Equals(reader.GetString(1), column, StringComparison.OrdinalIgnoreCase)) return true;
-            }
-
-            return false;
+            UsageSchemaMigrator.Migrate(_KeepAlive, CurrentSchemaVersion);
         }
 
         private async Task<SqliteConnection> OpenConnectionAsync(CancellationToken token)
@@ -759,6 +704,7 @@ WHERE id IN (
             command.Parameters.Add("$retry", SqliteType.Integer);
             command.Parameters.Add("$pricing", SqliteType.Text);
             command.Parameters.Add("$effort", SqliteType.Text);
+            command.Parameters.Add("$rule", SqliteType.Text);
         }
 
         private static void BindInsertParameters(SqliteCommand command, UsageEvent e)
@@ -790,6 +736,7 @@ WHERE id IN (
             command.Parameters["$retry"].Value = e.RetryCount;
             command.Parameters["$pricing"].Value = NullableText(e.PricingVersion);
             command.Parameters["$effort"].Value = NullableText(e.AppliedReasoningEffort);
+            command.Parameters["$rule"].Value = NullableText(e.RoutingRule);
         }
 
         private static object NullableText(string? value)

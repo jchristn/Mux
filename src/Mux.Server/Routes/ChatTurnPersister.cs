@@ -210,9 +210,11 @@ namespace Mux.Server.Routes
             try
             {
                 bool ignoreCert = false;
-                try { ignoreCert = SettingsLoader.LoadSettings().IgnoreCertErrors; } catch (Exception) { }
+                MuxSettings? settings = null;
+                try { settings = SettingsLoader.LoadSettings(); ignoreCert = settings.IgnoreCertErrors; } catch (Exception) { }
 
-                string? title = await SessionTitleGenerator.GenerateAsync(endpoint, history, ignoreCert, token).ConfigureAwait(false);
+                EndpointConfig titleEndpoint = Mux.Core.Endpoints.Routing.RoutingRuntime.ResolveSideCall(settings, Mux.Core.Endpoints.Routing.RoutingCallKinds.Title, endpoint);
+                string? title = await SessionTitleGenerator.GenerateAsync(titleEndpoint, history, ignoreCert, token).ConfigureAwait(false);
                 if (string.IsNullOrWhiteSpace(title))
                 {
                     return;

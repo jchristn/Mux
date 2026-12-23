@@ -447,5 +447,17 @@
   "Edit in the dashboard": "डैशबोर्ड में संपादित करें",
   "project": "प्रोजेक्ट",
   "project, skipped until the project is trusted": "प्रोजेक्ट, प्रोजेक्ट के विश्वसनीय होने तक छोड़ा गया",
-  "Asked by approval rule {0}": "स्वीकृति नियम {0} द्वारा पूछा गया"
+  "Asked by approval rule {0}": "स्वीकृति नियम {0} द्वारा पूछा गया",
+  "Could not read routing: {0}": "रूटिंग पढ़ी नहीं जा सकी: {0}",
+  "No routing profiles yet. Add them in the web dashboard, the desktop app, or routing.json.": "अभी कोई रूटिंग प्रोफ़ाइल नहीं। इन्हें वेब डैशबोर्ड, डेस्कटॉप ऐप या routing.json में जोड़ें।",
+  "Every call uses the run's own endpoint": "हर कॉल रन के अपने एंडपॉइंट का उपयोग करती है",
+  "Choose the routing profile for new runs": "नए रन के लिए रूटिंग प्रोफ़ाइल चुनें",
+  "Routing is off.": "रूटिंग बंद है।",
+  "Routing profile {0} is active for new runs.": "रूटिंग प्रोफ़ाइल {0} नए रन के लिए सक्रिय है।",
+  "Could not change routing: {0}": "रूटिंग बदली नहीं जा सकी: {0}",
+  "none": "कोई नहीं",
+  "{0} today": "आज {0}",
+  "Model routing: {0}": "मॉडल रूटिंग: {0}",
+  "Spent today: {0}. Spend caps: {1} per run, {2} per day.": "आज खर्च: {0}। खर्च सीमा: प्रति रन {1}, प्रति दिन {2}।",
+  "The daily spend cap is reached: new runs stop before their first model call.": "दैनिक खर्च सीमा पूरी हो गई: नए रन अपनी पहली मॉडल कॉल से पहले रुक जाते हैं।"
 }

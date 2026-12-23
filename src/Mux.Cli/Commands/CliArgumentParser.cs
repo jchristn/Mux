@@ -310,6 +310,9 @@ namespace Mux.Cli.Commands
                     case "--endpoint":
                         settings.Endpoint = ReadValue(option, inlineValue, args, ref i);
                         break;
+                    case "--routing":
+                        settings.Routing = ReadValue(option, inlineValue, args, ref i);
+                        break;
                     case "-m":
                     case "--model":
                         settings.Model = ReadValue(option, inlineValue, args, ref i);

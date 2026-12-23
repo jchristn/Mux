@@ -447,5 +447,17 @@
   "vscode.approvalRulesEdit": "Im Dashboard bearbeiten",
   "vscode.approvalRuleProject": "Projekt",
   "vscode.approvalRuleSkipped": "Projekt, übersprungen bis das Projekt vertrauenswürdig ist",
-  "vscode.approvalAskedBy": "Angefragt durch Freigaberegel {0}"
+  "vscode.approvalAskedBy": "Angefragt durch Freigaberegel {0}",
+  "vscode.couldNotReadRouting": "Routing konnte nicht gelesen werden: {0}",
+  "vscode.noRoutingProfilesYet": "Noch keine Routing-Profile. Legen Sie sie im Web-Dashboard, in der Desktop-App oder in routing.json an.",
+  "vscode.routingEveryCallUsesRun": "Jeder Aufruf nutzt den eigenen Endpoint des Laufs",
+  "vscode.chooseTheRoutingProfile": "Routing-Profil für neue Läufe wählen",
+  "vscode.routingIsOff": "Routing ist aus.",
+  "vscode.routingProfileIsActive": "Routing-Profil {0} ist für neue Läufe aktiv.",
+  "vscode.couldNotChangeRouting": "Routing konnte nicht geändert werden: {0}",
+  "vscode.routingCapNone": "keins",
+  "vscode.routingSpentTodayShort": "{0} heute",
+  "vscode.modelRoutingTitle": "Modell-Routing: {0}",
+  "vscode.routingSpendLine": "Heute ausgegeben: {0}. Ausgabenlimits: {1} pro Lauf, {2} pro Tag.",
+  "vscode.dailySpendCapReached": "Das tägliche Ausgabenlimit ist erreicht: Neue Läufe stoppen vor ihrem ersten Modellaufruf."
 }

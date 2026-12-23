@@ -134,6 +134,13 @@ namespace Mux.Cli.App
                     _Pane.WriteLine(Text.From(Fit(Row(Loc.T("tui.sidebar.think"), _ThinkingLabel))).Dim());
                 }
 
+                if (TuiRoutingSession.Visible)
+                {
+                    _Pane.WriteLine(Text.From(Fit(Row(Loc.T("tui.sidebar.routing"), TuiRoutingSession.ActiveProfile ?? Loc.T("routing.cmd.off")))).Dim());
+                    double? today = TuiRoutingSession.SpendTodayUsd;
+                    if (today.HasValue) _Pane.WriteLine(Text.From(Fit(Row(Loc.T("tui.sidebar.spentToday"), Mux.Core.Agent.SpendCapGuard.Usd(today.Value)))).Dim());
+                }
+
                 if (_LoopLines.Count > 0)
                 {
                     _Pane.WriteLine(Text.From(string.Empty));

@@ -447,5 +447,17 @@
   "vscode.approvalRulesEdit": "Modifica nella dashboard",
   "vscode.approvalRuleProject": "progetto",
   "vscode.approvalRuleSkipped": "progetto, saltata finché il progetto non è attendibile",
-  "vscode.approvalAskedBy": "Richiesto dalla regola di approvazione {0}"
+  "vscode.approvalAskedBy": "Richiesto dalla regola di approvazione {0}",
+  "vscode.couldNotReadRouting": "Impossibile leggere l'instradamento: {0}",
+  "vscode.noRoutingProfilesYet": "Ancora nessun profilo di instradamento. Aggiungili nella dashboard web, nell'app desktop o in routing.json.",
+  "vscode.routingEveryCallUsesRun": "Ogni chiamata usa l'endpoint dell'esecuzione",
+  "vscode.chooseTheRoutingProfile": "Scegli il profilo di instradamento per le nuove esecuzioni",
+  "vscode.routingIsOff": "L'instradamento è disattivato.",
+  "vscode.routingProfileIsActive": "Il profilo di instradamento {0} è attivo per le nuove esecuzioni.",
+  "vscode.couldNotChangeRouting": "Impossibile cambiare l'instradamento: {0}",
+  "vscode.routingCapNone": "nessuno",
+  "vscode.routingSpentTodayShort": "{0} oggi",
+  "vscode.modelRoutingTitle": "Instradamento dei modelli: {0}",
+  "vscode.routingSpendLine": "Speso oggi: {0}. Limiti di spesa: {1} per esecuzione, {2} al giorno.",
+  "vscode.dailySpendCapReached": "Il limite di spesa giornaliero è raggiunto: le nuove esecuzioni si fermano prima della prima chiamata al modello."
 }

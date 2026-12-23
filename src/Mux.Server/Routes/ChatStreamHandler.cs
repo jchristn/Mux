@@ -257,6 +257,7 @@ namespace Mux.Server.Routes
                     MaxIterations = settings.GetEffectiveMaxAgentIterations(endpoint),
                     Verify = settings.Verify,
                     Steering = steering,
+                    Routing = Mux.Core.Endpoints.Routing.RoutingRuntime.Load(settings),
                     ConfigDirectory = SettingsLoader.GetConfigDirectory(),
                     CommandName = "dashboard",
                     SessionId = sessionId,

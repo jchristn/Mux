@@ -363,27 +363,27 @@ This installs the CLI only. The desktop app and tray agent still come from the n
 
 **Goal.** Rules pick the endpoint for each model call. A USD cap stops runaway spending.
 
-- [ ] Add `RoutingRule`, with `when` conditions and an `endpoint` field:
+- [x] Add `RoutingRule`, with `when` conditions and an `endpoint` field (cc 2026-12-22):
   - `when` can match the mode (plan, normal), the subagent name, the call kind (main, compaction, summary, title), context use over N percent, or spend today over N dollars.
   - The first matching rule wins. The last rule has no `when` and catches everything else.
-- [ ] Rules are kept in `routing.json` and also as named profiles, chosen with `/routing <name>` and `--routing <name>`.
-- [ ] Add an `EndpointRouter` in `Mux.Core/Endpoints`. It is called for each call and logs which rule matched as a transcript notice and in usage records (`call kind` and `rule`). This builds on how mux already records model changes.
-- [ ] Spend cap:
+- [x] Rules are kept in `routing.json` and also as named profiles, chosen with `/routing <name>` and `--routing <name>`. (cc 2026-12-22)
+- [x] Add an `EndpointRouter` in `Mux.Core/Endpoints`. It is called for each call and logs which rule matched as a transcript notice and in usage records (`call kind` and `rule`). This builds on how mux already records model changes. (cc 2026-12-22)
+- [x] Spend cap (cc 2026-12-22):
   - Add `limits.maxRunUsd` and `limits.maxDailyUsd`, each null (off) by default.
   - Spend is read from `usage.db` through `UsageQueryService`. Cost comes from the effective pricing table in item 4, so a Weathertop source makes the cap accurate with no manual pricing.
   - When a cap is reached, the run stops cleanly with a `budget_exceeded` status and a distinct `mux print` exit code. Each surface shows why the run stopped.
-- [ ] Surfaces:
+- [x] Surfaces, except Mux Cloud, which is the open box below (cc 2026-12-22):
   - TUI `/routing` view
   - desktop and dashboard editors
   - REST `GET` and `PUT /v3.0/api/settings/routing`
   - the sidebar shows the active profile and today's spend
-  - Mux Cloud web and mobile apps show the `budget_exceeded` reason and today's spend for the machine
-- [ ] Add an `EndpointRoutingSuite` and a `SpendCapSuite` that cover rule order, each condition, a subagent routed to a cheaper endpoint, a cap reached in the middle of a run, and unknown pricing (treated as $0, with a warning).
+  - [ ] Mux Cloud web and mobile apps show the `budget_exceeded` reason and today's spend for the machine (open: MuxCloud repository; the run error has `errorCode` `spend_cap_reached` and run status `budget_exceeded`, `spend_status` carries `todayUsd`, `runUsd`, and the caps, and `GET /v3.0/api/settings/routing` carries `spendTodayUsd` and `limits`)
+- [x] Add an `EndpointRoutingSuite` and a `SpendCapSuite` that cover rule order, each condition, a subagent routed to a cheaper endpoint, a cap reached in the middle of a run, and unknown pricing (treated as $0, with a warning). (cc 2026-12-22)
 
 **Done when**
 
-- [ ] A profile can send subagents and compaction to a local model and planning to a hosted one.
-- [ ] A $1 cap stops a run at about $1.
+- [x] A profile can send subagents and compaction to a local model and planning to a hosted one. (cc 2026-12-22, EndpointRoutingSuite)
+- [x] A $1 cap stops a run at about $1. (cc 2026-12-22, SpendCapSuite)
 
 ---
 

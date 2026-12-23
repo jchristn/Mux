@@ -49,6 +49,7 @@ namespace Mux.Desktop.Shell
                 new PaletteCommand(_Shell.L("main.palette.muxCloud"), _Shell.L("main.palette.muxCloud.desc"), OpenMuxCloudWindow),
                 new PaletteCommand(_Shell.L("main.palette.keybindings"), _Shell.L("main.palette.keybindings.desc"), OpenKeybindingsWindow),
                 new PaletteCommand(_Shell.L("main.palette.permissions"), _Shell.L("main.palette.permissions.desc"), OpenApprovalRulesWindow),
+                new PaletteCommand(_Shell.L("main.palette.routing"), _Shell.L("main.palette.routing.desc"), OpenRoutingWindow),
                 new PaletteCommand(_Shell.L("main.palette.undo"), _Shell.L("main.palette.undo.desc"), () => _ = _Shell.TurnController.UndoLastTurnAsync()),
                 new PaletteCommand(_Shell.L("main.palette.redo"), _Shell.L("main.palette.redo.desc"), () => _ = _Shell.TurnController.RedoLastUndoAsync()),
                 new PaletteCommand(_Shell.L("main.palette.retry"), _Shell.L("main.palette.retry.desc"), () => _ = _Shell.TurnController.Rewind.RetryAsync(string.Empty)),
@@ -251,6 +252,14 @@ namespace Mux.Desktop.Shell
         internal void OpenApprovalRulesWindow()
         {
             ApprovalRulesWindow window = new ApprovalRulesWindow();
+            _Shell.ConfigWatch.Track(window, "settings", window.ReloadFromDisk);
+            _ = window.ShowDialog(_Shell);
+        }
+
+        internal void OpenRoutingWindow()
+        {
+            RoutingWindow window = new RoutingWindow();
+            _Shell.ConfigWatch.Track(window, "routing", window.ReloadFromDisk);
             _Shell.ConfigWatch.Track(window, "settings", window.ReloadFromDisk);
             _ = window.ShowDialog(_Shell);
         }

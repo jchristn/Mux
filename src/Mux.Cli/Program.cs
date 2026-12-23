@@ -442,6 +442,7 @@ namespace Mux.Cli
             }
 
             AgentLoopOptions template = BuildInteractiveTemplate(runtime, settings, effectivePolicy, null);
+            Mux.Cli.App.TuiRoutingSession.LaunchProfile = settings.Routing;
 
             // Durable usage telemetry: one store/recorder per process, shared by every job (and, through
             // the template, by subagents). Best-effort — a disabled or unopenable store yields a no-op
@@ -802,7 +803,7 @@ namespace Mux.Cli
                 BuiltInToolCount = runtime.Capabilities.BuiltInToolCount,
                 EffectiveToolCount = runtime.Capabilities.EffectiveToolCount,
                 MaxTokenBudget = runtime.MuxSettings.MaxTokenBudget,
-                Verify = runtime.MuxSettings.Verify,
+                Verify = runtime.MuxSettings.Verify, Routing = runtime.Routing,
                 SandboxPosture = runtime.SandboxPosture,
                 AllowedTools = runtime.AllowedTools,
                 DeniedTools = runtime.DeniedTools,

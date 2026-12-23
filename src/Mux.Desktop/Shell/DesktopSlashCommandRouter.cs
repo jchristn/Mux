@@ -144,6 +144,9 @@ namespace Mux.Desktop.Shell
                 case "/approval-rules":
                     _Shell.WindowLauncher.OpenApprovalRulesWindow();
                     break;
+                case "/routing":
+                    _Shell.WindowLauncher.OpenRoutingWindow();
+                    break;
                 case "/keys":
                 case "/keybindings":
                 case "/shortcuts":

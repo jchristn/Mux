@@ -143,6 +143,7 @@ namespace Mux.Cli.Commands
             string compactionSystemPrompt = resolvedPrompt.CompactionSystemPrompt;
 
             ApprovalPolicyEnum approvalPolicy = ResolveApprovalPolicy(settings, endpoint, allowAskApproval);
+            Mux.Core.Endpoints.Routing.RoutingRuntime routing = ResolveRouting(muxSettings, settings.Routing, configDirectory);
 
             if (!allowAskApproval && approvalPolicy == ApprovalPolicyEnum.Ask)
             {
@@ -166,6 +167,7 @@ namespace Mux.Cli.Commands
                 AllowedTools = allowedTools,
                 DeniedTools = deniedTools,
                 AdditionalDirectories = additionalDirectories,
+                Routing = routing,
                 Metadata = new RuntimeMetadata
                 {
                     CommandName = commandName,
@@ -187,6 +189,27 @@ namespace Mux.Cli.Commands
                     McpServerCount = mcpServers.Count
                 }
             };
+        }
+
+        /// <summary>
+        /// Loads routing rules and spend caps for a run: <paramref name="profile"/> from <c>--routing</c> (or <c>off</c>),
+        /// otherwise routing.json's <c>activeProfile</c>.
+        /// </summary>
+        /// <param name="muxSettings">The settings (the <c>limits</c> group).</param>
+        /// <param name="profile">The <c>--routing</c> value, or null.</param>
+        /// <param name="configDirectory">The configuration directory.</param>
+        /// <returns>The routing runtime; never null.</returns>
+        /// <exception cref="InvalidOperationException">No profile has that name.</exception>
+        public static Mux.Core.Endpoints.Routing.RoutingRuntime ResolveRouting(MuxSettings muxSettings, string? profile, string configDirectory)
+        {
+            try
+            {
+                return Mux.Core.Endpoints.Routing.RoutingRuntime.Load(muxSettings, profile, configDirectory);
+            }
+            catch (ArgumentException ex)
+            {
+                throw new InvalidOperationException(ex.Message, ex);
+            }
         }
 
         /// <summary>
@@ -516,6 +539,12 @@ namespace Mux.Cli.Commands
         /// Effective additional writable roots (absolute) honored under the workspace-write posture.
         /// </summary>
         public List<string> AdditionalDirectories { get; set; } = new List<string>();
+
+        /// <summary>
+        /// Routing rules and spend caps for the run (the <c>--routing</c> profile or routing.json's active one, and
+        /// the <c>limits</c> settings). Never null; defaults to no routing and no caps.
+        /// </summary>
+        public Mux.Core.Endpoints.Routing.RoutingRuntime Routing { get; set; } = Mux.Core.Endpoints.Routing.RoutingRuntime.None();
 
         /// <summary>
         /// Effective non-interactive capability information.

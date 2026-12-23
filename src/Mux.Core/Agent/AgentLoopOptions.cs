@@ -639,6 +639,18 @@ namespace Mux.Core.Agent
         /// </summary>
         public SteeringInbox? Steering { get; set; }
 
+        /// <summary>
+        /// Routing rules and spend caps for this run (see <see cref="Mux.Core.Endpoints.Routing.RoutingRuntime.Load"/>).
+        /// Null (the default) means no routing and no caps: every call uses <see cref="Endpoint"/>.
+        /// </summary>
+        public Mux.Core.Endpoints.Routing.RoutingRuntime? Routing { get; set; }
+
+        /// <summary>
+        /// The subagent's name when this loop runs inside a subagent, for the <c>subagent</c> routing condition. Null
+        /// (the default) for a main run.
+        /// </summary>
+        public string? SubagentName { get; set; }
+
         #endregion
     }
 }

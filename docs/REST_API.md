@@ -225,7 +225,7 @@ The applicability of the authentication requirements to a single-user local serv
 | [MCP servers](#mcp-servers) | `GET /v3.0/api/mcp-servers`, `POST /v3.0/api/mcp-servers`, `POST /v3.0/api/mcp-servers/validate`, `GET /v3.0/api/mcp-servers/{id}`, `PUT /v3.0/api/mcp-servers/{id}`, `DELETE /v3.0/api/mcp-servers/{id}`, `POST /v3.0/api/mcp-servers/{id}/validate`, `GET /v3.0/api/mcp/import/candidates`, `POST /v3.0/api/mcp/import` |
 | [Skills](#skills) | `GET /v3.0/api/skill-packs`, `GET /v3.0/api/skills`, `POST /v3.0/api/skills`, `POST /v3.0/api/skills/expand`, `GET /v3.0/api/skill-categories`, `GET /v3.0/api/skill-packs/{id}`, `POST /v3.0/api/skill-packs/{id}/install`, `POST /v3.0/api/skill-packs/{id}/uninstall`, `GET /v3.0/api/skills/{id}`, `PUT /v3.0/api/skills/{id}`, `DELETE /v3.0/api/skills/{id}`, `PUT /v3.0/api/skills/{id}/enabled`, `PUT /v3.0/api/skills/{id}/category` |
 | [Project trust](#project-trust) | `GET /v3.0/api/trust`, `PUT /v3.0/api/trust` |
-| [Settings](#settings) | `GET /v3.0/api/settings`, `PUT /v3.0/api/settings`, `PATCH /v3.0/api/settings`, `GET /v3.0/api/settings/fields`, `GET /v3.0/api/settings/approval-rules`, `PUT /v3.0/api/settings/approval-rules`, `POST /v3.0/api/restart` |
+| [Settings](#settings) | `GET /v3.0/api/settings`, `PUT /v3.0/api/settings`, `PATCH /v3.0/api/settings`, `GET /v3.0/api/settings/fields`, `GET /v3.0/api/settings/approval-rules`, `PUT /v3.0/api/settings/approval-rules`, `GET /v3.0/api/settings/routing`, `PUT /v3.0/api/settings/routing`, `POST /v3.0/api/restart` |
 | [Web search](#web-search) | `GET /v3.0/api/search/settings`, `PUT /v3.0/api/search/settings`, `GET /v3.0/api/search/providers`, `POST /v3.0/api/search/providers`, `GET /v3.0/api/search/providers/{id}`, `PUT /v3.0/api/search/providers/{id}`, `DELETE /v3.0/api/search/providers/{id}`, `POST /v3.0/api/search/providers/{id}/default` |
 | [Mux Cloud](#mux-cloud) | `GET /v3.0/api/cloud/status`, `POST /v3.0/api/cloud/login`, `POST /v3.0/api/cloud/logout` |
 | [Palettes](#palettes) | `GET /v3.0/api/palettes`, `POST /v3.0/api/palettes`, `GET /v3.0/api/palettes/active`, `PUT /v3.0/api/palettes/active`, `GET /v3.0/api/palettes/{id}`, `PUT /v3.0/api/palettes/{id}`, `DELETE /v3.0/api/palettes/{id}` |
@@ -1469,7 +1469,7 @@ Questions. With `askUser: true` the model's `ask_user` calls reach the user as `
 
 ### `POST /v3.0/api/chat/stream`
 
-**Run a streaming chat completion (SSE).** Runs a completion and streams the result as Server-Sent Events, named and shaped like the run's `/v3.0/ws` frames (see WEBSOCKETS_API.md). Every payload is camelCase JSON with `eventType` first. Chat events: `run_accepted` (the run and session ids, first), `attachments_resolved` (what `@path` mentions attached or skipped), `approval_requested` (a tool-approval prompt, only when interactive tools are enabled, answered with `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}`), `ask_user` (a question for the user when the request set `askUser`; its `kind` is `choice` or `confirm`, a yes/no question whose options are `Yes` and `No`; answered with `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer`), `plan_proposed` (a plan-mode proposal), `steering_undelivered` (steering the run ended before delivering, for the client to send as new prompts; see `POST /v3.0/api/runs/{runId}/steer`), `turn_completed` (terminal: the turn was saved; carries the reply and stats), `run_canceled` (terminal), and `error` (terminal, an `ErrorResponse`). Run envelopes, identical to the WebSocket frames: `run_started`, `assistant_text`, `assistant_thinking`, `tool_call_proposed`, `tool_call_approved`, `tool_call_completed`, `context_status`, `context_compacted`, `task_plan_updated`, `hook`, `verify_started`, `verify_completed`, `run_steered`, `heartbeat`, `error` (an agent error envelope; the run may continue), and `run_completed`. The request body is identical to `POST /v3.0/api/chat`. The response is `text/event-stream`, not JSON.
+**Run a streaming chat completion (SSE).** Runs a completion and streams the result as Server-Sent Events, named and shaped like the run's `/v3.0/ws` frames (see WEBSOCKETS_API.md). Every payload is camelCase JSON with `eventType` first. Chat events: `run_accepted` (the run and session ids, first), `attachments_resolved` (what `@path` mentions attached or skipped), `approval_requested` (a tool-approval prompt, only when interactive tools are enabled, answered with `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}`), `ask_user` (a question for the user when the request set `askUser`; its `kind` is `choice` or `confirm`, a yes/no question whose options are `Yes` and `No`; answered with `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer`), `plan_proposed` (a plan-mode proposal), `steering_undelivered` (steering the run ended before delivering, for the client to send as new prompts; see `POST /v3.0/api/runs/{runId}/steer`), `turn_completed` (terminal: the turn was saved; carries the reply and stats), `run_canceled` (terminal), and `error` (terminal, an `ErrorResponse`). Run envelopes, identical to the WebSocket frames: `run_started`, `assistant_text`, `assistant_thinking`, `tool_call_proposed`, `tool_call_approved`, `tool_call_completed`, `context_status`, `context_compacted`, `task_plan_updated`, `hook`, `verify_started`, `verify_completed`, `run_steered`, `route_selected`, `spend_status`, `heartbeat`, `error` (an agent error envelope; the run may continue), and `run_completed`. The request body is identical to `POST /v3.0/api/chat`. The response is `text/event-stream`, not JSON.
 
 Operation id: `chatStream`. Authentication: required.
 
@@ -6072,6 +6072,86 @@ curl -X PUT "http://127.0.0.1:8710/v3.0/api/settings/approval-rules" \
   -H "Authorization: Bearer $MUX_KEY" \
   -H "Content-Type: application/json" \
   -d '{"rules": [{"tool": "run_process", "pattern": "dotnet test *", "action": "allow"}]}'
+```
+
+### `GET /v3.0/api/settings/routing`
+
+**Read model routing.** The routing profiles from routing.json and the active one, the configured endpoint names a rule can route to, the spend caps (`limits` in settings.json), today's recorded spend, and warnings (rules after a catch-all, rules naming endpoints that are not configured, profiles without a catch-all). For each model call the first rule whose `when` conditions all hold picks the endpoint; with no match the run's own endpoint is used. The same file the terminal `/routing` view and the desktop editor show; see [CONFIG.md](CONFIG.md#model-routing).
+
+Operation id: `getRoutingSettings`. Authentication: required.
+
+Response `200` (RoutingSettingsDto, `application/json`): Success.
+
+```json
+{
+  "activeProfile": "frugal",
+  "profiles": [
+    {
+      "name": "frugal",
+      "rules": [
+        { "name": "cheap compaction", "when": { "callKind": "compaction" }, "endpoint": "haiku" },
+        { "when": { "subagent": "explore*" }, "endpoint": "haiku" },
+        { "when": { "spendTodayAboveUsd": 10 }, "endpoint": "haiku" },
+        { "endpoint": "sonnet" }
+      ]
+    }
+  ],
+  "endpoints": ["sonnet", "haiku"],
+  "callKinds": ["main", "compaction", "summary", "title"],
+  "limits": { "maxRunUsd": 2.5, "maxDailyUsd": 20 },
+  "spendTodayUsd": 1.42,
+  "warnings": []
+}
+```
+
+`when` fields, all optional (every set field must hold; none makes a catch-all): `mode` (`plan` or `normal`), `subagent` (a glob over the subagent name), `callKind` (`main`, `compaction`, `summary`, or `title`), `contextAbovePercent` (1 to 100), `spendTodayAboveUsd`.
+
+| Status | Code | When |
+| --- | --- | --- |
+| 200 |  | Success. |
+| 401 | `Unauthorized` | Authentication required. |
+| 500 | `ConfigInvalid` | routing.json is not valid JSON. |
+
+Example:
+
+```bash
+curl "http://127.0.0.1:8710/v3.0/api/settings/routing" \
+  -H "Authorization: Bearer $MUX_KEY"
+```
+
+### `PUT /v3.0/api/settings/routing`
+
+**Replace model routing.** Replaces routing.json with `profiles` and `activeProfile` (null turns routing off). Every profile is validated first (unique names; each rule needs an `endpoint`; `mode` is `plan` or `normal`; `callKind` is `main`, `compaction`, `summary`, or `title`; `subagent` is a valid glob; `activeProfile` names a profile) and nothing is written when any is invalid. A rule naming an endpoint that is not configured is allowed (a warning) and falls back to the run's own endpoint. Applies to the next run of every surface. The spend caps are settings (`limits.maxRunUsd`, `limits.maxDailyUsd`) and change through `PATCH /v3.0/api/settings`. Audited as `settings.update`. Allowed through Mux Cloud.
+
+Operation id: `putRoutingSettings`. Authentication: required.
+
+Request (RoutingSettingsRequest, required): The new routing configuration. An empty `profiles` list removes every profile.
+
+```json
+{
+  "activeProfile": "frugal",
+  "profiles": [
+    { "name": "frugal", "rules": [{ "when": { "callKind": "compaction" }, "endpoint": "haiku" }, { "endpoint": "sonnet" }] }
+  ]
+}
+```
+
+Response `200` (RoutingSettingsDto, `application/json`): the saved configuration, shaped like the `GET` answer.
+
+| Status | Code | When |
+| --- | --- | --- |
+| 200 |  | Success. |
+| 400 | `BadRequest` | The body is not JSON, `profiles` is missing, or a profile or rule is invalid; the message lists each problem. |
+| 401 | `Unauthorized` | Authentication required. |
+| 500 | `SaveFailed` | routing.json could not be written. |
+
+Example:
+
+```bash
+curl -X PUT "http://127.0.0.1:8710/v3.0/api/settings/routing" \
+  -H "Authorization: Bearer $MUX_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"activeProfile": "frugal", "profiles": [{"name": "frugal", "rules": [{"when": {"callKind": "compaction"}, "endpoint": "haiku"}, {"endpoint": "sonnet"}]}]}'
 ```
 
 ### `POST /v3.0/api/restart`

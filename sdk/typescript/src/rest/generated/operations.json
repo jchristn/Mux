@@ -1032,6 +1032,22 @@
     "hasQuery": false
   },
   {
+    "operationId": "getRoutingSettings",
+    "method": "GET",
+    "path": "/v3.0/api/settings/routing",
+    "group": "settings",
+    "hasBody": false,
+    "hasQuery": false
+  },
+  {
+    "operationId": "putRoutingSettings",
+    "method": "PUT",
+    "path": "/v3.0/api/settings/routing",
+    "group": "settings",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
     "operationId": "getSettings",
     "method": "GET",
     "path": "/v3.0/api/settings",

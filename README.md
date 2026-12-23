@@ -553,6 +553,7 @@ The **desktop app** launches from the repo with `scripts\windows\run-desktop.bat
 | `--prompt <text>` |  | Interactive only: skip the splash and submit this prompt as the first turn |
 | `--print` | `-p` | Single-shot mode |
 | `--endpoint <name>` | `-e` | Use a named endpoint |
+| `--routing <name>` |  | Use a routing profile from `routing.json` for this run or session (`off` turns routing off) |
 | `--model <name>` | `-m` | Override model |
 | `--base-url <url>` |  | Override base URL |
 | `--adapter-type <type>` |  | Adapter identifier from the [provider table](#model-providers) |

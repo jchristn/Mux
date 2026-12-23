@@ -112,6 +112,14 @@ export interface CloudStatus {
   retryInSeconds?: string | null;
 }
 
+/** LimitsSettings (schema `LimitsSettings`). */
+export interface LimitsSettings {
+  /** Per-run spend cap in US dollars; null (the default) is off. */
+  maxRunUsd?: number | null;
+  /** Daily spend cap in US dollars (local calendar day); null (the default) is off. */
+  maxDailyUsd?: number | null;
+}
+
 /** RestSettingsDto (schema `RestSettingsDto`). */
 export interface RestSettingsDto {
   /** Bind host. */
@@ -134,6 +142,64 @@ export interface RestartResponse {
   accepted: boolean;
   /** The saved changes the restart applies. */
   pendingRestart: string[];
+}
+
+/** The conditions of a routing rule; every set condition must hold. Empty matches every call (a catch-all). */
+export interface RoutingCondition {
+  /** `plan` or `normal`; null matches both. */
+  mode?: string | null;
+  /** Glob over the subagent name (`*`, `?`, `|`); matches only calls inside a subagent. Null matches every call. */
+  subagent?: string | null;
+  /** `main`, `compaction`, `summary`, or `title`; null matches every kind. */
+  callKind?: string | null;
+  /** Matches when more than this percent (1 to 100) of the usable context window is in use. */
+  contextAbovePercent?: number | null;
+  /** Matches when today's spend is above this many US dollars. */
+  spendTodayAboveUsd?: number | null;
+}
+
+/** RoutingProfile (schema `RoutingProfile`). */
+export interface RoutingProfile {
+  /** The profile name, unique (case ignored). */
+  name: string;
+  /** Optional note. */
+  description?: string | null;
+  /** The rules in order; the first match wins. */
+  rules: RoutingRule[];
+}
+
+/** RoutingRule (schema `RoutingRule`). */
+export interface RoutingRule {
+  /** Optional label, recorded on route notices and usage records; otherwise `rule N`. */
+  name?: string | null;
+  when?: RoutingCondition;
+  /** The endpoint name from endpoints.json the call goes to. */
+  endpoint: string;
+}
+
+/** RoutingSettingsDto (schema `RoutingSettingsDto`). */
+export interface RoutingSettingsDto {
+  /** The active profile, or null when routing is off. */
+  activeProfile?: string | null;
+  /** The profiles, in order. */
+  profiles: RoutingProfile[];
+  /** Configured endpoint names a rule can route to (read only). */
+  endpoints: string[];
+  /** Call kinds a rule can name (read only). */
+  callKinds: string[];
+  limits?: LimitsSettings;
+  /** Today's recorded spend in US dollars (read only). */
+  spendTodayUsd: number;
+  /** Unreachable rules, unconfigured endpoints, profiles without a catch-all. */
+  warnings: string[];
+}
+
+/** RoutingSettingsRequest (schema `RoutingSettingsRequest`). */
+export interface RoutingSettingsRequest {
+  /** The profile to make active, or null to turn routing off. */
+  activeProfile?: string | null;
+  /** The profiles, in order. Required: null or missing answers 400; an empty list removes every profile. */
+  profiles?: RoutingProfile[] | null;
 }
 
 /** SearchProviderDto (schema `SearchProviderDto`). */

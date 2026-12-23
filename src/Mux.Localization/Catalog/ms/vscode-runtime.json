@@ -447,5 +447,17 @@
   "vscode.approvalRulesEdit": "Sunting dalam papan pemuka",
   "vscode.approvalRuleProject": "projek",
   "vscode.approvalRuleSkipped": "projek, dilangkau sehingga projek dipercayai",
-  "vscode.approvalAskedBy": "Diminta oleh peraturan kelulusan {0}"
+  "vscode.approvalAskedBy": "Diminta oleh peraturan kelulusan {0}",
+  "vscode.couldNotReadRouting": "Tidak dapat membaca penghalaan: {0}",
+  "vscode.noRoutingProfilesYet": "Belum ada profil penghalaan. Tambahnya dalam papan pemuka web, aplikasi desktop atau routing.json.",
+  "vscode.routingEveryCallUsesRun": "Setiap panggilan menggunakan endpoint larian itu sendiri",
+  "vscode.chooseTheRoutingProfile": "Pilih profil penghalaan untuk larian baharu",
+  "vscode.routingIsOff": "Penghalaan dimatikan.",
+  "vscode.routingProfileIsActive": "Profil penghalaan {0} aktif untuk larian baharu.",
+  "vscode.couldNotChangeRouting": "Tidak dapat menukar penghalaan: {0}",
+  "vscode.routingCapNone": "tiada",
+  "vscode.routingSpentTodayShort": "{0} hari ini",
+  "vscode.modelRoutingTitle": "Penghalaan model: {0}",
+  "vscode.routingSpendLine": "Dibelanjakan hari ini: {0}. Had perbelanjaan: {1} setiap larian, {2} sehari.",
+  "vscode.dailySpendCapReached": "Had perbelanjaan harian telah dicapai: larian baharu berhenti sebelum panggilan model pertamanya."
 }

@@ -275,7 +275,7 @@ class InstallShTests(ServerFixture):
         self.assertEqual(version, 'mux 3.1.0 (osx-arm64)')
         self.assertIn('--version: mux 3.1.0 (osx-arm64)', out)
         self.assertTrue((self.cli_root / '3.1.0' / 'Mux.Core.xml').is_file())
-        record = json.loads((self.cli_root / 'install.json').read_text())
+        record = json.loads((self.cli_root / 'install.json').read_text(encoding='utf-8'))
         self.assertEqual(record['method'], 'install-script')
         self.assertEqual(record['version'], '3.1.0')
         self.assertEqual(record['rid'], 'osx-arm64')
@@ -366,7 +366,7 @@ class InstallShTests(ServerFixture):
         self.assertEqual(os.readlink(self.link), str(self.cli_root / '3.2.0' / 'mux'))
         self.assertTrue((self.cli_root / '3.1.0').is_dir())
         self.assertFalse((self.cli_root / '3.0.0').exists(), 'versions older than the previous one are removed')
-        self.assertEqual(json.loads((self.cli_root / 'install.json').read_text())['version'], '3.2.0')
+        self.assertEqual(json.loads((self.cli_root / 'install.json').read_text(encoding='utf-8'))['version'], '3.2.0')
 
     def test_reinstall_same_version_is_idempotent(self):
         self.assert_ok(self.run_sh('--version', '3.1.0'))
@@ -473,7 +473,7 @@ class InstallShTests(ServerFixture):
         self.assert_ok(r)
         self.assertTrue((target / 'mux').is_symlink())
         self.assertFalse(self.link.exists())
-        self.assertEqual(json.loads((self.cli_root / 'install.json').read_text())['binDir'], str(target))
+        self.assertEqual(json.loads((self.cli_root / 'install.json').read_text(encoding='utf-8'))['binDir'], str(target))
 
     def test_custom_dir_environment_and_root(self):
         target = self.tmp / 'envbin'
@@ -487,7 +487,7 @@ class InstallShTests(ServerFixture):
         self.link.write_text('#!/bin/sh\necho someone else\n')
         r = self.run_sh()
         self.assert_failed(r, 'was not installed by this script')
-        self.assertEqual(self.link.read_text(), '#!/bin/sh\necho someone else\n')
+        self.assertEqual(self.link.read_text(encoding='utf-8'), '#!/bin/sh\necho someone else\n')
 
     def test_foreign_binary_replaced_with_force(self):
         self.link.parent.mkdir(parents=True)
@@ -546,7 +546,7 @@ class InstallShTests(ServerFixture):
             (self.home / name).write_text('# mine\n')
         self.assert_ok(self.run_sh())
         for name in ('.zshrc', '.bashrc', '.profile'):
-            self.assertEqual((self.home / name).read_text(), '# mine\n')
+            self.assertEqual((self.home / name).read_text(encoding='utf-8'), '# mine\n')
 
     # Platform detection
 
@@ -670,7 +670,7 @@ class InstallPs1Tests(ServerFixture):
         self.assertIn('installing mux 3.1.0 for ' + rid, out)
         self.assertIn('checksum verified', out)
         self.assertTrue((self.install_dir / 'mux.exe').is_file())
-        self.assertIn('mux 3.1.0 (' + rid + ')', (self.install_dir / 'mux.exe').read_text())
+        self.assertIn('mux 3.1.0 (' + rid + ')', (self.install_dir / 'mux.exe').read_text(encoding='utf-8'))
         record = json.loads((self.install_dir / 'install.json').read_text(encoding='utf-8'))
         self.assertEqual(record['method'], 'install-script')
         self.assertEqual(record['version'], '3.1.0')
@@ -679,9 +679,9 @@ class InstallPs1Tests(ServerFixture):
 
     def test_pinned_version_parameter_and_environment(self):
         self.assert_ok(self.run_ps('-Version', 'v3.0.0', '-NoPath'))
-        self.assertIn('mux 3.0.0', (self.install_dir / 'mux.exe').read_text())
+        self.assertIn('mux 3.0.0', (self.install_dir / 'mux.exe').read_text(encoding='utf-8'))
         self.assert_ok(self.run_ps(extra={'MUX_VERSION': '3.2.0', 'MUX_INSTALL_NO_PATH': '1'}))
-        self.assertIn('mux 3.2.0', (self.install_dir / 'mux.exe').read_text())
+        self.assertIn('mux 3.2.0', (self.install_dir / 'mux.exe').read_text(encoding='utf-8'))
 
     def test_reinstall_replaces_files_and_leaves_nothing_behind(self):
         self.assert_ok(self.run_ps('-Version', '3.0.0', '-NoPath'))
@@ -701,7 +701,7 @@ class InstallPs1Tests(ServerFixture):
         self.assert_ok(self.run_ps('-Version', '3.0.0', '-NoPath'))
         self.release.publish('3.1.0', tamper='mux-3.1.0-%s.zip' % self.expected_rid())
         self.assert_failed(self.run_ps('-Version', '3.1.0', '-NoPath'), 'checksum mismatch')
-        self.assertIn('mux 3.0.0', (self.install_dir / 'mux.exe').read_text())
+        self.assertIn('mux 3.0.0', (self.install_dir / 'mux.exe').read_text(encoding='utf-8'))
 
     def test_missing_entry_is_refused(self):
         self.release.publish('3.1.0', drop_entry='mux-3.1.0-%s.zip' % self.expected_rid())
@@ -795,8 +795,8 @@ class StaticChecks(unittest.TestCase):
             self.assertNotIn(('local' + 'host').encode(), data, path.name + ' must name the loopback address 127.0.0.1')
 
     def test_install_sh_is_executable_posix(self):
-        self.assertTrue(INSTALL_SH.read_text().startswith('#!/bin/sh\n'))
-        self.assertNotIn('[[', INSTALL_SH.read_text(), 'no bash-only tests in a POSIX script')
+        self.assertTrue(INSTALL_SH.read_text(encoding='utf-8').startswith('#!/bin/sh\n'))
+        self.assertNotIn('[[', INSTALL_SH.read_text(encoding='utf-8'), 'no bash-only tests in a POSIX script')
         if not IS_WINDOWS:
             self.assertTrue(os.access(INSTALL_SH, os.X_OK), 'install.sh is committed executable')
 
@@ -816,7 +816,7 @@ class StaticChecks(unittest.TestCase):
         self.assertEqual(r.stdout.decode().strip(), '0', r.stdout.decode() + r.stderr.decode())
 
     def test_release_workflow_attaches_and_verifies_the_scripts(self):
-        text = (ROOT / '.github' / 'workflows' / 'release.yml').read_text()
+        text = (ROOT / '.github' / 'workflows' / 'release.yml').read_text(encoding='utf-8')
         self.assertIn('cp scripts/install/install.sh scripts/install/install.ps1 release-assets/', text)
         checksums = text.index('(cd release-assets && sha256sum')
         self.assertLess(text.index('cp scripts/install/install.sh'), checksums, 'the scripts are copied before SHA256SUMS is made')
@@ -828,7 +828,7 @@ class StaticChecks(unittest.TestCase):
         # mux update (src/Mux.Core/Setup/UpdateService.cs) refuses a release without SHA256SUMS.minisig signed by
         # the key in UpdateTrust.cs. The release signs after SHA256SUMS is final, checks the signature with that
         # same public key, attaches it with the other assets, and skips with a warning when the secret is absent.
-        text = (ROOT / '.github' / 'workflows' / 'release.yml').read_text()
+        text = (ROOT / '.github' / 'workflows' / 'release.yml').read_text(encoding='utf-8')
         checksums = text.index('(cd release-assets && sha256sum')
         sign = text.index('minisign -S -s')
         self.assertLess(checksums, sign, 'signs after SHA256SUMS is made')
@@ -839,13 +839,13 @@ class StaticChecks(unittest.TestCase):
         self.assertIn("rm -f \"$key\"", text)
         self.assertIn('src/Mux.Core/Setup/UpdateTrust.cs', text)
         self.assertIn('minisign -V -P "$trusted"', text)
-        trust = (ROOT / 'src' / 'Mux.Core' / 'Setup' / 'UpdateTrust.cs').read_text()
+        trust = (ROOT / 'src' / 'Mux.Core' / 'Setup' / 'UpdateTrust.cs').read_text(encoding='utf-8')
         key = re.search(r'RWQ[A-Za-z0-9+/=]+', trust).group(0)
-        self.assertIn(key, (ROOT / 'SECURITY.md').read_text(), 'SECURITY.md publishes the key mux trusts')
+        self.assertIn(key, (ROOT / 'SECURITY.md').read_text(encoding='utf-8'), 'SECURITY.md publishes the key mux trusts')
         self.assertIn('files: release-assets/*', text)
 
     def test_ci_runs_this_suite_on_every_os(self):
-        text = (ROOT / '.github' / 'workflows' / 'ci.yml').read_text()
+        text = (ROOT / '.github' / 'workflows' / 'ci.yml').read_text(encoding='utf-8')
         self.assertIn('scripts/tests/test-install-scripts.py', text)
         for os_name in ('ubuntu-latest', 'macos-latest', 'windows-latest'):
             self.assertIn(os_name, text)
@@ -853,7 +853,7 @@ class StaticChecks(unittest.TestCase):
     def test_every_script_rid_has_a_portable_archive_channel(self):
         # The scripts pick from six RIDs; each must come out of some enabled channel as a cli archive, or the
         # one-liner 404s on that platform.
-        manifest = json.loads((ROOT / 'publisher.json').read_text())
+        manifest = json.loads((ROOT / 'publisher.json').read_text(encoding='utf-8'))
         produced = set()
         for name, channel in manifest['channels'].items():
             if channel.get('enabled') and channel.get('artifact') == 'cli' and name != 'nuget':
@@ -863,7 +863,7 @@ class StaticChecks(unittest.TestCase):
 
     def test_docs_show_the_one_liners(self):
         for doc in ('README.md', 'INSTALL.md', 'docs/GETTING_STARTED.md'):
-            text = (ROOT / doc).read_text()
+            text = (ROOT / doc).read_text(encoding='utf-8')
             self.assertIn('curl -fsSL https://usemux.ai/install.sh | sh', text, doc)
             self.assertIn('irm https://usemux.ai/install.ps1 | iex', text, doc)
 

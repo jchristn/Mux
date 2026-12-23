@@ -367,6 +367,12 @@
         "icon": "$(cloud)"
       },
       {
+        "command": "mux.routing",
+        "title": "%cmd.routing%",
+        "category": "mux",
+        "icon": "$(git-compare)"
+      },
+      {
         "command": "mux.manage.openApprovalRules",
         "title": "%cmd.openApprovalRules%",
         "category": "mux",

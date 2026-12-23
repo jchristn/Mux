@@ -328,6 +328,23 @@ namespace Mux.Cli.App
                     _Pane.WriteLine(verifyCompleted.Passed ? verifyLine.Green() : verifyLine.Yellow());
                     break;
 
+                case RouteSelectedEvent routeSelected:
+                    FinalizeAssistantBlock();
+                    StyledText routeLine = Text.From(Mux.Cli.Rendering.RoutingEventText.Route(routeSelected));
+                    _Pane.WriteLine(string.IsNullOrEmpty(routeSelected.Warning) ? routeLine.Dim() : routeLine.Yellow());
+                    break;
+
+                case SpendStatusEvent spendStatus:
+                    TuiRoutingSession.SpendTodayUsd = spendStatus.TodayUsd;
+                    string? spendLine = Mux.Cli.Rendering.RoutingEventText.Spend(spendStatus);
+                    if (spendLine != null)
+                    {
+                        FinalizeAssistantBlock();
+                        _Pane.WriteLine(Text.From(spendLine).Yellow());
+                    }
+
+                    break;
+
                 case HeartbeatEvent:
                     // The projection re-arms its "responded" latch and raises ModelWorking; nothing to paint.
                     break;

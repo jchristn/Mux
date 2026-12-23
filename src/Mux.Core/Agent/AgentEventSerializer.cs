@@ -265,6 +265,23 @@ namespace Mux.Core.Agent
                     payload["receivedUtc"] = runSteeredEvent.ReceivedUtc;
                     break;
 
+                case RouteSelectedEvent routeSelectedEvent:
+                    payload["profile"] = routeSelectedEvent.Profile;
+                    payload["rule"] = routeSelectedEvent.Rule;
+                    payload["endpointName"] = routeSelectedEvent.EndpointName;
+                    payload["model"] = routeSelectedEvent.Model;
+                    payload["callKind"] = routeSelectedEvent.CallKind;
+                    AddIfNotEmpty(payload, "warning", routeSelectedEvent.Warning);
+                    break;
+
+                case SpendStatusEvent spendStatusEvent:
+                    payload["runUsd"] = spendStatusEvent.RunUsd;
+                    payload["todayUsd"] = spendStatusEvent.TodayUsd;
+                    payload["maxRunUsd"] = spendStatusEvent.MaxRunUsd;
+                    payload["maxDailyUsd"] = spendStatusEvent.MaxDailyUsd;
+                    AddIfNotEmpty(payload, "unpricedModel", spendStatusEvent.UnpricedModel);
+                    break;
+
                 case TaskPlanUpdatedEvent taskPlanEvent:
                     payload["changeKind"] = GetTaskChangeKindName(taskPlanEvent.ChangeKind);
                     payload["changedTaskId"] = taskPlanEvent.ChangedTaskId;
@@ -508,6 +525,8 @@ namespace Mux.Core.Agent
                 AgentEventTypeEnum.VerifyStarted => "verify_started",
                 AgentEventTypeEnum.VerifyCompleted => "verify_completed",
                 AgentEventTypeEnum.RunSteered => "run_steered",
+                AgentEventTypeEnum.RouteSelected => "route_selected",
+                AgentEventTypeEnum.SpendStatus => "spend_status",
                 _ => eventType.ToString()
             };
         }
@@ -532,6 +551,7 @@ namespace Mux.Core.Agent
                 "degenerate_output" => "backend",
                 "max_iterations_reached" => "runtime",
                 "budget_exceeded" => "runtime",
+                "spend_cap_reached" => "runtime",
                 "schema_validation_failed" => "validation",
                 "print_error" => "unknown",
                 _ => string.Empty

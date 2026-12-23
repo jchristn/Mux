@@ -73,5 +73,6 @@
   "config.colorPalette.mux": "Die gemeinsame mux-Farbpalette verwenden.",
   "cmd.pricingRefresh": "Preise aktualisieren",
   "cmd.pricingSource": "Preisquelle wählen",
-  "cmd.openApprovalRules": "Freigaberegeln im Dashboard bearbeiten"
+  "cmd.openApprovalRules": "Freigaberegeln im Dashboard bearbeiten",
+  "cmd.routing": "Modell-Routing-Profil wählen"
 }

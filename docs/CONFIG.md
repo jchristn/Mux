@@ -56,6 +56,7 @@ If the directory does not exist, `mux` creates it. If `endpoints.json` is missin
 | `subagents.json` | Named subagents the model can delegate scoped sub-tasks to via `spawn_subagent`; seeded with an example on first run | No |
 | `keybindings.json` | User overrides for command key chords (rebind or unbind); seeded empty on first run | No |
 | `hooks.json` | Event hooks and custom slash commands run out-of-process (the plugin system); seeded empty on first run | No |
+| `routing.json` | Model routing profiles: rules that send each model call to an endpoint, and the active profile; see [Model routing](#model-routing) | No |
 
 For current non-interactive orchestration paths:
 - `settings.json` is optional
@@ -346,6 +347,7 @@ Fields:
 | `compactionPreserveTurns` | int | number of recent user-led turns to preserve during compaction; clamped to `1-10` |
 | `maxAgentIterations` | int | default loop guard for tool-using runs; clamped to `1-1024`, defaults to `256`, and overridden by endpoint `maxAgentIterations` when that value is set; `--max-turns` overrides per run |
 | `maxTokenBudget` | int or null | optional ceiling on estimated working-context tokens; when set and exceeded before a model call, the run stops with a `budget_exceeded` error; backend-agnostic (mux's estimate, not provider billing); overridden per run by `--max-token-budget`; `null` (default) disables the cap |
+| `limits` | object | spend caps in US dollars: `maxRunUsd` (per run) and `maxDailyUsd` (per local day, across every run on this machine, read from usage telemetry); both `null` (off) by default; 0 or less also means off. A run that reaches one stops before its next model call with `spend_cap_reached` and status `budget_exceeded` (`mux print` exits `3`); see [Model routing](#model-routing) |
 | `verify` | object | the command mux runs after a run that changed files, with its failures handed back to the model; see [`verify`](#verify) |
 | `update` | object | when mux looks for a new release; see [`update`](#update) |
 | `ignoreCertErrors` | bool | disable TLS certificate validation for mux-owned network requests; default `false` |
@@ -617,6 +619,51 @@ editors in every surface write this array for you:
 In the terminal, the Mux palette keeps your terminal's own background. Every other palette paints the whole
 screen and the prompt rectangle. The caret blinks in the palette's `cursor` color, stays solid while you
 type, and stops blinking when `cursorBlink` is `false`. The palette picker toggles it.
+
+## Model routing
+
+`routing.json` holds named routing profiles. While a profile is active, each model call goes to the endpoint of the
+first rule whose `when` conditions all hold; with no match (or no active profile) the run's own endpoint is used.
+
+```json
+{
+  "activeProfile": "frugal",
+  "profiles": [
+    {
+      "name": "frugal",
+      "description": "cheap model for side work and after $10 a day",
+      "rules": [
+        { "name": "cheap compaction", "when": { "callKind": "compaction" }, "endpoint": "haiku" },
+        { "when": { "callKind": "title" }, "endpoint": "haiku" },
+        { "when": { "subagent": "explore*|research" }, "endpoint": "haiku" },
+        { "when": { "mode": "plan" }, "endpoint": "opus" },
+        { "when": { "contextAbovePercent": 80 }, "endpoint": "long-context" },
+        { "when": { "spendTodayAboveUsd": 10 }, "endpoint": "haiku" },
+        { "endpoint": "sonnet" }
+      ]
+    }
+  ]
+}
+```
+
+| `when` field | Matches when |
+|---|---|
+| `mode` | the run is in `plan` mode, or `normal` mode |
+| `subagent` | the call is made inside a subagent whose name matches the glob (`*`, `?`, `\|` between alternatives); never the main run |
+| `callKind` | the call is `main` (the agent loop, including subagents), `compaction`, `summary` (large-file summaries), or `title` (conversation titles) |
+| `contextAbovePercent` | more than this percent (1 to 100) of the usable context window is in use |
+| `spendTodayAboveUsd` | today's spend (usage telemetry plus the current run) is above this many US dollars |
+
+A rule with no `when` (or an empty one) is a catch-all; rules after it are never reached (a warning). `endpoint`
+names an endpoint from `endpoints.json`; a rule naming one that is not configured, or one that cannot be used (for
+example a missing API key), falls back to the run's own endpoint with a warning, so a typo never stops a run.
+Rules are optional `name`d; otherwise notices call them `rule N`.
+
+Select a profile with `/routing <name>` (saved as `activeProfile`), `/routing off`, or for one session or run with
+`--routing <name>` (or `--routing off`). The web dashboard and the desktop app edit the same file, and
+`GET`/`PUT /v3.0/api/settings/routing` read and replace it. A routed call raises a `route_selected` event (a
+transcript notice), and its usage record carries the rule in `routingRule`. Usage telemetry's database gained the
+`routing_rule` column in schema version 3; older databases are migrated in place.
 
 ## `prompts.json`
 

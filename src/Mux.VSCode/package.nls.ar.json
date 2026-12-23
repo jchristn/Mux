@@ -73,5 +73,6 @@
   "config.colorPalette.mux": "استخدام لوحة ألوان mux المشتركة.",
   "cmd.pricingRefresh": "تحديث الأسعار",
   "cmd.pricingSource": "اختيار مصدر الأسعار",
-  "cmd.openApprovalRules": "تعديل قواعد الموافقة في لوحة التحكم"
+  "cmd.openApprovalRules": "تعديل قواعد الموافقة في لوحة التحكم",
+  "cmd.routing": "اختيار ملف توجيه النماذج"
 }

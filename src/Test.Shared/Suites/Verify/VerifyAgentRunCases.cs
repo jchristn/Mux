@@ -135,7 +135,7 @@ namespace Test.Shared.Suites.Verify
             {
                 string marker = Path.Combine(dir, "stop-ran.txt");
                 HookDefinition hook = VerifyTestSupport.IsWindows
-                    ? new HookDefinition { Name = "stopper", Event = HookEventEnum.Stop, Command = "cmd.exe", Args = new List<string> { "/c", "echo ran> \"" + marker + "\"" } }
+                    ? new HookDefinition { Name = "stopper", Event = HookEventEnum.Stop, Command = "cmd.exe", Args = new List<string> { "/c", "mkdir", marker } }
                     : new HookDefinition { Name = "stopper", Event = HookEventEnum.Stop, Command = "/bin/sh", Args = new List<string> { "-c", "echo ran > '" + marker + "'" } };
                 PluginRegistry hooks = new PluginRegistry(new PluginConfig { Hooks = new List<HookDefinition> { hook } });
                 using (MockHttpServer server = new MockHttpServer())
@@ -144,7 +144,7 @@ namespace Test.Shared.Suites.Verify
                     server.Start();
                     List<AgentEvent> events = await RunAsync(server, dir, Settings("exit 0", 2), FixPrompt, ct, hooks: hooks).ConfigureAwait(false);
                     MuxAssert.AreEqual(VerifyCompletedEvent.OutcomePassed, events.OfType<VerifyCompletedEvent>().Single().Outcome, "verify passed");
-                    MuxAssert.IsTrue(File.Exists(marker), "stop hook ran after verify");
+                    MuxAssert.IsTrue(File.Exists(marker) || Directory.Exists(marker), "stop hook ran after verify");
                 }
             }));
             add("RunCancelledDuringVerify", "Cancelling while verify runs ends the run promptly", (CancellationToken ct) => VerifyTestSupport.WithTempAsync(async (string dir) =>

@@ -277,6 +277,7 @@ namespace Mux.Cli.Commands
                 IgnoreCertErrors = runtime.MuxSettings.IgnoreCertErrors,
                 UsageRecorder = usageTelemetry.Recorder,
                 Pricing = SettingsLoader.LoadPricing(runtime.Endpoint.AdapterType),
+                Routing = runtime.Routing,
                 // Resumable only when the run is written to a session (a session flag without --no-session-persistence).
                 SessionResumable = persistSession,
                 SystemPrompt = effectiveSystemPrompt,
@@ -717,6 +718,14 @@ namespace Mux.Cli.Commands
                             if (plan.Format == OutputFormatEnum.Text) Console.Error.WriteLine(ConsoleMessageStyler.Notification(VerifyEventText.Started(verifyStartedEvent)));
                             break;
 
+                        case RouteSelectedEvent routeSelectedEvent:
+                            if (plan.Format == OutputFormatEnum.Text) Console.Error.WriteLine(ConsoleMessageStyler.Notification(RoutingEventText.Route(routeSelectedEvent)));
+                            break;
+
+                        case SpendStatusEvent spendStatusEvent:
+                            if (plan.Format == OutputFormatEnum.Text && RoutingEventText.Spend(spendStatusEvent) is string spendLine) Console.Error.WriteLine(ConsoleMessageStyler.Notification(spendLine));
+                            break;
+
                         case VerifyCompletedEvent verifyCompletedEvent:
                             if (plan.Format == OutputFormatEnum.Text) Console.Error.WriteLine(verifyCompletedEvent.Passed ? ConsoleMessageStyler.Notification(VerifyEventText.Completed(verifyCompletedEvent)) : ConsoleMessageStyler.Failure(VerifyEventText.Completed(verifyCompletedEvent)));
                             break;
@@ -746,7 +755,7 @@ namespace Mux.Cli.Commands
                             }
                             if (exitCode == 0 || errorEvent.Code != "tool_call_denied")
                             {
-                                exitCode = errorEvent.Code == "tool_call_denied" ? 2 : 1;
+                                exitCode = errorEvent.Code == "tool_call_denied" ? 2 : errorEvent.Code == "spend_cap_reached" ? 3 : 1;
                             }
                             break;
 

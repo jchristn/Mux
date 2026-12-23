@@ -447,5 +447,17 @@
   "vscode.approvalRulesEdit": "التعديل في لوحة التحكم",
   "vscode.approvalRuleProject": "المشروع",
   "vscode.approvalRuleSkipped": "المشروع، تُتخطى حتى يصبح المشروع موثوقًا",
-  "vscode.approvalAskedBy": "طلبتها قاعدة الموافقة {0}"
+  "vscode.approvalAskedBy": "طلبتها قاعدة الموافقة {0}",
+  "vscode.couldNotReadRouting": "تعذّرت قراءة التوجيه: {0}",
+  "vscode.noRoutingProfilesYet": "لا توجد ملفات توجيه بعد. أضفها في لوحة الويب أو تطبيق سطح المكتب أو routing.json.",
+  "vscode.routingEveryCallUsesRun": "كل استدعاء يستخدم نقطة نهاية التشغيل نفسه",
+  "vscode.chooseTheRoutingProfile": "اختر ملف التوجيه لعمليات التشغيل الجديدة",
+  "vscode.routingIsOff": "التوجيه متوقف.",
+  "vscode.routingProfileIsActive": "ملف التوجيه {0} نشط لعمليات التشغيل الجديدة.",
+  "vscode.couldNotChangeRouting": "تعذّر تغيير التوجيه: {0}",
+  "vscode.routingCapNone": "لا شيء",
+  "vscode.routingSpentTodayShort": "{0} اليوم",
+  "vscode.modelRoutingTitle": "توجيه النماذج: {0}",
+  "vscode.routingSpendLine": "المُنفق اليوم: {0}. حدود الإنفاق: {1} لكل تشغيل، و{2} لكل يوم.",
+  "vscode.dailySpendCapReached": "تم بلوغ حد الإنفاق اليومي: تتوقف عمليات التشغيل الجديدة قبل أول استدعاء للنموذج."
 }

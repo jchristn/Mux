@@ -25,6 +25,14 @@ namespace Mux.Cli.Commands
         public string? Endpoint { get; set; }
 
         /// <summary>
+        /// The routing profile from routing.json for this run, or <c>off</c> to turn routing off. Null uses
+        /// <c>activeProfile</c>.
+        /// </summary>
+        [Description("Routing profile from routing.json (or off).")]
+        [CommandOption("--routing")]
+        public string? Routing { get; set; }
+
+        /// <summary>
         /// Override the model identifier.
         /// </summary>
         [Description("Model identifier override.")]

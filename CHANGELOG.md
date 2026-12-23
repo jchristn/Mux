@@ -84,6 +84,20 @@ additive. The work is tracked in [MUX_IMPROVEMENTS_3.md](MUX_IMPROVEMENTS_3.md).
   `RunNotSteerable`, or `SteeringFull`), WebSocket `steer` action, `run_steered` event, and `steering_undelivered`
   SSE event. Steering the run never delivered runs next as a prompt. `mux mirror` shows steering. The TypeScript SDK
   gains `chat.steerRun` and `ChatMessageDto.steering`.
+- Model routing and spend caps. Routing rules in `routing.json` pick the endpoint for each model call by mode,
+  subagent (a glob), call kind (`main`, `compaction`, `summary`, `title`), context use above a percent, or today's
+  spend above an amount; the first match wins and a rule with no conditions catches the rest. Rules live in named
+  profiles chosen with `/routing <name>` (saved as the active profile) or `--routing <name>` (for that launch); every
+  surface's runs, subagents, compaction, titles, and large-file summaries follow the active profile. A change of
+  endpoint shows a `route_selected` notice, and usage records gain a `routing_rule` column (`usage.db` schema 3, an
+  additive migration). New caps `limits.maxRunUsd` and `limits.maxDailyUsd` (off by default) are checked before each
+  model call, priced with the effective pricing table; a model without a price counts as $0, with one warning while a cap is set. A
+  reached cap stops the run cleanly with error code `spend_cap_reached` and run status `budget_exceeded`, and
+  `mux print` exits with the new code 3. A `spend_status` event follows each priced call. Surfaces: the terminal
+  `/routing` view and sidebar rows for the profile and today's spend, a desktop Routing window (palette, Manage
+  drawer, `/routing`), a dashboard Model routing page, a VS Code status item with **mux: Choose model routing
+  profile**, `GET`/`PUT /v3.0/api/settings/routing` (in the TypeScript SDK), and a `routing` section for
+  `config_changed`.
 
 ### Changed
 

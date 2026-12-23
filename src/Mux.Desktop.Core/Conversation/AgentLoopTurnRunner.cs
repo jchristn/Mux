@@ -163,6 +163,7 @@ namespace Mux.Desktop.Conversation
                 MuxSettings settings = SettingsLoader.LoadSettings();
                 List<EndpointConfig> endpoints = SettingsLoader.LoadEndpoints();
                 EndpointConfig endpoint = SettingsLoader.ResolveEndpoint(endpoints, _EndpointName, null, null, null, null, null);
+                endpoint = Mux.Core.Endpoints.Routing.RoutingRuntime.ResolveSideCall(settings, Mux.Core.Endpoints.Routing.RoutingCallKinds.Title, endpoint);
                 return await Mux.Core.Sessions.SessionTitleGenerator.GenerateAsync(endpoint, history, settings.IgnoreCertErrors, token).ConfigureAwait(false);
             }
             catch (Exception)
@@ -216,6 +217,7 @@ namespace Mux.Desktop.Conversation
                 MaxIterations = settings.GetEffectiveMaxAgentIterations(endpoint),
                 Verify = settings.Verify,
                 Steering = Steering,
+                Routing = Mux.Core.Endpoints.Routing.RoutingRuntime.Load(settings, null, _ConfigDirectory),
                 ConfigDirectory = _ConfigDirectory,
                 CommandName = "desktop",
                 SessionId = _SessionId ?? string.Empty,

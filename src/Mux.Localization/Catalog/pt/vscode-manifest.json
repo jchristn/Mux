@@ -73,5 +73,6 @@
   "vscode.manifest.config.colorPalette.mux": "Usar a paleta de cores compartilhada do mux.",
   "vscode.manifest.cmd.pricingRefresh": "Atualizar preços",
   "vscode.manifest.cmd.pricingSource": "Escolher fonte de preços",
-  "vscode.manifest.cmd.openApprovalRules": "Editar as regras de aprovação no painel"
+  "vscode.manifest.cmd.openApprovalRules": "Editar as regras de aprovação no painel",
+  "vscode.manifest.cmd.routing": "Escolher perfil de roteamento de modelos"
 }

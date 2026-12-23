@@ -447,5 +447,17 @@
   "Edit in the dashboard": "在仪表板中编辑",
   "project": "项目",
   "project, skipped until the project is trusted": "项目，在项目受信任前跳过",
-  "Asked by approval rule {0}": "由审批规则 {0} 要求确认"
+  "Asked by approval rule {0}": "由审批规则 {0} 要求确认",
+  "Could not read routing: {0}": "无法读取路由：{0}",
+  "No routing profiles yet. Add them in the web dashboard, the desktop app, or routing.json.": "尚无路由配置。请在 Web 仪表板、桌面应用或 routing.json 中添加。",
+  "Every call uses the run's own endpoint": "每次调用都使用运行自己的端点",
+  "Choose the routing profile for new runs": "选择新运行使用的路由配置",
+  "Routing is off.": "路由已关闭。",
+  "Routing profile {0} is active for new runs.": "路由配置 {0} 已对新运行生效。",
+  "Could not change routing: {0}": "无法更改路由：{0}",
+  "none": "无",
+  "{0} today": "今日 {0}",
+  "Model routing: {0}": "模型路由：{0}",
+  "Spent today: {0}. Spend caps: {1} per run, {2} per day.": "今日已花费：{0}。支出上限：每次运行 {1}，每天 {2}。",
+  "The daily spend cap is reached: new runs stop before their first model call.": "已达到每日支出上限：新运行会在首次调用模型前停止。"
 }

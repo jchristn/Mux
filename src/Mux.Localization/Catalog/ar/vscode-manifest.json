@@ -73,5 +73,6 @@
   "vscode.manifest.config.colorPalette.mux": "استخدام لوحة ألوان mux المشتركة.",
   "vscode.manifest.cmd.pricingRefresh": "تحديث الأسعار",
   "vscode.manifest.cmd.pricingSource": "اختيار مصدر الأسعار",
-  "vscode.manifest.cmd.openApprovalRules": "تعديل قواعد الموافقة في لوحة التحكم"
+  "vscode.manifest.cmd.openApprovalRules": "تعديل قواعد الموافقة في لوحة التحكم",
+  "vscode.manifest.cmd.routing": "اختيار ملف توجيه النماذج"
 }

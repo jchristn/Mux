@@ -20,6 +20,11 @@ import type {
 export type {
   ApprovalRuleDto,
   ApprovalRulesDto,
+  LimitsSettings,
+  RoutingCondition,
+  RoutingProfile,
+  RoutingRule,
+  RoutingSettingsDto,
   AuditRecord,
   AuthContextDto,
   ChatCapabilities,

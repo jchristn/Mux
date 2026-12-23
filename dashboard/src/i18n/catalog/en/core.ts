@@ -62,6 +62,7 @@ export const core = {
     commands: 'Commands',
     keybindings: 'Keybindings',
     approvalRules: 'Approval rules',
+    routing: 'Model routing',
     skills: 'Skills',
     memory: 'Memory',
     worktrees: 'Worktrees',

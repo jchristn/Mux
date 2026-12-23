@@ -5864,6 +5864,62 @@
           "response": []
         },
         {
+          "name": "Read model routing",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v3.0/api/settings/routing",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3.0",
+                "api",
+                "settings",
+                "routing"
+              ]
+            },
+            "description": "Read model routing. The routing profiles from routing.json and the active one, the endpoint names a rule can route to, the spend caps (`limits`), today's recorded spend, and warnings. For each model call the first rule whose `when` conditions all hold picks the endpoint.\n\nOperation id: `getRoutingSettings`. Status codes: 200, 401. Reference: docs/REST_API.md, `GET /v3.0/api/settings/routing`."
+          },
+          "response": []
+        },
+        {
+          "name": "Replace model routing",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v3.0/api/settings/routing",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3.0",
+                "api",
+                "settings",
+                "routing"
+              ]
+            },
+            "description": "Replace model routing. Replaces routing.json with `profiles` and `activeProfile` (null turns routing off). Every profile is validated first and nothing is written when any is invalid; a rule naming an unconfigured endpoint is a warning.\n\nOperation id: `putRoutingSettings`. Status codes: 200, 400, 401, 500. Reference: docs/REST_API.md, `PUT /v3.0/api/settings/routing`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"activeProfile\": \"frugal\",\n  \"profiles\": [\n    {\n      \"name\": \"frugal\",\n      \"rules\": [\n        {\n          \"name\": \"cheap compaction\",\n          \"when\": {\n            \"callKind\": \"compaction\"\n          },\n          \"endpoint\": \"haiku\"\n        },\n        {\n          \"when\": {\n            \"subagent\": \"explore*\"\n          },\n          \"endpoint\": \"haiku\"\n        },\n        {\n          \"endpoint\": \"sonnet\"\n        }\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Restart the server",
           "request": {
             "method": "POST",

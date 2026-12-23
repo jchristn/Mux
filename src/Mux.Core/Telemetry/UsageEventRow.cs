@@ -75,6 +75,9 @@ namespace Mux.Core.Telemetry
         /// <summary>The reasoning-effort wire value actually sent to the provider, or null when none was sent.</summary>
         public string? AppliedReasoningEffort { get; set; }
 
+        /// <summary>The routing rule that chose the endpoint for the call, or null when routing was off.</summary>
+        public string? RoutingRule { get; set; }
+
         /// <summary>Whether the call succeeded.</summary>
         public bool Success { get; set; }
 

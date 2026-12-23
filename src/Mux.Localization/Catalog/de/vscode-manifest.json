@@ -73,5 +73,6 @@
   "vscode.manifest.config.colorPalette.mux": "Die gemeinsame mux-Farbpalette verwenden.",
   "vscode.manifest.cmd.pricingRefresh": "Preise aktualisieren",
   "vscode.manifest.cmd.pricingSource": "Preisquelle wählen",
-  "vscode.manifest.cmd.openApprovalRules": "Freigaberegeln im Dashboard bearbeiten"
+  "vscode.manifest.cmd.openApprovalRules": "Freigaberegeln im Dashboard bearbeiten",
+  "vscode.manifest.cmd.routing": "Modell-Routing-Profil wählen"
 }

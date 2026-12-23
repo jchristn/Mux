@@ -60,6 +60,7 @@ export const core = {
     commands: 'कमांड',
     keybindings: 'कीबाइंडिंग',
     approvalRules: 'स्वीकृति नियम',
+    routing: 'मॉडल रूटिंग',
     skills: 'स्किल',
     memory: 'मेमोरी',
     worktrees: 'वर्कट्री',
