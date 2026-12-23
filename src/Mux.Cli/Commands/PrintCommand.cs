@@ -417,7 +417,7 @@ namespace Mux.Cli.Commands
                 MuxSettings = runtime.MuxSettings,
                 IgnoreCertErrors = runtime.MuxSettings.IgnoreCertErrors,
                 UsageRecorder = usageTelemetry.Recorder,
-                Pricing = SettingsLoader.LoadPricing(),
+                Pricing = SettingsLoader.LoadPricing(runtime.Endpoint.AdapterType),
                 // Resumable only when the run is written to a session (a session flag without --no-session-persistence).
                 SessionResumable = persistSession,
                 SystemPrompt = effectiveSystemPrompt,

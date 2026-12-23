@@ -76,6 +76,16 @@ namespace Mux.Server.Runs
             Publish(ConfigEventFrames.ConfigChanged(change, records?.Diff(change.FileName)));
         }
 
+        /// <summary>
+        /// Send a <c>pricing_refreshed</c> frame to every listener.
+        /// </summary>
+        /// <param name="result">The refresh outcome. Ignored when null.</param>
+        public void PublishPricingRefreshed(Mux.Core.Pricing.PricingRefreshResult result)
+        {
+            if (result == null) return;
+            Publish(ConfigEventFrames.PricingRefreshed(result));
+        }
+
         #endregion
 
         #region Private-Methods

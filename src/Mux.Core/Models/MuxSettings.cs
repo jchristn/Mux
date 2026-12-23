@@ -61,6 +61,7 @@ namespace Mux.Core.Models
         private TelemetrySettings _Telemetry = new TelemetrySettings();
         private ObservabilitySettings _Observability = new ObservabilitySettings();
         private CloudSettings _Cloud = new CloudSettings();
+        private PricingSettings _Pricing = new PricingSettings();
 
         #endregion
 
@@ -662,6 +663,10 @@ namespace Mux.Core.Models
             get => _Cloud;
             set => _Cloud = value ?? new CloudSettings();
         }
+
+        /// <summary>Where usage cost comes from: the pricing provider (<c>file</c> by default, or <c>weathertop</c>), its refresh interval, and whether <c>pricing.json</c> overrides win. Never null.</summary>
+        [JsonPropertyName("pricing")]
+        public PricingSettings Pricing { get => _Pricing; set => _Pricing = value ?? new PricingSettings(); }
 
         #endregion
 

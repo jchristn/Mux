@@ -57,6 +57,8 @@ namespace Mux.Cli.App
             catalog.Add(new CommandDescriptor("mux.tag", Loc.T("tui.commands.tag"), null, controllers.SessionMetadata.ShowSessionTags, Loc.T("tui.commands.groupSession"), new[] { "tag", "tags" }, controllers.SessionMetadata.HandleTagArgument));
             catalog.Add(new CommandDescriptor("mux.tasks", Loc.T("tui.commands.tasks"), null, controllers.Turns.OpenTasksModal, Loc.T("tui.commands.groupView"), new[] { "tasks", "task", "todo" }));
             catalog.Add(new CommandDescriptor("mux.usage", Loc.T("tui.commands.usage"), null, controllers.Usage.OpenUsageView, Loc.T("tui.commands.groupView"), new[] { "usage", "stats", "spend" }, controllers.Usage.OpenUsageViewFiltered));
+            TuiPricingCommands pricing = new TuiPricingCommands(shell);
+            catalog.Add(new CommandDescriptor("mux.pricing", Loc.T("tui.commands.pricing"), null, () => pricing.Run(string.Empty), Loc.T("tui.commands.groupView"), new[] { "pricing", "prices" }, pricing.Run));
             catalog.Add(new CommandDescriptor("mux.effort", Loc.T("tui.commands.effort"), null, controllers.ModelSettings.OpenEffortSelector, Loc.T("tui.commands.groupModel"), new[] { "effort", "reasoning", "reasoning-effort" }));
             catalog.Add(new CommandDescriptor("mux.compact", Loc.T("tui.commands.compact"), null, controllers.Session.CompactConversation, Loc.T("tui.commands.groupSession"), new[] { "compact", "compress", "summarize" }));
             catalog.Add(new CommandDescriptor("mux.settings", Loc.T("tui.commands.settings"), null, controllers.ModelSettings.OpenSettingsModal, Loc.T("tui.commands.groupModel"), new[] { "settings", "config", "preferences", "prefs" }));

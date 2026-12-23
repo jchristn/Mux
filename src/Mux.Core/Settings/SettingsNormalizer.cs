@@ -60,10 +60,33 @@ namespace Mux.Core.Settings
                 Rest = NormalizeRestServerSettings(settings.Rest),
                 Telemetry = NormalizeTelemetrySettings(settings.Telemetry),
                 Observability = NormalizeObservabilitySettings(settings.Observability),
-                Cloud = NormalizeCloudSettings(settings.Cloud)
+                Cloud = NormalizeCloudSettings(settings.Cloud),
+                Pricing = NormalizePricingSettings(settings.Pricing)
             };
 
             return normalized;
+        }
+
+        private static PricingSettings NormalizePricingSettings(PricingSettings? pricing)
+        {
+            PricingSettings source = pricing ?? new PricingSettings();
+            WeathertopSettings weathertop = source.Weathertop ?? new WeathertopSettings();
+
+            // Re-assigning through the setters re-normalizes and clamps every value.
+            return new PricingSettings
+            {
+                Source = source.Source,
+                RefreshHours = source.RefreshHours,
+                OverridesWin = source.OverridesWin,
+                AutoRefresh = source.AutoRefresh,
+                Weathertop = new WeathertopSettings
+                {
+                    BaseUrl = weathertop.BaseUrl,
+                    Providers = weathertop.Providers,
+                    TimeoutSeconds = weathertop.TimeoutSeconds,
+                    MaxRetryAfterSeconds = weathertop.MaxRetryAfterSeconds
+                }
+            };
         }
 
         private static ContextSettings NormalizeContextSettings(ContextSettings? context)

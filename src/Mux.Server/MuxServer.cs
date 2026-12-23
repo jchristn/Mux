@@ -52,6 +52,7 @@ namespace Mux.Server
         private SessionStoreWatcher? _StoreWatcher;
         private readonly ConfigEventBroadcaster _ConfigEvents = new ConfigEventBroadcaster();
         private Mux.Core.Settings.ConfigChangeSubscription? _ConfigWatch;
+        private EventHandler<Mux.Core.Pricing.PricingRefreshedEventArgs>? _PricingRefreshed;
         private readonly LocalServerSecurity _Security;
         private readonly Http.RouteOperationMap _Operations = new Http.RouteOperationMap();
         private readonly ServerAdministration _Admin;
@@ -240,6 +241,14 @@ namespace Mux.Server
             configWatch.ConfigChanged += (sender, args) => _ConfigEvents.PublishConfigChanged(args);
             _ConfigWatch = configWatch;
 
+            // A pricing refresh in this process (on demand or in the background) reaches clients as pricing_refreshed.
+            string pricingDirectory = System.IO.Path.GetFullPath(Mux.Core.Settings.SettingsLoader.GetConfigDirectory());
+            _PricingRefreshed = (sender, args) =>
+            {
+                if (String.Equals(System.IO.Path.GetFullPath(args.ConfigDirectory), pricingDirectory, StringComparison.Ordinal)) _ConfigEvents.PublishPricingRefreshed(args.Result);
+            };
+            Mux.Core.Pricing.PricingRefreshService.Refreshed += _PricingRefreshed;
+
             // Opportunistically evict stale large-file summary-cache entries on start and on a low-frequency
             // timer, so the cache never grows without bound; the sweep is best-effort and off the request path.
             _SummaryCacheTimer = new System.Threading.Timer(_ => EvictSummaryCache(), null, TimeSpan.FromSeconds(5), TimeSpan.FromHours(6));
@@ -301,6 +310,7 @@ namespace Mux.Server
             try { _SummaryCacheTimer?.Dispose(); } catch (Exception) { }
             try { _StoreWatcher?.Dispose(); } catch (Exception) { }
             try { _ConfigWatch?.Dispose(); } catch (Exception) { }
+            if (_PricingRefreshed != null) Mux.Core.Pricing.PricingRefreshService.Refreshed -= _PricingRefreshed;
             try { _Admin.Dispose(); } catch (Exception) { }
             try { _App?.Dispose(); } catch (Exception) { }
             if (_OwnsRuns) { try { _Runs.Dispose(); } catch (Exception) { } }
@@ -414,6 +424,7 @@ namespace Mux.Server
             new SkillRoutes().Register(routes);
             new OverviewRoutes(apiKey, _EndpointsProvider, _SessionStore, _Version, _StartUtc).Register(routes);
             new UsageRoutes(_UsageQuery).Register(routes);
+            new PricingSourceRoutes().Register(routes);
             new UsageEventRoutes(_UsageQuery).Register(routes);
             new RunRoutes(apiKey, _Runs).Register(routes);
             new RequestHistoryRoutes(_Admin).Register(routes);
