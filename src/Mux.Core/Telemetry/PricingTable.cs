@@ -2,6 +2,7 @@ namespace Mux.Core.Telemetry
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
     using System.Text.Json.Serialization;
     using System.Text.RegularExpressions;
 
@@ -94,7 +95,8 @@ namespace Mux.Core.Telemetry
                 // The dictionary is case-insensitive; keys may have been supplied by the user in any casing.
                 if (_Models.TryGetValue(candidate, out ModelPricing? found) && found != null)
                 {
-                    key = candidate;
+                    // Report the key as stored, not as the caller cased it.
+                    key = _Models.Keys.First(k => _Models.Comparer.Equals(k, candidate));
                     return true;
                 }
             }

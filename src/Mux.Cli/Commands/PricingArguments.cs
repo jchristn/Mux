@@ -6,7 +6,8 @@ namespace Mux.Cli.Commands
     using Mux.Core.Enums;
 
     /// <summary>
-    /// The parsed arguments of <c>mux pricing</c> (see <see cref="PricingCommand"/>).
+    /// The parsed arguments of <c>mux pricing</c> (see <see cref="PricingCommand"/>). <c>--config-dir</c> is accepted and
+    /// skipped: the program applies it before dispatch.
     /// </summary>
     public sealed class PricingArguments
     {
@@ -80,6 +81,8 @@ namespace Mux.Cli.Commands
                     if (String.Equals(format, "json", StringComparison.OrdinalIgnoreCase)) parsed.Json = true;
                     else if (!String.Equals(format, "text", StringComparison.OrdinalIgnoreCase)) parsed.Error = format;
                 }
+                else if (String.Equals(arg, "--config-dir", StringComparison.OrdinalIgnoreCase) && hasValue) i++;
+                else if (arg.StartsWith("--config-dir=", StringComparison.OrdinalIgnoreCase)) continue;
                 else if (arg == "--json") parsed.Json = true;
                 else if (arg == "--no-refresh") parsed.NoRefresh = true;
                 else if (arg == "--adapter" && hasValue)

@@ -152,6 +152,7 @@ namespace Test.Shared.Support
                 return Task.FromResult(Call().Path("modelId", model).WithBody(Pricing(model)));
             };
             f["deleteModelPricing"] = async (c, ct) => Call().Path("modelId", await PricingAsync(c, ct).ConfigureAwait(false));
+            f["setPricingSource"] = (c, ct) => Task.FromResult(Call().WithBody("{\"source\":\"file\",\"refresh\":false}"));
         }
 
         private static void Record(Dictionary<string, Func<RouteContractContext, CancellationToken, Task<RouteContractCall>>> f, string noun, string collection, Func<RouteContractContext, string> body)
