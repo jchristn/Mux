@@ -712,6 +712,14 @@ namespace Mux.Cli.Commands
                             }
                             break;
 
+                        case VerifyStartedEvent verifyStartedEvent:
+                            if (plan.Format == OutputFormatEnum.Text) Console.Error.WriteLine(ConsoleMessageStyler.Notification(VerifyEventText.Started(verifyStartedEvent)));
+                            break;
+
+                        case VerifyCompletedEvent verifyCompletedEvent:
+                            if (plan.Format == OutputFormatEnum.Text) Console.Error.WriteLine(verifyCompletedEvent.Passed ? ConsoleMessageStyler.Notification(VerifyEventText.Completed(verifyCompletedEvent)) : ConsoleMessageStyler.Failure(VerifyEventText.Completed(verifyCompletedEvent)));
+                            break;
+
                         case ContextCompactedEvent contextCompactedEvent:
                             if (plan.Format == OutputFormatEnum.Text)
                             {

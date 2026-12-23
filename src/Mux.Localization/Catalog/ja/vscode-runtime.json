@@ -1,6 +1,11 @@
 {
   "vscode.mirroringTheLiveRunForThis": "このセッションのライブ実行をミラーリングしています (読み取り専用)。",
   "vscode.mirroredRunFinished": "ミラーリングした実行が完了しました ({0})。",
+  "vscode.verifyStarted": "検証: {0} を実行中（{1} 回目）",
+  "vscode.verifyPassed": "検証に合格: {0}（{1} ms）",
+  "vscode.verifyHandedBack": "検証に失敗しました（終了コード {0}）。出力を修正のためモデルに戻しました。",
+  "vscode.verifyLimitReached": "検証に失敗しました（終了コード {0}）。この実行の試行回数を使い切りました。",
+  "vscode.verifyReported": "検証に失敗しました（終了コード {0}）。差し戻しがオフのため、モデルに修正を依頼していません。",
   "vscode.unknownCommand": "不明なコマンド：{0}",
   "vscode.chatCommands": "チャットコマンド",
   "vscode.showThisList": "この一覧を表示",

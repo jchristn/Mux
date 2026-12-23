@@ -1,6 +1,11 @@
 {
   "vscode.mirroringTheLiveRunForThis": "Зеркалирование текущего запуска этого сеанса (только чтение).",
   "vscode.mirroredRunFinished": "Зеркалируемый запуск завершён ({0}).",
+  "vscode.verifyStarted": "Проверка: выполняется {0} (попытка {1})",
+  "vscode.verifyPassed": "Проверка пройдена: {0} ({1} мс)",
+  "vscode.verifyHandedBack": "Проверка не пройдена (код выхода {0}); вывод возвращён модели для исправления.",
+  "vscode.verifyLimitReached": "Проверка не пройдена (код выхода {0}); попытки для этого запуска исчерпаны.",
+  "vscode.verifyReported": "Проверка не пройдена (код выхода {0}); возврат отключён, модель не просили исправить.",
   "vscode.unknownCommand": "Неизвестная команда: {0}",
   "vscode.chatCommands": "Команды чата",
   "vscode.showThisList": "Показать этот список",

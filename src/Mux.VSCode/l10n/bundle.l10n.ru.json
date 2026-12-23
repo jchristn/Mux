@@ -1,6 +1,11 @@
 {
   "Mirroring the live run for this session (read-only).": "Зеркалирование текущего запуска этого сеанса (только чтение).",
   "Mirrored run finished ({0}).": "Зеркалируемый запуск завершён ({0}).",
+  "Verify: running {0} (attempt {1})": "Проверка: выполняется {0} (попытка {1})",
+  "Verify passed: {0} ({1} ms)": "Проверка пройдена: {0} ({1} мс)",
+  "Verify failed (exit code {0}); the output went back to the model to fix.": "Проверка не пройдена (код выхода {0}); вывод возвращён модели для исправления.",
+  "Verify failed (exit code {0}); the attempt limit for this run is used up.": "Проверка не пройдена (код выхода {0}); попытки для этого запуска исчерпаны.",
+  "Verify failed (exit code {0}); hand-back is off, so the model was not asked to fix it.": "Проверка не пройдена (код выхода {0}); возврат отключён, модель не просили исправить.",
   "Unknown command: {0}": "Неизвестная команда: {0}",
   "Chat commands": "Команды чата",
   "Show this list": "Показать этот список",

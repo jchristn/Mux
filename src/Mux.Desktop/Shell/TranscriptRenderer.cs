@@ -94,6 +94,12 @@ namespace Mux.Desktop.Shell
                 case TaskPlanUpdatedEvent plan:
                     RenderTaskPlan(plan);
                     break;
+                case VerifyStartedEvent verifyStarted:
+                    AddNotice(string.Format(_Shell.L("main.verifyStarted"), verifyStarted.Command, verifyStarted.Attempt), isError: false);
+                    break;
+                case VerifyCompletedEvent verifyCompleted:
+                    AddNotice(DesktopVerifyText.Completed(verifyCompleted), isError: !verifyCompleted.Passed);
+                    break;
                 case ToolCallProposedEvent proposed:
                     StopPendingIndicator();
                     AddToolCard(proposed.ToolCall);

@@ -268,6 +268,7 @@ Example:
   "compactionPreserveTurns": 3,
   "maxAgentIterations": 256,
   "maxTokenBudget": null,
+  "verify": { "command": null, "maxAttempts": 2, "timeoutMs": 600000, "outputBytes": 16384 },
   "ignoreCertErrors": false,
   "showBoundaryLines": false,
   "colorPalette": "midnight",
@@ -319,6 +320,7 @@ Fields:
 | `compactionPreserveTurns` | int | number of recent user-led turns to preserve during compaction; clamped to `1-10` |
 | `maxAgentIterations` | int | default loop guard for tool-using runs; clamped to `1-1024`, defaults to `256`, and overridden by endpoint `maxAgentIterations` when that value is set; `--max-turns` overrides per run |
 | `maxTokenBudget` | int or null | optional ceiling on estimated working-context tokens; when set and exceeded before a model call, the run stops with a `budget_exceeded` error; backend-agnostic (mux's estimate, not provider billing); overridden per run by `--max-token-budget`; `null` (default) disables the cap |
+| `verify` | object | the command mux runs after a run that changed files, with its failures handed back to the model; see [`verify`](#verify) |
 | `ignoreCertErrors` | bool | disable TLS certificate validation for mux-owned network requests; default `false` |
 | `showBoundaryLines` | bool | draw dark-grey boundary lines in the interactive shell (above the prompt input, above the queued-messages strip, and left of the sidebar); toggle live with `/borders`; default `false` |
 | `colorPalette` | string or omitted | the color palette every surface renders with: a built-in id (`mux`, `mux-light`, `midnight`, `ocean`, `aurora`, `forest`, `ember`, `rosewood`, `lavender`, `graphite`, `glacier`, `sandstone`, `meadow`, `high-contrast`), a custom palette id, or `system` (follow the OS light/dark setting; the terminal reads it as `mux`). Omitted until a palette is chosen, in which case the terminal uses `tuiTheme`, the desktop app its own theme mode, and the web dashboard its light/dark toggle. See [Color palettes](#color-palettes) |
@@ -425,6 +427,18 @@ Provider fields:
 Use `/search add`, `/search edit`, `/search show`, and `/search remove`/`delete`/`rm` in interactive mode to maintain this configuration without editing JSON by hand.
 
 `web_search` discovers candidate web results. `web_retrieve` fetches a known HTTP or HTTPS URL and does not require external-search configuration.
+
+### `verify`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `command` | string or null | Shell command to run (`/bin/sh -c`, or `cmd.exe /c` on Windows) in the run's working directory when a run that changed files is about to finish. Trimmed; `null` or blank (default) turns verify off. `mux print --verify` overrides it for one run and `--no-verify` turns it off. |
+| `maxAttempts` | int | How many failures one run hands back to the model. Clamped `0-10`, default `2`. `0` reports a failure without handing it back. |
+| `timeoutMs` | int | Time limit for one run of the command; it is killed when exceeded and counts as a failure. Clamped `1000-3600000`, default `600000`. |
+| `outputBytes` | int | How much of the end of the output is kept for the hand-back and the `verify_completed` event. Clamped `1024-1048576`, default `16384`. |
+
+The command is your own configuration, so it runs without an approval prompt. It never runs in plan mode or under
+`--sandbox read-only`, and subagent runs do not inherit it. See [Verify after changes](USAGE.md#verify-after-changes).
 
 ### Color palettes
 

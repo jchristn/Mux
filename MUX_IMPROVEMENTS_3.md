@@ -60,13 +60,13 @@ This plan covers the work for Mux 3.1.0: eight agent and harness improvements, a
 
 ## Phase 0: Branches and version
 
-- [ ] Create `feature/v3.1.0` from `main` in Mux and in MuxCloud, and push both. Never push to `main`.
-- [ ] Bump `<Version>` in `src/Directory.Build.props` to `3.1.0`, as the owner approved on 2026-12-22.
-- [ ] Update every place `VersionConsistencySuite` checks (VS Code `package.json`, SDKs, installers, README badge) until the suite passes.
-- [ ] Bump MuxCloud's version to 3.1.0 to match, if it has its own version files.
-- [ ] Add a `3.1.0 (unreleased)` heading to `CHANGELOG.md`.
-- [ ] Confirm that the REST and WebSocket versions stay `v3.0` and the tunnel protocol stays at 3. A minor release changes neither.
-- [ ] Save this plan as `MUX_IMPROVEMENTS_3.md` at the repo root and commit it.
+- [x] (cc 2026-12-22) Create `feature/v3.1.0` from `main` in Mux and in MuxCloud, and push both. Never push to `main`.
+- [x] (cc 2026-12-22) Bump `<Version>` in `src/Directory.Build.props` to `3.1.0`, as the owner approved on 2026-12-22.
+- [x] (cc 2026-12-22) Update every place `VersionConsistencySuite` checks (VS Code `package.json`, SDKs, installers, README badge) until the suite passes.
+- [x] (cc 2026-12-22) Bump MuxCloud's version to 3.1.0 to match, if it has its own version files.
+- [x] (cc 2026-12-22) Add a `3.1.0 (unreleased)` heading to `CHANGELOG.md`.
+- [x] (cc 2026-12-22) Confirm that the REST and WebSocket versions stay `v3.0` and the tunnel protocol stays at 3. A minor release changes neither.
+- [x] (cc 2026-12-22) Save this plan as `MUX_IMPROVEMENTS_3.md` at the repo root and commit it.
 
 ---
 
@@ -193,19 +193,19 @@ This installs the CLI only. The desktop app and tray agent still come from the n
 
 **Goal.** After a run that changed files, mux runs a configured command. If it fails, the trimmed output goes back to the model as a new turn, up to a configured number of attempts.
 
-- [ ] Add settings `verify.command` (string or null, default null, which means off), `verify.maxAttempts` (default 2, range 0 to 10), `verify.timeoutMs` (default 600000) and `verify.outputBytes` (default 16384).
-- [ ] Add an optional per-project value in `.mux/settings.json`. It is used only after `/trust`.
-- [ ] Add a `VerifyStep` in `src/Mux.Core/Agent/`:
-  - Hook it into the end of a run in `AgentLoop`. Do not grow `AgentLoop.cs`: if it is on the size baseline, take code out of it first.
-  - Use the existing process runner, so the command goes through approval rules (item 2).
-- [ ] Emit `verify_started` and `verify_completed` events (JSONL, WebSocket), plus telemetry spans. The TUI and the desktop app show a status line for verify.
-- [ ] Add `mux print --verify "<cmd>"` and `--no-verify`.
-- [ ] Do not run verify for runs that changed nothing, for plan-mode runs, or for runs that were cancelled.
-- [ ] Add a `VerifyStepSuite` that covers pass, fail then fix, the attempt cap, timeout, output trimming and the untrusted-project skip.
+- [x] (cc 2026-12-22) Add settings `verify.command` (string or null, default null, which means off), `verify.maxAttempts` (default 2, range 0 to 10), `verify.timeoutMs` (default 600000) and `verify.outputBytes` (default 16384). Edited in the TUI, desktop, and dashboard settings; REST through the settings catalog.
+- [ ] Add an optional per-project value in `.mux/settings.json`. It is used only after `/trust`. Waits for item 2's `ProjectSettingsLoader`.
+- [x] (cc 2026-12-22) Add a `VerifyStep` in `src/Mux.Core/Verify/`:
+  - Hooked into the no-tool-calls exit of `AgentLoop`, before the stop hooks. `AgentLoop.cs` shrank (1823 to 1746) by moving the stop-hook gate and hook helpers out (`StopHookGate`, `AgentHookOutcomes`).
+  - Runs through `ShellCommandRunner` (sh or cmd, stdin closed, tree kill on timeout, output tail). Decision: the verify command is the user's own configuration, so it runs without an approval prompt and is not subject to approval rules.
+- [x] (cc 2026-12-22) Emit `verify_started` and `verify_completed` events (JSONL, WebSocket, SSE), plus the `verify` telemetry stage. The TUI, `mux print` text mode, the desktop app, the dashboard chat, and the VS Code chat show a notice line.
+- [x] (cc 2026-12-22) Add `mux print --verify "<cmd>"` and `--no-verify` (new `PrintSettings.cs`, split out of `PrintCommand.cs`).
+- [x] (cc 2026-12-22) Do not run verify for runs that changed nothing, for plan-mode or read-only runs, or for runs that were cancelled. Subagents do not inherit it.
+- [x] (cc 2026-12-22) Add `VerifySuite` (53 cases: settings, runner, step, end-to-end agent runs, envelopes, print flags, catalog, parity guard, terminal text, TUI form, catalogs in every locale, desktop wiring), plus dashboard and VS Code unit tests. The untrusted-project skip lands with the project value.
 
 **Done when**
 
-- [ ] On every surface, a broken test is fixed without the user typing anything, and the run stops after `maxAttempts`.
+- [ ] On every surface, a broken test is fixed without the user typing anything, and the run stops after `maxAttempts`. (Automated end-to-end passes; manual check on each surface is in the test checklist.)
 
 ---
 

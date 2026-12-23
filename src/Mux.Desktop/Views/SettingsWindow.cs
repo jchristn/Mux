@@ -39,6 +39,8 @@ namespace Mux.Desktop.Views
         private readonly TextBox _MaxIterations = new TextBox();
         private readonly TextBox _SystemPromptPath = new TextBox();
         private readonly TextBox _MaxTokenBudget = new TextBox();
+        private readonly TextBox _VerifyCommand = new TextBox();
+        private readonly TextBox _VerifyMaxAttempts = new TextBox();
 
         private readonly CheckBox _AutoCompact = new CheckBox();
         private readonly ComboBox _CompactionStrategy = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
@@ -139,6 +141,8 @@ namespace Mux.Desktop.Views
             _MaxIterations.Text = _Settings.MaxAgentIterations.ToString(CultureInfo.InvariantCulture);
             _SystemPromptPath.Text = _Settings.SystemPromptPath ?? string.Empty;
             _MaxTokenBudget.Text = _Settings.MaxTokenBudget?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+            _VerifyCommand.Text = _Settings.Verify.Command ?? string.Empty;
+            _VerifyMaxAttempts.Text = _Settings.Verify.MaxAttempts.ToString(CultureInfo.InvariantCulture);
             _AutoCompact.IsChecked = _Settings.AutoCompactEnabled;
             _CompactionPreserveTurns.Text = _Settings.CompactionPreserveTurns.ToString(CultureInfo.InvariantCulture);
             _ContextWarningThreshold.Text = _Settings.ContextWarningThresholdPercent.ToString(CultureInfo.InvariantCulture);
@@ -210,6 +214,8 @@ namespace Mux.Desktop.Views
             form.Children.Add(LabeledRow(Localizer.T("settings.approval"), _ApprovalPolicy, Localizer.T("settings.approval.tip")));
             form.Children.Add(LabeledRow(Localizer.T("settings.maxIter"), _MaxIterations, Localizer.T("settings.maxIter.tip")));
             form.Children.Add(LabeledRow(Localizer.T("settings.maxBudget"), _MaxTokenBudget, Localizer.T("settings.maxBudget.tip")));
+            form.Children.Add(LabeledRow(Localizer.T("settings.verifyCommand"), _VerifyCommand, Localizer.T("settings.verifyCommand.tip")));
+            form.Children.Add(LabeledRow(Localizer.T("settings.verifyAttempts"), _VerifyMaxAttempts, Localizer.T("settings.verifyAttempts.tip")));
             form.Children.Add(LabeledRow(Localizer.T("settings.sysPrompt"), _SystemPromptPath, Localizer.T("settings.sysPrompt.tip")));
 
             form.Children.Add(Section(Localizer.T("settings.sec.context")));
@@ -315,6 +321,8 @@ namespace Mux.Desktop.Views
 
             string budgetText = (_MaxTokenBudget.Text ?? string.Empty).Trim();
             _Settings.MaxTokenBudget = budgetText.Length > 0 && int.TryParse(budgetText, out int budget) ? budget : (int?)null;
+            _Settings.Verify.Command = _VerifyCommand.Text;
+            if (int.TryParse((_VerifyMaxAttempts.Text ?? string.Empty).Trim(), out int verifyAttempts)) _Settings.Verify.MaxAttempts = verifyAttempts;
 
             _Settings.SystemPromptPath = string.IsNullOrWhiteSpace(_SystemPromptPath.Text) ? null : _SystemPromptPath.Text.Trim();
             _Settings.SkillsDirectory = _SkillsDirectory.Text;

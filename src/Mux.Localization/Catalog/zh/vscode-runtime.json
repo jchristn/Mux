@@ -1,6 +1,11 @@
 {
   "vscode.mirroringTheLiveRunForThis": "正在镜像此会话的实时运行（只读）。",
   "vscode.mirroredRunFinished": "镜像运行已结束（{0}）。",
+  "vscode.verifyStarted": "验证：正在运行 {0}（第 {1} 次）",
+  "vscode.verifyPassed": "验证通过：{0}（{1} 毫秒）",
+  "vscode.verifyHandedBack": "验证失败（退出代码 {0}），输出已交回模型修复。",
+  "vscode.verifyLimitReached": "验证失败（退出代码 {0}），本次运行的尝试次数已用完。",
+  "vscode.verifyReported": "验证失败（退出代码 {0}），交回已关闭，因此没有要求模型修复。",
   "vscode.unknownCommand": "未知命令：{0}",
   "vscode.chatCommands": "聊天命令",
   "vscode.showThisList": "显示此列表",

@@ -1,6 +1,11 @@
 {
   "Mirroring the live run for this session (read-only).": "Mencerminkan larian langsung untuk sesi ini (baca sahaja).",
   "Mirrored run finished ({0}).": "Larian yang dicerminkan selesai ({0}).",
+  "Verify: running {0} (attempt {1})": "Pengesahan: menjalankan {0} (percubaan {1})",
+  "Verify passed: {0} ({1} ms)": "Pengesahan lulus: {0} ({1} ms)",
+  "Verify failed (exit code {0}); the output went back to the model to fix.": "Pengesahan gagal (kod keluar {0}); output dihantar semula kepada model untuk dibaiki.",
+  "Verify failed (exit code {0}); the attempt limit for this run is used up.": "Pengesahan gagal (kod keluar {0}); percubaan untuk larian ini telah habis.",
+  "Verify failed (exit code {0}); hand-back is off, so the model was not asked to fix it.": "Pengesahan gagal (kod keluar {0}); penghantaran semula dimatikan, jadi model tidak diminta membaikinya.",
   "Unknown command: {0}": "Perintah tidak diketahui: {0}",
   "Chat commands": "Perintah sembang",
   "Show this list": "Tunjukkan senarai ini",

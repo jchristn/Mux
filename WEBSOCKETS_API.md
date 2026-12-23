@@ -173,6 +173,8 @@ the `runId` on every frame below is the id the run routes (`/v3.0/api/runs/{runI
 | `context_compacted` | `strategy`, `messagesBefore`, `messagesAfter`, `estimatedTokensBefore`, `estimatedTokensAfter` | History was compacted |
 | `task_plan_updated` | `changeKind`, `changedTaskId`, `totalCount`, `completedCount`, `tasks` | The run's task plan changed |
 | `hook` | `hookEvent`, `hookName`, `outcome`, `exitCode` | A configured hook ran |
+| `verify_started` | `command`, `attempt` | The configured verify command started after a run changed files (`settings.json` `verify`) |
+| `verify_completed` | `command`, `attempt`, `passed`, `exitCode`, `timedOut`, `durationMs`, `output`, `outcome` (`passed`, `handed_back`, `limit_reached`, or `reported`) | The verify command finished; on `handed_back` its output went back to the model and the run continues |
 | `error` | `code`, `errorCode`, `message` | A run error |
 | `run_completed` | `runId`, `sessionId`, `status`, `iterationsCompleted`, `toolCallCount`, `errorCount`, `durationMs`, `usage`, optional `modelCallCount`, `firstModelCallTtftMs`, `modelStreamingMs` | The run ended. Terminal. |
 
@@ -333,7 +335,7 @@ between the chat stream and a run or session subscription.
 | --- | --- | --- |
 | `run_accepted` | `runId`, `sessionId` | First event. Its `runId` is the run's id, the same id every later event and frame of the run carries (`run_started`, `approval_requested`, `ask_user`, `run_completed`, `run_canceled`): use it to cancel (`POST /v3.0/api/runs/{runId}/cancel`), to answer approvals and questions, to read `GET /v3.0/api/runs/{runId}`, and to `subscribe` here |
 | `attachments_resolved` | `attached: [ { path, kind, bytes, lines, inlined } ]`, `skipped: [ { path, reason } ]`, `notes`, `totalBytes` | What the prompt's `@path` mentions attached |
-| run envelopes | as in section 4 | `run_started`, `assistant_text`, `assistant_thinking`, `tool_call_proposed`, `tool_call_approved`, `tool_call_completed`, `heartbeat`, `context_status`, `context_compacted`, `task_plan_updated`, `hook`, `error` (with `contractVersion`; the run may continue), `run_completed` |
+| run envelopes | as in section 4 | `run_started`, `assistant_text`, `assistant_thinking`, `tool_call_proposed`, `tool_call_approved`, `tool_call_completed`, `heartbeat`, `context_status`, `context_compacted`, `task_plan_updated`, `hook`, `verify_started`, `verify_completed`, `error` (with `contractVersion`; the run may continue), `run_completed` |
 | `approval_requested` | as in section 4 | A tool waits for a decision (section 6) |
 | `ask_user` | as in section 4 | A question waits for an answer (section 6a) |
 | `plan_proposed` | `plan`, `steps`, `text`, `executionPrompt` | The plan a plan-mode run presented |

@@ -107,6 +107,16 @@ namespace Mux.Cli.Rendering
                             wasToolCall = false;
                             break;
 
+                        case VerifyStartedEvent verifyStartedEvent:
+                            AnsiConsole.MarkupLine($"[dim]{Markup.Escape(VerifyEventText.Started(verifyStartedEvent))}[/]");
+                            wasToolCall = false;
+                            break;
+
+                        case VerifyCompletedEvent verifyCompletedEvent:
+                            AnsiConsole.MarkupLine((verifyCompletedEvent.Passed ? "[green]" : "[yellow]") + Markup.Escape(VerifyEventText.Completed(verifyCompletedEvent)) + "[/]");
+                            wasToolCall = false;
+                            break;
+
                         case TaskPlanUpdatedEvent taskPlanEvent:
                             RenderTaskPlanUpdate(taskPlanEvent);
                             wasToolCall = false;
@@ -396,7 +406,8 @@ namespace Mux.Cli.Rendering
                 || agentEvent is ContextStatusEvent
                 || agentEvent is ContextCompactedEvent
                 || agentEvent is HeartbeatEvent
-                || agentEvent is TaskPlanUpdatedEvent;
+                || agentEvent is TaskPlanUpdatedEvent
+                || agentEvent is VerifyStartedEvent;
         }
 
         #endregion

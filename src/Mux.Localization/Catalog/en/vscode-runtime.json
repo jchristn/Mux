@@ -1,6 +1,11 @@
 {
   "vscode.mirroringTheLiveRunForThis": "Mirroring the live run for this session (read-only).",
   "vscode.mirroredRunFinished": "Mirrored run finished ({0}).",
+  "vscode.verifyStarted": "Verify: running {0} (attempt {1})",
+  "vscode.verifyPassed": "Verify passed: {0} ({1} ms)",
+  "vscode.verifyHandedBack": "Verify failed (exit code {0}); the output went back to the model to fix.",
+  "vscode.verifyLimitReached": "Verify failed (exit code {0}); the attempt limit for this run is used up.",
+  "vscode.verifyReported": "Verify failed (exit code {0}); hand-back is off, so the model was not asked to fix it.",
   "vscode.unknownCommand": "Unknown command: {0}",
   "vscode.chatCommands": "Chat commands",
   "vscode.showThisList": "Show this list",

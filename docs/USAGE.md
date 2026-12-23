@@ -369,6 +369,23 @@ On approval the next turn starts with the plan as its prompt, and the plan's ste
 checklist and `/tasks`). `mux print --plan "<prompt>"` runs one plan-mode turn and prints the plan as the result
 (`result` in `--output-format json`) without carrying it out.
 
+### Verify after changes
+
+Set a verify command, such as `dotnet test` or `npm run lint && npm test`, and mux runs it when a run that changed
+files is about to finish. Set it in `settings.json` (`verify.command`), the TUI and desktop settings, or the
+dashboard's Settings page; `mux print --verify "<command>"` sets it for one run and `--no-verify` turns it off.
+
+- It runs only after a mutating tool succeeded in the run, never in plan mode or a read-only sandbox, in the run's
+  working directory, through `/bin/sh -c` (or `cmd.exe /c` on Windows), with no input.
+- It is your own configured command, so it runs without an approval prompt.
+- When it fails, its exit code and the last part of its output (`verify.outputBytes`) go back to the model, which
+  fixes the cause and finishes. After `verify.maxAttempts` hand-backs (default 2) a further failure is only
+  reported. With `maxAttempts` 0 a failure is reported and never handed back.
+- A command that runs past `verify.timeoutMs` (default 10 minutes) is killed and counts as a failure.
+- Every surface shows it: a notice line in the TUI, `mux print` text mode (stderr), the desktop app, the dashboard
+  chat, and the VS Code chat; `verify_started` and `verify_completed` events in JSONL, WebSocket, and SSE.
+- Stop hooks run after verify passes or gives up.
+
 ### Questions from the model
 
 When a decision is genuinely yours, the model can ask with the `ask_user` tool: a question with 2 to 4 options, and
@@ -728,6 +745,7 @@ Current event types:
 - `run_completed`
 - `task_plan_updated`
 - `hook` (a `pre-tool-use`, `post-tool-use`, or `stop` hook blocked a call, added to a result, made the model continue, or failed)
+- `verify_started` and `verify_completed` (the verify command ran after the run changed files; see [Verify after changes](#verify-after-changes))
 
 A `task_plan_updated` event carries `changeKind` (`plan_created`, `plan_replaced`, `task_status_changed`,
 `task_note_updated`, or `plan_cleared`), an optional `changedTaskId`, `totalCount`/`completedCount`, and a

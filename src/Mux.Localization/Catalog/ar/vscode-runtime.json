@@ -1,6 +1,11 @@
 {
   "vscode.mirroringTheLiveRunForThis": "يتم عكس التشغيل المباشر لهذه الجلسة (للقراءة فقط).",
   "vscode.mirroredRunFinished": "انتهى التشغيل المعكوس ({0}).",
+  "vscode.verifyStarted": "التحقق: جارٍ تشغيل {0} (المحاولة {1})",
+  "vscode.verifyPassed": "نجح التحقق: {0} ({1} مللي ثانية)",
+  "vscode.verifyHandedBack": "فشل التحقق (رمز الخروج {0})، وأُعيدت المخرجات إلى النموذج لإصلاحها.",
+  "vscode.verifyLimitReached": "فشل التحقق (رمز الخروج {0})، واستُنفدت محاولات هذا التشغيل.",
+  "vscode.verifyReported": "فشل التحقق (رمز الخروج {0})، والإعادة متوقفة، لذا لم يُطلب من النموذج الإصلاح.",
   "vscode.unknownCommand": "أمر غير معروف: {0}",
   "vscode.chatCommands": "أوامر الدردشة",
   "vscode.showThisList": "إظهار هذه القائمة",

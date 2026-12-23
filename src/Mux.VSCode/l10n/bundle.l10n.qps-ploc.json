@@ -1,6 +1,11 @@
 {
   "Mirroring the live run for this session (read-only).": "[Ḿīřřǿřīƞɠ ŧħḗ ŀīṽḗ řŭƞ ƒǿř ŧħīş şḗşşīǿƞ (řḗȧḓ-ǿƞŀẏ). ~~~~~~~~~~~~~~~~~~]",
   "Mirrored run finished ({0}).": "[Ḿīřřǿřḗḓ řŭƞ ƒīƞīşħḗḓ ({0}). ~~~~~~~~~~]",
+  "Verify: running {0} (attempt {1})": "[Ṽḗřīƒẏ: řŭƞƞīƞɠ {0} (ȧŧŧḗḿƥŧ {1}) ~~~~~~~~~~~~]",
+  "Verify passed: {0} ({1} ms)": "[Ṽḗřīƒẏ ƥȧşşḗḓ: {0} ({1} ḿş) ~~~~~~~~~]",
+  "Verify failed (exit code {0}); the output went back to the model to fix.": "[Ṽḗřīƒẏ ƒȧīŀḗḓ (ḗẋīŧ ƈǿḓḗ {0}); ŧħḗ ǿŭŧƥŭŧ ẇḗƞŧ ƀȧƈķ ŧǿ ŧħḗ ḿǿḓḗŀ ŧǿ ƒīẋ. ~~~~~~~~~~~~~~~~~~~~~~~~~]",
+  "Verify failed (exit code {0}); the attempt limit for this run is used up.": "[Ṽḗřīƒẏ ƒȧīŀḗḓ (ḗẋīŧ ƈǿḓḗ {0}); ŧħḗ ȧŧŧḗḿƥŧ ŀīḿīŧ ƒǿř ŧħīş řŭƞ īş ŭşḗḓ ŭƥ. ~~~~~~~~~~~~~~~~~~~~~~~~~~]",
+  "Verify failed (exit code {0}); hand-back is off, so the model was not asked to fix it.": "[Ṽḗřīƒẏ ƒȧīŀḗḓ (ḗẋīŧ ƈǿḓḗ {0}); ħȧƞḓ-ƀȧƈķ īş ǿƒƒ, şǿ ŧħḗ ḿǿḓḗŀ ẇȧş ƞǿŧ ȧşķḗḓ ŧǿ ƒīẋ īŧ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]",
   "Unknown command: {0}": "[Ŭƞķƞǿẇƞ ƈǿḿḿȧƞḓ: {0} ~~~~~~~]",
   "Chat commands": "[Ƈħȧŧ ƈǿḿḿȧƞḓş ~~~~~]",
   "Show this list": "[Şħǿẇ ŧħīş ŀīşŧ ~~~~~]",

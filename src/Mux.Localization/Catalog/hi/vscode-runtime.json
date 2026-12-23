@@ -1,6 +1,11 @@
 {
   "vscode.mirroringTheLiveRunForThis": "इस सत्र के लाइव रन को मिरर किया जा रहा है (केवल पढ़ने के लिए)।",
   "vscode.mirroredRunFinished": "मिरर किया गया रन समाप्त हुआ ({0})।",
+  "vscode.verifyStarted": "सत्यापन: {0} चल रहा है (प्रयास {1})",
+  "vscode.verifyPassed": "सत्यापन सफल: {0} ({1} ms)",
+  "vscode.verifyHandedBack": "सत्यापन विफल (एग्ज़िट कोड {0}); आउटपुट सुधार के लिए मॉडल को वापस भेजा गया।",
+  "vscode.verifyLimitReached": "सत्यापन विफल (एग्ज़िट कोड {0}); इस रन के प्रयास खत्म हो गए।",
+  "vscode.verifyReported": "सत्यापन विफल (एग्ज़िट कोड {0}); वापस भेजना बंद है, इसलिए मॉडल से सुधार करने को नहीं कहा गया।",
   "vscode.unknownCommand": "अज्ञात कमांड: {0}",
   "vscode.chatCommands": "चैट कमांड",
   "vscode.showThisList": "यह सूची दिखाएँ",

@@ -1,6 +1,11 @@
 {
   "vscode.mirroringTheLiveRunForThis": "Espelhando a execução ao vivo desta sessão (somente leitura).",
   "vscode.mirroredRunFinished": "Execução espelhada concluída ({0}).",
+  "vscode.verifyStarted": "Verificação: executando {0} (tentativa {1})",
+  "vscode.verifyPassed": "Verificação aprovada: {0} ({1} ms)",
+  "vscode.verifyHandedBack": "A verificação falhou (código de saída {0}); a saída voltou para o modelo corrigir.",
+  "vscode.verifyLimitReached": "A verificação falhou (código de saída {0}); as tentativas desta execução acabaram.",
+  "vscode.verifyReported": "A verificação falhou (código de saída {0}); a devolução está desativada, então o modelo não foi solicitado a corrigir.",
   "vscode.unknownCommand": "Comando desconhecido: {0}",
   "vscode.chatCommands": "Comandos de chat",
   "vscode.showThisList": "Mostrar esta lista",

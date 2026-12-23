@@ -303,6 +303,17 @@ namespace Mux.Cli.App
                     ProjectTaskPlan(taskPlanEvent);
                     break;
 
+                case VerifyStartedEvent verifyStarted:
+                    FinalizeAssistantBlock();
+                    _Pane.WriteLine(Text.From(Mux.Cli.Rendering.VerifyEventText.Started(verifyStarted)).Dim());
+                    break;
+
+                case VerifyCompletedEvent verifyCompleted:
+                    FinalizeAssistantBlock();
+                    StyledText verifyLine = Text.From(Mux.Cli.Rendering.VerifyEventText.Completed(verifyCompleted));
+                    _Pane.WriteLine(verifyCompleted.Passed ? verifyLine.Green() : verifyLine.Yellow());
+                    break;
+
                 case HeartbeatEvent:
                     // The projection re-arms its "responded" latch and raises ModelWorking; nothing to paint.
                     break;

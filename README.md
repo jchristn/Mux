@@ -563,6 +563,8 @@ The **desktop app** launches from the repo with `scripts\windows\run-desktop.bat
 | `--max-turns <int>` |  | Override max agent loop iterations (1-1024) |
 | `--max-token-budget <int>` |  | Stop with `budget_exceeded` when estimated context tokens exceed this |
 | `--compaction-strategy <mode>` |  | Override compaction strategy: `summary` or `trim` |
+| `--verify <command>` |  | Run this command after the run changes files and hand a failure back to the model (overrides `verify.command`) |
+| `--no-verify` |  | Do not run the verify command for this run |
 | `--config-dir <path>` |  | Override the active config directory |
 | `--working-directory <path>` | `-w` | Tool execution directory |
 | `--system-prompt <path>` |  | Override system prompt file |
@@ -914,6 +916,8 @@ Event types currently emitted:
 - `error`
 - `run_completed`
 - `task_plan_updated`
+- `verify_started`
+- `verify_completed`
 
 Default `text` mode for `mux print` remains:
 - `stdout`: assistant text

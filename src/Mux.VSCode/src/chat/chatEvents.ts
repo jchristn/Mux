@@ -43,3 +43,26 @@ function count(value: unknown): number {
 function record(value: unknown): Record<string, unknown> {
     return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
 }
+
+/** What a `verify_started` or `verify_completed` event says, for the chat view's notice line. */
+export interface VerifyNotice {
+    /** `started`, or the completed outcome: `passed`, `handed_back`, `limit_reached`, or `reported`. */
+    kind: 'started' | 'passed' | 'handed_back' | 'limit_reached' | 'reported';
+    command: string;
+    attempt: number;
+    exitCode: number;
+    durationMs: number;
+    /** True when the line should read as a warning (any failed verify). */
+    warning: boolean;
+}
+
+/** The notice for a verify event, or undefined for any other event type. An unknown outcome reads as `reported`. */
+export function verifyNotice(event: ChatStreamEvent): VerifyNotice | undefined {
+    const p = event as unknown as Record<string, unknown>;
+    const base = { command: asText(p.command), attempt: count(p.attempt), exitCode: count(p.exitCode), durationMs: count(p.durationMs) };
+    if (p.eventType === 'verify_started') return { kind: 'started', warning: false, ...base };
+    if (p.eventType !== 'verify_completed') return undefined;
+    const outcome = asText(p.outcome);
+    const kind = outcome === 'passed' || outcome === 'handed_back' || outcome === 'limit_reached' ? outcome : 'reported';
+    return { kind, warning: kind !== 'passed', ...base };
+}

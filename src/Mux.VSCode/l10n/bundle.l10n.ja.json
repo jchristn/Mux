@@ -1,6 +1,11 @@
 {
   "Mirroring the live run for this session (read-only).": "このセッションのライブ実行をミラーリングしています (読み取り専用)。",
   "Mirrored run finished ({0}).": "ミラーリングした実行が完了しました ({0})。",
+  "Verify: running {0} (attempt {1})": "検証: {0} を実行中（{1} 回目）",
+  "Verify passed: {0} ({1} ms)": "検証に合格: {0}（{1} ms）",
+  "Verify failed (exit code {0}); the output went back to the model to fix.": "検証に失敗しました（終了コード {0}）。出力を修正のためモデルに戻しました。",
+  "Verify failed (exit code {0}); the attempt limit for this run is used up.": "検証に失敗しました（終了コード {0}）。この実行の試行回数を使い切りました。",
+  "Verify failed (exit code {0}); hand-back is off, so the model was not asked to fix it.": "検証に失敗しました（終了コード {0}）。差し戻しがオフのため、モデルに修正を依頼していません。",
   "Unknown command: {0}": "不明なコマンド：{0}",
   "Chat commands": "チャットコマンド",
   "Show this list": "この一覧を表示",

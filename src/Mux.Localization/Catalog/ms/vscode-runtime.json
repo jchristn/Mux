@@ -1,6 +1,11 @@
 {
   "vscode.mirroringTheLiveRunForThis": "Mencerminkan larian langsung untuk sesi ini (baca sahaja).",
   "vscode.mirroredRunFinished": "Larian yang dicerminkan selesai ({0}).",
+  "vscode.verifyStarted": "Pengesahan: menjalankan {0} (percubaan {1})",
+  "vscode.verifyPassed": "Pengesahan lulus: {0} ({1} ms)",
+  "vscode.verifyHandedBack": "Pengesahan gagal (kod keluar {0}); output dihantar semula kepada model untuk dibaiki.",
+  "vscode.verifyLimitReached": "Pengesahan gagal (kod keluar {0}); percubaan untuk larian ini telah habis.",
+  "vscode.verifyReported": "Pengesahan gagal (kod keluar {0}); penghantaran semula dimatikan, jadi model tidak diminta membaikinya.",
   "vscode.unknownCommand": "Perintah tidak diketahui: {0}",
   "vscode.chatCommands": "Perintah sembang",
   "vscode.showThisList": "Tunjukkan senarai ini",

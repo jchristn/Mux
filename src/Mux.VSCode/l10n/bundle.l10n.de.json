@@ -1,6 +1,11 @@
 {
   "Mirroring the live run for this session (read-only).": "Der laufende Lauf dieser Sitzung wird gespiegelt (schreibgeschützt).",
   "Mirrored run finished ({0}).": "Gespiegelter Lauf beendet ({0}).",
+  "Verify: running {0} (attempt {1})": "Prüfung: {0} läuft (Versuch {1})",
+  "Verify passed: {0} ({1} ms)": "Prüfung bestanden: {0} ({1} ms)",
+  "Verify failed (exit code {0}); the output went back to the model to fix.": "Prüfung fehlgeschlagen (Exit-Code {0}); die Ausgabe ging zur Korrektur an das Modell.",
+  "Verify failed (exit code {0}); the attempt limit for this run is used up.": "Prüfung fehlgeschlagen (Exit-Code {0}); die Versuche für diesen Lauf sind aufgebraucht.",
+  "Verify failed (exit code {0}); hand-back is off, so the model was not asked to fix it.": "Prüfung fehlgeschlagen (Exit-Code {0}); die Rückgabe ist aus, das Modell wurde nicht um eine Korrektur gebeten.",
   "Unknown command: {0}": "Unbekannter Befehl: {0}",
   "Chat commands": "Chat-Befehle",
   "Show this list": "Diese Liste anzeigen",

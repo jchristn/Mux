@@ -1,6 +1,11 @@
 {
   "Mirroring the live run for this session (read-only).": "इस सत्र के लाइव रन को मिरर किया जा रहा है (केवल पढ़ने के लिए)।",
   "Mirrored run finished ({0}).": "मिरर किया गया रन समाप्त हुआ ({0})।",
+  "Verify: running {0} (attempt {1})": "सत्यापन: {0} चल रहा है (प्रयास {1})",
+  "Verify passed: {0} ({1} ms)": "सत्यापन सफल: {0} ({1} ms)",
+  "Verify failed (exit code {0}); the output went back to the model to fix.": "सत्यापन विफल (एग्ज़िट कोड {0}); आउटपुट सुधार के लिए मॉडल को वापस भेजा गया।",
+  "Verify failed (exit code {0}); the attempt limit for this run is used up.": "सत्यापन विफल (एग्ज़िट कोड {0}); इस रन के प्रयास खत्म हो गए।",
+  "Verify failed (exit code {0}); hand-back is off, so the model was not asked to fix it.": "सत्यापन विफल (एग्ज़िट कोड {0}); वापस भेजना बंद है, इसलिए मॉडल से सुधार करने को नहीं कहा गया।",
   "Unknown command: {0}": "अज्ञात कमांड: {0}",
   "Chat commands": "चैट कमांड",
   "Show this list": "यह सूची दिखाएँ",

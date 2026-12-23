@@ -16,6 +16,11 @@ additive. The work is tracked in [MUX_IMPROVEMENTS_3.md](MUX_IMPROVEMENTS_3.md).
   `%LOCALAPPDATA%\Programs\mux-cli`, and take `--version`, `--dir`, and `--dry-run`. Every release attaches them, the
   release workflow runs them against each build before publishing and against the published release after, and
   `scripts/check-install-scripts.sh` keeps the copies usemux.ai serves identical to `scripts/install`.
+- Verify after changes: set `verify.command` (for example `dotnet test`) and mux runs it when a run that changed files
+  is about to finish. A failure goes back to the model with its exit code and output tail, up to `verify.maxAttempts`
+  times (default 2), then is reported. `mux print --verify <command>` and `--no-verify` set it per run. The TUI,
+  desktop, and dashboard settings edit it, every surface shows the result, and the new `verify_started` and
+  `verify_completed` events appear in JSONL, WebSocket, and SSE streams.
 
 ## [3.0.0] - 2026-12-04
 

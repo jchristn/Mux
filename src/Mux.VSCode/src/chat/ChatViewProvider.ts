@@ -8,7 +8,8 @@ import { ApiClient } from '../api/ApiClient';
 import { HistoryMessage } from '../api/types';
 import { promptAskUser } from './askUser';
 import { askUserStrings, vscodeAskUserUi } from './askUserUi';
-import { approvalRequest, asText, toolRow } from './chatEvents';
+import { approvalRequest, asText, toolRow, verifyNotice } from './chatEvents';
+import { verifyText } from './verifyText';
 import { LargeFileMode, readSettings } from '../config/settings';
 import { collectContext, workspaceRootPath } from '../context/providers';
 import { ContextItem, composePrompt } from '../context/composePrompt';
@@ -592,6 +593,12 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
                     case 'approval_requested':
                         this.post({ type: 'approval', request: approvalRequest(event) });
                         break;
+                    case 'verify_started':
+                    case 'verify_completed': {
+                        const notice = verifyNotice(event);
+                        if (notice) this.post({ type: 'notice', message: verifyText(notice) });
+                        break;
+                    }
                     case 'ask_user':
                         void this.answerQuestion(client, event as AskUserEvent);
                         break;
