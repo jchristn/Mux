@@ -441,5 +441,17 @@
   "Edit in the dashboard": "التعديل في لوحة التحكم",
   "project": "المشروع",
   "project, skipped until the project is trusted": "المشروع، تُتخطى حتى يصبح المشروع موثوقًا",
-  "Asked by approval rule {0}": "طلبتها قاعدة الموافقة {0}"
+  "Asked by approval rule {0}": "طلبتها قاعدة الموافقة {0}",
+  "Could not read routing: {0}": "تعذّرت قراءة التوجيه: {0}",
+  "No routing profiles yet. Add them in the web dashboard, the desktop app, or routing.json.": "لا توجد ملفات توجيه بعد. أضفها في لوحة الويب أو تطبيق سطح المكتب أو routing.json.",
+  "Every call uses the run's own endpoint": "كل استدعاء يستخدم نقطة نهاية التشغيل نفسه",
+  "Choose the routing profile for new runs": "اختر ملف التوجيه لعمليات التشغيل الجديدة",
+  "Routing is off.": "التوجيه متوقف.",
+  "Routing profile {0} is active for new runs.": "ملف التوجيه {0} نشط لعمليات التشغيل الجديدة.",
+  "Could not change routing: {0}": "تعذّر تغيير التوجيه: {0}",
+  "none": "لا شيء",
+  "{0} today": "{0} اليوم",
+  "Model routing: {0}": "توجيه النماذج: {0}",
+  "Spent today: {0}. Spend caps: {1} per run, {2} per day.": "المُنفق اليوم: {0}. حدود الإنفاق: {1} لكل تشغيل، و{2} لكل يوم.",
+  "The daily spend cap is reached: new runs stop before their first model call.": "تم بلوغ حد الإنفاق اليومي: تتوقف عمليات التشغيل الجديدة قبل أول استدعاء للنموذج."
 }

@@ -73,5 +73,6 @@
   "vscode.manifest.config.colorPalette.mux": "共有の mux カラーパレットを使う。",
   "vscode.manifest.cmd.pricingRefresh": "料金を更新",
   "vscode.manifest.cmd.pricingSource": "料金ソースを選択",
-  "vscode.manifest.cmd.openApprovalRules": "ダッシュボードで承認ルールを編集"
+  "vscode.manifest.cmd.openApprovalRules": "ダッシュボードで承認ルールを編集",
+  "vscode.manifest.cmd.routing": "モデルルーティングプロファイルを選択"
 }

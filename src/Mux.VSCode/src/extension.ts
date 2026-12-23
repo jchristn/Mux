@@ -17,6 +17,7 @@ import { SetupWizard } from './setup/SetupWizard';
 import { readSettings } from './config/settings';
 import { ConnectionStatusBar } from './server/StatusBar';
 import { CloudStatusBar } from './cloud/CloudStatusBar';
+import { RoutingStatusBar } from './routing/RoutingStatusBar';
 import { runCloudCommand } from './cloud/cloudCommands';
 import { runChoosePricingSource, runRefreshPricing } from './pricing/pricingCommands';
 import { SessionNode, SessionTreeProvider } from './sessions/SessionTree';
@@ -82,6 +83,8 @@ export function activate(context: vscode.ExtensionContext): void {
     context.subscriptions.push(new ConnectionStatusBar(lifecycle));
     const cloudBar = new CloudStatusBar(lifecycle);
     context.subscriptions.push(cloudBar, vscode.commands.registerCommand('mux.cloud', () => runCloudCommand(lifecycle, cloudBar)));
+    const routingBar = new RoutingStatusBar(lifecycle);
+    context.subscriptions.push(routingBar, vscode.commands.registerCommand('mux.routing', () => routingBar.pick()));
 
     const manage = new ManageTreeProvider(lifecycle);
     context.subscriptions.push(vscode.window.registerTreeDataProvider('mux.manage', manage));

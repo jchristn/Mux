@@ -441,5 +441,17 @@
   "vscode.approvalRulesEdit": "Editar no painel",
   "vscode.approvalRuleProject": "projeto",
   "vscode.approvalRuleSkipped": "projeto, ignorada até o projeto ser confiável",
-  "vscode.approvalAskedBy": "Pedido pela regra de aprovação {0}"
+  "vscode.approvalAskedBy": "Pedido pela regra de aprovação {0}",
+  "vscode.couldNotReadRouting": "Não foi possível ler o roteamento: {0}",
+  "vscode.noRoutingProfilesYet": "Ainda não há perfis de roteamento. Adicione-os no painel web, no app de desktop ou em routing.json.",
+  "vscode.routingEveryCallUsesRun": "Cada chamada usa o endpoint da própria execução",
+  "vscode.chooseTheRoutingProfile": "Escolha o perfil de roteamento para novas execuções",
+  "vscode.routingIsOff": "O roteamento está desligado.",
+  "vscode.routingProfileIsActive": "O perfil de roteamento {0} está ativo para novas execuções.",
+  "vscode.couldNotChangeRouting": "Não foi possível alterar o roteamento: {0}",
+  "vscode.routingCapNone": "nenhum",
+  "vscode.routingSpentTodayShort": "{0} hoje",
+  "vscode.modelRoutingTitle": "Roteamento de modelos: {0}",
+  "vscode.routingSpendLine": "Gasto hoje: {0}. Limites de gasto: {1} por execução, {2} por dia.",
+  "vscode.dailySpendCapReached": "O limite de gasto diário foi atingido: novas execuções param antes da primeira chamada ao modelo."
 }

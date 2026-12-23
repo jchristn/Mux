@@ -1,11 +1,14 @@
 /** de strings: the model routing page. */
 export const routing = {
   title: 'Modell-Routing',
-  subtitle: 'Jeden Modellaufruf nach Modus, Subagent, Aufrufart, Kontextnutzung oder heutigen Ausgaben an einen Endpoint senden. Regeln werden der Reihe nach geprüft, der erste Treffer gewinnt; eine Regel ohne Bedingungen fängt den Rest. Änderungen gelten ab dem nächsten Lauf auf allen Oberflächen.',
+  subtitle:
+    'Jeden Modellaufruf nach Modus, Subagent, Aufrufart, Kontextnutzung oder heutigen Ausgaben an einen Endpoint senden. Regeln werden der Reihe nach geprüft, der erste Treffer gewinnt; eine Regel ohne Bedingungen fängt den Rest. Änderungen gelten ab dem nächsten Lauf auf allen Oberflächen.',
   saved: 'Routing gespeichert.',
-  spendLine: 'Heute ausgegeben: {{today}}. Ausgabenlimits: {{run}} pro Lauf, {{day}} pro Tag (in den Einstellungen unter limits ändern).',
+  spendLine:
+    'Heute ausgegeben: {{today}}. Ausgabenlimits: {{run}} pro Lauf, {{day}} pro Tag (in den Einstellungen unter limits ändern).',
   active: 'Aktives Profil',
-  activeHint: 'Läufe auf allen Oberflächen nutzen dieses Profil; Aus sendet jeden Aufruf an den eigenen Endpoint des Laufs.',
+  activeHint:
+    'Läufe auf allen Oberflächen nutzen dieses Profil; Aus sendet jeden Aufruf an den eigenen Endpoint des Laufs.',
   off: 'Aus',
   editing: 'Bearbeiten',
   addProfile: 'Profil hinzufügen',
@@ -41,7 +44,8 @@ export const routing = {
   fieldCallKind: 'Aufrufart',
   fieldCallKindHint: 'Haupt umfasst die Agentenschleife einschließlich Subagenten.',
   fieldSubagent: 'Subagent',
-  fieldSubagentHint: 'Optionales Muster für den Subagentennamen, zum Beispiel explore* oder a|b. Trifft nur Aufrufe innerhalb eines Subagenten.',
+  fieldSubagentHint:
+    'Optionales Muster für den Subagentennamen, zum Beispiel explore* oder a|b. Trifft nur Aufrufe innerhalb eines Subagenten.',
   fieldContext: 'Kontextnutzung über (Prozent)',
   fieldSpend: 'Heutige Ausgaben über (US-Dollar)',
   fieldProfileName: 'Profilname',

@@ -1,11 +1,14 @@
 /** es strings: the model routing page. */
 export const routing = {
   title: 'Enrutamiento de modelos',
-  subtitle: 'Envíe cada llamada al modelo a un endpoint según el modo, el subagente, el tipo de llamada, el uso de contexto o el gasto de hoy. Las reglas se comprueban en orden y gana la primera coincidencia; una regla sin condiciones recoge el resto. Los cambios se aplican a la siguiente ejecución en todas las superficies.',
+  subtitle:
+    'Envíe cada llamada al modelo a un endpoint según el modo, el subagente, el tipo de llamada, el uso de contexto o el gasto de hoy. Las reglas se comprueban en orden y gana la primera coincidencia; una regla sin condiciones recoge el resto. Los cambios se aplican a la siguiente ejecución en todas las superficies.',
   saved: 'Enrutamiento guardado.',
-  spendLine: 'Gastado hoy: {{today}}. Límites de gasto: {{run}} por ejecución, {{day}} por día (cámbielos en Ajustes, limits).',
+  spendLine:
+    'Gastado hoy: {{today}}. Límites de gasto: {{run}} por ejecución, {{day}} por día (cámbielos en Ajustes, limits).',
   active: 'Perfil activo',
-  activeHint: 'Las ejecuciones de todas las superficies usan este perfil; Desactivado envía cada llamada al endpoint propio de la ejecución.',
+  activeHint:
+    'Las ejecuciones de todas las superficies usan este perfil; Desactivado envía cada llamada al endpoint propio de la ejecución.',
   off: 'Desactivado',
   editing: 'Editando',
   addProfile: 'Añadir perfil',
@@ -41,7 +44,8 @@ export const routing = {
   fieldCallKind: 'Tipo de llamada',
   fieldCallKindHint: 'Principal incluye el bucle del agente, también los subagentes.',
   fieldSubagent: 'Subagente',
-  fieldSubagentHint: 'Patrón opcional sobre el nombre del subagente, por ejemplo explore* o a|b. Solo coincide con llamadas dentro de un subagente.',
+  fieldSubagentHint:
+    'Patrón opcional sobre el nombre del subagente, por ejemplo explore* o a|b. Solo coincide con llamadas dentro de un subagente.',
   fieldContext: 'Uso de contexto por encima de (por ciento)',
   fieldSpend: 'Gasto de hoy por encima de (dólares)',
   fieldProfileName: 'Nombre del perfil',

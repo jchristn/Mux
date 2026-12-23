@@ -441,5 +441,17 @@
   "vscode.approvalRulesEdit": "在仪表板中编辑",
   "vscode.approvalRuleProject": "项目",
   "vscode.approvalRuleSkipped": "项目，在项目受信任前跳过",
-  "vscode.approvalAskedBy": "由审批规则 {0} 要求确认"
+  "vscode.approvalAskedBy": "由审批规则 {0} 要求确认",
+  "vscode.couldNotReadRouting": "无法读取路由：{0}",
+  "vscode.noRoutingProfilesYet": "尚无路由配置。请在 Web 仪表板、桌面应用或 routing.json 中添加。",
+  "vscode.routingEveryCallUsesRun": "每次调用都使用运行自己的端点",
+  "vscode.chooseTheRoutingProfile": "选择新运行使用的路由配置",
+  "vscode.routingIsOff": "路由已关闭。",
+  "vscode.routingProfileIsActive": "路由配置 {0} 已对新运行生效。",
+  "vscode.couldNotChangeRouting": "无法更改路由：{0}",
+  "vscode.routingCapNone": "无",
+  "vscode.routingSpentTodayShort": "今日 {0}",
+  "vscode.modelRoutingTitle": "模型路由：{0}",
+  "vscode.routingSpendLine": "今日已花费：{0}。支出上限：每次运行 {1}，每天 {2}。",
+  "vscode.dailySpendCapReached": "已达到每日支出上限：新运行会在首次调用模型前停止。"
 }

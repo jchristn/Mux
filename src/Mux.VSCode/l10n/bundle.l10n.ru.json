@@ -441,5 +441,17 @@
   "Edit in the dashboard": "Изменить в панели",
   "project": "проект",
   "project, skipped until the project is trusted": "проект, пропущено, пока проект не доверенный",
-  "Asked by approval rule {0}": "Запрошено правилом подтверждения {0}"
+  "Asked by approval rule {0}": "Запрошено правилом подтверждения {0}",
+  "Could not read routing: {0}": "Не удалось прочитать маршрутизацию: {0}",
+  "No routing profiles yet. Add them in the web dashboard, the desktop app, or routing.json.": "Профилей маршрутизации пока нет. Добавьте их в веб-панели, настольном приложении или routing.json.",
+  "Every call uses the run's own endpoint": "Каждый вызов использует собственный endpoint запуска",
+  "Choose the routing profile for new runs": "Выберите профиль маршрутизации для новых запусков",
+  "Routing is off.": "Маршрутизация выключена.",
+  "Routing profile {0} is active for new runs.": "Профиль маршрутизации {0} активен для новых запусков.",
+  "Could not change routing: {0}": "Не удалось изменить маршрутизацию: {0}",
+  "none": "нет",
+  "{0} today": "{0} сегодня",
+  "Model routing: {0}": "Маршрутизация моделей: {0}",
+  "Spent today: {0}. Spend caps: {1} per run, {2} per day.": "Потрачено сегодня: {0}. Лимиты расходов: {1} за запуск, {2} в день.",
+  "The daily spend cap is reached: new runs stop before their first model call.": "Дневной лимит расходов достигнут: новые запуски останавливаются до первого вызова модели."
 }

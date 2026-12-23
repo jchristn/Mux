@@ -441,5 +441,17 @@
   "vscode.approvalRulesEdit": "ダッシュボードで編集",
   "vscode.approvalRuleProject": "プロジェクト",
   "vscode.approvalRuleSkipped": "プロジェクト、信頼されるまでスキップ",
-  "vscode.approvalAskedBy": "承認ルール {0} による確認"
+  "vscode.approvalAskedBy": "承認ルール {0} による確認",
+  "vscode.couldNotReadRouting": "ルーティングを読み取れませんでした: {0}",
+  "vscode.noRoutingProfilesYet": "まだルーティングプロファイルがありません。Web ダッシュボード、デスクトップアプリ、または routing.json で追加してください。",
+  "vscode.routingEveryCallUsesRun": "各呼び出しは実行自身のエンドポイントを使います",
+  "vscode.chooseTheRoutingProfile": "新しい実行で使うルーティングプロファイルを選択",
+  "vscode.routingIsOff": "ルーティングはオフです。",
+  "vscode.routingProfileIsActive": "ルーティングプロファイル {0} が新しい実行で有効です。",
+  "vscode.couldNotChangeRouting": "ルーティングを変更できませんでした: {0}",
+  "vscode.routingCapNone": "なし",
+  "vscode.routingSpentTodayShort": "本日 {0}",
+  "vscode.modelRoutingTitle": "モデルルーティング: {0}",
+  "vscode.routingSpendLine": "本日の支出: {0}。支出上限: 実行ごと {1}、1 日 {2}。",
+  "vscode.dailySpendCapReached": "1 日の支出上限に達しました。新しい実行は最初のモデル呼び出しの前に停止します。"
 }

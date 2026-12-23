@@ -441,5 +441,17 @@
   "Edit in the dashboard": "Editar en el panel",
   "project": "proyecto",
   "project, skipped until the project is trusted": "proyecto, omitida hasta que el proyecto sea de confianza",
-  "Asked by approval rule {0}": "Lo pide la regla de aprobación {0}"
+  "Asked by approval rule {0}": "Lo pide la regla de aprobación {0}",
+  "Could not read routing: {0}": "No se pudo leer el enrutamiento: {0}",
+  "No routing profiles yet. Add them in the web dashboard, the desktop app, or routing.json.": "Todavía no hay perfiles de enrutamiento. Añádalos en el panel web, la app de escritorio o routing.json.",
+  "Every call uses the run's own endpoint": "Cada llamada usa el endpoint propio de la ejecución",
+  "Choose the routing profile for new runs": "Elija el perfil de enrutamiento para las nuevas ejecuciones",
+  "Routing is off.": "El enrutamiento está desactivado.",
+  "Routing profile {0} is active for new runs.": "El perfil de enrutamiento {0} está activo para las nuevas ejecuciones.",
+  "Could not change routing: {0}": "No se pudo cambiar el enrutamiento: {0}",
+  "none": "ninguno",
+  "{0} today": "{0} hoy",
+  "Model routing: {0}": "Enrutamiento de modelos: {0}",
+  "Spent today: {0}. Spend caps: {1} per run, {2} per day.": "Gastado hoy: {0}. Límites de gasto: {1} por ejecución, {2} por día.",
+  "The daily spend cap is reached: new runs stop before their first model call.": "Se alcanzó el límite de gasto diario: las nuevas ejecuciones se detienen antes de su primera llamada al modelo."
 }

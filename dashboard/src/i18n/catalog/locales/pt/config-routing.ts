@@ -1,11 +1,14 @@
 /** pt strings: the model routing page. */
 export const routing = {
   title: 'Roteamento de modelos',
-  subtitle: 'Envie cada chamada ao modelo para um endpoint conforme o modo, o subagente, o tipo de chamada, o uso de contexto ou o gasto de hoje. As regras são verificadas em ordem e vale a primeira correspondência; uma regra sem condições pega o resto. As mudanças valem para a próxima execução em todas as superfícies.',
+  subtitle:
+    'Envie cada chamada ao modelo para um endpoint conforme o modo, o subagente, o tipo de chamada, o uso de contexto ou o gasto de hoje. As regras são verificadas em ordem e vale a primeira correspondência; uma regra sem condições pega o resto. As mudanças valem para a próxima execução em todas as superfícies.',
   saved: 'Roteamento salvo.',
-  spendLine: 'Gasto hoje: {{today}}. Limites de gasto: {{run}} por execução, {{day}} por dia (altere em Configurações, limits).',
+  spendLine:
+    'Gasto hoje: {{today}}. Limites de gasto: {{run}} por execução, {{day}} por dia (altere em Configurações, limits).',
   active: 'Perfil ativo',
-  activeHint: 'As execuções de todas as superfícies usam este perfil; Desligado envia cada chamada ao endpoint da própria execução.',
+  activeHint:
+    'As execuções de todas as superfícies usam este perfil; Desligado envia cada chamada ao endpoint da própria execução.',
   off: 'Desligado',
   editing: 'Editando',
   addProfile: 'Adicionar perfil',
@@ -41,7 +44,8 @@ export const routing = {
   fieldCallKind: 'Tipo de chamada',
   fieldCallKindHint: 'Principal inclui o loop do agente, inclusive subagentes.',
   fieldSubagent: 'Subagente',
-  fieldSubagentHint: 'Padrão opcional sobre o nome do subagente, por exemplo explore* ou a|b. Só corresponde a chamadas dentro de um subagente.',
+  fieldSubagentHint:
+    'Padrão opcional sobre o nome do subagente, por exemplo explore* ou a|b. Só corresponde a chamadas dentro de um subagente.',
   fieldContext: 'Uso de contexto acima de (por cento)',
   fieldSpend: 'Gasto de hoje acima de (dólares)',
   fieldProfileName: 'Nome do perfil',

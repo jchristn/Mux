@@ -73,5 +73,6 @@
   "config.colorPalette.mux": "साझा mux रंग पैलेट का उपयोग करें।",
   "cmd.pricingRefresh": "मूल्य रीफ़्रेश करें",
   "cmd.pricingSource": "मूल्य स्रोत चुनें",
-  "cmd.openApprovalRules": "डैशबोर्ड में स्वीकृति नियम संपादित करें"
+  "cmd.openApprovalRules": "डैशबोर्ड में स्वीकृति नियम संपादित करें",
+  "cmd.routing": "मॉडल रूटिंग प्रोफ़ाइल चुनें"
 }

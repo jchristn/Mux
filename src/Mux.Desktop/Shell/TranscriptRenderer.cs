@@ -97,6 +97,12 @@ namespace Mux.Desktop.Shell
                 case VerifyStartedEvent verifyStarted:
                     AddNotice(string.Format(_Shell.L("main.verifyStarted"), verifyStarted.Command, verifyStarted.Attempt), isError: false);
                     break;
+                case RouteSelectedEvent routeSelected:
+                    AddNotice(Mux.Desktop.Routing.RoutingEditorModel.RouteNotice(routeSelected), isError: false);
+                    break;
+                case SpendStatusEvent spendStatus when !String.IsNullOrEmpty(spendStatus.UnpricedModel):
+                    AddNotice(Mux.Desktop.Routing.RoutingEditorModel.SpendNotice(spendStatus) ?? String.Empty, isError: false);
+                    break;
                 case VerifyCompletedEvent verifyCompleted:
                     AddNotice(DesktopVerifyText.Completed(verifyCompleted), isError: !verifyCompleted.Passed);
                     break;

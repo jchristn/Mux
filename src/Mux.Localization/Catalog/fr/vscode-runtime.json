@@ -441,5 +441,17 @@
   "vscode.approvalRulesEdit": "Modifier dans le tableau de bord",
   "vscode.approvalRuleProject": "projet",
   "vscode.approvalRuleSkipped": "projet, ignorée tant que le projet n'est pas de confiance",
-  "vscode.approvalAskedBy": "Demandé par la règle d'approbation {0}"
+  "vscode.approvalAskedBy": "Demandé par la règle d'approbation {0}",
+  "vscode.couldNotReadRouting": "Impossible de lire le routage : {0}",
+  "vscode.noRoutingProfilesYet": "Aucun profil de routage pour l'instant. Ajoutez-en dans le tableau de bord web, l'application de bureau ou routing.json.",
+  "vscode.routingEveryCallUsesRun": "Chaque appel utilise l'endpoint propre à l'exécution",
+  "vscode.chooseTheRoutingProfile": "Choisissez le profil de routage des nouvelles exécutions",
+  "vscode.routingIsOff": "Le routage est désactivé.",
+  "vscode.routingProfileIsActive": "Le profil de routage {0} est actif pour les nouvelles exécutions.",
+  "vscode.couldNotChangeRouting": "Impossible de modifier le routage : {0}",
+  "vscode.routingCapNone": "aucun",
+  "vscode.routingSpentTodayShort": "{0} aujourd'hui",
+  "vscode.modelRoutingTitle": "Routage des modèles : {0}",
+  "vscode.routingSpendLine": "Dépensé aujourd'hui : {0}. Plafonds de dépense : {1} par exécution, {2} par jour.",
+  "vscode.dailySpendCapReached": "Le plafond de dépense quotidien est atteint : les nouvelles exécutions s'arrêtent avant leur premier appel au modèle."
 }

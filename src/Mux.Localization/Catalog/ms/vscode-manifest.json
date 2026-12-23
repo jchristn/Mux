@@ -73,5 +73,6 @@
   "vscode.manifest.config.colorPalette.mux": "Guna palet warna mux yang dikongsi.",
   "vscode.manifest.cmd.pricingRefresh": "Segarkan harga",
   "vscode.manifest.cmd.pricingSource": "Pilih sumber harga",
-  "vscode.manifest.cmd.openApprovalRules": "Sunting peraturan kelulusan dalam papan pemuka"
+  "vscode.manifest.cmd.openApprovalRules": "Sunting peraturan kelulusan dalam papan pemuka",
+  "vscode.manifest.cmd.routing": "Pilih profil penghalaan model"
 }

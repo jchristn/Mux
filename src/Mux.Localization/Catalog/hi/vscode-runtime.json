@@ -441,5 +441,17 @@
   "vscode.approvalRulesEdit": "डैशबोर्ड में संपादित करें",
   "vscode.approvalRuleProject": "प्रोजेक्ट",
   "vscode.approvalRuleSkipped": "प्रोजेक्ट, प्रोजेक्ट के विश्वसनीय होने तक छोड़ा गया",
-  "vscode.approvalAskedBy": "स्वीकृति नियम {0} द्वारा पूछा गया"
+  "vscode.approvalAskedBy": "स्वीकृति नियम {0} द्वारा पूछा गया",
+  "vscode.couldNotReadRouting": "रूटिंग पढ़ी नहीं जा सकी: {0}",
+  "vscode.noRoutingProfilesYet": "अभी कोई रूटिंग प्रोफ़ाइल नहीं। इन्हें वेब डैशबोर्ड, डेस्कटॉप ऐप या routing.json में जोड़ें।",
+  "vscode.routingEveryCallUsesRun": "हर कॉल रन के अपने एंडपॉइंट का उपयोग करती है",
+  "vscode.chooseTheRoutingProfile": "नए रन के लिए रूटिंग प्रोफ़ाइल चुनें",
+  "vscode.routingIsOff": "रूटिंग बंद है।",
+  "vscode.routingProfileIsActive": "रूटिंग प्रोफ़ाइल {0} नए रन के लिए सक्रिय है।",
+  "vscode.couldNotChangeRouting": "रूटिंग बदली नहीं जा सकी: {0}",
+  "vscode.routingCapNone": "कोई नहीं",
+  "vscode.routingSpentTodayShort": "आज {0}",
+  "vscode.modelRoutingTitle": "मॉडल रूटिंग: {0}",
+  "vscode.routingSpendLine": "आज खर्च: {0}। खर्च सीमा: प्रति रन {1}, प्रति दिन {2}।",
+  "vscode.dailySpendCapReached": "दैनिक खर्च सीमा पूरी हो गई: नए रन अपनी पहली मॉडल कॉल से पहले रुक जाते हैं।"
 }

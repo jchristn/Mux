@@ -441,5 +441,17 @@
   "vscode.approvalRulesEdit": "Editar en el panel",
   "vscode.approvalRuleProject": "proyecto",
   "vscode.approvalRuleSkipped": "proyecto, omitida hasta que el proyecto sea de confianza",
-  "vscode.approvalAskedBy": "Lo pide la regla de aprobación {0}"
+  "vscode.approvalAskedBy": "Lo pide la regla de aprobación {0}",
+  "vscode.couldNotReadRouting": "No se pudo leer el enrutamiento: {0}",
+  "vscode.noRoutingProfilesYet": "Todavía no hay perfiles de enrutamiento. Añádalos en el panel web, la app de escritorio o routing.json.",
+  "vscode.routingEveryCallUsesRun": "Cada llamada usa el endpoint propio de la ejecución",
+  "vscode.chooseTheRoutingProfile": "Elija el perfil de enrutamiento para las nuevas ejecuciones",
+  "vscode.routingIsOff": "El enrutamiento está desactivado.",
+  "vscode.routingProfileIsActive": "El perfil de enrutamiento {0} está activo para las nuevas ejecuciones.",
+  "vscode.couldNotChangeRouting": "No se pudo cambiar el enrutamiento: {0}",
+  "vscode.routingCapNone": "ninguno",
+  "vscode.routingSpentTodayShort": "{0} hoy",
+  "vscode.modelRoutingTitle": "Enrutamiento de modelos: {0}",
+  "vscode.routingSpendLine": "Gastado hoy: {0}. Límites de gasto: {1} por ejecución, {2} por día.",
+  "vscode.dailySpendCapReached": "Se alcanzó el límite de gasto diario: las nuevas ejecuciones se detienen antes de su primera llamada al modelo."
 }

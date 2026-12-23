@@ -441,5 +441,17 @@
   "Edit in the dashboard": "Im Dashboard bearbeiten",
   "project": "Projekt",
   "project, skipped until the project is trusted": "Projekt, übersprungen bis das Projekt vertrauenswürdig ist",
-  "Asked by approval rule {0}": "Angefragt durch Freigaberegel {0}"
+  "Asked by approval rule {0}": "Angefragt durch Freigaberegel {0}",
+  "Could not read routing: {0}": "Routing konnte nicht gelesen werden: {0}",
+  "No routing profiles yet. Add them in the web dashboard, the desktop app, or routing.json.": "Noch keine Routing-Profile. Legen Sie sie im Web-Dashboard, in der Desktop-App oder in routing.json an.",
+  "Every call uses the run's own endpoint": "Jeder Aufruf nutzt den eigenen Endpoint des Laufs",
+  "Choose the routing profile for new runs": "Routing-Profil für neue Läufe wählen",
+  "Routing is off.": "Routing ist aus.",
+  "Routing profile {0} is active for new runs.": "Routing-Profil {0} ist für neue Läufe aktiv.",
+  "Could not change routing: {0}": "Routing konnte nicht geändert werden: {0}",
+  "none": "keins",
+  "{0} today": "{0} heute",
+  "Model routing: {0}": "Modell-Routing: {0}",
+  "Spent today: {0}. Spend caps: {1} per run, {2} per day.": "Heute ausgegeben: {0}. Ausgabenlimits: {1} pro Lauf, {2} pro Tag.",
+  "The daily spend cap is reached: new runs stop before their first model call.": "Das tägliche Ausgabenlimit ist erreicht: Neue Läufe stoppen vor ihrem ersten Modellaufruf."
 }

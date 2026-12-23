@@ -1,11 +1,14 @@
 /** ms strings: the model routing page. */
 export const routing = {
   title: 'Penghalaan model',
-  subtitle: 'Hantar setiap panggilan model ke endpoint mengikut mod, subagen, jenis panggilan, penggunaan konteks atau perbelanjaan hari ini. Peraturan disemak mengikut urutan dan padanan pertama menang; peraturan tanpa syarat menangkap selebihnya. Perubahan berkuat kuasa pada larian seterusnya di semua permukaan.',
+  subtitle:
+    'Hantar setiap panggilan model ke endpoint mengikut mod, subagen, jenis panggilan, penggunaan konteks atau perbelanjaan hari ini. Peraturan disemak mengikut urutan dan padanan pertama menang; peraturan tanpa syarat menangkap selebihnya. Perubahan berkuat kuasa pada larian seterusnya di semua permukaan.',
   saved: 'Penghalaan disimpan.',
-  spendLine: 'Dibelanjakan hari ini: {{today}}. Had perbelanjaan: {{run}} setiap larian, {{day}} sehari (tukar dalam Tetapan, limits).',
+  spendLine:
+    'Dibelanjakan hari ini: {{today}}. Had perbelanjaan: {{run}} setiap larian, {{day}} sehari (tukar dalam Tetapan, limits).',
   active: 'Profil aktif',
-  activeHint: 'Larian di semua permukaan menggunakan profil ini; Mati menghantar setiap panggilan ke endpoint larian itu sendiri.',
+  activeHint:
+    'Larian di semua permukaan menggunakan profil ini; Mati menghantar setiap panggilan ke endpoint larian itu sendiri.',
   off: 'Mati',
   editing: 'Menyunting',
   addProfile: 'Tambah profil',
@@ -41,7 +44,8 @@ export const routing = {
   fieldCallKind: 'Jenis panggilan',
   fieldCallKindHint: 'Utama merangkumi gelung ejen, termasuk subagen.',
   fieldSubagent: 'Subagen',
-  fieldSubagentHint: 'Corak pilihan bagi nama subagen, contohnya explore* atau a|b. Hanya padan dengan panggilan dalam subagen.',
+  fieldSubagentHint:
+    'Corak pilihan bagi nama subagen, contohnya explore* atau a|b. Hanya padan dengan panggilan dalam subagen.',
   fieldContext: 'Penggunaan konteks melebihi (peratus)',
   fieldSpend: 'Perbelanjaan hari ini melebihi (dolar AS)',
   fieldProfileName: 'Nama profil',

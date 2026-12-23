@@ -73,5 +73,6 @@
   "vscode.manifest.config.colorPalette.mux": "Использовать общую палитру mux.",
   "vscode.manifest.cmd.pricingRefresh": "Обновить цены",
   "vscode.manifest.cmd.pricingSource": "Выбрать источник цен",
-  "vscode.manifest.cmd.openApprovalRules": "Изменить правила подтверждения в панели"
+  "vscode.manifest.cmd.openApprovalRules": "Изменить правила подтверждения в панели",
+  "vscode.manifest.cmd.routing": "Выбрать профиль маршрутизации моделей"
 }

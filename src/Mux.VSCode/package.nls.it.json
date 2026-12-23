@@ -73,5 +73,6 @@
   "config.colorPalette.mux": "Usa la tavolozza di colori condivisa di mux.",
   "cmd.pricingRefresh": "Aggiorna prezzi",
   "cmd.pricingSource": "Scegli la fonte dei prezzi",
-  "cmd.openApprovalRules": "Modifica le regole di approvazione nella dashboard"
+  "cmd.openApprovalRules": "Modifica le regole di approvazione nella dashboard",
+  "cmd.routing": "Scegli il profilo di instradamento dei modelli"
 }

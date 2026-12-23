@@ -441,5 +441,17 @@
   "Edit in the dashboard": "Modifier dans le tableau de bord",
   "project": "projet",
   "project, skipped until the project is trusted": "projet, ignorée tant que le projet n'est pas de confiance",
-  "Asked by approval rule {0}": "Demandé par la règle d'approbation {0}"
+  "Asked by approval rule {0}": "Demandé par la règle d'approbation {0}",
+  "Could not read routing: {0}": "Impossible de lire le routage : {0}",
+  "No routing profiles yet. Add them in the web dashboard, the desktop app, or routing.json.": "Aucun profil de routage pour l'instant. Ajoutez-en dans le tableau de bord web, l'application de bureau ou routing.json.",
+  "Every call uses the run's own endpoint": "Chaque appel utilise l'endpoint propre à l'exécution",
+  "Choose the routing profile for new runs": "Choisissez le profil de routage des nouvelles exécutions",
+  "Routing is off.": "Le routage est désactivé.",
+  "Routing profile {0} is active for new runs.": "Le profil de routage {0} est actif pour les nouvelles exécutions.",
+  "Could not change routing: {0}": "Impossible de modifier le routage : {0}",
+  "none": "aucun",
+  "{0} today": "{0} aujourd'hui",
+  "Model routing: {0}": "Routage des modèles : {0}",
+  "Spent today: {0}. Spend caps: {1} per run, {2} per day.": "Dépensé aujourd'hui : {0}. Plafonds de dépense : {1} par exécution, {2} par jour.",
+  "The daily spend cap is reached: new runs stop before their first model call.": "Le plafond de dépense quotidien est atteint : les nouvelles exécutions s'arrêtent avant leur premier appel au modèle."
 }

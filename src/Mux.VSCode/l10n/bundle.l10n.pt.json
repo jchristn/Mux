@@ -441,5 +441,17 @@
   "Edit in the dashboard": "Editar no painel",
   "project": "projeto",
   "project, skipped until the project is trusted": "projeto, ignorada até o projeto ser confiável",
-  "Asked by approval rule {0}": "Pedido pela regra de aprovação {0}"
+  "Asked by approval rule {0}": "Pedido pela regra de aprovação {0}",
+  "Could not read routing: {0}": "Não foi possível ler o roteamento: {0}",
+  "No routing profiles yet. Add them in the web dashboard, the desktop app, or routing.json.": "Ainda não há perfis de roteamento. Adicione-os no painel web, no app de desktop ou em routing.json.",
+  "Every call uses the run's own endpoint": "Cada chamada usa o endpoint da própria execução",
+  "Choose the routing profile for new runs": "Escolha o perfil de roteamento para novas execuções",
+  "Routing is off.": "O roteamento está desligado.",
+  "Routing profile {0} is active for new runs.": "O perfil de roteamento {0} está ativo para novas execuções.",
+  "Could not change routing: {0}": "Não foi possível alterar o roteamento: {0}",
+  "none": "nenhum",
+  "{0} today": "{0} hoje",
+  "Model routing: {0}": "Roteamento de modelos: {0}",
+  "Spent today: {0}. Spend caps: {1} per run, {2} per day.": "Gasto hoje: {0}. Limites de gasto: {1} por execução, {2} por dia.",
+  "The daily spend cap is reached: new runs stop before their first model call.": "O limite de gasto diário foi atingido: novas execuções param antes da primeira chamada ao modelo."
 }

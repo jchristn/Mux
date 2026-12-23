@@ -73,5 +73,6 @@
   "config.colorPalette.mux": "Guna palet warna mux yang dikongsi.",
   "cmd.pricingRefresh": "Segarkan harga",
   "cmd.pricingSource": "Pilih sumber harga",
-  "cmd.openApprovalRules": "Sunting peraturan kelulusan dalam papan pemuka"
+  "cmd.openApprovalRules": "Sunting peraturan kelulusan dalam papan pemuka",
+  "cmd.routing": "Pilih profil penghalaan model"
 }

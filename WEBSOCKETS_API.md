@@ -142,7 +142,7 @@ matching resource.
 | Field | Type | Description |
 | --- | --- | --- |
 | `change` | string | `changed` or `removed` |
-| `section` | string | `settings`, `mcpServers`, `prompts`, `subagents`, `hooks` (hooks and commands), `keybindings`, `pricing`, or `skills` |
+| `section` | string | `settings`, `mcpServers`, `prompts`, `subagents`, `hooks` (hooks and commands), `keybindings`, `pricing`, `skills`, or `routing` |
 | `file` | string | The file name: `settings.json`, `mcp-servers.json`, `prompts.json`, `system-prompt.md`, `subagents.json`, `hooks.json`, `keybindings.json`, `pricing.json`, or `skills.json` |
 | `recordIds` | string[] | Present only for the files with record ids: the ids of the records added, changed, or removed since the previous frame (compared against a snapshot taken when the first `all` subscriber connected). Empty when the file does not parse or nothing changed. Never carries values |
 
@@ -212,6 +212,8 @@ the `runId` on every frame below is the id the run routes (`/v3.0/api/runs/{runI
 | `hook` | `hookEvent`, `hookName`, `outcome`, `exitCode` | A configured hook ran |
 | `verify_started` | `command`, `attempt` | The configured verify command started after a run changed files (`settings.json` `verify`) |
 | `verify_completed` | `command`, `attempt`, `passed`, `exitCode`, `timedOut`, `durationMs`, `output`, `outcome` (`passed`, `handed_back`, `limit_reached`, or `reported`) | The verify command finished; on `handed_back` its output went back to the model and the run continues |
+| `route_selected` | `profile`, `rule`, `endpointName`, `model`, `callKind` (`main`, `compaction`, `summary`, or `title`), `warning` (omitted when null) | A routing rule (`routing.json`) sent a model call to a different endpoint than the previous call; see USAGE.md, Model routing and spend caps |
+| `spend_status` | `runUsd`, `todayUsd`, `maxRunUsd`, `maxDailyUsd` (null caps are omitted), `unpricedModel` (omitted unless a model has no price) | Spend after each model call; when a cap (`settings.json` `limits`) is reached the run stops with an `error` whose `errorCode` is `spend_cap_reached` and the run status is `budget_exceeded` |
 | `error` | `code`, `errorCode`, `message` | A run error |
 | `run_completed` | `runId`, `sessionId`, `status`, `iterationsCompleted`, `toolCallCount`, `errorCount`, `durationMs`, `usage`, optional `modelCallCount`, `firstModelCallTtftMs`, `modelStreamingMs` | The run ended. Terminal. |
 
@@ -387,7 +389,7 @@ between the chat stream and a run or session subscription.
 | --- | --- | --- |
 | `run_accepted` | `runId`, `sessionId` | First event. Its `runId` is the run's id, the same id every later event and frame of the run carries (`run_started`, `approval_requested`, `ask_user`, `run_completed`, `run_canceled`): use it to cancel (`POST /v3.0/api/runs/{runId}/cancel`), to answer approvals and questions, to read `GET /v3.0/api/runs/{runId}`, and to `subscribe` here |
 | `attachments_resolved` | `attached: [ { path, kind, bytes, lines, inlined } ]`, `skipped: [ { path, reason } ]`, `notes`, `totalBytes` | What the prompt's `@path` mentions attached |
-| run envelopes | as in section 4 | `run_started`, `assistant_text`, `assistant_thinking`, `tool_call_proposed`, `tool_call_approved`, `tool_call_completed`, `heartbeat`, `context_status`, `context_compacted`, `task_plan_updated`, `hook`, `verify_started`, `verify_completed`, `error` (with `contractVersion`; the run may continue), `run_completed` |
+| run envelopes | as in section 4 | `run_started`, `assistant_text`, `assistant_thinking`, `tool_call_proposed`, `tool_call_approved`, `tool_call_completed`, `heartbeat`, `context_status`, `context_compacted`, `task_plan_updated`, `hook`, `verify_started`, `verify_completed`, `route_selected`, `spend_status`, `error` (with `contractVersion`; the run may continue), `run_completed` |
 | `approval_requested` | as in section 4 | A tool waits for a decision (section 6) |
 | `ask_user` | as in section 4 | A question waits for an answer (section 6a) |
 | `plan_proposed` | `plan`, `steps`, `text`, `executionPrompt` | The plan a plan-mode run presented |

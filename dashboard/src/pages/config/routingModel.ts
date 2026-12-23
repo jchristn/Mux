@@ -34,7 +34,8 @@ export function makeRule(draft: RuleDraft): RoutingRule {
   if (draft.mode) when.mode = draft.mode;
   if (draft.subagent.trim()) when.subagent = draft.subagent.trim();
   if (draft.callKind) when.callKind = draft.callKind;
-  if (draft.contextAbovePercent !== null) when.contextAbovePercent = Math.min(100, Math.max(1, Math.round(draft.contextAbovePercent)));
+  if (draft.contextAbovePercent !== null)
+    when.contextAbovePercent = Math.min(100, Math.max(1, Math.round(draft.contextAbovePercent)));
   if (draft.spendTodayAboveUsd !== null) when.spendTodayAboveUsd = Math.max(0, draft.spendTodayAboveUsd);
   const rule: RoutingRule = { endpoint: draft.endpoint.trim() };
   if (draft.name.trim()) rule.name = draft.name.trim();
@@ -88,7 +89,11 @@ export function validateProfileName(name: string, profiles: readonly RoutingProf
 }
 
 /** A copy of `profiles` with `profile` replacing the one named `name`, or appended when there is none. */
-export function putProfile(profiles: readonly RoutingProfile[], name: string | null, profile: RoutingProfile): RoutingProfile[] {
+export function putProfile(
+  profiles: readonly RoutingProfile[],
+  name: string | null,
+  profile: RoutingProfile,
+): RoutingProfile[] {
   const index = name === null ? -1 : profiles.findIndex((p) => p.name === name);
   const next = [...profiles];
   if (index < 0) next.push(profile);

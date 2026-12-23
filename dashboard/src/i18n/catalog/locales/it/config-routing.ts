@@ -1,11 +1,14 @@
 /** it strings: the model routing page. */
 export const routing = {
   title: 'Instradamento dei modelli',
-  subtitle: 'Invia ogni chiamata al modello a un endpoint in base a modalità, subagente, tipo di chiamata, uso del contesto o spesa di oggi. Le regole sono verificate in ordine e vince la prima corrispondenza; una regola senza condizioni prende il resto. Le modifiche valgono dalla prossima esecuzione su ogni superficie.',
+  subtitle:
+    'Invia ogni chiamata al modello a un endpoint in base a modalità, subagente, tipo di chiamata, uso del contesto o spesa di oggi. Le regole sono verificate in ordine e vince la prima corrispondenza; una regola senza condizioni prende il resto. Le modifiche valgono dalla prossima esecuzione su ogni superficie.',
   saved: 'Instradamento salvato.',
-  spendLine: 'Speso oggi: {{today}}. Limiti di spesa: {{run}} per esecuzione, {{day}} al giorno (modificali in Impostazioni, limits).',
+  spendLine:
+    'Speso oggi: {{today}}. Limiti di spesa: {{run}} per esecuzione, {{day}} al giorno (modificali in Impostazioni, limits).',
   active: 'Profilo attivo',
-  activeHint: 'Le esecuzioni di ogni superficie usano questo profilo; Disattivato invia ogni chiamata all\'endpoint dell\'esecuzione.',
+  activeHint:
+    "Le esecuzioni di ogni superficie usano questo profilo; Disattivato invia ogni chiamata all'endpoint dell'esecuzione.",
   off: 'Disattivato',
   editing: 'Modifica',
   addProfile: 'Aggiungi profilo',
@@ -14,7 +17,7 @@ export const routing = {
   rulesOf: 'Regole di {{name}}',
   addRule: 'Aggiungi regola',
   editRule: 'Modifica regola',
-  emptyRules: 'Ancora nessuna regola. Le chiamate usano l\'endpoint dell\'esecuzione.',
+  emptyRules: "Ancora nessuna regola. Le chiamate usano l'endpoint dell'esecuzione.",
   empty: 'Ancora nessun profilo di instradamento. Aggiungine uno per iniziare a instradare le chiamate.',
   colRule: 'Regola',
   colWhen: 'Quando',
@@ -31,7 +34,7 @@ export const routing = {
   any: 'Qualsiasi',
   modePlan: 'Piano',
   modeNormal: 'Normale',
-  kind_main: 'Principale (il ciclo dell\'agente e i subagenti)',
+  kind_main: "Principale (il ciclo dell'agente e i subagenti)",
   kind_compaction: 'Compattazione',
   kind_summary: 'Riepilogo di file grande',
   kind_title: 'Titolo della conversazione',
@@ -39,15 +42,16 @@ export const routing = {
   fieldNameHint: 'Facoltativo. Mostrato negli avvisi di instradamento e nei record di utilizzo; altrimenti regola N.',
   fieldMode: 'Modalità',
   fieldCallKind: 'Tipo di chiamata',
-  fieldCallKindHint: 'Principale comprende il ciclo dell\'agente, subagenti inclusi.',
+  fieldCallKindHint: "Principale comprende il ciclo dell'agente, subagenti inclusi.",
   fieldSubagent: 'Subagente',
-  fieldSubagentHint: 'Modello facoltativo sul nome del subagente, per esempio explore* o a|b. Corrisponde solo alle chiamate dentro un subagente.',
+  fieldSubagentHint:
+    'Modello facoltativo sul nome del subagente, per esempio explore* o a|b. Corrisponde solo alle chiamate dentro un subagente.',
   fieldContext: 'Uso del contesto oltre (percento)',
   fieldSpend: 'Spesa di oggi oltre (dollari)',
   fieldProfileName: 'Nome del profilo',
   fieldDescription: 'Descrizione',
   errEndpoint: 'Scegli un endpoint.',
-  errSubagent: 'Indica almeno un\'alternativa tra i separatori |.',
+  errSubagent: "Indica almeno un'alternativa tra i separatori |.",
   errProfileName: 'Il nome del profilo è obbligatorio.',
   errProfileDuplicate: 'Un altro profilo ha già questo nome.',
 };

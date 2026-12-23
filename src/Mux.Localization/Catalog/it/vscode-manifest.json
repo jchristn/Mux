@@ -73,5 +73,6 @@
   "vscode.manifest.config.colorPalette.mux": "Usa la tavolozza di colori condivisa di mux.",
   "vscode.manifest.cmd.pricingRefresh": "Aggiorna prezzi",
   "vscode.manifest.cmd.pricingSource": "Scegli la fonte dei prezzi",
-  "vscode.manifest.cmd.openApprovalRules": "Modifica le regole di approvazione nella dashboard"
+  "vscode.manifest.cmd.openApprovalRules": "Modifica le regole di approvazione nella dashboard",
+  "vscode.manifest.cmd.routing": "Scegli il profilo di instradamento dei modelli"
 }

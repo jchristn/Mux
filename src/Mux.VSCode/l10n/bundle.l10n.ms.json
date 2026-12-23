@@ -441,5 +441,17 @@
   "Edit in the dashboard": "Sunting dalam papan pemuka",
   "project": "projek",
   "project, skipped until the project is trusted": "projek, dilangkau sehingga projek dipercayai",
-  "Asked by approval rule {0}": "Diminta oleh peraturan kelulusan {0}"
+  "Asked by approval rule {0}": "Diminta oleh peraturan kelulusan {0}",
+  "Could not read routing: {0}": "Tidak dapat membaca penghalaan: {0}",
+  "No routing profiles yet. Add them in the web dashboard, the desktop app, or routing.json.": "Belum ada profil penghalaan. Tambahnya dalam papan pemuka web, aplikasi desktop atau routing.json.",
+  "Every call uses the run's own endpoint": "Setiap panggilan menggunakan endpoint larian itu sendiri",
+  "Choose the routing profile for new runs": "Pilih profil penghalaan untuk larian baharu",
+  "Routing is off.": "Penghalaan dimatikan.",
+  "Routing profile {0} is active for new runs.": "Profil penghalaan {0} aktif untuk larian baharu.",
+  "Could not change routing: {0}": "Tidak dapat menukar penghalaan: {0}",
+  "none": "tiada",
+  "{0} today": "{0} hari ini",
+  "Model routing: {0}": "Penghalaan model: {0}",
+  "Spent today: {0}. Spend caps: {1} per run, {2} per day.": "Dibelanjakan hari ini: {0}. Had perbelanjaan: {1} setiap larian, {2} sehari.",
+  "The daily spend cap is reached: new runs stop before their first model call.": "Had perbelanjaan harian telah dicapai: larian baharu berhenti sebelum panggilan model pertamanya."
 }
