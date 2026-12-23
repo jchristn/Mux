@@ -100,6 +100,11 @@ namespace Mux.Core.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool DisplayOnly { get; set; }
 
+        /// <summary>True for a user message sent into a running turn (steering) rather than as a new prompt. Default false.</summary>
+        [JsonPropertyName("steering")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool Steering { get; set; }
+
         /// <summary>Creates the portable transcript entry for an endpoint selection.</summary>
         public static ConversationMessage ModelSwitch(string endpoint, string model) => new ConversationMessage
         {

@@ -414,5 +414,11 @@
   "Yes": "Да",
   "No": "Нет",
   "Other...": "Другое...",
-  "Type your answer": "Введите ответ"
+  "Type your answer": "Введите ответ",
+  "Send now": "Отправить сейчас",
+  "Send the text into the running turn; the model sees it before its next step (Ctrl+Enter).": "Отправляет текст в текущий ход; модель увидит его перед следующим шагом (Ctrl+Enter).",
+  "Sent during the turn": "Отправлено во время хода",
+  "Sent into the running turn. It reaches the model before its next step.": "Отправлено в текущий ход. Попадёт к модели перед её следующим шагом.",
+  "The turn ended first, so your message will run as the next prompt.": "Ход закончился раньше, поэтому сообщение будет выполнено следующим запросом.",
+  "Could not send into the running turn: {0}": "Не удалось отправить в текущий ход: {0}"
 }

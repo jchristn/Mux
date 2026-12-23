@@ -281,6 +281,7 @@ namespace Mux.Core.Agent
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 iterationCount = step + 1;
+                foreach (RunSteeredEvent steered in SteeringDelivery.Deliver(_Options.Steering, conversation, iterationCount)) yield return steered;
 
                 // Enforce the optional token budget before spending another model call. The estimate is
                 // mux's own working-context estimate (backend-agnostic), not a provider billing figure.
@@ -424,6 +425,9 @@ namespace Mux.Core.Agent
                         endedOnError = true;
                         break;
                     }
+
+                    // Steering that arrived during the final answer is delivered at the next iteration, before the run ends.
+                    if (_Options.Steering != null && _Options.Steering.PendingCount > 0) continue;
 
                     // The verify command runs after a run that changed files; a failure goes back to the model.
                     if (verifyStep != null && verifyStep.ShouldRun(filesChangedSinceVerify))

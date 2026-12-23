@@ -11,6 +11,7 @@
   "tui.commands.undo": "Änderungen des letzten Turns rückgängig machen",
   "tui.commands.redo": "Rückgängig gemachte Änderungen wiederholen",
   "tui.commands.queue": "Warteschlange bearbeiten",
+  "tui.commands.steer": "In den laufenden Durchgang senden (steuern)",
   "tui.commands.prompts": "Prompts",
   "tui.commands.promptCatalog": "Betriebs-Prompts",
   "tui.commands.mcp": "MCP-Server",

@@ -80,7 +80,8 @@ namespace Mux.Core.Sessions
                 {
                     Role = message.Role, Content = message.Content, Reasoning = message.Reasoning,
                     ProviderState = (message.ProviderState ?? existing[i].ProviderState)?.Clone(),
-                    ToolCalls = message.ToolCalls, ToolCallId = message.ToolCallId, Telemetry = message.Telemetry ?? existing[i].Telemetry, DisplayOnly = message.DisplayOnly || existing[i].DisplayOnly
+                    ToolCalls = message.ToolCalls, ToolCallId = message.ToolCallId, Telemetry = message.Telemetry ?? existing[i].Telemetry, DisplayOnly = message.DisplayOnly || existing[i].DisplayOnly,
+                    Steering = message.Steering || existing[i].Steering
                 };
             }
             return enriched ?? incoming;

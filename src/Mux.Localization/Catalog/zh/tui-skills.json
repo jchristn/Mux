@@ -11,6 +11,7 @@
   "tui.commands.undo": "撤消上一轮的更改",
   "tui.commands.redo": "重做已撤消的更改",
   "tui.commands.queue": "编辑队列",
+  "tui.commands.steer": "发送到正在进行的回合（插话）",
   "tui.commands.prompts": "提示词",
   "tui.commands.promptCatalog": "操作提示词",
   "tui.commands.mcp": "MCP 服务器",

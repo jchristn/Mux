@@ -71,6 +71,11 @@ export function Transcript({
               return (
                 <div key={item.id} className="chat-msg chat-user" data-testid="chat-user">
                   <div className="chat-bubble">
+                    {item.steering ? (
+                      <div className="muted small" data-testid="chat-steering-label">
+                        {t('chat.steeringLabel')}
+                      </div>
+                    ) : null}
                     {item.files?.length ? (
                       <div className="chips">
                         {item.files.map((f) => (

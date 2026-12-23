@@ -221,9 +221,8 @@ namespace Mux.Cli.App
             _MenuBar = MenuBarBuilder.Build(_Context.Catalog);
             _Context.SlashHandler = new SlashCommandParser(_Context.Catalog).TryHandle;
 
-            // Own input via the pre-widget KeyFilter. The composer is a focusable TextEditor that would
-            // otherwise consume Enter (as a newline) and every Ctrl+key (swallowing command chords) before
-            // they could reach us, so we intercept here, dispatching submits, chords, and edits ourselves , 
+            // Own input via the pre-widget KeyFilter. The composer (a focusable TextEditor) would otherwise consume
+            // Enter and every Ctrl+key before they reached us, so we dispatch submits, chords, and edits ourselves
             // and forward the remaining keys to the composer. Modals and the Ctrl+C policy still run first.
             _App.KeyFilter = _Controllers.Composer.OnKeyFilter;
 
@@ -1392,6 +1391,7 @@ namespace Mux.Cli.App
             ConversationStats stats = _Context.StatsAggregator.Snapshot(taskTotal, taskCompleted, _Pricing, _Context.Model);
             stats.Busy = _Context.TurnInFlight;
             stats.Queued = _Context.PendingPrompts.Count;
+            stats.Steering = _Context.ActiveJob?.Steering.PendingCount ?? 0;
             return stats;
         }
 

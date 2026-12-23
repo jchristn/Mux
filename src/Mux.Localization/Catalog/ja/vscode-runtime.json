@@ -414,5 +414,11 @@
   "vscode.yes": "はい",
   "vscode.no": "いいえ",
   "vscode.otherAnswer": "その他...",
-  "vscode.typeYourAnswer": "回答を入力"
+  "vscode.typeYourAnswer": "回答を入力",
+  "vscode.sendNow": "今すぐ送信",
+  "vscode.sendNowTip": "テキストを実行中のターンに送ります。モデルは次のステップの前に読みます（Ctrl+Enter）。",
+  "vscode.sentDuringTheTurn": "ターン中に送信",
+  "vscode.sentIntoTheRunningTurn": "実行中のターンに送りました。モデルの次のステップの前に届きます。",
+  "vscode.theTurnEndedFirst": "ターンが先に終わったため、メッセージは次のプロンプトとして実行されます。",
+  "vscode.couldNotSendIntoTheRunningTurn": "実行中のターンに送れませんでした: {0}"
 }

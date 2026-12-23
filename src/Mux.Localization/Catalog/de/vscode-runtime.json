@@ -414,5 +414,11 @@
   "vscode.yes": "Ja",
   "vscode.no": "Nein",
   "vscode.otherAnswer": "Andere...",
-  "vscode.typeYourAnswer": "Antwort eingeben"
+  "vscode.typeYourAnswer": "Antwort eingeben",
+  "vscode.sendNow": "Jetzt senden",
+  "vscode.sendNowTip": "Sendet den Text in den laufenden Durchgang; das Modell sieht ihn vor seinem nächsten Schritt (Strg+Enter).",
+  "vscode.sentDuringTheTurn": "Während des Durchgangs gesendet",
+  "vscode.sentIntoTheRunningTurn": "In den laufenden Durchgang gesendet. Sie erreicht das Modell vor seinem nächsten Schritt.",
+  "vscode.theTurnEndedFirst": "Der Durchgang endete zuerst, daher läuft deine Nachricht als nächster Prompt.",
+  "vscode.couldNotSendIntoTheRunningTurn": "Senden in den laufenden Durchgang fehlgeschlagen: {0}"
 }

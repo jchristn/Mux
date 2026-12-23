@@ -414,5 +414,11 @@
   "vscode.yes": "हाँ",
   "vscode.no": "नहीं",
   "vscode.otherAnswer": "अन्य...",
-  "vscode.typeYourAnswer": "अपना उत्तर लिखें"
+  "vscode.typeYourAnswer": "अपना उत्तर लिखें",
+  "vscode.sendNow": "अभी भेजें",
+  "vscode.sendNowTip": "टेक्स्ट को चल रहे टर्न में भेजता है; मॉडल इसे अगले चरण से पहले देखता है (Ctrl+Enter)।",
+  "vscode.sentDuringTheTurn": "टर्न के दौरान भेजा गया",
+  "vscode.sentIntoTheRunningTurn": "चल रहे टर्न में भेजा गया। यह मॉडल के अगले चरण से पहले पहुँचेगा।",
+  "vscode.theTurnEndedFirst": "टर्न पहले खत्म हो गया, इसलिए आपका संदेश अगले प्रॉम्प्ट के रूप में चलेगा।",
+  "vscode.couldNotSendIntoTheRunningTurn": "चल रहे टर्न में नहीं भेजा जा सका: {0}"
 }

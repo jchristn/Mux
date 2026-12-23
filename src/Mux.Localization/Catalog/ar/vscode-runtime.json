@@ -414,5 +414,11 @@
   "vscode.yes": "نعم",
   "vscode.no": "لا",
   "vscode.otherAnswer": "أخرى...",
-  "vscode.typeYourAnswer": "اكتب إجابتك"
+  "vscode.typeYourAnswer": "اكتب إجابتك",
+  "vscode.sendNow": "أرسل الآن",
+  "vscode.sendNowTip": "يرسل النص إلى الدور الجاري؛ يراه النموذج قبل خطوته التالية (Ctrl+Enter).",
+  "vscode.sentDuringTheTurn": "أُرسلت أثناء الدور",
+  "vscode.sentIntoTheRunningTurn": "أُرسل إلى الدور الجاري. سيصل إلى النموذج قبل خطوته التالية.",
+  "vscode.theTurnEndedFirst": "انتهى الدور أولًا، لذا ستعمل رسالتك كالموجّه التالي.",
+  "vscode.couldNotSendIntoTheRunningTurn": "تعذّر الإرسال إلى الدور الجاري: {0}"
 }

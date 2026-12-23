@@ -63,6 +63,12 @@ export const chat = {
     stopped: 'Gestoppt.',
     compacted:
       'Ältere Züge wurden zusammengefasst, um Kontext zu sparen (aus {{before}} Nachrichten wurden {{after}}).',
+    sendNow: 'Jetzt senden',
+    sendNowHint: 'Sendet den Text in den laufenden Durchgang; das Modell sieht ihn vor seinem nächsten Schritt (Strg+Enter).',
+    steerSent: 'In den laufenden Durchgang gesendet. Sie erreicht das Modell vor seinem nächsten Schritt.',
+    steerQueued: 'Der Durchgang endete zuerst, daher läuft deine Nachricht als nächster Prompt.',
+    steerFailed: 'Die Nachricht konnte nicht in den laufenden Durchgang gesendet werden: {{message}}',
+    steeringLabel: 'Während des Durchgangs gesendet',
     verifyStarted: 'Prüfung läuft: {{command}} (Versuch {{attempt}}).',
     verifyPassed: 'Prüfung bestanden: {{command}}.',
     verifyHandedBack: 'Prüfung fehlgeschlagen (Exit-Code {{exitCode}}); die Ausgabe ging zur Korrektur an das Modell.',

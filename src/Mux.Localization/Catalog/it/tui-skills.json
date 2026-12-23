@@ -11,6 +11,7 @@
   "tui.commands.undo": "Annulla le modifiche dell'ultimo turno",
   "tui.commands.redo": "Ripeti le modifiche annullate",
   "tui.commands.queue": "Modifica coda",
+  "tui.commands.steer": "Invia nel turno in corso (indirizza)",
   "tui.commands.prompts": "Prompt",
   "tui.commands.promptCatalog": "Prompt operativi",
   "tui.commands.mcp": "Server MCP",

@@ -414,5 +414,11 @@
   "vscode.yes": "Oui",
   "vscode.no": "Non",
   "vscode.otherAnswer": "Autre...",
-  "vscode.typeYourAnswer": "Saisissez votre réponse"
+  "vscode.typeYourAnswer": "Saisissez votre réponse",
+  "vscode.sendNow": "Envoyer maintenant",
+  "vscode.sendNowTip": "Envoie le texte dans le tour en cours ; le modèle le voit avant sa prochaine étape (Ctrl+Entrée).",
+  "vscode.sentDuringTheTurn": "Envoyé pendant le tour",
+  "vscode.sentIntoTheRunningTurn": "Envoyé dans le tour en cours. Il parvient au modèle avant sa prochaine étape.",
+  "vscode.theTurnEndedFirst": "Le tour s’est terminé avant, donc ton message s’exécutera comme prochain prompt.",
+  "vscode.couldNotSendIntoTheRunningTurn": "Impossible d’envoyer dans le tour en cours : {0}"
 }

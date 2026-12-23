@@ -9,6 +9,7 @@ namespace Mux.Core.Runs
     using System.Threading.Tasks;
     using Mux.Core.Agent;
     using Mux.Core.Interaction;
+    using Mux.Core.Jobs;
     using Mux.Core.Tasks;
 
     /// <summary>
@@ -191,6 +192,13 @@ namespace Mux.Core.Runs
 
         /// <summary>Whether the run has reached a terminal status.</summary>
         public bool IsTerminal { get { lock (_Sync) { return _Completed; } } }
+
+        /// <summary>
+        /// The run's steering inbox, set by the process that drives the run in this process. Null for a run
+        /// mirrored from another process (a terminal or desktop run published to this hub), which cannot be
+        /// steered from here. The driver closes it when the run ends.
+        /// </summary>
+        public SteeringInbox? Steering { get; set; }
 
         /// <summary>
         /// Maximum number of frames retained for replay to late subscribers. Minimum 1. Default 512.

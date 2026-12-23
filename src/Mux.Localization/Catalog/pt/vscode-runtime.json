@@ -414,5 +414,11 @@
   "vscode.yes": "Sim",
   "vscode.no": "Não",
   "vscode.otherAnswer": "Outra...",
-  "vscode.typeYourAnswer": "Digite sua resposta"
+  "vscode.typeYourAnswer": "Digite sua resposta",
+  "vscode.sendNow": "Enviar agora",
+  "vscode.sendNowTip": "Envia o texto para o turno em andamento; o modelo o vê antes do próximo passo (Ctrl+Enter).",
+  "vscode.sentDuringTheTurn": "Enviado durante o turno",
+  "vscode.sentIntoTheRunningTurn": "Enviado para o turno em andamento. Chega ao modelo antes do próximo passo.",
+  "vscode.theTurnEndedFirst": "O turno terminou antes, então sua mensagem será executada como o próximo prompt.",
+  "vscode.couldNotSendIntoTheRunningTurn": "Não foi possível enviar para o turno em andamento: {0}"
 }

@@ -259,6 +259,18 @@ namespace Mux.Server.Runs
                             materialized.ApplyEnvelope(frame.Frame);
                         }
                     }
+                    else if (action == "steer")
+                    {
+                        // Same rules as POST /v3.0/api/runs/{runId}/steer; a refusal comes back as an error frame.
+                        try
+                        {
+                            new Mux.Server.Routes.RunSteerRoutes(_Runs).Post(frame.RunId ?? string.Empty, frame.Text, "websocket");
+                        }
+                        catch (MuxApiException ex)
+                        {
+                            await SafeSendAsync(session, sendLock, ErrorFrame(ex.ErrorCode, ex.Message, requestId, ex.DetailCode), ctx.Token).ConfigureAwait(false);
+                        }
+                    }
                     else if (action != "subscribe" && action != "approve" && action != "publish")
                     {
                         await SafeSendAsync(session, sendLock, ErrorFrame(ErrorCodes.BadRequest, "Unknown action '" + action + "'.", requestId, null), ctx.Token).ConfigureAwait(false);

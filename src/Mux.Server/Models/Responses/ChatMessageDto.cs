@@ -25,6 +25,9 @@ namespace Mux.Server.Models
         /// <summary>Transcript-only notice, never included in model context.</summary>
         public bool DisplayOnly { get; set; }
 
+        /// <summary>True for a user message sent into a running turn (steering) rather than as a new prompt; null (omitted) otherwise.</summary>
+        public bool? Steering { get; set; }
+
         /// <summary>The model that produced this message, when known.</summary>
         public string? Model { get; set; }
 

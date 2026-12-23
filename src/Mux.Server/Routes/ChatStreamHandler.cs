@@ -9,6 +9,7 @@ namespace Mux.Server.Routes
     using Mux.Core.Agent;
     using Mux.Core.Cloud;
     using Mux.Core.Enums;
+    using Mux.Core.Jobs;
     using Mux.Core.Models;
     using Mux.Core.Prompting;
     using Mux.Core.Runs;
@@ -206,6 +207,9 @@ namespace Mux.Server.Routes
             // an explicit cancel both stop the run.
             string runId = Guid.NewGuid().ToString("N");
             RunHandle runHandle = _Runs.Create(runId, sessionId, endpoint.Name, endpoint.Model, ctx.Token);
+            SteeringInbox steering = new SteeringInbox();
+            runHandle.Steering = steering;
+            List<RunSteeredEvent> steered = new List<RunSteeredEvent>();
 
             // Everything validated: switch the response into Server-Sent Events mode and stream.
             ctx.Response.StatusCode = 200;
@@ -252,6 +256,7 @@ namespace Mux.Server.Routes
                     MuxSettings = settings,
                     MaxIterations = settings.GetEffectiveMaxAgentIterations(endpoint),
                     Verify = settings.Verify,
+                    Steering = steering,
                     ConfigDirectory = SettingsLoader.GetConfigDirectory(),
                     CommandName = "dashboard",
                     SessionId = sessionId,
@@ -345,6 +350,9 @@ namespace Mux.Server.Routes
                         case RunCompletedEvent rc:
                             runCompleted = rc;
                             break;
+                        case RunSteeredEvent steeredEvent:
+                            steered.Add(steeredEvent);
+                            break;
                         default:
                             break;
                     }
@@ -357,6 +365,7 @@ namespace Mux.Server.Routes
                 }
 
                 long totalMs = stopwatch.ElapsedMilliseconds;
+                await SendUndeliveredSteeringAsync(ctx, runId, steering).ConfigureAwait(false);
 
                 // Plan mode: the plan the model presented with exit_plan, for the client to show and approve (an
                 // approval is a follow-up turn without planMode).
@@ -394,7 +403,7 @@ namespace Mux.Server.Routes
                     }
                 };
 
-                await _Persister.PersistTurnAsync(sessionId, endpoint, runDirectory, history, prompt, content.ToString(), thinking.ToString(), reply.Stats, loop.FinalConversation).ConfigureAwait(false);
+                await _Persister.PersistTurnAsync(sessionId, endpoint, runDirectory, history, prompt, content.ToString(), thinking.ToString(), reply.Stats, loop.FinalConversation, steered).ConfigureAwait(false);
 
                 await ctx.Response.SendEvent(ChatEventMapper.ToCompletedEvent(reply), true, ctx.Token).ConfigureAwait(false);
             }
@@ -428,9 +437,19 @@ namespace Mux.Server.Routes
             finally
             {
                 // Guarantee the handle reaches a terminal state (no-op when already terminal) so the registry
-                // can evict it after the retention window.
+                // can evict it after the retention window. Closing the inbox makes a late steer answer 409.
+                steering.Close();
                 runHandle.MarkTerminal(RunStatusEnum.Completed);
             }
+        }
+
+        // Steering the run ended before delivering (canceled mid-way, failed, or at the iteration limit) goes back
+        // to the client, which sends it as new prompts so nothing the user typed is lost.
+        private static async Task SendUndeliveredSteeringAsync(HttpContextBase ctx, string runId, SteeringInbox steering)
+        {
+            IReadOnlyList<SteeringMessage> leftovers = steering.Close();
+            if (leftovers.Count == 0) return;
+            await ctx.Response.SendEvent(ChatEventMapper.ToSteeringUndeliveredEvent(runId, leftovers), false, ctx.Token).ConfigureAwait(false);
         }
 
         // Lazily starts the server-lifetime MCP + skills runtimes on the first chat so the dashboard model can

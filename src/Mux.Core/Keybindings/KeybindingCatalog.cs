@@ -51,6 +51,7 @@ namespace Mux.Core.Keybindings
                 new KeybindingCommand("mux.undo", "Undo last turn's changes", "Session", null),
                 new KeybindingCommand("mux.redo", "Redo undone changes", "Session", null),
                 new KeybindingCommand("mux.queue", "Edit queue", "Session", "ctrl+g"),
+                new KeybindingCommand("mux.steer", "Send into the running turn (steer)", "Session", "ctrl+enter"),
                 new KeybindingCommand("mux.sessions", "Sessions", "Session", null),
                 new KeybindingCommand("mux.compact", "Compact conversation", "Session", null),
                 new KeybindingCommand("mux.endpoint", "Endpoints / models", "Model", "ctrl+e"),

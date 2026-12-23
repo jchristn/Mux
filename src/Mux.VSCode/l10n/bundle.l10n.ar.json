@@ -414,5 +414,11 @@
   "Yes": "نعم",
   "No": "لا",
   "Other...": "أخرى...",
-  "Type your answer": "اكتب إجابتك"
+  "Type your answer": "اكتب إجابتك",
+  "Send now": "أرسل الآن",
+  "Send the text into the running turn; the model sees it before its next step (Ctrl+Enter).": "يرسل النص إلى الدور الجاري؛ يراه النموذج قبل خطوته التالية (Ctrl+Enter).",
+  "Sent during the turn": "أُرسلت أثناء الدور",
+  "Sent into the running turn. It reaches the model before its next step.": "أُرسل إلى الدور الجاري. سيصل إلى النموذج قبل خطوته التالية.",
+  "The turn ended first, so your message will run as the next prompt.": "انتهى الدور أولًا، لذا ستعمل رسالتك كالموجّه التالي.",
+  "Could not send into the running turn: {0}": "تعذّر الإرسال إلى الدور الجاري: {0}"
 }

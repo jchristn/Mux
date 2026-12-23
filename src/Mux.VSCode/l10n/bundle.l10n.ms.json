@@ -414,5 +414,11 @@
   "Yes": "Ya",
   "No": "Tidak",
   "Other...": "Lain-lain...",
-  "Type your answer": "Taip jawapan anda"
+  "Type your answer": "Taip jawapan anda",
+  "Send now": "Hantar sekarang",
+  "Send the text into the running turn; the model sees it before its next step (Ctrl+Enter).": "Menghantar teks ke giliran yang sedang berjalan; model melihatnya sebelum langkah seterusnya (Ctrl+Enter).",
+  "Sent during the turn": "Dihantar semasa giliran",
+  "Sent into the running turn. It reaches the model before its next step.": "Dihantar ke giliran yang sedang berjalan. Ia sampai kepada model sebelum langkah seterusnya.",
+  "The turn ended first, so your message will run as the next prompt.": "Giliran tamat dahulu, jadi mesej anda akan dijalankan sebagai prompt seterusnya.",
+  "Could not send into the running turn: {0}": "Tidak dapat menghantar ke giliran yang sedang berjalan: {0}"
 }

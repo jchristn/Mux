@@ -414,5 +414,11 @@
   "Yes": "[Ẏḗş ~]",
   "No": "[Ƞǿ ~]",
   "Other...": "[Ǿŧħḗř... ~~~]",
-  "Type your answer": "[Ŧẏƥḗ ẏǿŭř ȧƞşẇḗř ~~~~~~]"
+  "Type your answer": "[Ŧẏƥḗ ẏǿŭř ȧƞşẇḗř ~~~~~~]",
+  "Send now": "[Şḗƞḓ ƞǿẇ ~~~]",
+  "Send the text into the running turn; the model sees it before its next step (Ctrl+Enter).": "[Şḗƞḓ ŧħḗ ŧḗẋŧ īƞŧǿ ŧħḗ řŭƞƞīƞɠ ŧŭřƞ; ŧħḗ ḿǿḓḗŀ şḗḗş īŧ ƀḗƒǿřḗ īŧş ƞḗẋŧ şŧḗƥ (Ƈŧřŀ+Ḗƞŧḗř). ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]",
+  "Sent during the turn": "[Şḗƞŧ ḓŭřīƞɠ ŧħḗ ŧŭřƞ ~~~~~~~]",
+  "Sent into the running turn. It reaches the model before its next step.": "[Şḗƞŧ īƞŧǿ ŧħḗ řŭƞƞīƞɠ ŧŭřƞ. Īŧ řḗȧƈħḗş ŧħḗ ḿǿḓḗŀ ƀḗƒǿřḗ īŧş ƞḗẋŧ şŧḗƥ. ~~~~~~~~~~~~~~~~~~~~~~~~~]",
+  "The turn ended first, so your message will run as the next prompt.": "[Ŧħḗ ŧŭřƞ ḗƞḓḗḓ ƒīřşŧ, şǿ ẏǿŭř ḿḗşşȧɠḗ ẇīŀŀ řŭƞ ȧş ŧħḗ ƞḗẋŧ ƥřǿḿƥŧ. ~~~~~~~~~~~~~~~~~~~~~~~]",
+  "Could not send into the running turn: {0}": "[Ƈǿŭŀḓ ƞǿŧ şḗƞḓ īƞŧǿ ŧħḗ řŭƞƞīƞɠ ŧŭřƞ: {0} ~~~~~~~~~~~~~~]"
 }

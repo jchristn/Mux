@@ -26,7 +26,7 @@ namespace Mux.Server.Documentation
         /// <summary>Metadata for <c>POST /v3.0/api/chat/stream</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> Stream = m => Sec(Init(m, ApiDocTags.Chat,
             "Run a streaming chat completion (SSE)",
-            "Runs a completion and streams the result as Server-Sent Events, named and shaped like the run's `/v3.0/ws` frames (see WEBSOCKETS_API.md). Every payload is camelCase JSON with `eventType` first. Chat events: `run_accepted` (the run and session ids, first), `attachments_resolved` (what `@path` mentions attached or skipped), `approval_requested` (a tool-approval prompt, only when interactive tools are enabled, answered with `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}`), `ask_user` (a question for the user when the request set `askUser`; its `kind` is `choice` or `confirm`, a yes/no question whose options are `Yes` and `No`; answered with `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer`), `plan_proposed` (a plan-mode proposal), `turn_completed` (terminal: the turn was saved; carries the reply and stats), `run_canceled` (terminal), and `error` (terminal, an `ErrorResponse`). Run envelopes, identical to the WebSocket frames: `run_started`, `assistant_text`, `assistant_thinking`, `tool_call_proposed`, `tool_call_approved`, `tool_call_completed`, `context_status`, `context_compacted`, `task_plan_updated`, `hook`, `heartbeat`, `error` (an agent error envelope; the run may continue), and `run_completed`. The request body is identical to `POST /v3.0/api/chat`. The response is `text/event-stream`, not JSON.",
+            "Runs a completion and streams the result as Server-Sent Events, named and shaped like the run's `/v3.0/ws` frames (see WEBSOCKETS_API.md). Every payload is camelCase JSON with `eventType` first. Chat events: `run_accepted` (the run and session ids, first), `attachments_resolved` (what `@path` mentions attached or skipped), `approval_requested` (a tool-approval prompt, only when interactive tools are enabled, answered with `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}`), `ask_user` (a question for the user when the request set `askUser`; its `kind` is `choice` or `confirm`, a yes/no question whose options are `Yes` and `No`; answered with `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer`), `plan_proposed` (a plan-mode proposal), `steering_undelivered` (steering the run ended before delivering, for the client to send as new prompts; see `POST /v3.0/api/runs/{runId}/steer`), `turn_completed` (terminal: the turn was saved; carries the reply and stats), `run_canceled` (terminal), and `error` (terminal, an `ErrorResponse`). Run envelopes, identical to the WebSocket frames: `run_started`, `assistant_text`, `assistant_thinking`, `tool_call_proposed`, `tool_call_approved`, `tool_call_completed`, `context_status`, `context_compacted`, `task_plan_updated`, `hook`, `verify_started`, `verify_completed`, `run_steered`, `heartbeat`, `error` (an agent error envelope; the run may continue), and `run_completed`. The request body is identical to `POST /v3.0/api/chat`. The response is `text/event-stream`, not JSON.",
             operationId: "chatStream"))
             .WithRequestBody(Body("ChatRequest", "The endpoint and conversation to run."))
             .WithResponse(200, new OpenApiResponseMetadata
@@ -66,6 +66,19 @@ namespace Mux.Server.Documentation
             .WithResponse(401, Unauthorized())
             .WithResponse(403, Forbidden())
             .WithResponse(404, NotFound());
+
+        /// <summary>Metadata for <c>POST /v3.0/api/runs/{runId}/steer</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> Steer = m => Sec(Init(m, ApiDocTags.Chat,
+            "Steer a running turn",
+            "Sends a message into a run started by `POST /v3.0/api/chat/stream` while it is busy. The message is added to the conversation as a user message before the run's next model call, never during a tool call, and a `run_steered` event (with the returned `steeringId`) reports the delivery. A message that arrives while the model writes its final answer keeps the run going so the model answers it. Answers 202. A finished run answers 409 with `detailCode: RunFinished`, a run mirrored from a terminal or desktop process answers 409 with `RunNotSteerable`, and more than 32 waiting messages answer 409 with `SteeringFull`: send the text as a new prompt instead. Messages the run ends before delivering come back in a `steering_undelivered` event on the run's stream. Steering only adds words, so it is allowed through Mux Cloud whatever `cloud.allowRemoteToolApproval` says.",
+            operationId: "steerRun"))
+            .WithParameter(PathParam("runId", "The run id from `run_accepted`."))
+            .WithRequestBody(Body("RunSteerRequest", "The message."))
+            .WithResponse(202, Ok("RunSteerReply"))
+            .WithResponse(400, BadRequest())
+            .WithResponse(401, Unauthorized())
+            .WithResponse(404, NotFound())
+            .WithResponse(409, Conflict());
 
         /// <summary>Metadata for <c>GET /v3.0/api/chat/capabilities</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> CapabilitiesGet = m => Sec(Init(m, ApiDocTags.Chat,

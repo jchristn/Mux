@@ -127,6 +127,23 @@ namespace Mux.Server.Routes
         }
 
         /// <summary>
+        /// <c>steering_undelivered</c>: steering messages the run ended before delivering, for the client to send as prompts.
+        /// </summary>
+        /// <param name="runId">The run id.</param>
+        /// <param name="messages">The undelivered messages, oldest first.</param>
+        /// <returns>The event.</returns>
+        internal static ServerSentEvent ToSteeringUndeliveredEvent(string runId, IReadOnlyList<Mux.Core.Jobs.SteeringMessage> messages)
+        {
+            ChatSteeringUndeliveredEvent payload = new ChatSteeringUndeliveredEvent { RunId = runId };
+            foreach (Mux.Core.Jobs.SteeringMessage message in messages)
+            {
+                payload.Messages.Add(new RunSteerReply { RunId = runId, SteeringId = message.Id, Text = message.Text, ReceivedUtc = message.ReceivedUtc });
+            }
+
+            return Transport("steering_undelivered", payload);
+        }
+
+        /// <summary>
         /// <c>attachments_resolved</c>: the files the prompt's <c>@</c> mentions attached.
         /// </summary>
         /// <param name="mentions">The resolved mentions.</param>

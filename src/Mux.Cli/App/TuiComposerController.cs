@@ -53,6 +53,14 @@ namespace Mux.Cli.App
             // Submit vs. insert-newline is resolved by TUIKit's SubmitKeyResolver: bare Enter submits,
             // Shift+Enter and Ctrl+J (the terminal-independent line-feed chord) insert a newline. Ctrl+J is
             // handled here rather than in the Ctrl switch below.
+            // The steer chord (mux.steer, Ctrl+Enter unless keybindings.json rebinds it) sends the text into the
+            // running turn. It is checked first because the resolver would treat a modified Enter as a submit.
+            if (TuiSteerKey.Matches(_Context.Catalog, key))
+            {
+                _Controllers.Turns.Steering.SendComposerText();
+                return true;
+            }
+
             SubmitDecision submit = _SubmitResolver.Resolve(key);
             if (_Controllers.Completion.HandleSlashCompletionKey(key, submit)) return true;
             if (_Controllers.Completion.MentionSuggestionCount > 0 && _Controllers.Completion.HandleMentionKey(key, submit))

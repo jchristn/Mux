@@ -11,6 +11,7 @@
   "tui.commands.undo": "Undo last turn's changes",
   "tui.commands.redo": "Redo undone changes",
   "tui.commands.queue": "Edit queue",
+  "tui.commands.steer": "Send into the running turn (steer)",
   "tui.commands.prompts": "Prompts",
   "tui.commands.promptCatalog": "Operational prompts",
   "tui.commands.mcp": "MCP servers",

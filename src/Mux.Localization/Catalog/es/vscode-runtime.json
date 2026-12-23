@@ -414,5 +414,11 @@
   "vscode.yes": "Sí",
   "vscode.no": "No",
   "vscode.otherAnswer": "Otra...",
-  "vscode.typeYourAnswer": "Escribe tu respuesta"
+  "vscode.typeYourAnswer": "Escribe tu respuesta",
+  "vscode.sendNow": "Enviar ahora",
+  "vscode.sendNowTip": "Envía el texto al turno en curso; el modelo lo ve antes de su siguiente paso (Ctrl+Enter).",
+  "vscode.sentDuringTheTurn": "Enviado durante el turno",
+  "vscode.sentIntoTheRunningTurn": "Enviado al turno en curso. Llega al modelo antes de su siguiente paso.",
+  "vscode.theTurnEndedFirst": "El turno terminó antes, así que tu mensaje se ejecutará como el siguiente prompt.",
+  "vscode.couldNotSendIntoTheRunningTurn": "No se pudo enviar al turno en curso: {0}"
 }

@@ -414,5 +414,11 @@
   "Yes": "Ja",
   "No": "Nein",
   "Other...": "Andere...",
-  "Type your answer": "Antwort eingeben"
+  "Type your answer": "Antwort eingeben",
+  "Send now": "Jetzt senden",
+  "Send the text into the running turn; the model sees it before its next step (Ctrl+Enter).": "Sendet den Text in den laufenden Durchgang; das Modell sieht ihn vor seinem nächsten Schritt (Strg+Enter).",
+  "Sent during the turn": "Während des Durchgangs gesendet",
+  "Sent into the running turn. It reaches the model before its next step.": "In den laufenden Durchgang gesendet. Sie erreicht das Modell vor seinem nächsten Schritt.",
+  "The turn ended first, so your message will run as the next prompt.": "Der Durchgang endete zuerst, daher läuft deine Nachricht als nächster Prompt.",
+  "Could not send into the running turn: {0}": "Senden in den laufenden Durchgang fehlgeschlagen: {0}"
 }

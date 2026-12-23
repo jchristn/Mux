@@ -414,5 +414,11 @@
   "vscode.yes": "是",
   "vscode.no": "否",
   "vscode.otherAnswer": "其他...",
-  "vscode.typeYourAnswer": "输入你的回答"
+  "vscode.typeYourAnswer": "输入你的回答",
+  "vscode.sendNow": "立即发送",
+  "vscode.sendNowTip": "把文本发送到正在进行的回合；模型会在下一步之前看到它（Ctrl+Enter）。",
+  "vscode.sentDuringTheTurn": "在回合进行中发送",
+  "vscode.sentIntoTheRunningTurn": "已发送到正在进行的回合，会在模型下一步之前送达。",
+  "vscode.theTurnEndedFirst": "回合先结束了，所以你的消息将作为下一个提示运行。",
+  "vscode.couldNotSendIntoTheRunningTurn": "无法发送到正在进行的回合：{0}"
 }

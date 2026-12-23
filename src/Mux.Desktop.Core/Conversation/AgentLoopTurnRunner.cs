@@ -122,6 +122,12 @@ namespace Mux.Desktop.Conversation
         /// </summary>
         public bool AutoApprove { get; set; }
 
+        /// <summary>
+        /// The steering inbox for the next turn: messages sent with "Send now" while the turn runs. Set by the shell
+        /// before each turn and closed by it afterwards. Null (the default) turns steering off.
+        /// </summary>
+        public Mux.Core.Jobs.SteeringInbox? Steering { get; set; }
+
         /// <summary>The session/thread id to tag usage telemetry with, so per-conversation stats can be queried.</summary>
         public string? SessionId
         {
@@ -209,6 +215,7 @@ namespace Mux.Desktop.Conversation
                 MuxSettings = settings,
                 MaxIterations = settings.GetEffectiveMaxAgentIterations(endpoint),
                 Verify = settings.Verify,
+                Steering = Steering,
                 ConfigDirectory = _ConfigDirectory,
                 CommandName = "desktop",
                 SessionId = _SessionId ?? string.Empty,

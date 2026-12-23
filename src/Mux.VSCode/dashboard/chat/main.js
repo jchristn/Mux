@@ -11,6 +11,7 @@
     const form = document.getElementById('composer');
     const input = document.getElementById('input');
     const sendButton = document.getElementById('send');
+    const sendNowButton = document.getElementById('send-now');
     MuxSlashCompletion.attach(input, document.getElementById('slash-completions'), window.MUX_SLASH_COMMANDS || []);
 
     let assistant = null; // { wrapper, body } while a reply is streaming
@@ -101,7 +102,14 @@
             m.wrapper.insertBefore(details, m.body);
         }
         fillBody(m.body, item.role, item.content);
+        if (item.steering) markSteering(m);
         return m;
+    }
+
+    // Marks a user bubble as sent during a running turn (steering).
+    function markSteering(m) {
+        m.wrapper.classList.add('steering');
+        m.wrapper.setAttribute('title', t('steering.label'));
     }
 
     function ensureAssistant() {
@@ -272,6 +280,7 @@
         });
         sendButton.textContent = value ? t('composer.stop') : t('composer.send');
         sendButton.classList.toggle('stop', value);
+        if (sendNowButton) sendNowButton.hidden = !value;
         if (!value) {
             assistant = null;
         }
@@ -344,13 +353,28 @@
         vscode.postMessage({ type: 'send', text: text });
     });
 
+    // "Send now": while a turn runs, send the text into it; the model sees it before its next step.
+    function sendNow() {
+        const text = input.value.trim();
+        if (!busy || !text) {
+            return;
+        }
+        input.value = '';
+        autosize();
+        vscode.postMessage({ type: 'sendNow', text: text });
+    }
+    if (sendNowButton) sendNowButton.addEventListener('click', sendNow);
+
     function autosize() {
         input.style.height = 'auto';
         input.style.height = Math.min(input.scrollHeight, 200) + 'px';
     }
     input.addEventListener('input', autosize);
     input.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && busy && !e.isComposing) {
+            e.preventDefault();
+            sendNow();
+        } else if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
             e.preventDefault();
             form.requestSubmit();
         }
@@ -376,6 +400,12 @@
             case 'echo':
                 addMessage('user', message.text);
                 break;
+            case 'steered': {
+                markSteering(addMessage('user', message.text));
+                // The reply after a steering message starts a new bubble, below it.
+                assistant = null;
+                break;
+            }
             case 'token': {
                 // ensureAssistant() creates the bubble (and resets assistantRaw) on the first token; append
                 // AFTER it so the first token is never wiped by that reset.

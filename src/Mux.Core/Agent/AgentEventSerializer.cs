@@ -254,6 +254,14 @@ namespace Mux.Core.Agent
                     payload["output"] = Redact(verifyCompletedEvent.Output);
                     break;
 
+                case RunSteeredEvent runSteeredEvent:
+                    payload["steeringId"] = runSteeredEvent.SteeringId;
+                    payload["text"] = Redact(runSteeredEvent.Text);
+                    payload["source"] = runSteeredEvent.Source;
+                    payload["iteration"] = runSteeredEvent.Iteration;
+                    payload["receivedUtc"] = runSteeredEvent.ReceivedUtc;
+                    break;
+
                 case TaskPlanUpdatedEvent taskPlanEvent:
                     payload["changeKind"] = GetTaskChangeKindName(taskPlanEvent.ChangeKind);
                     payload["changedTaskId"] = taskPlanEvent.ChangedTaskId;
@@ -496,6 +504,7 @@ namespace Mux.Core.Agent
                 AgentEventTypeEnum.Hook => "hook",
                 AgentEventTypeEnum.VerifyStarted => "verify_started",
                 AgentEventTypeEnum.VerifyCompleted => "verify_completed",
+                AgentEventTypeEnum.RunSteered => "run_steered",
                 _ => eventType.ToString()
             };
         }

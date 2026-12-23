@@ -34,7 +34,7 @@ export interface Attachment {
 }
 
 export type ChatItem =
-  | { kind: 'user'; id: string; text: string; files?: string[] }
+  | { kind: 'user'; id: string; text: string; files?: string[]; steering?: boolean }
   | {
       kind: 'assistant';
       id: string;
@@ -363,6 +363,9 @@ export function applyFrame(state: ChatState, frame: StreamFrame, fallbackRunId: 
           },
         ],
       };
+    case 'run_steered':
+      // A message sent into the running turn reached the model: show it where the model read it.
+      return { ...state, items: [...items, { kind: 'user', id: nextId('u'), text: str(frame.text), steering: true }] };
     case 'verify_started':
       return {
         ...state,
@@ -480,7 +483,7 @@ export function fromTranscript(messages: ChatMessageDto[]): ChatItem[] {
   for (const m of messages) {
     const role = (m.role || '').toLowerCase();
     if (role === 'user') {
-      items.push({ kind: 'user', id: nextId('u'), text: m.content });
+      items.push(m.steering ? { kind: 'user', id: nextId('u'), text: m.content, steering: true } : { kind: 'user', id: nextId('u'), text: m.content });
     } else if (role === 'assistant') {
       if (m.content || m.reasoning) {
         items.push({

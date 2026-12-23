@@ -608,6 +608,13 @@ namespace Mux.Core.Agent
         /// </summary>
         public VerifySettings? Verify { get; set; }
 
+        /// <summary>
+        /// Messages the user sends into this run while it is busy. The loop drains it at the top of each iteration,
+        /// before the model call and never during a tool call, and keeps going when one arrives during the final
+        /// answer. Null (the default) turns steering off. The owner closes it when the run ends. Subagents leave it null.
+        /// </summary>
+        public SteeringInbox? Steering { get; set; }
+
         #endregion
     }
 }

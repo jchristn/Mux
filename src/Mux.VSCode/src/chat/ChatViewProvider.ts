@@ -9,6 +9,7 @@ import { HistoryMessage } from '../api/types';
 import { promptAskUser } from './askUser';
 import { askUserStrings, vscodeAskUserUi } from './askUserUi';
 import { approvalRequest, asText, toolRow, verifyNotice } from './chatEvents';
+import { joinQueued, sendSteering, steeredText, undeliveredTexts } from './steering';
 import { verifyText } from './verifyText';
 import { LargeFileMode, readSettings } from '../config/settings';
 import { collectContext, workspaceRootPath } from '../context/providers';
@@ -23,6 +24,7 @@ type InboundMessage =
     | { type: 'ready' }
     | { type: 'send'; text: string }
     | { type: 'stop' }
+    | { type: 'sendNow'; text: string }
     | { type: 'approve'; runId: string; toolCallId: string; decision: 'y' | 'always' | 'n' };
 
 const CHAT_SLASH_COMMANDS = ["?", "help", "clear", "new", "endpoints", "endpoint", "models", "model", "usage", "settings", "about", "reconnect", "cwd"];
@@ -126,6 +128,9 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
                         break;
                     case 'error':
                         this.post({ type: 'error', message: event.message });
+                        break;
+                    case 'steered':
+                        this.post({ type: 'steered', text: event.text });
                         break;
                     case 'done':
                         this.post({ type: 'notice', message: vscode.l10n.t('Mirrored run finished ({0}).', event.status) });
@@ -357,6 +362,9 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
                     await this.runTurn(message.text);
                 }
                 break;
+            case 'sendNow':
+                await this.sendNow(message.text);
+                break;
             case 'stop':
                 this.cancelActiveRun();
                 this.stopMirror();
@@ -504,6 +512,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
 
     private modelSwitchSave: Promise<void> = Promise.resolve();
     private turnFinished: Promise<void> = Promise.resolve();
+    private queuedSteering: string[] = [];
     private finishTurn: (() => void) | undefined;
 
     /** Records an explicit endpoint selection in the portable conversation transcript. */
@@ -602,6 +611,15 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
                     case 'ask_user':
                         void this.answerQuestion(client, event as AskUserEvent);
                         break;
+                    case 'run_steered': {
+                        const steered = steeredText(event);
+                        if (steered) this.history.push({ role: 'user', content: steered, steering: true });
+                        if (steered) this.post({ type: 'steered', text: steered });
+                        break;
+                    }
+                    case 'steering_undelivered':
+                        this.queuedSteering.push(...undeliveredTexts(event));
+                        break;
                     case 'turn_completed': {
                         const done = event as TurnCompletedEvent;
                         assistant = done.content || assistant;
@@ -645,6 +663,25 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
             this.finishTurn?.();
             this.finishTurn = undefined;
             this.post({ type: 'busy', busy: false });
+            const queued = joinQueued(this.queuedSteering.splice(0));
+            if (queued && !controller.signal.aborted) {
+                this.post({ type: 'echo', text: queued });
+                void this.runTurn(queued);
+            }
+        }
+    }
+
+    // "Send now": sends text into the running turn; a turn that already ended takes it as the next prompt.
+    private async sendNow(text: string): Promise<void> {
+        const result = await sendSteering(this.client, this.activeRunId, text);
+        if (result.outcome === 'sent') {
+            this.post({ type: 'notice', message: vscode.l10n.t('Sent into the running turn. It reaches the model before its next step.') });
+        } else if (result.outcome === 'queued') {
+            if (this.activeRun) this.queuedSteering.push(text.trim());
+            else await this.runTurn(text);
+            this.post({ type: 'notice', message: vscode.l10n.t('The turn ended first, so your message will run as the next prompt.') });
+        } else if (result.message) {
+            this.post({ type: 'error', message: vscode.l10n.t('Could not send into the running turn: {0}', result.message) });
         }
     }
 
@@ -705,6 +742,7 @@ ${paletteStyleTag(nonce, PaletteService.css)}
 <form id="composer">
   <div id="slash-completions" class="slash-completion" hidden></div>
   <textarea id="input" rows="1" placeholder="${this.uiStrings()['composer.aria']}" aria-label="${this.uiStrings()['composer.aria']}"></textarea>
+  <button id="send-now" type="button" hidden title="${this.uiStrings()['composer.sendNowTip']}">${this.uiStrings()['composer.sendNow']}</button>
   <button id="send" type="submit">${this.uiStrings()['composer.send']}</button>
 </form>
 <script nonce="${nonce}">${PALETTE_UPDATE_SCRIPT}</script>
@@ -732,6 +770,9 @@ ${paletteStyleTag(nonce, PaletteService.css)}
         return {
             'composer.send': vscode.l10n.t('Send'),
             'composer.stop': vscode.l10n.t('Stop'),
+            'composer.sendNow': vscode.l10n.t('Send now'),
+            'composer.sendNowTip': vscode.l10n.t('Send the text into the running turn; the model sees it before its next step (Ctrl+Enter).'),
+            'steering.label': vscode.l10n.t('Sent during the turn'),
             'composer.aria': vscode.l10n.t('Message mux'),
             'empty.title': vscode.l10n.t('Ask mux about your code'),
             'empty.hint': vscode.l10n.t('Attach the file, selection, diagnostics, or diff and ask a question.'),

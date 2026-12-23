@@ -134,6 +134,15 @@ namespace Mux.Cli.App
         }
 
         /// <summary>
+        /// The steering messages delivered to this run, in order. Saved with the turn between the prompt and the
+        /// answer, marked as steering. Never null.
+        /// </summary>
+        public IReadOnlyList<RunSteeredEvent> SteeredEvents
+        {
+            get => _Projection.Steered;
+        }
+
+        /// <summary>
         /// The final <see cref="RunCompletedEvent"/> observed for this run, or null when the run produced
         /// none. Carries the engine's end-of-run summary (estimated tokens, duration, counts).
         /// </summary>
@@ -301,6 +310,11 @@ namespace Mux.Cli.App
                 case TaskPlanUpdatedEvent taskPlanEvent:
                     FinalizeAssistantBlock();
                     ProjectTaskPlan(taskPlanEvent);
+                    break;
+
+                case RunSteeredEvent steeredEvent:
+                    FinalizeAssistantBlock();
+                    _Pane.WriteLine(Text.From(Loc.T("tui.events.steered", steeredEvent.Text)).Cyan());
                     break;
 
                 case VerifyStartedEvent verifyStarted:

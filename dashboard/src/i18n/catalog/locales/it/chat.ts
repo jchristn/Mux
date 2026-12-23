@@ -63,6 +63,12 @@ export const chat = {
     stopped: 'Interrotto.',
     compacted:
       'I turni più vecchi sono stati riassunti per risparmiare contesto ({{before}} messaggi sono diventati {{after}}).',
+    sendNow: 'Invia ora',
+    sendNowHint: 'Invia il testo nel turno in corso; il modello lo vede prima del suo prossimo passo (Ctrl+Invio).',
+    steerSent: 'Inviato nel turno in corso. Raggiunge il modello prima del suo prossimo passo.',
+    steerQueued: 'Il turno è finito prima, quindi il messaggio verrà eseguito come prossimo prompt.',
+    steerFailed: 'Impossibile inviare il messaggio nel turno in corso: {{message}}',
+    steeringLabel: 'Inviato durante il turno',
     verifyStarted: 'Verifica in corso: {{command}} (tentativo {{attempt}}).',
     verifyPassed: 'Verifica superata: {{command}}.',
     verifyHandedBack:

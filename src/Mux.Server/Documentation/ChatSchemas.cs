@@ -32,6 +32,7 @@ namespace Mux.Server.Documentation
                 ["toolCallId"] = PstrNullable("The id of the tool call this message answers, or null."),
                 ["providerState"] = AnyObject("Opaque provider continuation state, retained for resumed tool conversations; send it back unchanged.", true),
                 ["displayOnly"] = Pbool("A transcript-only notice, never included in model context."),
+                ["steering"] = new M { Type = "boolean", Nullable = true, Description = "True for a user message sent into a running turn (steering) rather than as a new prompt; null or absent otherwise." },
                 ["model"] = PstrNullable("The model that produced this message, when known."),
                 ["stats"] = Ref("ChatStats")
             }, new Dictionary<string, object?> { ["role"] = "user", ["content"] = "Explain this function." },
@@ -105,6 +106,21 @@ namespace Mux.Server.Documentation
                 ["decision"] = PstrNullable("The recorded decision for an approval: `y`, `n`, or `always`."),
                 ["accepted"] = Pbool("Always true; an unknown prompt answers 404.")
             }, new Dictionary<string, object?> { ["runId"] = "run_9c2f", ["toolCallId"] = "call_1", ["decision"] = "y", ["accepted"] = true });
+
+            s["RunSteerRequest"] = Obj(new Dictionary<string, M>
+            {
+                ["text"] = Pstr("The message for the running turn; trimmed; at most 32768 characters.")
+            }, new Dictionary<string, object?> { ["text"] = "Use the v2 client instead." },
+               new List<string> { "text" }, "A message sent into a running turn.");
+
+            s["RunSteerReply"] = Obj(new Dictionary<string, M>
+            {
+                ["runId"] = Pstr("The run id."),
+                ["steeringId"] = Pstr("The steering message id; the matching `run_steered` event carries it."),
+                ["text"] = Pstr("The message, trimmed."),
+                ["pending"] = Pint("How many messages wait for delivery, including this one."),
+                ["receivedUtc"] = Pstr("When the run accepted the message.", "date-time")
+            }, new Dictionary<string, object?> { ["runId"] = "run_9c2f", ["steeringId"] = "str_5b1e", ["text"] = "Use the v2 client instead.", ["pending"] = 1, ["receivedUtc"] = "2026-12-22T10:00:00Z" });
 
             s["ModelLoadReply"] = Obj(new Dictionary<string, M>
             {

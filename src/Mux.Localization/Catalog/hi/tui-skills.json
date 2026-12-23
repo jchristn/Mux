@@ -11,6 +11,7 @@
   "tui.commands.undo": "पिछले टर्न के बदलाव पूर्ववत करें",
   "tui.commands.redo": "पूर्ववत बदलाव फिर से करें",
   "tui.commands.queue": "कतार संपादित करें",
+  "tui.commands.steer": "चल रहे टर्न में भेजें (निर्देश)",
   "tui.commands.prompts": "प्रॉम्प्ट",
   "tui.commands.promptCatalog": "परिचालन प्रॉम्प्ट",
   "tui.commands.mcp": "MCP सर्वर",

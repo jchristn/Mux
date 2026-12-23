@@ -414,5 +414,11 @@
   "Yes": "是",
   "No": "否",
   "Other...": "其他...",
-  "Type your answer": "输入你的回答"
+  "Type your answer": "输入你的回答",
+  "Send now": "立即发送",
+  "Send the text into the running turn; the model sees it before its next step (Ctrl+Enter).": "把文本发送到正在进行的回合；模型会在下一步之前看到它（Ctrl+Enter）。",
+  "Sent during the turn": "在回合进行中发送",
+  "Sent into the running turn. It reaches the model before its next step.": "已发送到正在进行的回合，会在模型下一步之前送达。",
+  "The turn ended first, so your message will run as the next prompt.": "回合先结束了，所以你的消息将作为下一个提示运行。",
+  "Could not send into the running turn: {0}": "无法发送到正在进行的回合：{0}"
 }

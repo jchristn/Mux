@@ -36,6 +36,7 @@ namespace Mux.Cli.App
             catalog.Add(new CommandDescriptor("mux.export", Loc.T("tui.commands.export"), null, controllers.Session.ExportSession, Loc.T("tui.commands.groupSession"), new[] { "export", "share" }));
             catalog.Add(new CommandDescriptor("mux.undo", Loc.T("tui.commands.undo"), null, controllers.Session.UndoLastTurn, Loc.T("tui.commands.groupSession"), new[] { "undo" }));
             catalog.Add(new CommandDescriptor("mux.redo", Loc.T("tui.commands.redo"), null, controllers.Session.RedoLastUndo, Loc.T("tui.commands.groupSession"), new[] { "redo" }));
+            catalog.Add(new CommandDescriptor(TuiSteerKey.CommandId, Loc.T("tui.commands.steer"), TuiSteerKey.DefaultChord, controllers.Turns.Steering.SendComposerText, Loc.T("tui.commands.groupSession"), new[] { "steer", "now" }, controllers.Turns.Steering.SteerOrRun));
             catalog.Add(new CommandDescriptor("mux.queue", Loc.T("tui.commands.queue"), "ctrl+g", controllers.Turns.OpenQueueEditor, Loc.T("tui.commands.groupSession"), new[] { "queue", "edit queue", "pending" }));
             catalog.Add(new CommandDescriptor("mux.prompts", Loc.T("tui.commands.prompts"), "ctrl+p", controllers.ModelSettings.OpenPromptEditor, Loc.T("tui.commands.groupModel"), new[] { "prompts", "prompt", "system prompt" }));
             catalog.Add(new CommandDescriptor("mux.prompt-catalog", Loc.T("tui.commands.promptCatalog"), null, controllers.ModelSettings.OpenPromptCatalog, Loc.T("tui.commands.groupModel"), new[] { "operational-prompts", "prompt-catalog", "catalog" }));

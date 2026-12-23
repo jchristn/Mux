@@ -414,5 +414,11 @@
   "vscode.yes": "Ya",
   "vscode.no": "Tidak",
   "vscode.otherAnswer": "Lain-lain...",
-  "vscode.typeYourAnswer": "Taip jawapan anda"
+  "vscode.typeYourAnswer": "Taip jawapan anda",
+  "vscode.sendNow": "Hantar sekarang",
+  "vscode.sendNowTip": "Menghantar teks ke giliran yang sedang berjalan; model melihatnya sebelum langkah seterusnya (Ctrl+Enter).",
+  "vscode.sentDuringTheTurn": "Dihantar semasa giliran",
+  "vscode.sentIntoTheRunningTurn": "Dihantar ke giliran yang sedang berjalan. Ia sampai kepada model sebelum langkah seterusnya.",
+  "vscode.theTurnEndedFirst": "Giliran tamat dahulu, jadi mesej anda akan dijalankan sebagai prompt seterusnya.",
+  "vscode.couldNotSendIntoTheRunningTurn": "Tidak dapat menghantar ke giliran yang sedang berjalan: {0}"
 }

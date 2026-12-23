@@ -11,6 +11,7 @@
   "tui.commands.undo": "Annuler les modifications du dernier tour",
   "tui.commands.redo": "Rétablir les modifications annulées",
   "tui.commands.queue": "Modifier la file",
+  "tui.commands.steer": "Envoyer dans le tour en cours (orienter)",
   "tui.commands.prompts": "Invites",
   "tui.commands.promptCatalog": "Invites opérationnelles",
   "tui.commands.mcp": "Serveurs MCP",

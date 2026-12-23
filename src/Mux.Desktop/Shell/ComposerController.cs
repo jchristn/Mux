@@ -51,7 +51,13 @@ namespace Mux.Desktop.Shell
             }
             else if (e.Key == Key.Enter)
             {
-                if (ctrl || shift)
+                if (ctrl && !shift && _Shell.TabsController.Active?.Steering != null)
+                {
+                    // Ctrl+Enter while the tab's turn runs sends the text into it (Send now); idle, it stays a newline.
+                    e.Handled = true;
+                    _ = _Shell.TurnController.SendNowAsync();
+                }
+                else if (ctrl || shift)
                 {
                     e.Handled = true;
                     InsertComposerNewline();
@@ -238,6 +244,11 @@ namespace Mux.Desktop.Shell
             _Shell.LayoutBuilder.SendButton.Content = busy ? _Shell.L(StringKeys.Stop) : _Shell.L(StringKeys.Send);
             // Stop is a cancel action, so colour it red; the idle Send keeps the green accent.
             _Shell.LayoutBuilder.SendButton.Background = busy ? _Shell.ActiveTheme.Error : _Shell.ActiveTheme.AccentButton;
+            // "Send now" shows only while the active tab's turn runs, with the number of messages still waiting.
+            Mux.Core.Jobs.SteeringInbox? steering = _Shell.TabsController.Active?.Steering;
+            _Shell.LayoutBuilder.SendNowButton.IsVisible = busy && steering != null;
+            int waiting = steering?.PendingCount ?? 0;
+            _Shell.LayoutBuilder.SendNowButton.Content = waiting > 0 ? string.Format(System.Globalization.CultureInfo.CurrentCulture, _Shell.L("main.sendNowWaiting"), waiting) : _Shell.L("main.sendNow");
         }
 
         private void InsertComposerNewline()
