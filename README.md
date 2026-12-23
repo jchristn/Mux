@@ -16,7 +16,7 @@
 
 [Get started](#getting-started) · [Mux Cloud](#mux-cloud) · [Model providers](#model-providers) · [CLI usage](#cli-usage) · [Configuration](#configuration) · [Documentation](#documentation)
 
-Version 3.0.0 is in development on the `feature/v3.0.0` branch; 2.1.0 is the released version.
+Version 3.0.0 is in development on `main`; 2.1.0 is the released version.
 
 Version 2.1.0 adds `/rename` (alias `/title`) to the terminal UI. It names the session, and the name shows in your
 terminal tab, in the session browser, and on every other surface. The terminal's own title comes back when mux exits.

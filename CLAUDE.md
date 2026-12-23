@@ -11,9 +11,9 @@ anything; the analysis behind it (compliance audits with row ids, endpoint code 
 
 ## Rules that are easy to miss
 
-- **Git.** All work goes on `feature/v3.0.0` in both repositories (Mux and MuxCloud) until the owner approves the
-  merge. Commit and push at each green milestone (a task's "Done when" met with every suite passing). Never commit to,
-  merge to, or push `main`, and never force-push.
+- **Git.** 3.0.0 was merged to `main` in both repositories (Mux and MuxCloud) on 2026-12-22, and `feature/v3.0.0`
+  is deleted. Work on a branch off `main`. Commit to, merge to, or push `main` only when the owner asks, and never
+  force-push.
 - **Versions.** The one product version is `<Version>` in `src/Directory.Build.props`; every other place that carries
   it is checked by `VersionConsistencySuite`. Never change a version number unless the owner explicitly asks
   (`~/Code/Agents/requirements/VERSIONING.md`).
@@ -23,7 +23,7 @@ anything; the analysis behind it (compliance audits with row ids, endpoint code 
   track the product major version.
 - **Cross-repository build.** `Mux.Core` references `MuxCloud.Protocol` from a MuxCloud checkout at `MuxCloudRoot`
   (default `../MuxCloud`, set by CI) while 3.0.0 is unpublished, and falls back to the NuGet package otherwise. Keep
-  both repositories on `feature/v3.0.0` side by side.
+  both repositories checked out side by side on matching branches (`main` unless the owner says otherwise).
 - **Parity rule.** A Mux Cloud user interacts with a remote machine exactly as if at the machine. Remote-specific
   behavior lives in Mux, applies to every caller equally, or is the `cloud.allowRemoteToolApproval` switch.
 - **No em-dashes anywhere**: code, comments, docs, Postman, commit messages, UI strings.
