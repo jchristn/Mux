@@ -70,5 +70,6 @@
   "vscode.manifest.cmd.manage.importModels": "Modelle importieren…",
   "vscode.manifest.config.colorPalette": "Farben der mux-Webviews (Chat, Nutzung, Formulare). `editor` folgt deinem VS Code-Design; `mux` verwendet die auf einer beliebigen mux-Oberfläche gewählte Palette (Terminal, Desktop-App, Web-Dashboard), geteilt über settings.json.",
   "vscode.manifest.config.colorPalette.editor": "Dem VS Code-Farbdesign folgen.",
-  "vscode.manifest.config.colorPalette.mux": "Die gemeinsame mux-Farbpalette verwenden."
+  "vscode.manifest.config.colorPalette.mux": "Die gemeinsame mux-Farbpalette verwenden.",
+  "vscode.manifest.cmd.openApprovalRules": "Freigaberegeln im Dashboard bearbeiten"
 }

@@ -12,7 +12,7 @@ import { useLiveReload } from '../../hooks/useLiveReload';
 import { usePersistentState } from '../../hooks/usePersistentState';
 import { useLocale } from '../../i18n/runtime';
 import { formatDuration, formatNumber } from '../../lib/format';
-import { nextId } from './chatModel';
+import { nextId, verdictFor } from './chatModel';
 import { ChatToolbar } from './ChatToolbar';
 import { Composer, type AttachedFile } from './Composer';
 import { BUILTIN_ACTIONS, BUILTIN_VIEWS, builtinEntries, parseCommand, type SlashEntry } from './slash';
@@ -206,7 +206,7 @@ export function ChatPage() {
 
   const handlers: TranscriptHandlers = {
     onDecide: (item, decision) => {
-      mux.chat.decideRunApproval(item.runId, item.toolCallId, { runId: item.runId, toolCallId: item.toolCallId, decision }).then(
+      mux.chat.decideRunApproval(item.runId, item.toolCallId, { runId: item.runId, toolCallId: item.toolCallId, decision: verdictFor(decision, item.suggestedPattern) }).then(
         () => chat.update(item.id, { status: decision }),
         (error) => {
           toast.error(error);

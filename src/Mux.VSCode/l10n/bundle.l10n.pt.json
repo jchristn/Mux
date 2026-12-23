@@ -409,5 +409,12 @@
   "Yes": "Sim",
   "No": "Não",
   "Other...": "Outra...",
-  "Type your answer": "Digite sua resposta"
+  "Type your answer": "Digite sua resposta",
+  "Always allow {0}": "Permitir sempre {0}",
+  "Approval rules": "Regras de aprovação",
+  "No approval rules": "Nenhuma regra de aprovação",
+  "Edit in the dashboard": "Editar no painel",
+  "project": "projeto",
+  "project, skipped until the project is trusted": "projeto, ignorada até o projeto ser confiável",
+  "Asked by approval rule {0}": "Pedido pela regra de aprovação {0}"
 }

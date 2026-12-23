@@ -71,6 +71,20 @@ for (const route of PAGES) {
   });
 }
 
+test('approval rules page lists user and project rules and saves an added rule with one PUT', async ({ page }) => {
+  const mock = await mockServer(page);
+  await page.goto(at('/approval-rules'));
+  await expect(page.getByRole('heading', { name: 'Approval rules', level: 1 })).toBeVisible();
+  await expect(page.getByText('dotnet test *|dotnet build *')).toBeVisible();
+  await expect(page.getByTestId('approval-rules-project')).toContainText('not trusted');
+  await page.getByRole('button', { name: 'Add rule' }).click();
+  await page.locator('#rule-action').selectOption('deny');
+  await page.locator('#rule-tool').fill('run_process');
+  await page.locator('#rule-pattern').fill('git push*');
+  await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
+  await expect.poll(() => mock.requests.filter((r) => r === 'PUT /v3.0/api/settings/approval-rules').length).toBe(1);
+});
+
 test('the shell shows health, live status, and the local context', async ({ page }) => {
   await mockServer(page);
   await page.goto(at('/'));

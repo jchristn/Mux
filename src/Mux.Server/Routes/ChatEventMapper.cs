@@ -165,8 +165,9 @@ namespace Mux.Server.Routes
         /// <param name="toolName">The tool name.</param>
         /// <param name="arguments">The arguments (JSON text).</param>
         /// <param name="seconds">The client-side auto-approve countdown.</param>
+        /// <param name="matchedRule">The approval rule that asked for this prompt, or null.</param>
         /// <returns>The event.</returns>
-        internal static ServerSentEvent ToApprovalEvent(RunHandle handle, string toolCallId, string toolName, string arguments, int seconds)
+        internal static ServerSentEvent ToApprovalEvent(RunHandle handle, string toolCallId, string toolName, string arguments, int seconds, string? matchedRule = null)
         {
             Dictionary<string, object?> frame = RunFrame("approval_requested", handle);
             frame["toolCallId"] = toolCallId;
@@ -174,6 +175,7 @@ namespace Mux.Server.Routes
             frame["arguments"] = arguments;
             frame["toolAutoApproveSeconds"] = seconds < 0 ? 0 : seconds;
             frame["suggestedPattern"] = Mux.Core.Approvals.Rules.ApprovalPatternSuggester.Suggest(toolName, arguments, null);
+            frame["matchedRule"] = matchedRule;
             return new ServerSentEvent { Event = "approval_requested", Data = JsonSerializer.Serialize(frame, _Json) };
         }
 

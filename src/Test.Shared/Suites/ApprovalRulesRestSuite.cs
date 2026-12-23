@@ -149,6 +149,22 @@ namespace Test.Shared.Suites
                     await RunSavedPatternAsync(true, ct).ConfigureAwait(false);
                 }),
 
+                new TestCaseDescriptor(SuiteId, "AskRulePromptNamesRule", "An ask rule's prompt carries matchedRule; a prompt no rule asked for carries none", async (CancellationToken ct) =>
+                {
+                    using ScriptedToolCallLlm llm = ScriptedToolCallLlm.Start();
+                    await WithHubAsync(llm, async (MuxServer server, int port, string configDir, string workDir) =>
+                    {
+                        StreamResult plain = await StreamAsync(port, workDir, false, "y", ct).ConfigureAwait(false);
+                        MuxAssert.AreEqual(1, plain.Approvals, "prompted by the policy");
+                        MuxAssert.IsNull(plain.MatchedRule, "no rule asked");
+
+                        await new ApprovalRuleStore(configDir).SaveAsync(new List<ApprovalRule?> { new ApprovalRule("run_process", "echo *", ApprovalRuleActionEnum.Ask) { Description = "check echoes" } }, ct).ConfigureAwait(false);
+                        StreamResult asked = await StreamAsync(port, workDir, false, "y", ct).ConfigureAwait(false);
+                        MuxAssert.AreEqual(1, asked.Approvals, "prompted");
+                        MuxAssert.Contains("#1 ask run_process \"echo *\"", asked.MatchedRule, "the asking rule is named");
+                    }).ConfigureAwait(false);
+                }),
+
                 new TestCaseDescriptor(SuiteId, "RemoteApprovalOffFollowsRules", "Relayed with remote approval off: an allow rule runs the tool, a call no rule allows is denied, a deny rule wins", async (CancellationToken ct) =>
                 {
                     using ScriptedToolCallLlm llm = ScriptedToolCallLlm.Start();
@@ -236,6 +252,7 @@ namespace Test.Shared.Suites
                     result.Approvals++;
                     using JsonDocument prompt = JsonDocument.Parse(data);
                     if (prompt.RootElement.TryGetProperty("suggestedPattern", out JsonElement suggested) && suggested.ValueKind == JsonValueKind.String) result.SuggestedPattern = suggested.GetString();
+                    if (prompt.RootElement.TryGetProperty("matchedRule", out JsonElement rule) && rule.ValueKind == JsonValueKind.String) result.MatchedRule = rule.GetString();
                     string path = "/v3.0/api/runs/" + Uri.EscapeDataString(prompt.RootElement.GetProperty("runId").GetString() ?? string.Empty) + "/approvals/" + Uri.EscapeDataString(prompt.RootElement.GetProperty("toolCallId").GetString() ?? string.Empty);
                     using HttpRequestMessage approve = new HttpRequestMessage(HttpMethod.Post, "http://127.0.0.1:" + port + path) { Content = new StringContent(JsonSerializer.Serialize(new Dictionary<string, string> { ["decision"] = decision ?? "n" }), Encoding.UTF8, "application/json") };
                     if (relayed) approve.Headers.Add(TunnelProtocol.RelayHeader, TunnelProtocol.RelayHeaderValue);
@@ -328,6 +345,8 @@ namespace Test.Shared.Suites
             public string? SuggestedPattern { get; set; }
 
             public string? RecordedDecision { get; set; }
+
+            public string? MatchedRule { get; set; }
         }
     }
 }

@@ -18,6 +18,8 @@ import type {
 } from '@mux/sdk/rest';
 
 export type {
+  ApprovalRuleDto,
+  ApprovalRulesDto,
   AuditRecord,
   AuthContextDto,
   ChatCapabilities,

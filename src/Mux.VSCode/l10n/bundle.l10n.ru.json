@@ -409,5 +409,12 @@
   "Yes": "Да",
   "No": "Нет",
   "Other...": "Другое...",
-  "Type your answer": "Введите ответ"
+  "Type your answer": "Введите ответ",
+  "Always allow {0}": "Всегда разрешать {0}",
+  "Approval rules": "Правила подтверждения",
+  "No approval rules": "Нет правил подтверждения",
+  "Edit in the dashboard": "Изменить в панели",
+  "project": "проект",
+  "project, skipped until the project is trusted": "проект, пропущено, пока проект не доверенный",
+  "Asked by approval rule {0}": "Запрошено правилом подтверждения {0}"
 }

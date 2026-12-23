@@ -137,35 +137,35 @@ This installs the CLI only. The desktop app and tray agent still come from the n
 
 **Settings**
 
-- [ ] Add `ApprovalRule.cs` and `ApprovalRuleActionEnum.cs` under `src/Mux.Core/Approvals/`.
-- [ ] Add an `ApprovalRuleSet` that does the matching. Patterns are globs and match against a canonical string for each tool:
+- [x] Add `ApprovalRule.cs` and `ApprovalRuleActionEnum.cs` under `src/Mux.Core/Approvals/`. (Claude 2026-12-22)
+- [x] Add an `ApprovalRuleSet` that does the matching. Patterns are globs and match against a canonical string for each tool: (Claude 2026-12-22)
   - `run_process`: the command line
   - file tools: the path relative to the working directory
   - `web_retrieve`: the host
-  - MCP tools: `<server>__<tool>`
-- [ ] Rules come from `settings.json` (`approvalRules`). Project rules come from `.mux/settings.json`:
+  - MCP tools: `<server>__<tool>` (Claude 2026-12-22: MCP tools are named `<server>.<tool>` in mux, matched by the rule's `tool` glob, for example `github.*`; their pattern subject is the compact JSON arguments)
+- [x] Rules come from `settings.json` (`approvalRules`). Project rules come from `.mux/settings.json`: (Claude 2026-12-22)
   - Deny rules always apply.
   - Allow rules apply only after `/trust`, reusing `ProjectTrustFile`.
-  - Headless runs ignore untrusted project rules.
+  - Headless runs ignore untrusted project rules. (Claude 2026-12-22: deviation; untrusted ask and deny rules apply everywhere, headless included, since they can only tighten approvals; untrusted allow rules are always skipped.)
 
 **Engine**
 
-- [ ] Check the rules in `ApprovalRouter` before the prompt or countdown. Record which rule matched in `ToolCallApprovedEvent`, in the JSONL output and in telemetry.
-- [ ] A deny rule beats `--yolo` only when it is marked `"hard": true`, so a user can never auto-approve, for example, `rm -rf /`. Document this.
-- [ ] In the approval prompt, answering "always" now offers three choices: always allow this tool, always allow this pattern (pre-filled), or always allow everything on this endpoint (the old behavior). Each choice saves a rule.
-- [ ] Mux Cloud: rules apply to every caller the same way. `allowRemoteToolApproval=false` still denies anything a rule would leave as "ask".
-- [ ] Mux Cloud web and mobile apps: the approval card shows which rule asked, and "always allow this pattern" works remotely and saves the rule on the machine.
+- [x] Check the rules in `ApprovalRouter` before the prompt or countdown. Record which rule matched in `ToolCallApprovedEvent`, in the JSONL output and in telemetry. (Claude 2026-12-22)
+- [x] A deny rule beats `--yolo` only when it is marked `"hard": true`, so a user can never auto-approve, for example, `rm -rf /`. Document this. (Claude 2026-12-22)
+- [x] In the approval prompt, answering "always" now offers three choices: always allow this tool, always allow this pattern (pre-filled), or always allow everything on this endpoint (the old behavior). Each choice saves a rule. (Claude 2026-12-22)
+- [x] Mux Cloud: rules apply to every caller the same way. `allowRemoteToolApproval=false` still denies anything a rule would leave as "ask". (Claude 2026-12-22)
+- [ ] Mux Cloud web and mobile apps: the approval card shows which rule asked, and "always allow this pattern" works remotely and saves the rule on the machine. (Claude 2026-12-22: not done here; the server side is in place, the MuxCloud changes are listed in the item 2 report)
 
 **Surfaces**
 
-- [ ] TUI: a `/permissions` view to list, add, reorder and delete rules.
-- [ ] Desktop and dashboard: a rules editor in Settings.
-- [ ] REST: `GET` and `PUT /v3.0/api/settings/approval-rules`.
-- [ ] VS Code: a read-only list with a link to the dashboard editor.
+- [x] TUI: a `/permissions` view to list, add, reorder and delete rules. (Claude 2026-12-22)
+- [x] Desktop and dashboard: a rules editor in Settings. (Claude 2026-12-22)
+- [x] REST: `GET` and `PUT /v3.0/api/settings/approval-rules`. (Claude 2026-12-22)
+- [x] VS Code: a read-only list with a link to the dashboard editor. (Claude 2026-12-22)
 
 **Tests**
 
-- [ ] An `ApprovalRulesSuite` that covers:
+- [x] An `ApprovalRulesSuite` that covers: (Claude 2026-12-22)
   - last-match-wins ordering
   - each tool's canonical string
   - glob edge cases (quoting, spaces, Windows paths)
@@ -175,8 +175,8 @@ This installs the CLI only. The desktop app and tray agent still come from the n
 
 **Done when**
 
-- [ ] `dotnet test *` runs with no prompt and `git push *` still asks, on every surface.
-- [ ] Docs updated in `docs/CONFIG.md` and `docs/USAGE.md`.
+- [x] `dotnet test *` runs with no prompt and `git push *` still asks, on every surface. (Claude 2026-12-22)
+- [x] Docs updated in `docs/CONFIG.md` and `docs/USAGE.md`. (Claude 2026-12-22)
 
 ---
 

@@ -70,5 +70,6 @@
   "cmd.manage.importModels": "Importar modelos…",
   "config.colorPalette": "Cores das webviews do mux (chat, uso, formulários). `editor` segue o tema do VS Code; `mux` usa a paleta escolhida em qualquer superfície do mux (terminal, app desktop, painel web), compartilhada pelo settings.json.",
   "config.colorPalette.editor": "Seguir o tema de cores do VS Code.",
-  "config.colorPalette.mux": "Usar a paleta de cores compartilhada do mux."
+  "config.colorPalette.mux": "Usar a paleta de cores compartilhada do mux.",
+  "cmd.openApprovalRules": "Editar as regras de aprovação no painel"
 }

@@ -409,5 +409,12 @@
   "Yes": "نعم",
   "No": "لا",
   "Other...": "أخرى...",
-  "Type your answer": "اكتب إجابتك"
+  "Type your answer": "اكتب إجابتك",
+  "Always allow {0}": "السماح دائمًا بـ {0}",
+  "Approval rules": "قواعد الموافقة",
+  "No approval rules": "لا توجد قواعد موافقة",
+  "Edit in the dashboard": "التعديل في لوحة التحكم",
+  "project": "المشروع",
+  "project, skipped until the project is trusted": "المشروع، تُتخطى حتى يصبح المشروع موثوقًا",
+  "Asked by approval rule {0}": "طلبتها قاعدة الموافقة {0}"
 }

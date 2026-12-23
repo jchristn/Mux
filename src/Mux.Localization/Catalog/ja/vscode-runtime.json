@@ -409,5 +409,12 @@
   "vscode.yes": "はい",
   "vscode.no": "いいえ",
   "vscode.otherAnswer": "その他...",
-  "vscode.typeYourAnswer": "回答を入力"
+  "vscode.typeYourAnswer": "回答を入力",
+  "vscode.alwaysAllow": "{0} を常に許可",
+  "vscode.approvalRules": "承認ルール",
+  "vscode.approvalRulesNone": "承認ルールはありません",
+  "vscode.approvalRulesEdit": "ダッシュボードで編集",
+  "vscode.approvalRuleProject": "プロジェクト",
+  "vscode.approvalRuleSkipped": "プロジェクト、信頼されるまでスキップ",
+  "vscode.approvalAskedBy": "承認ルール {0} による確認"
 }

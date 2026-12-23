@@ -409,5 +409,12 @@
   "vscode.yes": "Yes",
   "vscode.no": "No",
   "vscode.otherAnswer": "Other...",
-  "vscode.typeYourAnswer": "Type your answer"
+  "vscode.typeYourAnswer": "Type your answer",
+  "vscode.alwaysAllow": "Always allow {0}",
+  "vscode.approvalRules": "Approval rules",
+  "vscode.approvalRulesNone": "No approval rules",
+  "vscode.approvalRulesEdit": "Edit in the dashboard",
+  "vscode.approvalRuleProject": "project",
+  "vscode.approvalRuleSkipped": "project, skipped until the project is trusted",
+  "vscode.approvalAskedBy": "Asked by approval rule {0}"
 }

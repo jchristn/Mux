@@ -409,5 +409,12 @@
   "vscode.yes": "نعم",
   "vscode.no": "لا",
   "vscode.otherAnswer": "أخرى...",
-  "vscode.typeYourAnswer": "اكتب إجابتك"
+  "vscode.typeYourAnswer": "اكتب إجابتك",
+  "vscode.alwaysAllow": "السماح دائمًا بـ {0}",
+  "vscode.approvalRules": "قواعد الموافقة",
+  "vscode.approvalRulesNone": "لا توجد قواعد موافقة",
+  "vscode.approvalRulesEdit": "التعديل في لوحة التحكم",
+  "vscode.approvalRuleProject": "المشروع",
+  "vscode.approvalRuleSkipped": "المشروع، تُتخطى حتى يصبح المشروع موثوقًا",
+  "vscode.approvalAskedBy": "طلبتها قاعدة الموافقة {0}"
 }

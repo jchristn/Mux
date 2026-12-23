@@ -65,6 +65,22 @@ namespace Mux.Core.Approvals.Rules
             return Combine(user.ApprovalRules, project);
         }
 
+        /// <summary>
+        /// The rule that decides a tool call, described as in events (<c>#2 ask read_file ".env*" (user)</c>), for a
+        /// prompt to say which rule asked. Never throws for missing or invalid files.
+        /// </summary>
+        /// <param name="settings">The user's settings, or null to load them.</param>
+        /// <param name="workingDirectory">The run's working directory; null or blank skips project rules.</param>
+        /// <param name="toolName">The tool name.</param>
+        /// <param name="argumentsJson">The call's JSON arguments.</param>
+        /// <returns>The description, or null when no rule matches.</returns>
+        public static string? DescribeMatch(MuxSettings? settings, string? workingDirectory, string? toolName, string? argumentsJson)
+        {
+            ApprovalRuleSet rules = Load(settings, workingDirectory).Rules;
+            if (rules.Count == 0) return null;
+            return rules.Evaluate(ApprovalSubjectBuilder.Build(toolName, argumentsJson, workingDirectory))?.ToString();
+        }
+
         #endregion
 
         #region Private-Methods

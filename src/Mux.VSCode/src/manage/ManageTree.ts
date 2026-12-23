@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { MuxServerLifecycle } from '../server/lifecycle';
 import { logError } from '../util/logger';
 import { CatalogGroup, groupCatalogByKind } from './catalog';
+import { approvalRuleRows } from './approvalRules';
 import { groupSkillsByCategory } from './skillCategories';
 import { SkillSummary, UsageMetrics } from '../api/types';
 
@@ -18,6 +19,8 @@ export type ManageNodeKind =
     | 'section-skills'
     | 'section-settings'
     | 'section-usage'
+    | 'section-approval-rules'
+    | 'approval-rule'
     | 'endpoint'
     | 'mcp'
     | 'prompt'
@@ -110,6 +113,8 @@ export class ManageTreeProvider implements vscode.TreeDataProvider<ManageNode> {
                     return this.skillLeafNodes((element.data as { skills: SkillSummary[] } | undefined)?.skills ?? []);
                 case 'section-usage':
                     return await this.usageNodes();
+                case 'section-approval-rules':
+                    return await this.approvalRuleNodes();
                 default:
                     return [];
             }
@@ -163,6 +168,7 @@ export class ManageTreeProvider implements vscode.TreeDataProvider<ManageNode> {
             section(vscode.l10n.t('Subagents'), 'section-subagents', 'organization'),
             section(vscode.l10n.t('Skills'), 'section-skills', 'lightbulb'),
             settings,
+            section(vscode.l10n.t('Approval rules'), 'section-approval-rules', 'shield'),
             section(vscode.l10n.t('Usage'), 'section-usage', 'graph'),
         ];
     }
@@ -328,6 +334,28 @@ export class ManageTreeProvider implements vscode.TreeDataProvider<ManageNode> {
             row(vscode.l10n.t('Avg TTFT'), `${Math.round(m.avgTtftMs ?? 0)} ms`),
             row(vscode.l10n.t('Avg latency'), `${Math.round(m.avgTotalMs ?? 0)} ms`),
         ];
+    }
+
+    // Read-only: rules are edited in the dashboard (the first row opens it), the desktop app, or /permissions.
+    private async approvalRuleNodes(): Promise<ManageNode[]> {
+        const rules = await (await this.client()).getApprovalRules();
+        const edit = new ManageNode(vscode.l10n.t('Edit in the dashboard'), 'info', vscode.TreeItemCollapsibleState.None);
+        edit.iconPath = new vscode.ThemeIcon('link-external');
+        edit.command = { command: 'mux.manage.openApprovalRules', title: vscode.l10n.t('Edit in the dashboard') };
+        const rows = approvalRuleRows(rules).map((row) => {
+            const node = new ManageNode(`${row.position}. ${row.label}`, 'approval-rule', vscode.TreeItemCollapsibleState.None, row);
+            const where = row.source === 'project' ? (row.applied ? vscode.l10n.t('project') : vscode.l10n.t('project, skipped until the project is trusted')) : '';
+            node.description = [row.pattern, where].filter(Boolean).join('  ');
+            node.tooltip = [row.label, row.pattern, row.description, where].filter(Boolean).join('\n');
+            node.iconPath = new vscode.ThemeIcon(row.applied ? 'shield' : 'circle-slash');
+            return node;
+        });
+        const warnings = (rules.warnings ?? []).map((w) => {
+            const node = this.emptyNode(w);
+            node.iconPath = new vscode.ThemeIcon('warning');
+            return node;
+        });
+        return [edit, ...(rows.length ? rows : [this.emptyNode(vscode.l10n.t('No approval rules'))]), ...warnings];
     }
 
     private emptyNode(label: string): ManageNode {

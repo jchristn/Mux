@@ -409,5 +409,12 @@
   "vscode.yes": "是",
   "vscode.no": "否",
   "vscode.otherAnswer": "其他...",
-  "vscode.typeYourAnswer": "输入你的回答"
+  "vscode.typeYourAnswer": "输入你的回答",
+  "vscode.alwaysAllow": "始终允许 {0}",
+  "vscode.approvalRules": "审批规则",
+  "vscode.approvalRulesNone": "没有审批规则",
+  "vscode.approvalRulesEdit": "在仪表板中编辑",
+  "vscode.approvalRuleProject": "项目",
+  "vscode.approvalRuleSkipped": "项目，在项目受信任前跳过",
+  "vscode.approvalAskedBy": "由审批规则 {0} 要求确认"
 }

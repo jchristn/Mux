@@ -409,5 +409,12 @@
   "Yes": "Ya",
   "No": "Tidak",
   "Other...": "Lain-lain...",
-  "Type your answer": "Taip jawapan anda"
+  "Type your answer": "Taip jawapan anda",
+  "Always allow {0}": "Sentiasa benarkan {0}",
+  "Approval rules": "Peraturan kelulusan",
+  "No approval rules": "Tiada peraturan kelulusan",
+  "Edit in the dashboard": "Sunting dalam papan pemuka",
+  "project": "projek",
+  "project, skipped until the project is trusted": "projek, dilangkau sehingga projek dipercayai",
+  "Asked by approval rule {0}": "Diminta oleh peraturan kelulusan {0}"
 }

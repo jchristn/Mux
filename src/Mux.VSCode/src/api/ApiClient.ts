@@ -8,6 +8,8 @@
 import { ApiError, MuxClient, type ChatStreamEvent, type Page } from '@mux/sdk/rest';
 import { PaletteDto, PaletteListDto } from '../theme/palette';
 import {
+    ApprovalDecision,
+    ApprovalRules,
     ChatStreamRequest,
     CheckpointActionResult,
     CheckpointStatus,
@@ -383,8 +385,13 @@ export class ApiClient {
     }
 
     /** Answers an approval prompt raised during an interactive run. */
-    public async approve(runId: string, toolCallId: string, decision: 'y' | 'always' | 'n', signal?: AbortSignal): Promise<void> {
+    public async approve(runId: string, toolCallId: string, decision: ApprovalDecision, signal?: AbortSignal): Promise<void> {
         await this.mux.chat.decideRunApproval(runId, toolCallId, { decision }, { signal });
+    }
+
+    /** Reads the user's approval rules and the server directory's project rules (read-only in the editor). */
+    public async getApprovalRules(signal?: AbortSignal): Promise<ApprovalRules> {
+        return this.mux.settings.getApprovalRules(undefined, { signal });
     }
 
     /**

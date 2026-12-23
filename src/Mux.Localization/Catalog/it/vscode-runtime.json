@@ -409,5 +409,12 @@
   "vscode.yes": "Sì",
   "vscode.no": "No",
   "vscode.otherAnswer": "Altro...",
-  "vscode.typeYourAnswer": "Scrivi la tua risposta"
+  "vscode.typeYourAnswer": "Scrivi la tua risposta",
+  "vscode.alwaysAllow": "Consenti sempre {0}",
+  "vscode.approvalRules": "Regole di approvazione",
+  "vscode.approvalRulesNone": "Nessuna regola di approvazione",
+  "vscode.approvalRulesEdit": "Modifica nella dashboard",
+  "vscode.approvalRuleProject": "progetto",
+  "vscode.approvalRuleSkipped": "progetto, saltata finché il progetto non è attendibile",
+  "vscode.approvalAskedBy": "Richiesto dalla regola di approvazione {0}"
 }

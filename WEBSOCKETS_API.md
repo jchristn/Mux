@@ -162,7 +162,7 @@ the `runId` on every frame below is the id the run routes (`/v3.0/api/runs/{runI
 | `assistant_text` | `text` | A token delta of the reply |
 | `assistant_thinking` | `text` | A reasoning delta, when the model streams reasoning |
 | `tool_call_proposed` | `toolCall: { id, name, arguments }` | The model proposed a tool call |
-| `approval_requested` | `runId`, `sessionId`, `toolCallId`, `toolName`, `arguments`, `toolAutoApproveSeconds`, `suggestedPattern` | The run is waiting for a decision on a tool call (section 6). `suggestedPattern` is the approval-rule pattern an "always allow this pattern" answer saves, or null |
+| `approval_requested` | `runId`, `sessionId`, `toolCallId`, `toolName`, `arguments`, `toolAutoApproveSeconds`, `suggestedPattern`, `matchedRule` | The run is waiting for a decision on a tool call (section 6). `suggestedPattern` is the approval-rule pattern an "always allow this pattern" answer saves, or null; `matchedRule` names the ask rule that asked (`#2 ask read_file ".env*" (user)`), or null |
 | `approval_resolved` | `runId`, `sessionId`, `toolCallId`, `decision` | The pending approval was decided: `y`, `always`, `always-tool`, `always-pattern[:<glob>]`, or `n` |
 | `ask_user` | `runId`, `sessionId`, `questionId`, `question`, `kind` (`choice` or `confirm`), `options: [ { label, description } ]`, `multiSelect`, `allowOther`, `allowSkip`, `timeoutSeconds` | The model asked the user a question and the run is waiting (section 6a) |
 | `ask_user_resolved` | `runId`, `sessionId`, `questionId`, `dismissed` | The question was answered, skipped, or timed out |

@@ -409,5 +409,12 @@
   "vscode.yes": "Да",
   "vscode.no": "Нет",
   "vscode.otherAnswer": "Другое...",
-  "vscode.typeYourAnswer": "Введите ответ"
+  "vscode.typeYourAnswer": "Введите ответ",
+  "vscode.alwaysAllow": "Всегда разрешать {0}",
+  "vscode.approvalRules": "Правила подтверждения",
+  "vscode.approvalRulesNone": "Нет правил подтверждения",
+  "vscode.approvalRulesEdit": "Изменить в панели",
+  "vscode.approvalRuleProject": "проект",
+  "vscode.approvalRuleSkipped": "проект, пропущено, пока проект не доверенный",
+  "vscode.approvalAskedBy": "Запрошено правилом подтверждения {0}"
 }

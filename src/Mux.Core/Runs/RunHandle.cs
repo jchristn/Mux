@@ -288,16 +288,17 @@ namespace Mux.Core.Runs
         /// <param name="toolName">The tool name, for display.</param>
         /// <param name="arguments">The tool call arguments (raw JSON text), for display.</param>
         /// <param name="toolAutoApproveSeconds">The client-side auto-approve countdown in seconds (0 for none).</param>
+        /// <param name="matchedRule">The approval rule that asked for this prompt, for display; null when none did.</param>
         /// <returns>A completion source resolved by <see cref="ResolveApproval"/> with the decision.</returns>
         /// <exception cref="ArgumentException">Thrown when <paramref name="toolCallId"/> is null or empty.</exception>
-        public TaskCompletionSource<string> RegisterApproval(string toolCallId, string toolName, string arguments, int toolAutoApproveSeconds)
+        public TaskCompletionSource<string> RegisterApproval(string toolCallId, string toolName, string arguments, int toolAutoApproveSeconds, string? matchedRule = null)
         {
             if (string.IsNullOrEmpty(toolCallId)) throw new ArgumentException("Tool call id is required.", nameof(toolCallId));
 
             TaskCompletionSource<string> source = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
             _Approvals[toolCallId] = source;
             Status = RunStatusEnum.AwaitingApproval;
-            FanOut(BuildApprovalFrame("approval_requested", toolCallId, toolName, arguments, toolAutoApproveSeconds, null), false);
+            FanOut(BuildApprovalFrame("approval_requested", toolCallId, toolName, arguments, toolAutoApproveSeconds, null, matchedRule), false);
             RaiseApprovalRequested(toolCallId, toolName);
             return source;
         }
@@ -667,7 +668,7 @@ namespace Mux.Core.Runs
             return JsonSerializer.Serialize(payload, _FrameJsonOptions);
         }
 
-        private string BuildApprovalFrame(string eventType, string toolCallId, string? toolName, string? arguments, int seconds, string? decision)
+        private string BuildApprovalFrame(string eventType, string toolCallId, string? toolName, string? arguments, int seconds, string? decision, string? matchedRule = null)
         {
             Dictionary<string, object?> payload = FrameHeader(eventType);
             payload["toolCallId"] = toolCallId;
@@ -678,6 +679,7 @@ namespace Mux.Core.Runs
                 payload["arguments"] = arguments ?? string.Empty;
                 payload["toolAutoApproveSeconds"] = seconds < 0 ? 0 : seconds;
                 payload["suggestedPattern"] = Mux.Core.Approvals.Rules.ApprovalPatternSuggester.Suggest(toolName, arguments, null);
+                payload["matchedRule"] = matchedRule;
             }
             else
             {

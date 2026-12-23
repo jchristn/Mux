@@ -155,7 +155,7 @@ namespace Mux.Server.Documentation
 
             s["ApprovalRulesRequest"] = Obj(new Dictionary<string, M>
             {
-                ["rules"] = Parr(Ref("ApprovalRuleDto"), "The new rules, in order. An empty list removes every rule.")
+                ["rules"] = ParrNullable(Ref("ApprovalRuleDto"), "The new rules, in order. Required: null or missing answers 400; an empty list removes every rule.")
             }, new Dictionary<string, object?> { ["rules"] = new List<object?> { new Dictionary<string, object?> { ["tool"] = "run_process", ["pattern"] = "dotnet test *", ["action"] = "allow" } } }, new List<string> { "rules" });
         }
     }

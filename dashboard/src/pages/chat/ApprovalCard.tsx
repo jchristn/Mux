@@ -3,12 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { Banner } from '../../components/Banner';
 import { CodeBlock } from '../../components/CodeBlock';
 import { Icon } from '../../components/Icon';
-import type { ChatItem } from './chatModel';
+import type { ChatItem, Decision } from './chatModel';
 import { parseArgs } from './chatModel';
 import { toolText } from './ToolCallCard';
 
 type ApprovalItem = Extract<ChatItem, { kind: 'approval' }>;
-export type Decision = 'y' | 'always' | 'n';
+export type { Decision } from './chatModel';
 
 /**
  * A tool waiting for approval. The page that owns the run counts down `toolAutoApproveSeconds` (paused while the tab
@@ -67,6 +67,10 @@ export function ApprovalCard({
       ? t('chat.approvedOnce')
       : item.status === 'always'
         ? t('chat.approvedAlways')
+        : item.status === 'always-tool'
+          ? t('chat.approvedTool', { tool: item.toolName })
+          : item.status === 'always-pattern'
+            ? t('chat.approvedPattern', { pattern: item.suggestedPattern ?? '' })
         : item.status === 'n'
           ? t('chat.denied')
           : item.status === 'closed'
@@ -80,6 +84,11 @@ export function ApprovalCard({
         <span className="cell-title">{t('chat.approvalTitle', { tool: item.toolName })}</span>
       </div>
       {args ? <CodeBlock text={args} /> : null}
+      {item.matchedRule ? (
+        <p className="muted small" data-testid="chat-approval-rule">
+          {t('chat.askedByRule', { rule: item.matchedRule })}
+        </p>
+      ) : null}
       {pending && !allowed ? <Banner tone="warning">{t('chat.approvalRemoteOff')}</Banner> : null}
       {pending && allowed ? (
         <div className="chat-card-actions">
@@ -89,6 +98,14 @@ export function ApprovalCard({
           <button type="button" className="btn btn-sm" disabled={busy} onClick={() => decide('always')}>
             {t('chat.approveAlways')}
           </button>
+          <button type="button" className="btn btn-sm" disabled={busy} onClick={() => decide('always-tool')} data-testid="chat-approve-tool">
+            {t('chat.approveTool', { tool: item.toolName })}
+          </button>
+          {item.suggestedPattern ? (
+            <button type="button" className="btn btn-sm" disabled={busy} onClick={() => decide('always-pattern')} data-testid="chat-approve-pattern" title={item.suggestedPattern}>
+              {t('chat.approvePattern', { pattern: item.suggestedPattern.length > 40 ? item.suggestedPattern.slice(0, 39) + '...' : item.suggestedPattern })}
+            </button>
+          ) : null}
           <button type="button" className="btn btn-sm btn-danger" disabled={busy} onClick={() => decide('n')} data-testid="chat-deny">
             {t('chat.deny')}
           </button>

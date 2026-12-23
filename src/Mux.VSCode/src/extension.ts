@@ -162,6 +162,15 @@ export function activate(context: vscode.ExtensionContext): void {
             const client = await lifecycle.getClient(new vscode.CancellationTokenSource().token);
             return signedInDashboardUrl(lifecycle.state.baseUrl, () => client.createBootstrapCode());
         })),
+        vscode.commands.registerCommand('mux.manage.openApprovalRules', async () => {
+            const fallback = `${lifecycle.state.baseUrl.replace(/\/+$/, '')}/dashboard/approval-rules`;
+            try {
+                const client = await lifecycle.getClient(new vscode.CancellationTokenSource().token);
+                await vscode.env.openExternal(vscode.Uri.parse(await signedInDashboardUrl(lifecycle.state.baseUrl, () => client.createBootstrapCode(), '/approval-rules')));
+            } catch {
+                await vscode.env.openExternal(vscode.Uri.parse(fallback));
+            }
+        }),
         vscode.commands.registerCommand('mux.usage', () => UsagePanel.show(lifecycle)),
         vscode.commands.registerCommand('mux.setup', () => setupWizard.runManually()),
         vscode.commands.registerCommand('mux.selectEndpoint', () => endpointPicker.pick()),

@@ -409,5 +409,12 @@
   "Yes": "Sì",
   "No": "No",
   "Other...": "Altro...",
-  "Type your answer": "Scrivi la tua risposta"
+  "Type your answer": "Scrivi la tua risposta",
+  "Always allow {0}": "Consenti sempre {0}",
+  "Approval rules": "Regole di approvazione",
+  "No approval rules": "Nessuna regola di approvazione",
+  "Edit in the dashboard": "Modifica nella dashboard",
+  "project": "progetto",
+  "project, skipped until the project is trusted": "progetto, saltata finché il progetto non è attendibile",
+  "Asked by approval rule {0}": "Richiesto dalla regola di approvazione {0}"
 }

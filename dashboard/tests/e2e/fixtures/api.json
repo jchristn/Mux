@@ -27544,6 +27544,57 @@
      "description": "mux documentation and source"
     }
    }
+  },
+  "/v3.0/api/settings/approval-rules": {
+   "status": 200,
+   "body": {
+    "rules": [
+     {
+      "tool": "run_process",
+      "pattern": "dotnet test *|dotnet build *",
+      "action": "allow",
+      "hard": false,
+      "description": null,
+      "source": "user",
+      "applied": true
+     },
+     {
+      "tool": "read_file",
+      "pattern": ".env*",
+      "action": "ask",
+      "hard": false,
+      "description": "secrets",
+      "source": "user",
+      "applied": true
+     },
+     {
+      "tool": "run_process",
+      "pattern": "rm -rf *",
+      "action": "deny",
+      "hard": true,
+      "description": "never",
+      "source": "user",
+      "applied": true
+     }
+    ],
+    "projectRules": [
+     {
+      "tool": "run_process",
+      "pattern": "make *",
+      "action": "allow",
+      "hard": false,
+      "description": null,
+      "source": "project",
+      "applied": false
+     }
+    ],
+    "projectRoot": "/home/ada/src/app",
+    "projectFile": "/home/ada/src/app/.mux/settings.json",
+    "projectTrusted": false,
+    "warnings": [
+     "1 project allow rule(s) in /home/ada/src/app/.mux/settings.json were skipped because the project is not trusted. Run /trust all to apply them."
+    ]
+   }
   }
  }
 }

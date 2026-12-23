@@ -36,8 +36,8 @@ export interface ApprovalRulesDto {
 
 /** ApprovalRulesRequest (schema `ApprovalRulesRequest`). */
 export interface ApprovalRulesRequest {
-  /** The new rules, in order. An empty list removes every rule. */
-  rules: ApprovalRuleDto[];
+  /** The new rules, in order. Required: null or missing answers 400; an empty list removes every rule. */
+  rules?: ApprovalRuleDto[] | null;
 }
 
 /** CloudLoginRequestDto (schema `CloudLoginRequestDto`). */

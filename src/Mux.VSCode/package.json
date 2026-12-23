@@ -357,6 +357,12 @@
         "icon": "$(cloud)"
       },
       {
+        "command": "mux.manage.openApprovalRules",
+        "title": "%cmd.openApprovalRules%",
+        "category": "mux",
+        "icon": "$(shield)"
+      },
+      {
         "command": "mux.about",
         "title": "%cmd.about%",
         "category": "mux",

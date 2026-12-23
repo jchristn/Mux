@@ -19,7 +19,7 @@ additive. The work is tracked in [MUX_IMPROVEMENTS_3.md](MUX_IMPROVEMENTS_3.md).
   the user's; ask and deny rules always apply, allow rules only once the project is trusted (`/trust all`).
 - Approval prompts in the terminal, desktop app, dashboard, and VS Code offer "Always allow this tool" and "Always
   allow `<pattern>`", which save an allow rule. Remote answers accept `always-tool` and `always-pattern[:<glob>]`, and
-  `approval_requested` carries `suggestedPattern`; `tool_call_approved` carries `matchedRule`, `savedRule`, and
+  `approval_requested` carries `suggestedPattern` and `matchedRule` (the ask rule that asked, shown on the cards); `tool_call_approved` carries `matchedRule`, `savedRule`, and
   `saveError` when they apply.
 - Rule editors: `/permissions` in the terminal and the desktop app, the desktop **Permissions** window, the dashboard's
   **Approval rules** page, a read-only list in VS Code, and `GET` and `PUT /v3.0/api/settings/approval-rules` (also in

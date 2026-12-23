@@ -409,5 +409,12 @@
   "Yes": "हाँ",
   "No": "नहीं",
   "Other...": "अन्य...",
-  "Type your answer": "अपना उत्तर लिखें"
+  "Type your answer": "अपना उत्तर लिखें",
+  "Always allow {0}": "{0} को हमेशा अनुमति दें",
+  "Approval rules": "स्वीकृति नियम",
+  "No approval rules": "कोई स्वीकृति नियम नहीं",
+  "Edit in the dashboard": "डैशबोर्ड में संपादित करें",
+  "project": "प्रोजेक्ट",
+  "project, skipped until the project is trusted": "प्रोजेक्ट, प्रोजेक्ट के विश्वसनीय होने तक छोड़ा गया",
+  "Asked by approval rule {0}": "स्वीकृति नियम {0} द्वारा पूछा गया"
 }

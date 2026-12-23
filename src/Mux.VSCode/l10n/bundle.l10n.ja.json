@@ -409,5 +409,12 @@
   "Yes": "はい",
   "No": "いいえ",
   "Other...": "その他...",
-  "Type your answer": "回答を入力"
+  "Type your answer": "回答を入力",
+  "Always allow {0}": "{0} を常に許可",
+  "Approval rules": "承認ルール",
+  "No approval rules": "承認ルールはありません",
+  "Edit in the dashboard": "ダッシュボードで編集",
+  "project": "プロジェクト",
+  "project, skipped until the project is trusted": "プロジェクト、信頼されるまでスキップ",
+  "Asked by approval rule {0}": "承認ルール {0} による確認"
 }
