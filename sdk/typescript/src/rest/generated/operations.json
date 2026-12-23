@@ -816,6 +816,14 @@
     "hasQuery": false
   },
   {
+    "operationId": "steerRun",
+    "method": "POST",
+    "path": "/v3.0/api/runs/{runId}/steer",
+    "group": "chat",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
     "operationId": "getRun",
     "method": "GET",
     "path": "/v3.0/api/runs/{runId}",

@@ -29,6 +29,8 @@ namespace Mux.Server.Models
         /// from: <c>verify</c>, <c>stop_hook</c>, or <c>steering</c>. Null for a typed prompt and for other roles.</summary>
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public string? Origin { get; set; }
+        /// <summary>True for a user message sent into a running turn (steering) rather than as a new prompt; null (omitted) otherwise.</summary>
+        public bool? Steering { get; set; }
 
         /// <summary>The model that produced this message, when known.</summary>
         public string? Model { get; set; }

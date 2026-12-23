@@ -222,6 +222,22 @@ the desktop app, the web dashboard, and VS Code, whose chats are resolved by the
 Submitting while a turn is running queues the new prompt; queued prompts run in order as each turn
 finishes, like a chat client. The sidebar shows the current status and how many prompts are queued.
 
+### Steering a running turn
+
+To change what the agent does without stopping it, send the message into the running turn instead of queueing it:
+press `Ctrl+Enter` (the `mux.steer` command, rebindable in `keybindings.json`) or type `/steer <message>` (or
+`/now <message>`), which works on terminals that do not report modifiers. The message is added to the conversation as
+a user message before the agent's next model call, never in the middle of a tool call, and the transcript shows it as
+`↳ Steering: ...`. A message that arrives while the model writes its final answer keeps the run going so the model
+answers it. The sidebar shows how many steering messages are waiting. If the turn ends before a message reaches it (it
+was cancelled, failed, or hit the iteration limit), the message runs next as a queued prompt. Steering is saved in the
+session as a user message marked `steering: true`.
+
+The desktop app, the web dashboard, and the VS Code chat show a **Send now** button next to Stop while a run is busy
+(`Ctrl+Enter` does the same there). Other clients use `POST /v3.0/api/runs/{runId}/steer` or the WebSocket `steer`
+action; see [REST_API.md](REST_API.md). A run mirrored from another process (a terminal or desktop run shown in the
+dashboard) cannot be steered from there: steer it where it runs.
+
 ### Tool approval
 
 Under the default policy, read-only tools run automatically and mutating tools prompt with an approval
@@ -811,6 +827,7 @@ Current event types:
 - `task_plan_updated`
 - `hook` (a `pre-tool-use`, `post-tool-use`, or `stop` hook blocked a call, added to a result, made the model continue, or failed)
 - `verify_started` and `verify_completed` (the verify command ran after the run changed files; see [Verify after changes](#verify-after-changes))
+- `run_steered` (a message sent into the running turn was added before the next model call: `steeringId`, `text`, `source`, `iteration`, `receivedUtc`; see [Steering a running turn](#steering-a-running-turn))
 
 A `task_plan_updated` event carries `changeKind` (`plan_created`, `plan_replaced`, `task_status_changed`,
 `task_note_updated`, or `plan_cleared`), an optional `changedTaskId`, `totalCount`/`completedCount`, and a

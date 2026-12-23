@@ -109,6 +109,22 @@ namespace Mux.Core.Models
         [JsonPropertyName("origin")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? Origin { get; set; }
+        /// <summary>
+        /// True for a user message sent into a running turn (steering) rather than as a new prompt. Default false. The
+        /// same fact as <see cref="Origin"/> being <see cref="ConversationMessageOrigins.Steering"/>: setting true sets
+        /// that origin; setting false changes nothing, so a reader that sees only one of the two fields never loses the
+        /// other. Written to JSON for older readers.
+        /// </summary>
+        [JsonPropertyName("steering")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool Steering
+        {
+            get => string.Equals(Origin, ConversationMessageOrigins.Steering, System.StringComparison.Ordinal);
+            set
+            {
+                if (value) Origin = ConversationMessageOrigins.Steering;
+            }
+        }
 
         /// <summary>Creates the portable transcript entry for an endpoint selection.</summary>
         public static ConversationMessage ModelSwitch(string endpoint, string model) => new ConversationMessage

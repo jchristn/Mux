@@ -1437,6 +1437,41 @@
               }
             }
           }
+        },
+        {
+          "name": "Steer a running turn",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v3.0/api/runs/{{runId}}/steer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3.0",
+                "api",
+                "runs",
+                "{{runId}}",
+                "steer"
+              ]
+            },
+            "description": "Steer a running turn. Sends a message into a run started by `POST /v3.0/api/chat/stream` while it is busy. The message is added to the conversation as a user message before the run's next model call, never during a tool call, and a `run_steered` event reports the delivery. A finished run answers 409 with `detailCode: RunFinished`, a mirrored run 409 with `RunNotSteerable`, and more than 32 waiting messages 409 with `SteeringFull`: send the text as a new prompt instead.\n\nOperation id: `steerRun`. Status codes: 202, 400, 401, 404, 409. Reference: docs/REST_API.md, `POST /v3.0/api/runs/{runId}/steer`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Use the v2 client instead.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         }
       ]
     },

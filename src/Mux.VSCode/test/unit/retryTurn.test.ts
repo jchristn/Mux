@@ -165,9 +165,10 @@ test('the chat panel wires /retry, the Retry button, and session_rewound', () =>
     const provider = fs.readFileSync(path.join(root, 'src', 'chat', 'ChatViewProvider.ts'), 'utf8');
     assert.match(provider, /case '\/retry':/);
     assert.match(provider, /case 'retry':/);
-    assert.match(provider, /"retry"\]/, 'offered in slash completion');
+    const html = fs.readFileSync(path.join(root, 'src', 'chat', 'chatHtml.ts'), 'utf8');
+    assert.match(html, /"retry"\]/, 'offered in slash completion');
     assert.match(provider, /onSessionRewound/);
-    assert.match(provider, /'retry\.label'/);
+    assert.match(html, /'retry\.label'/);
     const webview = fs.readFileSync(path.join(root, 'dashboard', 'chat', 'main.js'), 'utf8');
     assert.match(webview, /type: 'retry'/);
     assert.match(webview, /role-user/);

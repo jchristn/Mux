@@ -45,6 +45,9 @@ namespace Mux.Desktop.Shell
 
         // ---- per-turn engine state ----
         internal CancellationTokenSource? TurnCts { get; set; }
+
+        /// <summary>The running turn's steering inbox ("Send now"); null while idle.</summary>
+        internal Mux.Core.Jobs.SteeringInbox? Steering { get; set; }
         internal Stopwatch? TurnStopwatch { get; set; }
         internal int LastEstimatedTokens { get; set; }
 

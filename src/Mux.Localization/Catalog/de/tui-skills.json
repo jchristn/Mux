@@ -12,6 +12,7 @@
   "tui.commands.redo": "Rückgängig gemachte Änderungen wiederholen",
   "tui.commands.retry": "Letzten Turn wiederholen (optional mit neuem Text)",
   "tui.commands.queue": "Warteschlange bearbeiten",
+  "tui.commands.steer": "In den laufenden Durchgang senden (steuern)",
   "tui.commands.prompts": "Prompts",
   "tui.commands.promptCatalog": "Betriebs-Prompts",
   "tui.commands.mcp": "MCP-Server",

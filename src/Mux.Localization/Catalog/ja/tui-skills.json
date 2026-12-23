@@ -12,6 +12,7 @@
   "tui.commands.redo": "元に戻した変更をやり直す",
   "tui.commands.retry": "最後のターンを再試行 (新しいテキストも指定可)",
   "tui.commands.queue": "キューを編集",
+  "tui.commands.steer": "実行中のターンに送る（割り込み指示）",
   "tui.commands.prompts": "プロンプト",
   "tui.commands.promptCatalog": "運用プロンプト",
   "tui.commands.mcp": "MCP サーバー",

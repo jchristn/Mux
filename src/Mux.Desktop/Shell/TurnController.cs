@@ -3,12 +3,14 @@ namespace Mux.Desktop.Shell
     using System;
     using System.Collections.Generic;
     using System.Diagnostics;
+    using System.Globalization;
     using System.Threading;
     using System.Threading.Tasks;
     using Avalonia.Threading;
     using Mux.Core.Agent;
     using Mux.Core.Checkpoints;
     using Mux.Core.Conversation;
+    using Mux.Core.Jobs;
     using Mux.Core.Models;
     using Mux.Core.Settings;
     using Mux.Desktop.Services;
@@ -323,6 +325,10 @@ namespace Mux.Desktop.Shell
 
             context.Runner.PlanMode = PlanMode;
             context.Runner.AutoApprove = AutoApprove;
+            context.Steering = new SteeringInbox();
+            context.Steering.Changed += (sender, args) => Dispatcher.UIThread.Post(_Shell.ComposerController.UpdateSendButton);
+            context.Runner.Steering = context.Steering;
+            List<string> undelivered = new List<string>();
             try
             {
                 // Stop can be pressed before the model is called (while the checkpoint and mentions are prepared);
@@ -353,12 +359,58 @@ namespace Mux.Desktop.Shell
                 });
                 context.TurnCts?.Dispose();
                 context.TurnCts = null;
+                foreach (SteeringMessage leftover in context.Steering.Close()) undelivered.Add(leftover.Text);
+                context.Steering = null;
+                context.Runner.Steering = null;
                 _Shell.TabsController.SetTabBusy(context, false);
                 await _Shell.PersistenceController.PersistCurrentAsync(context);
                 await _Shell.PersistenceController.LoadThreadsAsync();
             }
 
+            // "Send now" messages the turn ended before delivering run next as one prompt, so nothing typed is lost.
+            if (undelivered.Count > 0 && ReferenceEquals(_Shell.TabsController.Active, context))
+            {
+                _Shell.LayoutBuilder.Composer.Text = string.Join("\n\n", undelivered);
+                await SendAsync();
+                return;
+            }
+
             await StartApprovedPlanAsync();
+        }
+
+        /// <summary>
+        /// "Send now" (and Ctrl+Enter while busy): sends the composer text into the active tab's running turn, where
+        /// it reaches the model before its next step. With no turn running, or for a slash command, it sends normally.
+        /// </summary>
+        /// <returns>A task that completes when the text was handled.</returns>
+        internal async Task SendNowAsync()
+        {
+            string text = (_Shell.LayoutBuilder.Composer.Text ?? string.Empty).Trim();
+            if (text.Length == 0) return;
+            TabContext? context = _Shell.TabsController.Active;
+            SteeringInbox? inbox = context?.Steering;
+            if (inbox == null || text.StartsWith("/", StringComparison.Ordinal) || text.Length > SteeringInbox.MaxMessageLength)
+            {
+                await SendAsync();
+                return;
+            }
+
+            SteeringPostResultEnum result = inbox.TryPost(text, "desktop", out SteeringMessage? _);
+            if (result == SteeringPostResultEnum.Full)
+            {
+                _Shell.Renderer.AddNotice(string.Format(CultureInfo.CurrentCulture, _Shell.L("main.steerFull"), SteeringInbox.MaxPending), isError: true);
+                return;
+            }
+
+            if (result == SteeringPostResultEnum.Closed)
+            {
+                await SendAsync();
+                return;
+            }
+
+            _Shell.ComposerController.RecordPrompt(text);
+            _Shell.LayoutBuilder.Composer.Text = string.Empty;
+            _Shell.Renderer.AddNotice(_Shell.L("main.steerSent"), isError: false);
         }
 
         // After a turn in which the user approved a plan: leave plan mode (auto-approving edits when chosen) and send

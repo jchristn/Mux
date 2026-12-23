@@ -94,6 +94,9 @@ namespace Mux.Desktop.Shell
                 case TaskPlanUpdatedEvent plan:
                     RenderTaskPlan(plan);
                     break;
+                case RunSteeredEvent steered:
+                    AddNotice(string.Format(System.Globalization.CultureInfo.CurrentCulture, _Shell.L("main.steered"), steered.Text), isError: false);
+                    break;
                 case VerifyStartedEvent verifyStarted:
                     AddNotice(string.Format(_Shell.L("main.verifyStarted"), verifyStarted.Command, verifyStarted.Attempt), isError: false);
                     break;

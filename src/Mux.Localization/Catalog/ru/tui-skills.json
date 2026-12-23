@@ -12,6 +12,7 @@
   "tui.commands.redo": "Повторить отменённые изменения",
   "tui.commands.retry": "Повторить последний ход (можно с новым текстом)",
   "tui.commands.queue": "Правка очереди",
+  "tui.commands.steer": "Отправить в текущий ход (уточнить)",
   "tui.commands.prompts": "Запросы",
   "tui.commands.promptCatalog": "Служебные запросы",
   "tui.commands.mcp": "MCP-серверы",

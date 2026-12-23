@@ -45,11 +45,15 @@ namespace Mux.Cli.App
             _Shell = shell ?? throw new ArgumentNullException(nameof(shell));
             _Context = context ?? throw new ArgumentNullException(nameof(context));
             _Controllers = controllers ?? throw new ArgumentNullException(nameof(controllers));
+            Steering = new TuiSteering(shell, context, controllers);
         }
 
         #endregion
 
         #region Internal-Members
+
+        /// <summary>Steering the running turn: Ctrl+Enter and <c>/steer</c>.</summary>
+        internal TuiSteering Steering { get; }
 
         /// <summary>
         /// Presents a tool-approval modal and resolves to a response string understood by the agent
@@ -241,6 +245,8 @@ namespace Mux.Cli.App
                 _Context.ActiveJob = job;
                 _Context.TurnJobIds.Add(job.Id);
             }
+
+            job.Steering.Changed += (object? sender, EventArgs e) => _Shell.RefreshSidebar();
 
             _Shell.RefreshSidebar();
             _Controllers.Completion.RefreshFooter();
@@ -572,6 +578,7 @@ namespace Mux.Cli.App
 
             string? next;
             string? loopId;
+            List<string> undelivered;
             lock (_Shell.Sync)
             {
                 loopId = _Context.ActiveLoopId;
@@ -588,6 +595,7 @@ namespace Mux.Cli.App
                 {
                     string thinking = projector.CapturedThinkingText;
                     _Context.ConversationHistory.Add(new ConversationMessage { Role = RoleEnum.User, Content = prompt });
+                    foreach (Mux.Core.Agent.RunSteeredEvent steered in projector.SteeredEvents) _Context.ConversationHistory.Add(Mux.Core.Agent.SteeringDelivery.ToConversationMessage(steered.Text));
                     _Context.ConversationHistory.Add(new ConversationMessage
                     {
                         Role = RoleEnum.Assistant,
@@ -598,6 +606,9 @@ namespace Mux.Cli.App
 
                 _Context.StatsAggregator.RecordTurn(projector.LastRunCompleted, totalMs, ttftMs);
 
+                // Steering the turn ended before delivering runs next, ahead of anything already queued.
+                undelivered = TuiSteering.TakeUndelivered(_Context.ActiveJob);
+                _Context.PendingPrompts.InsertRange(0, undelivered);
                 _Context.ActiveJob = null;
 
                 // Start the next queued prompt in order, unless the queue is paused for editing, in which
@@ -617,6 +628,7 @@ namespace Mux.Cli.App
             }
 
             WriteEmptyTurnNoticeIfNeeded(projector);
+            if (undelivered.Count > 0) _Shell.PostNotice(Loc.Plural("tui.steer.undelivered", undelivered.Count));
             _Controllers.Loops.CompleteLoopIteration(loopId, projector);
 
             _Shell.UpdateQueueStrip();

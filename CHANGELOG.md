@@ -76,6 +76,14 @@ additive. The work is tracked in [MUX_IMPROVEMENTS_3.md](MUX_IMPROVEMENTS_3.md).
   page show "Update available" and link to the release; none of them installs. New route `GET /v3.0/api/update`
   (`?refresh=true` checks now). The release workflow signs `SHA256SUMS` when the `MINISIGN_SECRET_KEY` secret is set.
   Ed25519 verification uses the BouncyCastle.Cryptography package (MIT, see THIRD_PARTY_NOTICES.md).
+- Steering a running turn: send a message into the turn that is running instead of queueing it. It is added as a user
+  message before the next model call, never inside a tool call, and saved in the transcript marked `steering: true`.
+  In the TUI, `Ctrl+Enter` (the new `mux.steer` keybinding) or `/steer <message>` sends it and the sidebar shows how
+  many are waiting; Enter still queues. The desktop app, dashboard, and VS Code chat show **Send now** next to Stop
+  while busy. New `POST /v3.0/api/runs/{runId}/steer` route (202; 404 unknown run; 409 `RunFinished`,
+  `RunNotSteerable`, or `SteeringFull`), WebSocket `steer` action, `run_steered` event, and `steering_undelivered`
+  SSE event. Steering the run never delivered runs next as a prompt. `mux mirror` shows steering. The TypeScript SDK
+  gains `chat.steerRun` and `ChatMessageDto.steering`.
 
 ### Changed
 

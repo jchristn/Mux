@@ -61,6 +61,12 @@ export const chat = {
     warningTitle: 'Algo salió mal durante este turno',
     stopped: 'Detenido.',
     compacted: 'Se resumieron los turnos más antiguos para ahorrar contexto ({{before}} mensajes pasaron a {{after}}).',
+    sendNow: 'Enviar ahora',
+    sendNowHint: 'Envía el texto al turno en curso; el modelo lo ve antes de su siguiente paso (Ctrl+Enter).',
+    steerSent: 'Enviado al turno en curso. Llega al modelo antes de su siguiente paso.',
+    steerQueued: 'El turno terminó antes, así que tu mensaje se ejecutará como el siguiente prompt.',
+    steerFailed: 'No se pudo enviar el mensaje al turno en curso: {{message}}',
+    steeringLabel: 'Enviado durante el turno',
     verifyStarted: 'Ejecutando la verificación: {{command}} (intento {{attempt}}).',
     verifyPassed: 'Verificación correcta: {{command}}.',
     verifyHandedBack:

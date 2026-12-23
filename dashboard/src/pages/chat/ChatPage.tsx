@@ -326,6 +326,7 @@ export function ChatPage() {
           endpoint={endpoint}
           onSend={onSend}
           onStop={chat.stop}
+          onSendNow={run && !run.mirrored ? (text) => void chat.steer(text) : undefined}
           focusKey={focusKey}
         />
       </div>

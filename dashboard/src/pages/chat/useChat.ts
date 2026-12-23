@@ -4,6 +4,7 @@ import type { SocketLike } from '../../lib/muxSocket';
 import { applyFrame, endRun, fromTranscript, initialState, nextId, setItem, type ChatItem, type ChatState } from './chatModel';
 import { cutLastTurn, lastUserIndex, retryNoticeKey, retryPrompt } from './retry';
 import { SessionSocket } from './sessionSocket';
+import { classifySteerError, joinQueued, undeliveredTexts, type SteerOutcome } from './steering';
 import type { StreamFrame } from './streamFrame';
 
 /** What a turn sends besides the typed text. */
@@ -40,6 +41,9 @@ export function useChat() {
   const streaming = useRef(false);
   const lastTurn = useRef<{ prompt: Prompt; options: TurnOptions } | null>(null);
   const retrying = useRef(false);
+  // "Send now" text the running turn could not take (it ended first): runs as the next prompt.
+  const queuedSteering = useRef<string[]>([]);
+  const sendRef = useRef<((prompt: Prompt, options: TurnOptions) => Promise<string>) | null>(null);
 
   const setState = useCallback((change: (s: ChatState) => ChatState) => {
     setStateRaw((previous) => {
@@ -124,6 +128,7 @@ export function useChat() {
               setSessionId(session);
             }
           }
+          queuedSteering.current.push(...undeliveredTexts(frame));
           if (frame.eventType === 'turn_completed') completed = true;
           if (frame.eventType === 'run_canceled') canceled = true;
           setState((s) => applyFrame(s, frame, runId));
@@ -162,9 +167,46 @@ export function useChat() {
           ];
         }
       }
+      const queued = joinQueued(queuedSteering.current.splice(0));
+      if (queued && !canceled) {
+        // Run what the turn could not take as the next prompt, once this turn's state has settled.
+        setTimeout(() => void sendRef.current?.({ display: queued, prompt: queued }, options), 0);
+      }
       return session;
     },
     [pushItem, sessionId, setState],
+  );
+  sendRef.current = send;
+
+  /** "Send now": send text into the running turn. A turn that already ended takes it as the next prompt. */
+  const steer = useCallback(
+    async (text: string): Promise<SteerOutcome> => {
+      const trimmed = text.trim();
+      const run = stateRef.current.run;
+      if (!trimmed || !run || run.mirrored) return 'failed';
+      if (!run.runId) {
+        queuedSteering.current.push(trimmed);
+        pushItem({ kind: 'notice', id: nextId('n'), tone: 'info', text: { key: 'chat.steerQueued' } });
+        return 'queued';
+      }
+      try {
+        await mux.chat.steerRun(run.runId, { text: trimmed });
+        pushItem({ kind: 'notice', id: nextId('n'), tone: 'info', text: { key: 'chat.steerSent' } });
+        return 'sent';
+      } catch (error) {
+        const outcome = classifySteerError(error);
+        if (outcome === 'queued') {
+          if (streaming.current) queuedSteering.current.push(trimmed);
+          else if (lastTurn.current) void send({ display: trimmed, prompt: trimmed }, lastTurn.current.options);
+          pushItem({ kind: 'notice', id: nextId('n'), tone: 'info', text: { key: 'chat.steerQueued' } });
+        } else {
+          const message = error instanceof Error ? error.message : String(error);
+          pushItem({ kind: 'notice', id: nextId('n'), tone: 'warning', text: { key: 'chat.steerFailed', values: { message } } });
+        }
+        return outcome;
+      }
+    },
+    [pushItem, send],
   );
 
   /**
@@ -259,6 +301,7 @@ export function useChat() {
     lastTurn,
     send,
     retryTurn,
+    steer,
     stop,
     reset,
     loadSession,

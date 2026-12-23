@@ -47,7 +47,13 @@ namespace Test.Shared.Suites
                         string json = File.ReadAllText(Path.Combine(dir, "settings.json"));
                         MuxAssert.Contains("\"approvalRules\"", json, "written under approvalRules");
                         MuxAssert.Contains("\"allow\"", json, "lowercase action on disk");
-                        MuxAssert.DoesNotContain("\"source\"", json, "source is not persisted");
+                        using (System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(json))
+                        {
+                            foreach (System.Text.Json.JsonElement rule in doc.RootElement.GetProperty("approvalRules").EnumerateArray())
+                            {
+                                MuxAssert.IsFalse(rule.TryGetProperty("source", out _), "a rule's source is not persisted");
+                            }
+                        }
 
                         List<ApprovalRule> loaded = SettingsLoader.LoadSettings().ApprovalRules;
                         MuxAssert.AreEqual(2, loaded.Count, "both rules loaded");

@@ -409,3 +409,6 @@ button:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-off
 .slash-option.selected, .slash-option:hover { background:var(--vscode-list-activeSelectionBackground); color:var(--vscode-list-activeSelectionForeground); }
 
 .role-notice { color: var(--vscode-descriptionForeground); border-left: 2px solid var(--vscode-focusBorder); padding-left: 12px; }
+
+#send-now[hidden] { display: none; }
+.msg.steering { border-left: 2px dashed var(--vscode-focusBorder); padding-left: 10px; }

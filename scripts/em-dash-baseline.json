@@ -163,7 +163,7 @@
     "src/Mux.VSCode/README.md": 13,
     "src/Mux.VSCode/dashboard/chat/main.js": 4,
     "src/Mux.VSCode/src/api/mirror.ts": 2,
-    "src/Mux.VSCode/src/chat/ChatViewProvider.ts": 5,
+    "src/Mux.VSCode/src/chat/ChatViewProvider.ts": 4,
     "src/Mux.VSCode/src/config/settings.ts": 2,
     "src/Mux.VSCode/src/context/composePrompt.ts": 1,
     "src/Mux.VSCode/src/context/fileContext.ts": 2,

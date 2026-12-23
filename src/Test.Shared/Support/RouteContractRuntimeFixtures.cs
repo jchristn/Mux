@@ -76,6 +76,12 @@ namespace Test.Shared.Support
                 run.RegisterApproval(toolCall);
                 return Task.FromResult(Call().Path("runId", run.RunId).Path("toolCallId", toolCall).WithBody("{\"decision\":\"y\"}"));
             };
+            f["steerRun"] = (c, ct) =>
+            {
+                RunHandle run = Run(c);
+                run.Steering ??= new Mux.Core.Jobs.SteeringInbox();
+                return Task.FromResult(Call().Path("runId", run.RunId).WithBody("{\"text\":\"Use the v2 client.\"}"));
+            };
 
             f["getProcess"] = (c, ct) => Task.FromResult(Call().Path("id", Process(c).Id));
             f["getProcessOutput"] = (c, ct) => Task.FromResult(Call().Path("id", Process(c).Id));

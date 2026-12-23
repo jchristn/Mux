@@ -420,6 +420,16 @@ export class ApiClient {
     }
 
     /**
+     * Sends a message into a running turn (`POST /v3.0/api/runs/{runId}/steer`). The model sees it before its next
+     * step.
+     *
+     * @throws {ApiError} 404 for an unknown run; 409 with `detailCode` `RunFinished`, `RunNotSteerable`, or `SteeringFull`.
+     */
+    public async steerRun(runId: string, text: string, signal?: AbortSignal): Promise<void> {
+        await this.mux.chat.steerRun(runId, { text }, { signal });
+    }
+
+    /**
      * Runs a streamed agentic turn (`POST /v3.0/api/chat/stream`), yielding each event as the server names it. The
      * caller may abort via the signal; aborting closes the stream and drops the incomplete turn server-side.
      *

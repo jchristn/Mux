@@ -97,6 +97,12 @@ namespace Mux.Core.Enums
         /// The verify command finished: passed, handed back to the model, or out of attempts.
         /// </summary>
         [EnumMember(Value = "verify_completed")]
-        VerifyCompleted
+        VerifyCompleted,
+
+        /// <summary>
+        /// A message the user sent into the running turn was added to the conversation before the next model call.
+        /// </summary>
+        [EnumMember(Value = "run_steered")]
+        RunSteered
     }
 }

@@ -213,7 +213,7 @@ The applicability of the authentication requirements to a single-user local serv
 | [Sign-in and tickets](#sign-in-and-tickets) | `GET /v3.0/api/session`, `POST /v3.0/api/session`, `DELETE /v3.0/api/session`, `POST /v3.0/api/bootstrap-codes`, `POST /v3.0/api/ws-tickets`, `GET /v3.0/api/auth/context` |
 | [Overview](#overview) | `GET /v3.0/api/overview` |
 | [Endpoints](#endpoints) | `GET /v3.0/api/endpoints`, `POST /v3.0/api/endpoints`, `GET /v3.0/api/endpoints/export`, `POST /v3.0/api/endpoints/export/unmasked`, `POST /v3.0/api/endpoints/import`, `GET /v3.0/api/endpoints/{id}`, `PATCH /v3.0/api/endpoints/{id}`, `DELETE /v3.0/api/endpoints/{id}`, `POST /v3.0/api/endpoints/{id}/rename`, `POST /v3.0/api/endpoints/{id}/default`, `POST /v3.0/api/endpoints/{id}/duplicate`, `POST /v3.0/api/endpoints/{id}/load`, `GET /v3.0/api/endpoints/{id}/models` |
-| [Chat](#chat) | `POST /v3.0/api/chat/stream`, `GET /v3.0/api/chat/capabilities`, `POST /v3.0/api/chat`, `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer`, `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}` |
+| [Chat](#chat) | `POST /v3.0/api/chat/stream`, `GET /v3.0/api/chat/capabilities`, `POST /v3.0/api/chat`, `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer`, `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}`, `POST /v3.0/api/runs/{runId}/steer` |
 | [Runs](#runs) | `GET /v3.0/api/runs`, `GET /v3.0/api/runs/{runId}`, `POST /v3.0/api/runs/{runId}/cancel` |
 | [Background processes](#background-processes) | `GET /v3.0/api/processes`, `DELETE /v3.0/api/processes`, `POST /v3.0/api/processes/stop-all`, `GET /v3.0/api/processes/{id}`, `GET /v3.0/api/processes/{id}/output`, `POST /v3.0/api/processes/{id}/stop` |
 | [Sessions](#sessions) | `GET /v3.0/api/sessions`, `POST /v3.0/api/sessions`, `POST /v3.0/api/sessions/delete`, `GET /v3.0/api/workspaces`, `GET /v3.0/api/sessions/{id}`, `PUT /v3.0/api/sessions/{id}`, `DELETE /v3.0/api/sessions/{id}`, `PUT /v3.0/api/sessions/{id}/metadata`, `GET /v3.0/api/sessions/{id}/export`, `POST /v3.0/api/sessions/{id}/compact`, `POST /v3.0/api/sessions/{id}/retry` |
@@ -1469,7 +1469,7 @@ Questions. With `askUser: true` the model's `ask_user` calls reach the user as `
 
 ### `POST /v3.0/api/chat/stream`
 
-**Run a streaming chat completion (SSE).** Runs a completion and streams the result as Server-Sent Events, named and shaped like the run's `/v3.0/ws` frames (see WEBSOCKETS_API.md). Every payload is camelCase JSON with `eventType` first. Chat events: `run_accepted` (the run and session ids, first), `attachments_resolved` (what `@path` mentions attached or skipped), `approval_requested` (a tool-approval prompt, only when interactive tools are enabled, answered with `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}`), `ask_user` (a question for the user when the request set `askUser`; its `kind` is `choice` or `confirm`, a yes/no question whose options are `Yes` and `No`; answered with `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer`), `plan_proposed` (a plan-mode proposal), `turn_completed` (terminal: the turn was saved; carries the reply and stats), `run_canceled` (terminal), and `error` (terminal, an `ErrorResponse`). Run envelopes, identical to the WebSocket frames: `run_started`, `assistant_text`, `assistant_thinking`, `tool_call_proposed`, `tool_call_approved`, `tool_call_completed`, `context_status`, `context_compacted`, `task_plan_updated`, `hook`, `verify_started`, `verify_completed`, `heartbeat`, `error` (an agent error envelope; the run may continue), and `run_completed`. The request body is identical to `POST /v3.0/api/chat`. The response is `text/event-stream`, not JSON.
+**Run a streaming chat completion (SSE).** Runs a completion and streams the result as Server-Sent Events, named and shaped like the run's `/v3.0/ws` frames (see WEBSOCKETS_API.md). Every payload is camelCase JSON with `eventType` first. Chat events: `run_accepted` (the run and session ids, first), `attachments_resolved` (what `@path` mentions attached or skipped), `approval_requested` (a tool-approval prompt, only when interactive tools are enabled, answered with `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}`), `ask_user` (a question for the user when the request set `askUser`; its `kind` is `choice` or `confirm`, a yes/no question whose options are `Yes` and `No`; answered with `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer`), `plan_proposed` (a plan-mode proposal), `steering_undelivered` (steering the run ended before delivering, for the client to send as new prompts; see `POST /v3.0/api/runs/{runId}/steer`), `turn_completed` (terminal: the turn was saved; carries the reply and stats), `run_canceled` (terminal), and `error` (terminal, an `ErrorResponse`). Run envelopes, identical to the WebSocket frames: `run_started`, `assistant_text`, `assistant_thinking`, `tool_call_proposed`, `tool_call_approved`, `tool_call_completed`, `context_status`, `context_compacted`, `task_plan_updated`, `hook`, `verify_started`, `verify_completed`, `run_steered`, `heartbeat`, `error` (an agent error envelope; the run may continue), and `run_completed`. The request body is identical to `POST /v3.0/api/chat`. The response is `text/event-stream`, not JSON.
 
 Operation id: `chatStream`. Authentication: required.
 
@@ -1720,6 +1720,64 @@ Error example (`404`):
 {
   "code": "NotFound",
   "message": "No pending approval for tool call 'call_1' on run 'run_nope'.",
+  "requestId": "req_43e8beaed3cf1b6ba9d35ae3ac7f349b"
+}
+```
+
+### `POST /v3.0/api/runs/{runId}/steer`
+
+**Steer a running turn.** Sends a message into a run started by `POST /v3.0/api/chat/stream` while it is busy. The message is added to the conversation as a user message before the run's next model call, never during a tool call, and a `run_steered` event (with the returned `steeringId`) reports the delivery. A message that arrives while the model writes its final answer keeps the run going so the model answers it. Answers 202. A finished run answers 409 with `detailCode: RunFinished`, a run mirrored from a terminal or desktop process answers 409 with `RunNotSteerable`, and more than 32 waiting messages answer 409 with `SteeringFull`: send the text as a new prompt instead. Messages the run ends before delivering come back in a `steering_undelivered` event on the run's stream (`runId`, `messages: [ { steeringId, text, receivedUtc } ]`), for the client to send as new prompts. Steering only adds words, so it is allowed through Mux Cloud whatever `cloud.allowRemoteToolApproval` says. The saved transcript keeps each delivered message as a user message with `steering: true`. The WebSocket `steer` action (`{ "action": "steer", "runId": "...", "text": "..." }`) does the same.
+
+Operation id: `steerRun`. Authentication: required.
+
+| Parameter | In | Type | Description |
+| --- | --- | --- | --- |
+| `runId` | path | string | The run id from `run_accepted`. |
+
+Request (RunSteerRequest, required): The message.
+
+```json
+{
+  "text": "Use the v2 client instead."
+}
+```
+
+Response `202` (RunSteerReply, `application/json`): Success.
+
+```json
+{
+  "runId": "run_9c2f",
+  "steeringId": "str_5b1e",
+  "text": "Use the v2 client instead.",
+  "pending": 1,
+  "receivedUtc": "2026-12-22T10:00:00Z"
+}
+```
+
+| Status | Code | When |
+| --- | --- | --- |
+| 202 |  | Accepted: the message reaches the model before its next step. |
+| 400 | `BadRequest`, `ValidationFailed` | `text` is missing, blank, or longer than 32768 characters (`field: "text"`, `detailCode` `Required` or `TooLong`). |
+| 401 | `Unauthorized` | Authentication required: send the API key as a bearer token or the dashboard session cookie. |
+| 404 | `NotFound` | No run has that id. |
+| 409 | `Conflict` | `detailCode` `RunFinished` (send it as a new prompt), `RunNotSteerable` (the run is mirrored from another process), or `SteeringFull`. |
+
+Example:
+
+```bash
+curl -X POST "http://127.0.0.1:8710/v3.0/api/runs/run_9c2f/steer" \
+  -H "Authorization: Bearer $MUX_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Use the v2 client instead."}'
+```
+
+Error example (`409`):
+
+```json
+{
+  "code": "Conflict",
+  "message": "Run run_9c2f has finished. Send the text as a new prompt.",
+  "detailCode": "RunFinished",
   "requestId": "req_43e8beaed3cf1b6ba9d35ae3ac7f349b"
 }
 ```

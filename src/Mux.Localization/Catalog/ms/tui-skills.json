@@ -12,6 +12,7 @@
   "tui.commands.redo": "Buat semula perubahan yang dibuat asal",
   "tui.commands.retry": "Cuba semula giliran terakhir (secara pilihan dengan teks baharu)",
   "tui.commands.queue": "Edit baris gilir",
+  "tui.commands.steer": "Hantar ke giliran yang sedang berjalan (arahan)",
   "tui.commands.prompts": "Gesaan",
   "tui.commands.promptCatalog": "Gesaan operasi",
   "tui.commands.mcp": "Pelayan MCP",

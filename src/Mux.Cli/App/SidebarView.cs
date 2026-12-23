@@ -111,6 +111,11 @@ namespace Mux.Cli.App
                     status = Loc.Plural("tui.sidebar.statusQueued", stats.Queued, status);
                 }
 
+                if (stats.Steering > 0)
+                {
+                    status = Loc.Plural("tui.sidebar.statusSteering", stats.Steering, status);
+                }
+
                 _Pane.WriteLine(Text.From(Fit(Loc.T("tui.sidebar.status"))).Bold());
                 _Pane.WriteLine(Text.From(Fit(" " + status)).Dim());
 

@@ -28,6 +28,10 @@ palette. Stopping now cancels the run **server-side** — it POSTs to `/v3.0/api
 agent loop and any in-flight tool actually stop, not just the editor's view of the stream — and the incomplete
 turn is dropped so the conversation stays clean.
 
+While a turn is active, **Send now** (or **Ctrl+Enter**, **Cmd+Enter** on macOS) sends the composer text into the
+running turn through `POST /v3.0/api/runs/{runId}/steer`: the model reads it before its next step, and the transcript
+shows it as a "Sent during the turn" message. If the turn ends first, the text runs as the next prompt.
+
 If you start `mux serve --allow-tools` (or let the extension start the server, which passes that flag), a tool
 that would change files prompts you in the panel — approve once, approve for the rest of the session, or deny.
 Without that flag the server denies mutating tools outright, and a run can read but not write.

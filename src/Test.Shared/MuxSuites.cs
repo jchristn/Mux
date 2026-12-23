@@ -380,6 +380,7 @@ namespace Test.Shared
 
                     // Verify command: settings, shell runner, step decisions, agent runs, and surfaces.
                     VerifySuite.Create(),
+                    SteeringSuite.Create(),
 
                     // Retry and rewind: /retry, /undo --conversation, session_rewound, and the retry endpoint.
                     RetryRewindSuite.Create(),

@@ -42,6 +42,9 @@ namespace Mux.Desktop.Shell
         internal TextBox Composer { get; private set; } = null!;
         internal StackPanel SlashCompletionPanel { get; private set; } = null!;
         internal Button SendButton { get; private set; } = null!;
+
+        /// <summary>"Send now": sends the composer text into the running turn (steering). Visible only while busy.</summary>
+        internal Button SendNowButton { get; private set; } = null!;
         internal Button UndoButton { get; private set; } = null!;
         internal Button RedoButton { get; private set; } = null!;
         internal Button RetryButton { get; private set; } = null!;
@@ -573,9 +576,19 @@ namespace Mux.Desktop.Shell
             SendButton.Margin = new Thickness(8, 0, 0, 0);
             SendButton.Click += _Shell.ComposerController.OnSend;
 
+            SendNowButton = AccentButton(_Shell.L("main.sendNow"));
+            SendNowButton.Tip(_Shell.L("main.sendNow.tip"));
+            SendNowButton.VerticalAlignment = VerticalAlignment.Bottom;
+            SendNowButton.Padding = new Thickness(14, 8, 14, 8);
+            SendNowButton.Margin = new Thickness(8, 0, 0, 0);
+            SendNowButton.IsVisible = false;
+            SendNowButton.Click += (sender, args) => _ = _Shell.TurnController.SendNowAsync();
+
             DockPanel bar = new DockPanel();
             DockPanel.SetDock(SendButton, Dock.Right);
             bar.Children.Add(SendButton);
+            DockPanel.SetDock(SendNowButton, Dock.Right);
+            bar.Children.Add(SendNowButton);
             bar.Children.Add(Composer);
 
             TextBlock disclaimer = new TextBlock

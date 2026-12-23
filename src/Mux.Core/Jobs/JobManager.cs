@@ -975,7 +975,7 @@ namespace Mux.Core.Jobs
 
         private static AgentLoopOptions CloneOptionsForJob(AgentLoopOptions templateOptions, Job job)
         {
-            AgentLoopOptions options = new AgentLoopOptions(templateOptions.Endpoint)
+            return new AgentLoopOptions(templateOptions.Endpoint)
             {
                 ConversationHistory = job.ConversationHistory,
                 SystemPrompt = templateOptions.SystemPrompt,
@@ -1008,6 +1008,7 @@ namespace Mux.Core.Jobs
                 PlanMode = job.PlanMode,
                 Hooks = templateOptions.Hooks,
                 Verify = templateOptions.Verify,
+                Steering = job.Steering,
                 ExternalToolExecutor = templateOptions.ExternalToolExecutor,
                 OnRetry = templateOptions.OnRetry,
                 MuxSettings = templateOptions.MuxSettings,
@@ -1016,8 +1017,6 @@ namespace Mux.Core.Jobs
                 UsageCallKind = templateOptions.UsageCallKind,
                 SessionId = job.EffectiveSessionId
             };
-
-            return options;
         }
 
         private static async IAsyncEnumerable<AgentEvent> RunAgentLoopAsync(

@@ -12,6 +12,7 @@
   "tui.commands.redo": "Rehacer los cambios deshechos",
   "tui.commands.retry": "Reintentar el último turno (opcionalmente con texto nuevo)",
   "tui.commands.queue": "Editar cola",
+  "tui.commands.steer": "Enviar al turno en curso (indicar)",
   "tui.commands.prompts": "Prompts",
   "tui.commands.promptCatalog": "Prompts operativos",
   "tui.commands.mcp": "Servidores MCP",

@@ -30,6 +30,7 @@ namespace Mux.Core.Conversation
         private readonly StringBuilder _AssistantText = new StringBuilder();
         private readonly StringBuilder _ThinkingText = new StringBuilder();
         private readonly List<ToolCallRecord> _ToolCalls = new List<ToolCallRecord>();
+        private readonly List<RunSteeredEvent> _Steered = new List<RunSteeredEvent>();
         private bool _HasFirstToken;
         private bool _FirstTokenSignalled;
         private bool _ModelResponded;
@@ -81,6 +82,12 @@ namespace Mux.Core.Conversation
         public IReadOnlyList<ToolCallRecord> ToolCalls
         {
             get => _ToolCalls;
+        }
+
+        /// <summary>The steering messages delivered to the turn, in order. Saved between the prompt and the answer.</summary>
+        public IReadOnlyList<RunSteeredEvent> Steered
+        {
+            get => _Steered;
         }
 
         /// <summary>True once the first assistant text chunk has arrived.</summary>
@@ -165,6 +172,9 @@ namespace Mux.Core.Conversation
                     break;
                 case RunCompletedEvent runCompleted:
                     _Completed = runCompleted;
+                    break;
+                case RunSteeredEvent steered:
+                    _Steered.Add(steered);
                     break;
                 default:
                     // Context status, run-started, and task-plan updates carry no projection state.

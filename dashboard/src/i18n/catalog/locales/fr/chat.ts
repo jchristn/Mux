@@ -63,6 +63,12 @@ export const chat = {
     stopped: 'Arrêté.',
     compacted:
       'Les tours les plus anciens ont été résumés pour économiser du contexte ({{before}} messages sont devenus {{after}}).',
+    sendNow: 'Envoyer maintenant',
+    sendNowHint: 'Envoie le texte dans le tour en cours ; le modèle le voit avant sa prochaine étape (Ctrl+Entrée).',
+    steerSent: 'Envoyé dans le tour en cours. Il parvient au modèle avant sa prochaine étape.',
+    steerQueued: 'Le tour s’est terminé avant, donc ton message s’exécutera comme prochain prompt.',
+    steerFailed: 'Le message n’a pas pu être envoyé dans le tour en cours : {{message}}',
+    steeringLabel: 'Envoyé pendant le tour',
     verifyStarted: 'Vérification en cours : {{command}} (tentative {{attempt}}).',
     verifyPassed: 'Vérification réussie : {{command}}.',
     verifyHandedBack:

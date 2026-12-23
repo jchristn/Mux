@@ -61,6 +61,12 @@ export const chat = {
     stopped: '停止しました。',
     compacted:
       'コンテキストを節約するため、古いターンを要約しました（{{before}} 件のメッセージが {{after}} 件になりました）。',
+    sendNow: '今すぐ送信',
+    sendNowHint: 'テキストを実行中のターンに送ります。モデルは次のステップの前に読みます（Ctrl+Enter）。',
+    steerSent: '実行中のターンに送りました。モデルの次のステップの前に届きます。',
+    steerQueued: 'ターンが先に終わったため、メッセージは次のプロンプトとして実行されます。',
+    steerFailed: '実行中のターンにメッセージを送れませんでした: {{message}}',
+    steeringLabel: 'ターン中に送信',
     verifyStarted: '検証を実行中: {{command}}（{{attempt}} 回目）。',
     verifyPassed: '検証に合格しました: {{command}}。',
     verifyHandedBack: '検証に失敗しました（終了コード {{exitCode}}）。出力を修正のためモデルに戻しました。',

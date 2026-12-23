@@ -1,7 +1,4 @@
-import * as crypto from 'crypto';
-import * as fs from 'fs';
 import * as vscode from 'vscode';
-import { PALETTE_UPDATE_SCRIPT, paletteStyleTag } from '../theme/palette';
 import { PaletteService } from '../theme/PaletteService';
 import type { AskUserEvent, TurnCompletedEvent } from '@mux/sdk/rest';
 import { ApiClient } from '../api/ApiClient';
@@ -9,7 +6,9 @@ import { ApprovalDecision, HistoryMessage } from '../api/types';
 import { promptAskUser } from './askUser';
 import { askUserStrings, vscodeAskUserUi } from './askUserUi';
 import { approvalRequest, asText, isApprovalDecision, toolRow, verifyNotice } from './chatEvents';
+import { joinQueued, sendSteering, steeredText, undeliveredTexts } from './steering';
 import { verifyText } from './verifyText';
+import { renderChatHtml } from './chatHtml';
 import { TypedTurn, historyFromMessages, prepareRetry } from './retryTurn';
 import { LargeFileMode, readSettings } from '../config/settings';
 import { collectContext, workspaceRootPath } from '../context/providers';
@@ -25,9 +24,8 @@ type InboundMessage =
     | { type: 'send'; text: string }
     | { type: 'stop' }
     | { type: 'retry' }
+    | { type: 'sendNow'; text: string }
     | { type: 'approve'; runId: string; toolCallId: string; decision: string };
-
-const CHAT_SLASH_COMMANDS = ["?", "help", "clear", "new", "endpoints", "endpoint", "models", "model", "usage", "settings", "about", "reconnect", "cwd", "retry"];
 
 /**
  * Drives the chat panel. It owns the workspace-bound session, streams a run over the server's SSE surface,
@@ -70,7 +68,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
             enableScripts: true,
             localResourceRoots: [vscode.Uri.joinPath(this.extensionUri, 'dashboard')],
         };
-        view.webview.html = this.renderHtml(view.webview);
+        view.webview.html = renderChatHtml(view.webview, this.extensionUri);
         view.webview.onDidReceiveMessage((message: InboundMessage) => this.onMessage(message));
         const paletteSub = PaletteService.subscribe((css) => void view.webview.postMessage({ type: 'muxPalette', css }));
         view.onDidDispose(() => paletteSub.dispose());
@@ -130,6 +128,9 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
                         break;
                     case 'error':
                         this.post({ type: 'error', message: event.message });
+                        break;
+                    case 'steered':
+                        this.post({ type: 'steered', text: event.text });
                         break;
                     case 'done':
                         this.post({ type: 'notice', message: vscode.l10n.t('Mirrored run finished ({0}).', event.status) });
@@ -364,6 +365,9 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
                     await this.runTurn(message.text);
                 }
                 break;
+            case 'sendNow':
+                await this.sendNow(message.text);
+                break;
             case 'stop':
                 this.cancelActiveRun();
                 this.stopMirror();
@@ -539,6 +543,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
 
     private modelSwitchSave: Promise<void> = Promise.resolve();
     private turnFinished: Promise<void> = Promise.resolve();
+    private queuedSteering: string[] = [];
     private finishTurn: (() => void) | undefined;
 
     /** Records an explicit endpoint selection in the portable conversation transcript. */
@@ -638,6 +643,15 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
                     case 'ask_user':
                         void this.answerQuestion(client, event as AskUserEvent);
                         break;
+                    case 'run_steered': {
+                        const steered = steeredText(event);
+                        if (steered) this.history.push({ role: 'user', content: steered, steering: true });
+                        if (steered) this.post({ type: 'steered', text: steered });
+                        break;
+                    }
+                    case 'steering_undelivered':
+                        this.queuedSteering.push(...undeliveredTexts(event));
+                        break;
                     case 'turn_completed': {
                         const done = event as TurnCompletedEvent;
                         assistant = done.content || assistant;
@@ -681,6 +695,25 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
             this.finishTurn?.();
             this.finishTurn = undefined;
             this.post({ type: 'busy', busy: false });
+            const queued = joinQueued(this.queuedSteering.splice(0));
+            if (queued && !controller.signal.aborted) {
+                this.post({ type: 'echo', text: queued });
+                void this.runTurn(queued);
+            }
+        }
+    }
+
+    // "Send now": sends text into the running turn; a turn that already ended takes it as the next prompt.
+    private async sendNow(text: string): Promise<void> {
+        const result = await sendSteering(this.client, this.activeRunId, text);
+        if (result.outcome === 'sent') {
+            this.post({ type: 'notice', message: vscode.l10n.t('Sent into the running turn. It reaches the model before its next step.') });
+        } else if (result.outcome === 'queued') {
+            if (this.activeRun) this.queuedSteering.push(text.trim());
+            else await this.runTurn(text);
+            this.post({ type: 'notice', message: vscode.l10n.t('The turn ended first, so your message will run as the next prompt.') });
+        } else if (result.message) {
+            this.post({ type: 'error', message: vscode.l10n.t('Could not send into the running turn: {0}', result.message) });
         }
     }
 
@@ -713,84 +746,5 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
 
     private post(message: Record<string, unknown>): void {
         this.view?.webview.postMessage(message);
-    }
-
-    private renderHtml(webview: vscode.Webview): string {
-        const nonce = crypto.randomBytes(16).toString('hex');
-        const asset = (...parts: string[]): vscode.Uri =>
-            webview.asWebviewUri(vscode.Uri.joinPath(this.extensionUri, 'dashboard', 'chat', ...parts));
-        const strings = JSON.stringify(this.uiStrings());
-        const csp = [
-            "default-src 'none'",
-            `style-src ${webview.cspSource} 'nonce-${nonce}'`,
-            `script-src 'nonce-${nonce}'`,
-            `font-src ${webview.cspSource}`,
-        ].join('; ');
-
-        return `<!DOCTYPE html>
-<html lang="${vscode.env.language}">
-<head>
-<meta charset="UTF-8" />
-<meta http-equiv="Content-Security-Policy" content="${csp}" />
-<link rel="stylesheet" href="${asset('style.css')}" />
-${paletteStyleTag(nonce, PaletteService.css)}
-</head>
-<body>
-<div id="transcript" aria-live="polite"></div>
-<div id="notice" role="status"></div>
-<form id="composer">
-  <div id="slash-completions" class="slash-completion" hidden></div>
-  <textarea id="input" rows="1" placeholder="${this.uiStrings()['composer.aria']}" aria-label="${this.uiStrings()['composer.aria']}"></textarea>
-  <button id="send" type="submit">${this.uiStrings()['composer.send']}</button>
-</form>
-<script nonce="${nonce}">${PALETTE_UPDATE_SCRIPT}</script>
-<script nonce="${nonce}">window.MUX_STRINGS = ${strings}; window.MUX_SLASH_COMMANDS = ${JSON.stringify(CHAT_SLASH_COMMANDS)};</script>
-<script nonce="${nonce}">${this.readAsset('markdown.js')}</script>
-<script nonce="${nonce}">${this.readAsset('slash-completion.js')}</script>
-<script nonce="${nonce}" src="${asset('main.js')}"></script>
-</body>
-</html>`;
-    }
-
-    // Reads a dashboard asset from disk to inline into the page. The Markdown renderer is inlined (rather than
-    // loaded as a separate <script src>) so it is guaranteed to be defined before main.js runs — a separate
-    // resource load can silently fail and leave replies rendering as plain text.
-    private readAsset(name: string): string {
-        try {
-            return fs.readFileSync(vscode.Uri.joinPath(this.extensionUri, 'dashboard', 'chat', name).fsPath, 'utf8');
-        } catch (error) {
-            logError(`Failed to read webview asset ${name}.`, error);
-            return '';
-        }
-    }
-
-    private uiStrings(): Record<string, string> {
-        return {
-            'composer.send': vscode.l10n.t('Send'),
-            'composer.stop': vscode.l10n.t('Stop'),
-            'composer.aria': vscode.l10n.t('Message mux'),
-            'empty.title': vscode.l10n.t('Ask mux about your code'),
-            'empty.hint': vscode.l10n.t('Attach the file, selection, diagnostics, or diff and ask a question.'),
-            'approval.title': vscode.l10n.t('Allow mux to run {0}?'),
-            'approval.approve': vscode.l10n.t('Approve'),
-            'approval.always': vscode.l10n.t('Approve for session'),
-            'approval.deny': vscode.l10n.t('Deny'),
-            'approval.alwaysAllow': vscode.l10n.t('Always allow {0}'),
-            'approval.askedBy': vscode.l10n.t('Asked by approval rule {0}'),
-            'thinking.label': vscode.l10n.t('Thinking'),
-            'stopped': vscode.l10n.t('(stopped)'),
-            'role.you': vscode.l10n.t('You'),
-            'role.mux': vscode.l10n.t('mux'),
-            'role.error': vscode.l10n.t('Error'),
-            'stats.tokens': vscode.l10n.t('tokens'),
-            'stats.ttft': vscode.l10n.t('Time to first token'),
-            'stats.streaming': vscode.l10n.t('Streaming'),
-            'stats.total': vscode.l10n.t('Total time'),
-            'stats.input': vscode.l10n.t('Input tokens'),
-            'stats.output': vscode.l10n.t('Output tokens'),
-            'stats.totalTokens': vscode.l10n.t('Total tokens'),
-            'retry.label': vscode.l10n.t('Retry'),
-            'retry.title': vscode.l10n.t('Retry this turn: restore its files and the conversation to before it, then run it again'),
-        };
     }
 }

@@ -210,6 +210,7 @@ the `runId` on every frame below is the id the run routes (`/v3.0/api/runs/{runI
 | `context_compacted` | `strategy`, `messagesBefore`, `messagesAfter`, `estimatedTokensBefore`, `estimatedTokensAfter` | History was compacted |
 | `task_plan_updated` | `changeKind`, `changedTaskId`, `totalCount`, `completedCount`, `tasks` | The run's task plan changed |
 | `hook` | `hookEvent`, `hookName`, `outcome`, `exitCode` | A configured hook ran |
+| `run_steered` | `steeringId`, `text`, `source` (`tui`, `desktop`, `rest`, `websocket`), `iteration`, `receivedUtc` | A message sent into the running turn was added to the conversation before the next model call |
 | `verify_started` | `command`, `attempt` | The configured verify command started after a run changed files (`settings.json` `verify`) |
 | `verify_completed` | `command`, `attempt`, `passed`, `exitCode`, `timedOut`, `durationMs`, `output`, `outcome` (`passed`, `handed_back`, `limit_reached`, or `reported`) | The verify command finished; on `handed_back` its output went back to the model and the run continues |
 | `error` | `code`, `errorCode`, `message` | A run error |
@@ -277,6 +278,19 @@ Answer a pending `ask_user` question: `answers` are choice labels (one unless `m
 `confirm` question), `other` is free text,
 and `skip: true` skips. Run targeting works like `approve`. Not gated by `cloud.allowRemoteToolApproval`, because a
 question has no side effects of its own. This resolves the same question as `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer`.
+
+### `steer`
+
+```json
+{ "action": "steer", "runId": "8b2f...", "text": "Use the v2 client instead." }
+```
+
+Send a message into a running turn (steering), with the same rules as `POST /v3.0/api/runs/{runId}/steer`: it is added
+to the conversation as a user message before the run's next model call, never during a tool call, and the run emits
+`run_steered` when it is delivered. A refusal comes back as an `error` frame whose `reason` is the REST `detailCode`:
+`RunFinished` (send the text as a new prompt), `RunNotSteerable` (the run is mirrored from a terminal or desktop process),
+or `SteeringFull`; an unknown run is `NotFound`. Not gated by `cloud.allowRemoteToolApproval`, because steering only adds
+words.
 
 ### `publish`
 
@@ -387,7 +401,7 @@ between the chat stream and a run or session subscription.
 | --- | --- | --- |
 | `run_accepted` | `runId`, `sessionId` | First event. Its `runId` is the run's id, the same id every later event and frame of the run carries (`run_started`, `approval_requested`, `ask_user`, `run_completed`, `run_canceled`): use it to cancel (`POST /v3.0/api/runs/{runId}/cancel`), to answer approvals and questions, to read `GET /v3.0/api/runs/{runId}`, and to `subscribe` here |
 | `attachments_resolved` | `attached: [ { path, kind, bytes, lines, inlined } ]`, `skipped: [ { path, reason } ]`, `notes`, `totalBytes` | What the prompt's `@path` mentions attached |
-| run envelopes | as in section 4 | `run_started`, `assistant_text`, `assistant_thinking`, `tool_call_proposed`, `tool_call_approved`, `tool_call_completed`, `heartbeat`, `context_status`, `context_compacted`, `task_plan_updated`, `hook`, `verify_started`, `verify_completed`, `error` (with `contractVersion`; the run may continue), `run_completed` |
+| run envelopes | as in section 4 | `run_started`, `assistant_text`, `assistant_thinking`, `tool_call_proposed`, `tool_call_approved`, `tool_call_completed`, `heartbeat`, `context_status`, `context_compacted`, `task_plan_updated`, `hook`, `verify_started`, `verify_completed`, `run_steered`, `error` (with `contractVersion`; the run may continue), `run_completed` |
 | `approval_requested` | as in section 4 | A tool waits for a decision (section 6) |
 | `ask_user` | as in section 4 | A question waits for an answer (section 6a) |
 | `plan_proposed` | `plan`, `steps`, `text`, `executionPrompt` | The plan a plan-mode run presented |

@@ -35,6 +35,10 @@
     <ProjectReference Include="..\Mux.Localization\Mux.Localization.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Test.Shared" />
+  </ItemGroup>
+
   <!--
     The React dashboard (dashboard/ at the repository root) is built by npm and embedded as resources named
     Mux.Server.Dashboard/<path under dashboard/dist>, which DashboardAssets serves at /dashboard.

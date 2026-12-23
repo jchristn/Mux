@@ -144,6 +144,9 @@ namespace Mux.Desktop.Services
                 return;
             }
 
+            // Steering delivered during the turn sits between the prompt and the answer, marked as steering.
+            foreach (RunSteeredEvent steered in projection.Steered) _History.Add(SteeringDelivery.ToConversationMessage(steered.Text));
+
             string thinking = projection.ThinkingText;
             _History.Add(new ConversationMessage
             {
