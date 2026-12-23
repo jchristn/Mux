@@ -99,6 +99,8 @@ namespace Test.Shared.Support
 
             f["getTrust"] = (c, ct) => Task.FromResult(Call().WithQuery(c.WorkspaceQuery));
             f["setTrust"] = (c, ct) => Task.FromResult(Call().WithBody("{\"workingDirectory\":" + Q(c.Workspace) + ",\"level\":\"all\"}"));
+            f["getApprovalRules"] = (c, ct) => Task.FromResult(Call().WithQuery(c.WorkspaceQuery));
+            f["putApprovalRules"] = (c, ct) => Task.FromResult(Call().WithBody("{\"rules\":[{\"tool\":\"run_process\",\"pattern\":\"dotnet test *\",\"action\":\"allow\"}]}"));
         }
 
         private static void AddAdministration(Dictionary<string, Func<RouteContractContext, CancellationToken, Task<RouteContractCall>>> f)

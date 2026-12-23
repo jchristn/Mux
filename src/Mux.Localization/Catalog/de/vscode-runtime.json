@@ -423,5 +423,12 @@
   "vscode.yes": "Ja",
   "vscode.no": "Nein",
   "vscode.otherAnswer": "Andere...",
-  "vscode.typeYourAnswer": "Antwort eingeben"
+  "vscode.typeYourAnswer": "Antwort eingeben",
+  "vscode.alwaysAllow": "{0} immer erlauben",
+  "vscode.approvalRules": "Freigaberegeln",
+  "vscode.approvalRulesNone": "Keine Freigaberegeln",
+  "vscode.approvalRulesEdit": "Im Dashboard bearbeiten",
+  "vscode.approvalRuleProject": "Projekt",
+  "vscode.approvalRuleSkipped": "Projekt, übersprungen bis das Projekt vertrauenswürdig ist",
+  "vscode.approvalAskedBy": "Angefragt durch Freigaberegel {0}"
 }

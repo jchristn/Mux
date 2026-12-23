@@ -59,6 +59,7 @@ export const core = {
     hooks: 'Hooks',
     commands: 'Befehle',
     keybindings: 'Tastenkürzel',
+    approvalRules: 'Freigaberegeln',
     skills: 'Skills',
     memory: 'Gedächtnis',
     worktrees: 'Worktrees',

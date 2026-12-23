@@ -108,6 +108,8 @@ namespace Mux.Core.Subagents
                 CompactionSystemPrompt = parent.CompactionSystemPrompt,
                 ApprovalPolicy = parent.ApprovalPolicy,
                 AutoSafeApprovalAllowlist = parent.AutoSafeApprovalAllowlist,
+                ApprovalRules = parent.ApprovalRules,
+                ApprovalRulePersister = parent.ApprovalRulePersister,
                 PromptUserFunc = parent.PromptUserFunc,
                 InteractiveApprovalPrompt = parent.InteractiveApprovalPrompt,
                 PermissionPrompt = parent.PermissionPrompt,

@@ -131,6 +131,32 @@ namespace Mux.Server.Documentation
                 ["providers"] = Parr(Ref("SearchProviderDto"), "The providers, in order."),
                 ["providerTypes"] = Parr(Pstr("A provider type."), "Supported provider types (read only).")
             }, new Dictionary<string, object?> { ["enabled"] = true, ["allowFallback"] = true });
+
+            s["ApprovalRuleDto"] = Obj(new Dictionary<string, M>
+            {
+                ["tool"] = Pstr("Tool name or glob (`*`, `?`, `|` between alternatives), for example `run_process`, `*_file`, or `github.*`."),
+                ["pattern"] = PstrNullable("Optional glob over the call's subject: the command line (`run_process`, `process_start`), the path relative to the working directory (file tools), the host (`web_retrieve`), the pattern, query, or subagent name, or the compact JSON arguments (other and MCP tools). Null matches every call."),
+                ["action"] = Pstr("`allow`, `ask`, or `deny`."),
+                ["hard"] = Pbool("Deny rules only: wins over every other rule and over auto-approve."),
+                ["description"] = PstrNullable("Optional note."),
+                ["source"] = Pstr("`user` or `project` (read only)."),
+                ["applied"] = Pbool("False for a project allow rule skipped because the project is not trusted (read only).")
+            }, new Dictionary<string, object?> { ["tool"] = "run_process", ["pattern"] = "dotnet test *", ["action"] = "allow", ["hard"] = false, ["description"] = null, ["source"] = "user", ["applied"] = true }, new List<string> { "tool", "action" });
+
+            s["ApprovalRulesDto"] = Obj(new Dictionary<string, M>
+            {
+                ["rules"] = Parr(Ref("ApprovalRuleDto"), "The user's rules, in order; the last match wins."),
+                ["projectRules"] = Parr(Ref("ApprovalRuleDto"), "The project's rules from .mux/settings.json, in order (read only)."),
+                ["projectRoot"] = Pstr("The project root, or empty."),
+                ["projectFile"] = Pstr("The project settings file path, or empty."),
+                ["projectTrusted"] = Pbool("Whether the project is trusted, so its allow rules apply."),
+                ["warnings"] = Parr(Pstr("A note."), "Skipped rules and unreadable files.")
+            }, new Dictionary<string, object?> { ["rules"] = new List<object?>(), ["projectRules"] = new List<object?>(), ["projectRoot"] = "/src/app", ["projectFile"] = "/src/app/.mux/settings.json", ["projectTrusted"] = false, ["warnings"] = new List<object?>() });
+
+            s["ApprovalRulesRequest"] = Obj(new Dictionary<string, M>
+            {
+                ["rules"] = ParrNullable(Ref("ApprovalRuleDto"), "The new rules, in order. Required: null or missing answers 400; an empty list removes every rule.")
+            }, new Dictionary<string, object?> { ["rules"] = new List<object?> { new Dictionary<string, object?> { ["tool"] = "run_process", ["pattern"] = "dotnet test *", ["action"] = "allow" } } }, new List<string> { "rules" });
         }
     }
 }

@@ -59,6 +59,7 @@ export const core = {
     hooks: 'Cangkuk',
     commands: 'Arahan',
     keybindings: 'Ikatan kekunci',
+    approvalRules: 'Peraturan kelulusan',
     skills: 'Kemahiran',
     memory: 'Memori',
     worktrees: 'Worktree',

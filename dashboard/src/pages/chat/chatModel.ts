@@ -63,7 +63,11 @@ export type ChatItem =
       toolName: string;
       args: string;
       seconds: number;
-      status: 'pending' | 'y' | 'always' | 'n' | 'closed';
+      /** The approval-rule pattern an "always allow this pattern" answer saves, or null when the tool has none. */
+      suggestedPattern: string | null;
+      /** The approval rule that asked for this prompt, for example `#2 ask read_file ".env*" (user)`, or null. */
+      matchedRule: string | null;
+      status: 'pending' | 'y' | 'always' | 'always-tool' | 'always-pattern' | 'n' | 'closed';
     }
   | {
       kind: 'question';
@@ -269,6 +273,8 @@ export function applyFrame(state: ChatState, frame: StreamFrame, fallbackRunId: 
             toolName: str(frame.toolName),
             args: str(frame.arguments),
             seconds: num(frame.toolAutoApproveSeconds),
+            suggestedPattern: typeof frame.suggestedPattern === 'string' && frame.suggestedPattern ? frame.suggestedPattern : null,
+            matchedRule: typeof frame.matchedRule === 'string' && frame.matchedRule ? frame.matchedRule : null,
             status: 'pending',
           },
         ],
@@ -524,4 +530,12 @@ export function historyFromItems(items: ChatItem[]): ChatMessage[] {
     else if (item.kind === 'assistant' && item.text) out.push({ role: 'assistant', content: item.text });
   }
   return out;
+}
+
+/** A decision on an approval card: once, for the run, save a tool rule, save a pattern rule, or deny. */
+export type Decision = 'y' | 'always' | 'always-tool' | 'always-pattern' | 'n';
+
+/** The verdict a decision sends: `always-pattern` carries the suggested pattern so the machine saves exactly what was shown. */
+export function verdictFor(decision: Decision, suggestedPattern: string | null): string {
+  return decision === 'always-pattern' && suggestedPattern ? 'always-pattern:' + suggestedPattern : decision;
 }

@@ -61,7 +61,8 @@ namespace Mux.Core.Settings
                 Telemetry = NormalizeTelemetrySettings(settings.Telemetry),
                 Observability = NormalizeObservabilitySettings(settings.Observability),
                 Cloud = NormalizeCloudSettings(settings.Cloud),
-                Verify = (settings.Verify ?? new VerifySettings()).Clone()
+                Verify = (settings.Verify ?? new VerifySettings()).Clone(),
+                ApprovalRules = Mux.Core.Approvals.Rules.ApprovalRuleValidator.NormalizeList(settings.ApprovalRules, Enums.ApprovalRuleSourceEnum.User)
             };
 
             return normalized;

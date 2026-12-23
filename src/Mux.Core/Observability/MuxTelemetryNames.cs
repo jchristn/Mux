@@ -431,6 +431,9 @@ namespace Mux.Core.Observability
         /// <summary>Span attribute: tool call id.</summary>
         public const string AttrToolCallId = "gen_ai.tool.call.id";
 
+        /// <summary>Span attribute: the approval rule that decided a tool call (spans only; absent when none matched).</summary>
+        public const string AttrApprovalRule = "mux.approval.rule";
+
         /// <summary>Span attribute: server address of an outbound call.</summary>
         public const string AttrServerAddress = "server.address";
 

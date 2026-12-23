@@ -59,6 +59,7 @@ export const core = {
     hooks: 'Хуки',
     commands: 'Команды',
     keybindings: 'Сочетания клавиш',
+    approvalRules: 'Правила подтверждения',
     skills: 'Навыки',
     memory: 'Память',
     worktrees: 'Рабочие деревья',

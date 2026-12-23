@@ -94,7 +94,7 @@ namespace Mux.Server.Documentation
             {
                 ["runId"] = Pstr("The run id from the approval prompt."),
                 ["toolCallId"] = Pstr("The tool-call id from the approval prompt."),
-                ["decision"] = Pstr("`y` (approve once), `always` (approve and remember), or `n` (deny).")
+                ["decision"] = Pstr("`y` (approve once), `always` (approve for the rest of the run), `always-tool` or `always-pattern[:<glob>]` (approve and save an allow rule to settings.json; without a glob the suggested pattern is used), or `n` (deny). Anything else denies.")
             }, new Dictionary<string, object?> { ["runId"] = "run_7", ["toolCallId"] = "call_1", ["decision"] = "y" },
                new List<string> { "runId", "toolCallId", "decision" }, "A decision answering a tool-approval prompt.");
 
@@ -103,7 +103,7 @@ namespace Mux.Server.Documentation
                 ["runId"] = Pstr("The run id."),
                 ["questionId"] = PstrNullable("The question id, for an answer."),
                 ["toolCallId"] = PstrNullable("The tool call id, for an approval."),
-                ["decision"] = PstrNullable("The recorded decision for an approval: `y`, `n`, or `always`."),
+                ["decision"] = PstrNullable("The recorded decision for an approval: `y`, `n`, `always`, `always-tool`, or `always-pattern[:<glob>]`."),
                 ["accepted"] = Pbool("Always true; an unknown prompt answers 404.")
             }, new Dictionary<string, object?> { ["runId"] = "run_9c2f", ["toolCallId"] = "call_1", ["decision"] = "y", ["accepted"] = true });
 

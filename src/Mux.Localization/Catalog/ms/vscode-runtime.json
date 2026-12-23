@@ -423,5 +423,12 @@
   "vscode.yes": "Ya",
   "vscode.no": "Tidak",
   "vscode.otherAnswer": "Lain-lain...",
-  "vscode.typeYourAnswer": "Taip jawapan anda"
+  "vscode.typeYourAnswer": "Taip jawapan anda",
+  "vscode.alwaysAllow": "Sentiasa benarkan {0}",
+  "vscode.approvalRules": "Peraturan kelulusan",
+  "vscode.approvalRulesNone": "Tiada peraturan kelulusan",
+  "vscode.approvalRulesEdit": "Sunting dalam papan pemuka",
+  "vscode.approvalRuleProject": "projek",
+  "vscode.approvalRuleSkipped": "projek, dilangkau sehingga projek dipercayai",
+  "vscode.approvalAskedBy": "Diminta oleh peraturan kelulusan {0}"
 }

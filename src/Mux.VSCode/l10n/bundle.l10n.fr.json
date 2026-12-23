@@ -423,5 +423,12 @@
   "Yes": "Oui",
   "No": "Non",
   "Other...": "Autre...",
-  "Type your answer": "Saisissez votre réponse"
+  "Type your answer": "Saisissez votre réponse",
+  "Always allow {0}": "Toujours autoriser {0}",
+  "Approval rules": "Règles d'approbation",
+  "No approval rules": "Aucune règle d'approbation",
+  "Edit in the dashboard": "Modifier dans le tableau de bord",
+  "project": "projet",
+  "project, skipped until the project is trusted": "projet, ignorée tant que le projet n'est pas de confiance",
+  "Asked by approval rule {0}": "Demandé par la règle d'approbation {0}"
 }

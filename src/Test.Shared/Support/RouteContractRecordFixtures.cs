@@ -69,6 +69,7 @@ namespace Test.Shared.Support
             f["updateSessionMetadata"] = async (c, ct) => Call().Path("id", await c.SessionAsync(ct).ConfigureAwait(false)).WithBody("{\"addLabels\":[\"wip\"],\"setTags\":[{\"key\":\"ticket\",\"value\":\"MUX-1\"}]}");
             f["exportSession"] = async (c, ct) => Call().Path("id", await c.SessionAsync(ct).ConfigureAwait(false));
             f["compactSession"] = async (c, ct) => Call().Path("id", await c.SessionAsync(ct).ConfigureAwait(false)).WithBody("{}");
+            f["retrySession"] = async (c, ct) => Call().Path("id", await c.SessionAsync(ct).ConfigureAwait(false)).WithBody("{\"prompt\":\"hello again\"}");
         }
 
         private static void AddConfigRecords(Dictionary<string, Func<RouteContractContext, CancellationToken, Task<RouteContractCall>>> f)

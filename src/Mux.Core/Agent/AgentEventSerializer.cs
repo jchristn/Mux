@@ -134,6 +134,9 @@ namespace Mux.Core.Agent
 
                 case ToolCallApprovedEvent approvedEvent:
                     payload["toolCallId"] = approvedEvent.ToolCallId;
+                    if (approvedEvent.MatchedRule != null) payload["matchedRule"] = approvedEvent.MatchedRule;
+                    if (approvedEvent.SavedRule != null) payload["savedRule"] = approvedEvent.SavedRule;
+                    if (approvedEvent.SaveError != null) payload["saveError"] = approvedEvent.SaveError;
                     break;
 
                 case ToolCallCompletedEvent completedEvent:

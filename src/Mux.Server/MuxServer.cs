@@ -404,6 +404,7 @@ namespace Mux.Server
             new CloudRoutes(apiKey, this).Register(routes);
             new CheckpointRoutes(apiKey, _Checkpoints).Register(routes);
             new SettingsRoutes(apiKey, _Admin).Register(routes);
+            new ApprovalRulesRoutes(_Admin).Register(routes);
             new PaletteRoutes().Register(routes);
             new McpRoutes().Register(routes);
             new ConfigRoutes().Register(routes);

@@ -180,11 +180,11 @@ the `runId` on every frame below is the id the run routes (`/v3.0/api/runs/{runI
 | `assistant_text` | `text` | A token delta of the reply |
 | `assistant_thinking` | `text` | A reasoning delta, when the model streams reasoning |
 | `tool_call_proposed` | `toolCall: { id, name, arguments }` | The model proposed a tool call |
-| `approval_requested` | `runId`, `sessionId`, `toolCallId`, `toolName`, `arguments`, `toolAutoApproveSeconds` | The run is waiting for a decision on a tool call (section 6) |
-| `approval_resolved` | `runId`, `sessionId`, `toolCallId`, `decision` | The pending approval was decided: `y`, `always`, or `n` |
+| `approval_requested` | `runId`, `sessionId`, `toolCallId`, `toolName`, `arguments`, `toolAutoApproveSeconds`, `suggestedPattern`, `matchedRule` | The run is waiting for a decision on a tool call (section 6). `suggestedPattern` is the approval-rule pattern an "always allow this pattern" answer saves, or null; `matchedRule` names the ask rule that asked (`#2 ask read_file ".env*" (user)`), or null |
+| `approval_resolved` | `runId`, `sessionId`, `toolCallId`, `decision` | The pending approval was decided: `y`, `always`, `always-tool`, `always-pattern[:<glob>]`, or `n` |
 | `ask_user` | `runId`, `sessionId`, `questionId`, `question`, `kind` (`choice` or `confirm`), `options: [ { label, description } ]`, `multiSelect`, `allowOther`, `allowSkip`, `timeoutSeconds` | The model asked the user a question and the run is waiting (section 6a) |
 | `ask_user_resolved` | `runId`, `sessionId`, `questionId`, `dismissed` | The question was answered, skipped, or timed out |
-| `tool_call_approved` | `toolCallId` | The tool call will run |
+| `tool_call_approved` | `toolCallId`, and when present `matchedRule`, `savedRule`, `saveError` | The tool call will run. `matchedRule` names the approval rule that decided it (`#2 allow run_process "dotnet test *" (user)`), `savedRule` the rule an always answer saved, `saveError` why saving failed |
 | `tool_call_completed` | `toolCallId`, `toolName`, `elapsedMs`, `result: { success, ... }` | The tool finished |
 | `heartbeat` | `stepNumber` | Progress marker while tools run |
 | `context_status` | `estimatedTokens`, `usableInputLimit`, `remainingTokens`, `remainingPercent`, `warningLevel` | Context window usage |
@@ -241,8 +241,10 @@ every configuration change. It combines with one run or session subscription on 
 { "action": "approve", "runId": "8b2f...", "toolCallId": "call_1", "decision": "y" }
 ```
 
-Resolve a pending tool approval. `decision` is `y` (approve once), `always` (approve and remember for this tool),
-or anything else (deny). When `runId` is present, the approval resolves on that run, whether or not this socket
+Resolve a pending tool approval. `decision` is `y` (approve once), `always` (approve for the rest of the run),
+`always-tool` (approve and save an allow rule for the tool to settings.json), `always-pattern` or
+`always-pattern:<glob>` (approve and save an allow rule for the frame's `suggestedPattern`, or for the glob given), or
+anything else (deny). When `runId` is present, the approval resolves on that run, whether or not this socket
 subscribed to it. Without `runId`, it resolves on the most recently attached run that has not ended. This
 resolves the same pending approval as `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}`.
 
@@ -313,6 +315,10 @@ immediately. A tool that would prompt (writing a file, running a process) behave
 - A run started with `autoApproveTools: true` (the dashboard's **Auto-approve tools** switch) approves these tools
   itself, so no `approval_requested` is emitted. It applies only when the caller could approve interactively.
 - While a run waits, `GET /v3.0/api/runs/{runId}` reports status `awaiting_approval`.
+- Approval rules (`approvalRules` in settings.json and `.mux/settings.json`, see `docs/CONFIG.md`) are checked first:
+  a deny rule refuses the call, an ask rule always prompts, and an allow rule approves it with no
+  `approval_requested`. Rules apply to every caller alike; a run whose caller cannot approve (no interactive
+  approvals, or relayed while `cloud.allowRemoteToolApproval` is false) denies whatever would otherwise prompt.
 
 For a run relayed from Mux Cloud while `cloud.allowRemoteToolApproval` is false, prompting tools are denied as if
 interactive approvals were off, and `autoApproveTools` is ignored.

@@ -423,5 +423,12 @@
   "Yes": "[Ẏḗş ~]",
   "No": "[Ƞǿ ~]",
   "Other...": "[Ǿŧħḗř... ~~~]",
-  "Type your answer": "[Ŧẏƥḗ ẏǿŭř ȧƞşẇḗř ~~~~~~]"
+  "Type your answer": "[Ŧẏƥḗ ẏǿŭř ȧƞşẇḗř ~~~~~~]",
+  "Always allow {0}": "[Ȧŀẇȧẏş ȧŀŀǿẇ {0} ~~~~~~]",
+  "Approval rules": "[Ȧƥƥřǿṽȧŀ řŭŀḗş ~~~~~]",
+  "No approval rules": "[Ƞǿ ȧƥƥřǿṽȧŀ řŭŀḗş ~~~~~~]",
+  "Edit in the dashboard": "[Ḗḓīŧ īƞ ŧħḗ ḓȧşħƀǿȧřḓ ~~~~~~~]",
+  "project": "[ƥřǿĵḗƈŧ ~~]",
+  "project, skipped until the project is trusted": "[ƥřǿĵḗƈŧ, şķīƥƥḗḓ ŭƞŧīŀ ŧħḗ ƥřǿĵḗƈŧ īş ŧřŭşŧḗḓ ~~~~~~~~~~~~~~~~]",
+  "Asked by approval rule {0}": "[Ȧşķḗḓ ƀẏ ȧƥƥřǿṽȧŀ řŭŀḗ {0} ~~~~~~~~~]"
 }

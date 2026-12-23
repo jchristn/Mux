@@ -979,7 +979,7 @@ namespace Mux.Core.Jobs
             {
                 ConversationHistory = job.ConversationHistory,
                 SystemPrompt = templateOptions.SystemPrompt,
-                ApprovalPolicy = job.ApprovalPolicy,
+                ApprovalPolicy = job.ApprovalPolicy, ApprovalRules = templateOptions.ApprovalRules, ApprovalRulePersister = templateOptions.ApprovalRulePersister,
                 WorkingDirectory = templateOptions.WorkingDirectory,
                 MaxIterations = templateOptions.MaxIterations,
                 Verbose = templateOptions.Verbose,

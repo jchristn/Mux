@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyFrame, endRun, fromTranscript, historyFromItems, initialState, type ChatState } from './chatModel';
+import { applyFrame, endRun, fromTranscript, historyFromItems, initialState, verdictFor, type ChatState } from './chatModel';
 import type { StreamFrame } from './streamFrame';
 
 const run = (frames: StreamFrame[], start: ChatState = initialState) =>
@@ -59,6 +59,20 @@ describe('applyFrame', () => {
       { eventType: 'tool_call_completed', toolCallId: 'c1', result: { success: false, content: 'denied' } },
     ]);
     expect(state.items[0]).toMatchObject({ kind: 'tool', status: 'failed', args: { command: 'ls' } });
+  });
+
+  it('keeps the suggested pattern of an approval and sends it with an always-pattern answer', () => {
+    const state = run([
+      { eventType: 'run_accepted', runId: 'r1', sessionId: 's1' },
+      { eventType: 'approval_requested', runId: 'r1', toolCallId: 'c1', toolName: 'run_process', arguments: '{}', suggestedPattern: 'dotnet test *', matchedRule: '#1 ask run_process (user)' },
+      { eventType: 'approval_requested', runId: 'r1', toolCallId: 'c2', toolName: 'github.x', arguments: '{}', suggestedPattern: null },
+    ]);
+    expect(state.items[0]).toMatchObject({ suggestedPattern: 'dotnet test *', matchedRule: '#1 ask run_process (user)' });
+    expect(state.items[1]).toMatchObject({ suggestedPattern: null, matchedRule: null });
+    expect(verdictFor('always-pattern', 'dotnet test *')).toBe('always-pattern:dotnet test *');
+    expect(verdictFor('always-pattern', null)).toBe('always-pattern');
+    expect(verdictFor('always-tool', 'x')).toBe('always-tool');
+    expect(verdictFor('y', 'x')).toBe('y');
   });
 
   it('adds approvals, questions, and plans, and closes pending ones when the run ends', () => {

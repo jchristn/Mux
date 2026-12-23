@@ -421,8 +421,7 @@ namespace Mux.Server.Runs
 
         private static string NormalizeDecision(string? decision)
         {
-            string verdict = (decision ?? "n").Trim().ToLowerInvariant();
-            return verdict == "y" || verdict == "always" ? verdict : "n";
+            return Mux.Core.Approvals.ApprovalResponseParser.NormalizeRemote(decision);
         }
 
         private string ConnectedFrame()

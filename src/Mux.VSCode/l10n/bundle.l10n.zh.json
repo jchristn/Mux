@@ -423,5 +423,12 @@
   "Yes": "是",
   "No": "否",
   "Other...": "其他...",
-  "Type your answer": "输入你的回答"
+  "Type your answer": "输入你的回答",
+  "Always allow {0}": "始终允许 {0}",
+  "Approval rules": "审批规则",
+  "No approval rules": "没有审批规则",
+  "Edit in the dashboard": "在仪表板中编辑",
+  "project": "项目",
+  "project, skipped until the project is trusted": "项目，在项目受信任前跳过",
+  "Asked by approval rule {0}": "由审批规则 {0} 要求确认"
 }

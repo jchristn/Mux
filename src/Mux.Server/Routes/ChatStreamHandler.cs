@@ -243,7 +243,7 @@ namespace Mux.Server.Routes
                     InteractiveApprovalPrompt = _Policy.AllowsInteractiveApproval(RelayContext.IsRelayed(ctx))
                         ? (request.AutoApproveTools
                             ? (toolCall, seconds, token) => Task.FromResult("y")
-                            : (toolCall, seconds, token) => BrowserInteractionBroker.RequestApprovalAsync(ctx, runHandle, toolCall, seconds, token))
+                            : (toolCall, seconds, token) => BrowserInteractionBroker.RequestApprovalAsync(ctx, runHandle, toolCall, seconds, token, Mux.Core.Approvals.Rules.ApprovalRuleLoader.DescribeMatch(settings, runDirectory, toolCall?.Name, toolCall?.Arguments)))
                         : null,
                     // ask_user questions go to a client that opted in (AskUser) over this stream and to run subscribers;
                     // the run waits for an answer, a skip, or the timeout. Other clients keep the no-user answer.

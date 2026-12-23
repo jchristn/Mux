@@ -150,6 +150,18 @@ export type ChatStats = sdk.ChatStats;
 /** The models an endpoint's backend advertises, from `GET /v3.0/api/endpoints/{id}/models`. */
 export type EndpointModels = sdk.EndpointModelsDto;
 
+/** One approval rule (`GET /v3.0/api/settings/approval-rules`). */
+export type ApprovalRule = sdk.ApprovalRuleDto;
+
+/** The user's and the project's approval rules. */
+export type ApprovalRules = sdk.ApprovalRulesDto;
+
+/**
+ * An answer to an approval prompt: `y`, `always` (the rest of the run), `always-tool` or `always-pattern[:<glob>]`
+ * (approve and save an allow rule on the machine), or `n`.
+ */
+export type ApprovalDecision = 'y' | 'always' | 'always-tool' | 'always-pattern' | `always-pattern:${string}` | 'n';
+
 /** A tool row the chat view renders, from `tool_call_proposed` (running) or `tool_call_completed` (ok or fail). */
 export interface ChatToolEvent {
     /** The tool call id. */
@@ -181,4 +193,10 @@ export interface ChatApprovalRequest {
 
     /** The tool arguments as text. */
     arguments: string;
+
+    /** The approval-rule pattern "always allow this pattern" saves; absent when the tool has none (MCP tools). */
+    suggestedPattern?: string;
+
+    /** The approval rule that asked for this prompt, for example `#2 ask read_file ".env*" (user)`; absent when none did. */
+    matchedRule?: string;
 }

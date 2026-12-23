@@ -70,5 +70,6 @@
   "vscode.manifest.cmd.manage.importModels": "मॉडल आयात करें…",
   "vscode.manifest.config.colorPalette": "mux वेबव्यू (चैट, उपयोग, फ़ॉर्म) के रंग। `editor` आपकी VS Code थीम का पालन करता है; `mux` किसी भी mux सतह (टर्मिनल, डेस्कटॉप ऐप, वेब डैशबोर्ड) पर चुने गए पैलेट का उपयोग करता है, जो settings.json से साझा होता है।",
   "vscode.manifest.config.colorPalette.editor": "VS Code रंग थीम का पालन करें।",
-  "vscode.manifest.config.colorPalette.mux": "साझा mux रंग पैलेट का उपयोग करें।"
+  "vscode.manifest.config.colorPalette.mux": "साझा mux रंग पैलेट का उपयोग करें।",
+  "vscode.manifest.cmd.openApprovalRules": "डैशबोर्ड में स्वीकृति नियम संपादित करें"
 }

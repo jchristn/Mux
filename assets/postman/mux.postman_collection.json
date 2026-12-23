@@ -1363,7 +1363,7 @@
                 "{{toolCallId}}"
               ]
             },
-            "description": "Decide a tool-approval prompt. Resolves an `approval_requested` event raised during an interactive run. `decision` is `y` (approve once), `always` (approve and remember), or `n` (deny). A request relayed through Mux Cloud while `cloud.allowRemoteToolApproval` is false is refused with 403 and the denial fields `reason: remote_tool_approval_disabled` and `requiredPermission: cloud.allowRemoteToolApproval`.\n\nOperation id: `decideRunApproval`. Status codes: 200, 400, 401, 403, 404. Reference: docs/REST_API.md, `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}`.",
+            "description": "Decide a tool-approval prompt. Resolves an `approval_requested` event raised during an interactive run. `decision` is `y` (approve once), `always` (approve for the rest of the run), `always-tool` or `always-pattern[:<glob>]` (approve and save an allow rule to settings.json), or `n` (deny); anything else denies. A request relayed through Mux Cloud while `cloud.allowRemoteToolApproval` is false is refused with 403 and the denial fields `reason: remote_tool_approval_disabled` and `requiredPermission: cloud.allowRemoteToolApproval`.\n\nOperation id: `decideRunApproval`. Status codes: 200, 400, 401, 403, 404. Reference: docs/REST_API.md, `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}`.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"decision\": \"y\"\n}",
@@ -5638,6 +5638,68 @@
               "body": "{\n  \"fields\": [\n    {\n      \"path\": \"defaultApprovalPolicy\",\n      \"section\": \"general\",\n      \"type\": \"enum\",\n      \"applyMode\": \"live\",\n      \"restartRequired\": false,\n      \"pendingRestart\": false,\n      \"secret\": false,\n      \"value\": \"ask\",\n      \"default\": \"ask\",\n      \"allowedValues\": [\n        \"ask\",\n        \"auto_approve\"\n      ],\n      \"format\": \"any\",\n      \"envOverridden\": false,\n      \"description\": \"Default tool approval policy for new runs.\"\n    },\n    {\n      \"path\": \"toolAutoApproveSeconds\",\n      \"section\": \"general\",\n      \"type\": \"integer\",\n      \"applyMode\": \"live\",\n      \"restartRequired\": false,\n      \"pendingRestart\": false,\n      \"secret\": false,\n      \"value\": 0,\n      \"default\": 0,\n      \"minimum\": 0,\n      \"maximum\": 3600,\n      \"format\": \"any\",\n      \"envOverridden\": false,\n      \"description\": \"Countdown a client may show before approving a prompting tool; 0 turns it off.\"\n    }\n  ],\n  \"restartAvailable\": true,\n  \"pendingRestart\": []\n}"
             }
           ]
+        },
+        {
+          "name": "Read approval rules",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v3.0/api/settings/approval-rules?workingDirectory={{workingDirectory}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3.0",
+                "api",
+                "settings",
+                "approval-rules"
+              ],
+              "query": [
+                {
+                  "key": "workingDirectory",
+                  "value": "{{workingDirectory}}"
+                }
+              ]
+            },
+            "description": "Read approval rules. The user's approval rules (`approvalRules` in settings.json) in order, plus the rules of the project containing `workingDirectory` (`.mux/settings.json`, read-only here). The last match wins and a hard deny always wins; project allow rules apply only when the project is trusted.\n\nOperation id: `getApprovalRules`. Status codes: 200, 400, 401. Reference: docs/REST_API.md, `GET /v3.0/api/settings/approval-rules`."
+          },
+          "response": []
+        },
+        {
+          "name": "Replace approval rules",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v3.0/api/settings/approval-rules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3.0",
+                "api",
+                "settings",
+                "approval-rules"
+              ]
+            },
+            "description": "Replace approval rules. Replaces the user's approval rules with `rules`, in order. Every rule is validated first and nothing is written when any is invalid. An empty list removes every rule.\n\nOperation id: `putApprovalRules`. Status codes: 200, 400, 401, 500. Reference: docs/REST_API.md, `PUT /v3.0/api/settings/approval-rules`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rules\": [\n    {\n      \"tool\": \"run_process\",\n      \"pattern\": \"dotnet test *\",\n      \"action\": \"allow\"\n    },\n    {\n      \"tool\": \"run_process\",\n      \"pattern\": \"git push*\",\n      \"action\": \"deny\",\n      \"description\": \"push from a terminal\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
         },
         {
           "name": "Restart the server",

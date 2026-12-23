@@ -61,6 +61,7 @@ namespace Mux.Core.Models
         private ObservabilitySettings _Observability = new ObservabilitySettings();
         private VerifySettings _Verify = new VerifySettings();
         private CloudSettings _Cloud = new CloudSettings();
+        private List<Mux.Core.Approvals.Rules.ApprovalRule> _ApprovalRules = new List<Mux.Core.Approvals.Rules.ApprovalRule>();
 
         #endregion
 
@@ -671,6 +672,18 @@ namespace Mux.Core.Models
         {
             get => _Cloud;
             set => _Cloud = value ?? new CloudSettings();
+        }
+
+        /// <summary>
+        /// The user's approval rules, in order: each matches tool calls by tool name and an optional subject pattern and
+        /// allows, asks, or denies them. The last match wins and a hard deny always wins. Project rules from
+        /// <c>.mux/settings.json</c> are evaluated after these. Never null; empty by default. See <c>docs/CONFIG.md</c>.
+        /// </summary>
+        [JsonPropertyName("approvalRules"), JsonConverter(typeof(Mux.Core.Approvals.Rules.ApprovalRuleListConverter))]
+        public List<Mux.Core.Approvals.Rules.ApprovalRule> ApprovalRules
+        {
+            get => _ApprovalRules;
+            set => _ApprovalRules = value ?? new List<Mux.Core.Approvals.Rules.ApprovalRule>();
         }
 
         #endregion

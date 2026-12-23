@@ -132,7 +132,7 @@ also reachable by key and the menu (one catalog, three surfaces):
 `/endpoint` (`/model`), `/effort` (`/reasoning`), `/settings` (`/config`, `/preferences`, `/prefs`),
 `/help` (`/?`), `/clear`, `/sidebar`, `/save`, `/export` (`/share`), `/undo`, `/redo`, `/sessions`, `/rename` (`/title`),
 `/label` (`/labels`), `/tag` (`/tags`), `/tasks`, `/usage` (`/stats`, `/spend`), `/theme`, `/mouse`,
-`/menu`, `/quit` (`/exit`), `/trust`, `/loop`, `/loops`, `/processes` (`/ps`), `/memory`, `/plan`. Any custom commands from `hooks.json` also appear here as `/<name>`.
+`/menu`, `/quit` (`/exit`), `/trust`, `/permissions` (`/approval-rules`), `/loop`, `/loops`, `/processes` (`/ps`), `/memory`, `/plan`. Any custom commands from `hooks.json` also appear here as `/<name>`.
 Anything else that names an enabled skill runs that skill: `/code-review main` submits the skill's
 instructions with `main` as its arguments (see [Skills](#skills)). Built-in commands win, then custom
 commands, then skills.
@@ -225,8 +225,30 @@ finishes, like a chat client. The sidebar shows the current status and how many 
 ### Tool approval
 
 Under the default policy, read-only tools run automatically and mutating tools prompt with an approval
-modal (Approve once / Deny / Always this session). Use `--yolo` (or `--approval-policy auto`) to
-auto-approve, or `--approval-policy deny` to block all tools.
+modal (Approve once / Deny / Always this session / Always allow this tool / Always allow a suggested pattern such as
+`dotnet test *`). The last two save an approval rule to `settings.json`, so later calls are approved with no prompt,
+in every surface. Use `--yolo` (or `--approval-policy auto`) to auto-approve, or `--approval-policy deny` to block
+all tools.
+
+### Approval rules (`/permissions`)
+
+Approval rules decide tool calls by tool and pattern before any prompt (see `docs/CONFIG.md`, Approval rules). The
+last matching rule wins; a hard deny always wins.
+
+```
+/permissions                                  list user rules, project rules, and warnings
+/permissions add allow run_process dotnet test *
+/permissions add deny run_process git push*
+/permissions add hard-deny run_process rm -rf *
+/permissions add ask read_file .env*
+/permissions move 3 1                         move rule 3 to position 1
+/permissions remove 2
+/permissions test run_process git push origin main
+```
+
+`test` shows the subject the call is matched on and the rule that decides it. Project rules from
+`.mux/settings.json` are listed read-only; their allow rules apply only after `/trust all`. The desktop app has the
+same `/permissions` command, which opens its **Permissions** window.
 
 ### Sessions
 
@@ -833,6 +855,10 @@ Notes:
 - interactive mode typically uses ask semantics
 - interactive mode also honors endpoint-scoped `autoApproveTools` unless CLI approval flags override it
 - `mux print` and `mux probe` reject `--approval-policy ask`, except `mux print` with `--permission-prompt-tool` (below)
+- approval rules apply in every mode: under `deny` (the `mux print` default), a matching allow rule is the only way a
+  call runs, so a rule list such as `{"tool": "run_process", "pattern": "dotnet test *", "action": "allow"}` gives a
+  headless run a safe list; under `--yolo` only hard deny rules apply. A call refused by a rule fails with
+  `tool_call_denied` and a message naming the rule (`denied by approval rule #2 ...`)
 
 ### Permission prompt tool (`--permission-prompt-tool`)
 

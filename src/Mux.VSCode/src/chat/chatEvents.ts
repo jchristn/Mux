@@ -4,7 +4,7 @@
  */
 
 import type { ChatStreamEvent } from '@mux/sdk/rest';
-import { ChatApprovalRequest, ChatToolEvent } from '../api/types';
+import { ApprovalDecision, ChatApprovalRequest, ChatToolEvent } from '../api/types';
 
 /** The tool row for `tool_call_proposed` (running) or `tool_call_completed` (ok or fail). */
 export function toolRow(event: ChatStreamEvent): ChatToolEvent {
@@ -28,7 +28,21 @@ export function approvalRequest(event: ChatStreamEvent): ChatApprovalRequest {
         name: asText(p.toolName),
         arguments: typeof args === 'string' ? args : args === undefined || args === null ? '' : JSON.stringify(args),
         toolAutoApproveSeconds: count(p.toolAutoApproveSeconds),
+        ...(typeof p.suggestedPattern === 'string' && p.suggestedPattern ? { suggestedPattern: p.suggestedPattern } : {}),
+        ...(typeof p.matchedRule === 'string' && p.matchedRule ? { matchedRule: p.matchedRule } : {}),
     };
+}
+
+/**
+ * Whether a webview message carries a decision the server understands. The webview is untrusted input: anything
+ * else is answered as a denial.
+ *
+ * @param value The decision the webview sent.
+ * @returns True for `y`, `always`, `always-tool`, `always-pattern`, `always-pattern:<glob>`, or `n`.
+ */
+export function isApprovalDecision(value: unknown): value is ApprovalDecision {
+    if (typeof value !== 'string') return false;
+    return value === 'y' || value === 'always' || value === 'always-tool' || value === 'n' || value === 'always-pattern' || (value.startsWith('always-pattern:') && value.length > 'always-pattern:'.length);
 }
 
 /** A string field, or empty when absent or not a string. */

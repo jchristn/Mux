@@ -227,9 +227,17 @@
             args.textContent = req.arguments;
             e.appendChild(args);
         }
+        if (req.matchedRule) {
+            e.appendChild(withText(el('div', 'approval-rule'), t('approval.askedBy').replace('{0}', req.matchedRule)));
+        }
         const row = el('div', 'approval-actions');
         row.appendChild(button(t('approval.approve'), 'primary', () => decide(req, 'y', e)));
         row.appendChild(button(t('approval.always'), 'secondary', () => decide(req, 'always', e)));
+        row.appendChild(button(t('approval.alwaysAllow').replace('{0}', req.name), 'secondary', () => decide(req, 'always-tool', e)));
+        if (req.suggestedPattern) {
+            const shown = req.suggestedPattern.length > 40 ? req.suggestedPattern.slice(0, 39) + '...' : req.suggestedPattern;
+            row.appendChild(button(t('approval.alwaysAllow').replace('{0}', shown), 'secondary', () => decide(req, 'always-pattern:' + req.suggestedPattern, e)));
+        }
         row.appendChild(button(t('approval.deny'), 'secondary', () => decide(req, 'n', e)));
         e.appendChild(row);
         transcript.appendChild(e);

@@ -67,6 +67,45 @@ namespace Mux.Core.Approvals
         /// </summary>
         public ToolMutationKind MutationKind { get; set; } = ToolMutationKind.Mutating;
 
+        /// <summary>
+        /// The canonical subject approval rules matched for this call (the command line, relative path, host, and so
+        /// on). Set by the router before any prompt; empty until then. Never null.
+        /// </summary>
+        public string Subject { get; set; } = string.Empty;
+
+        /// <summary>
+        /// The pattern a prompt offers for "always allow this pattern", or null when the tool has none. Set by the
+        /// router before any prompt.
+        /// </summary>
+        public string? SuggestedPattern { get; set; }
+
+        /// <summary>
+        /// The pattern the user chose for <see cref="ApprovalDecision.AlwaysPatternSaved"/>, or null to use
+        /// <see cref="SuggestedPattern"/>. Set by the prompt's answer.
+        /// </summary>
+        public string? ChosenPattern { get; set; }
+
+        /// <summary>
+        /// The approval rule that decided or forced a prompt for this call, as text (for example
+        /// <c>#2 allow run_process "dotnet test *" (user)</c>), or null when no rule matched. Set by the router.
+        /// </summary>
+        public string? MatchedRule { get; set; }
+
+        /// <summary>
+        /// Why a deny rule refused the call, or null when no rule refused it. Set by the router.
+        /// </summary>
+        public string? RuleDenyMessage { get; set; }
+
+        /// <summary>
+        /// The rule saved by an "always allow" answer, as text, or null when none was saved. Set by the router.
+        /// </summary>
+        public string? SavedRule { get; set; }
+
+        /// <summary>
+        /// Why saving an "always allow" rule failed, or null. The call is still approved. Set by the router.
+        /// </summary>
+        public string? SaveError { get; set; }
+
         #endregion
     }
 }

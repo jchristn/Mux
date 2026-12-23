@@ -423,5 +423,12 @@
   "vscode.yes": "Sim",
   "vscode.no": "Não",
   "vscode.otherAnswer": "Outra...",
-  "vscode.typeYourAnswer": "Digite sua resposta"
+  "vscode.typeYourAnswer": "Digite sua resposta",
+  "vscode.alwaysAllow": "Permitir sempre {0}",
+  "vscode.approvalRules": "Regras de aprovação",
+  "vscode.approvalRulesNone": "Nenhuma regra de aprovação",
+  "vscode.approvalRulesEdit": "Editar no painel",
+  "vscode.approvalRuleProject": "projeto",
+  "vscode.approvalRuleSkipped": "projeto, ignorada até o projeto ser confiável",
+  "vscode.approvalAskedBy": "Pedido pela regra de aprovação {0}"
 }

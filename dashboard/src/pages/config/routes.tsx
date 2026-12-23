@@ -6,6 +6,7 @@ const PromptsPage = lazy(() => import('./PromptsPage').then((m) => ({ default: m
 const SubagentsPage = lazy(() => import('./SubagentsPage').then((m) => ({ default: m.SubagentsPage })));
 const HooksPage = lazy(() => import('./HooksPage').then((m) => ({ default: m.HooksPage })));
 const CommandsPage = lazy(() => import('./CommandsPage').then((m) => ({ default: m.CommandsPage })));
+const ApprovalRulesPage = lazy(() => import('./ApprovalRulesPage').then((m) => ({ default: m.ApprovalRulesPage })));
 const KeybindingsPage = lazy(() => import('./KeybindingsPage').then((m) => ({ default: m.KeybindingsPage })));
 
 /** The Configure page group's routes; pages load lazily, one chunk each. */
@@ -16,4 +17,5 @@ export const ROUTES: RouteObject[] = [
   { path: '/hooks', element: <HooksPage /> },
   { path: '/commands', element: <CommandsPage /> },
   { path: '/keybindings', element: <KeybindingsPage /> },
+  { path: '/approval-rules', element: <ApprovalRulesPage /> },
 ];

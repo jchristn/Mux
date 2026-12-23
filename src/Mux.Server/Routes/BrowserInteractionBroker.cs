@@ -30,9 +30,10 @@ namespace Mux.Server.Routes
         /// <param name="toolCall">The proposed tool call; a call without an id is denied.</param>
         /// <param name="seconds">The client-side auto-approve countdown, in seconds, shown with the prompt.</param>
         /// <param name="cancellationToken">Cancels the wait.</param>
+        /// <param name="matchedRule">The approval rule that asked for this prompt, shown with it; null when none did.</param>
         /// <returns><c>y</c> or <c>always</c> to approve, <c>n</c> to deny (also on send failure, cancellation, or
         /// disconnect).</returns>
-        internal static async Task<string> RequestApprovalAsync(HttpContextBase ctx, RunHandle handle, ToolCall toolCall, int seconds, CancellationToken cancellationToken)
+        internal static async Task<string> RequestApprovalAsync(HttpContextBase ctx, RunHandle handle, ToolCall toolCall, int seconds, CancellationToken cancellationToken, string? matchedRule = null)
         {
             string toolCallId = toolCall?.Id ?? string.Empty;
             if (string.IsNullOrEmpty(toolCallId))
@@ -40,11 +41,11 @@ namespace Mux.Server.Routes
                 return "n";
             }
 
-            TaskCompletionSource<string> source = handle.RegisterApproval(toolCallId, toolCall?.Name ?? string.Empty, toolCall?.Arguments ?? string.Empty, seconds);
+            TaskCompletionSource<string> source = handle.RegisterApproval(toolCallId, toolCall?.Name ?? string.Empty, toolCall?.Arguments ?? string.Empty, seconds, matchedRule);
 
             try
             {
-                await ctx.Response.SendEvent(ChatEventMapper.ToApprovalEvent(handle, toolCallId, toolCall?.Name ?? string.Empty, toolCall?.Arguments ?? string.Empty, seconds), false, ctx.Token).ConfigureAwait(false);
+                await ctx.Response.SendEvent(ChatEventMapper.ToApprovalEvent(handle, toolCallId, toolCall?.Name ?? string.Empty, toolCall?.Arguments ?? string.Empty, seconds, matchedRule), false, ctx.Token).ConfigureAwait(false);
             }
             catch (Exception)
             {

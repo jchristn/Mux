@@ -117,8 +117,7 @@ namespace Mux.Server.Routes
             }
 
             ChatApproveRequest decision = Api.ReadJson<ChatApproveRequest>(ctx);
-            string verdict = (decision.Decision ?? "n").Trim().ToLowerInvariant();
-            if (verdict != "y" && verdict != "always") verdict = "n";
+            string verdict = Mux.Core.Approvals.ApprovalResponseParser.NormalizeRemote(decision.Decision);
             if (!_Runs.TryGet(runId, out RunHandle? handle) || handle == null || !handle.ResolveApproval(toolCallId, verdict))
             {
                 throw new ResourceNotFoundException("No pending approval for tool call '" + toolCallId + "' on run '" + runId + "'.");

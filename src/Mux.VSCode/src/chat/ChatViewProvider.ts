@@ -5,10 +5,10 @@ import { PALETTE_UPDATE_SCRIPT, paletteStyleTag } from '../theme/palette';
 import { PaletteService } from '../theme/PaletteService';
 import type { AskUserEvent, TurnCompletedEvent } from '@mux/sdk/rest';
 import { ApiClient } from '../api/ApiClient';
-import { HistoryMessage } from '../api/types';
+import { ApprovalDecision, HistoryMessage } from '../api/types';
 import { promptAskUser } from './askUser';
 import { askUserStrings, vscodeAskUserUi } from './askUserUi';
-import { approvalRequest, asText, toolRow, verifyNotice } from './chatEvents';
+import { approvalRequest, asText, isApprovalDecision, toolRow, verifyNotice } from './chatEvents';
 import { verifyText } from './verifyText';
 import { TypedTurn, historyFromMessages, prepareRetry } from './retryTurn';
 import { LargeFileMode, readSettings } from '../config/settings';
@@ -25,7 +25,7 @@ type InboundMessage =
     | { type: 'send'; text: string }
     | { type: 'stop' }
     | { type: 'retry' }
-    | { type: 'approve'; runId: string; toolCallId: string; decision: 'y' | 'always' | 'n' };
+    | { type: 'approve'; runId: string; toolCallId: string; decision: string };
 
 const CHAT_SLASH_COMMANDS = ["?", "help", "clear", "new", "endpoints", "endpoint", "models", "model", "usage", "settings", "about", "reconnect", "cwd", "retry"];
 
@@ -369,7 +369,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
                 this.stopMirror();
                 break;
             case 'approve':
-                await this.answerApproval(message.runId, message.toolCallId, message.decision);
+                await this.answerApproval(message.runId, message.toolCallId, isApprovalDecision(message.decision) ? message.decision : 'n');
                 break;
             case 'retry':
                 await this.retryLastTurn('');
@@ -474,7 +474,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
         }
     }
 
-    private async answerApproval(runId: string, toolCallId: string, decision: 'y' | 'always' | 'n'): Promise<void> {
+    private async answerApproval(runId: string, toolCallId: string, decision: ApprovalDecision): Promise<void> {
         try {
             const client = this.client ?? (await this.lifecycle.getClient(new vscode.CancellationTokenSource().token));
             await client.approve(runId, toolCallId, decision);
@@ -775,6 +775,8 @@ ${paletteStyleTag(nonce, PaletteService.css)}
             'approval.approve': vscode.l10n.t('Approve'),
             'approval.always': vscode.l10n.t('Approve for session'),
             'approval.deny': vscode.l10n.t('Deny'),
+            'approval.alwaysAllow': vscode.l10n.t('Always allow {0}'),
+            'approval.askedBy': vscode.l10n.t('Asked by approval rule {0}'),
             'thinking.label': vscode.l10n.t('Thinking'),
             'stopped': vscode.l10n.t('(stopped)'),
             'role.you': vscode.l10n.t('You'),

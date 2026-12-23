@@ -57,6 +57,8 @@ namespace Mux.Core.Agent
         private string _JobId = "primary";
         private Action<bool>? _OnWriteLeaseWaitChanged = null;
         private List<string>? _AutoSafeApprovalAllowlist = null;
+        private Mux.Core.Approvals.Rules.ApprovalRuleSet? _ApprovalRules = null;
+        private Mux.Core.Approvals.Rules.IApprovalRulePersister? _ApprovalRulePersister = null;
         private TaskPlan? _TaskPlan = null;
         private int? _MaxTokenBudget = null;
         private SandboxPostureEnum _SandboxPosture = SandboxPostureEnum.None;
@@ -474,6 +476,28 @@ namespace Mux.Core.Agent
         {
             get => _AutoSafeApprovalAllowlist;
             set => _AutoSafeApprovalAllowlist = value;
+        }
+
+        /// <summary>
+        /// The approval rules for the run. Null (the default) builds them from <see cref="MuxSettings"/>
+        /// (<c>approvalRules</c>) and the project's <c>.mux/settings.json</c> under <see cref="WorkingDirectory"/>, and
+        /// saves "always allow" answers to the user's settings. When set, these rules are used as given and answers are
+        /// saved only through <see cref="ApprovalRulePersister"/>.
+        /// </summary>
+        public Mux.Core.Approvals.Rules.ApprovalRuleSet? ApprovalRules
+        {
+            get => _ApprovalRules;
+            set => _ApprovalRules = value;
+        }
+
+        /// <summary>
+        /// Saves rules granted by "always allow" answers when <see cref="ApprovalRules"/> is set. Null (the default)
+        /// keeps such rules for the run only. Ignored when <see cref="ApprovalRules"/> is null.
+        /// </summary>
+        public Mux.Core.Approvals.Rules.IApprovalRulePersister? ApprovalRulePersister
+        {
+            get => _ApprovalRulePersister;
+            set => _ApprovalRulePersister = value;
         }
 
         /// <summary>

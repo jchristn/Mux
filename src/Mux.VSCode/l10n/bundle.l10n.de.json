@@ -423,5 +423,12 @@
   "Yes": "Ja",
   "No": "Nein",
   "Other...": "Andere...",
-  "Type your answer": "Antwort eingeben"
+  "Type your answer": "Antwort eingeben",
+  "Always allow {0}": "{0} immer erlauben",
+  "Approval rules": "Freigaberegeln",
+  "No approval rules": "Keine Freigaberegeln",
+  "Edit in the dashboard": "Im Dashboard bearbeiten",
+  "project": "Projekt",
+  "project, skipped until the project is trusted": "Projekt, übersprungen bis das Projekt vertrauenswürdig ist",
+  "Asked by approval rule {0}": "Angefragt durch Freigaberegel {0}"
 }

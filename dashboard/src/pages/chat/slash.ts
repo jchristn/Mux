@@ -43,6 +43,8 @@ export const BUILTIN_VIEWS: Record<string, string> = {
   keys: '/keybindings',
   keybindings: '/keybindings',
   shortcuts: '/keybindings',
+  permissions: '/approval-rules',
+  'approval-rules': '/approval-rules',
   sessions: '/sessions',
   settings: '/settings',
 };

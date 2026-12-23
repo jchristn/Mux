@@ -59,6 +59,7 @@ export const core = {
     hooks: 'フック',
     commands: 'コマンド',
     keybindings: 'キーバインド',
+    approvalRules: '承認ルール',
     skills: 'スキル',
     memory: 'メモリ',
     worktrees: 'ワークツリー',

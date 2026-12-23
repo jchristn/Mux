@@ -423,5 +423,12 @@
   "vscode.yes": "हाँ",
   "vscode.no": "नहीं",
   "vscode.otherAnswer": "अन्य...",
-  "vscode.typeYourAnswer": "अपना उत्तर लिखें"
+  "vscode.typeYourAnswer": "अपना उत्तर लिखें",
+  "vscode.alwaysAllow": "{0} को हमेशा अनुमति दें",
+  "vscode.approvalRules": "स्वीकृति नियम",
+  "vscode.approvalRulesNone": "कोई स्वीकृति नियम नहीं",
+  "vscode.approvalRulesEdit": "डैशबोर्ड में संपादित करें",
+  "vscode.approvalRuleProject": "प्रोजेक्ट",
+  "vscode.approvalRuleSkipped": "प्रोजेक्ट, प्रोजेक्ट के विश्वसनीय होने तक छोड़ा गया",
+  "vscode.approvalAskedBy": "स्वीकृति नियम {0} द्वारा पूछा गया"
 }

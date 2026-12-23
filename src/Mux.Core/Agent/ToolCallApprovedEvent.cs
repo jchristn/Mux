@@ -37,6 +37,22 @@ namespace Mux.Core.Agent
             set => _ToolCallId = value ?? throw new ArgumentNullException(nameof(ToolCallId));
         }
 
+        /// <summary>
+        /// The approval rule that approved the call or forced its prompt, as text (for example
+        /// <c>#2 allow run_process "dotnet test *" (user)</c>), or null when no rule matched.
+        /// </summary>
+        public string? MatchedRule { get; set; }
+
+        /// <summary>
+        /// The allow rule saved by an "always allow this tool" or "always allow this pattern" answer, as text, or null.
+        /// </summary>
+        public string? SavedRule { get; set; }
+
+        /// <summary>
+        /// Why saving that rule failed, or null. The call was approved regardless.
+        /// </summary>
+        public string? SaveError { get; set; }
+
         #endregion
     }
 }

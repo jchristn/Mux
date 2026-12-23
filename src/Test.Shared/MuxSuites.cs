@@ -48,6 +48,11 @@ namespace Test.Shared
                     // Mux.Core / Agent unit suites (ported from Test.Xunit/Agent).
                     ContextWindowManagerSuite.Create(),
                     ApprovalRoutingSuite.Create(),
+                    ApprovalRulesSuite.Create(),
+                    ApprovalRulesRouterSuite.Create(),
+                    ApprovalRulesStorageSuite.Create(),
+                    ApprovalRulesRestSuite.Create(),
+                    ApprovalRulesTuiSuite.Create(),
                     ApprovalCountdownSuite.Create(),
                     PermissionPromptSuite.Create(),
                     ConversationCompactionPlannerSuite.Create(),

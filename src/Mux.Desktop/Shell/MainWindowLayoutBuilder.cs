@@ -130,6 +130,7 @@ namespace Mux.Desktop.Shell
                 manageGroup.Children.Add(ManageDrawerItem("🧰", _Shell.L("sidebar.plugins"), _Shell.L("main.nav.plugins.tip"), _Shell.WindowLauncher.OpenPluginsWindow));
                 manageGroup.Children.Add(ManageDrawerItem("🌐", _Shell.L("sidebar.localServer"), _Shell.L("main.nav.localServer.tip"), _Shell.WindowLauncher.OpenLocalServerWindow));
                 manageGroup.Children.Add(ManageDrawerItem("☁", _Shell.L("sidebar.muxCloud"), _Shell.L("main.nav.muxCloud.tip"), _Shell.WindowLauncher.OpenMuxCloudWindow));
+                manageGroup.Children.Add(ManageDrawerItem("🛡", _Shell.L("sidebar.permissions"), _Shell.L("main.nav.permissions.tip"), _Shell.WindowLauncher.OpenApprovalRulesWindow));
                 manageGroup.Children.Add(ManageDrawerItem("⌨", _Shell.L(StringKeys.NavKeybindings), _Shell.L("main.nav.keybindings.tip"), _Shell.WindowLauncher.OpenKeybindingsWindow));
                 bottom.Children.Add(HighlightBlock(manageGroup));
             }
