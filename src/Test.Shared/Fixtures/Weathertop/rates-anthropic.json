@@ -1,0 +1,1150 @@
+{
+ "as_of": "2026-12-23",
+ "rates": [
+  {
+   "provider": "anthropic",
+   "model": "claude-fable-5-2",
+   "model_name": "Claude Fable 5.2",
+   "requested": null,
+   "as_of": "2026-12-23",
+   "deprecated": false,
+   "retires_on": null,
+   "context_window": null,
+   "source": "anthropic-docs",
+   "source_url": "https://platform.claude.com/docs/en/about-claude/pricing.md",
+   "notes": [
+    "Cache hits and refreshes on Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, and Claude Mythos 5.1 are priced at 0.025x the base input price.",
+    "Retirement not sooner than November 9, 2027"
+   ],
+   "price_comments": null,
+   "version": {
+    "effective_from": null,
+    "effective_to": null,
+    "status": "current",
+    "basis": "unknown",
+    "source": "anthropic-docs",
+    "prices": [
+     {
+      "dimension": "cache_read_tokens",
+      "price_key": "cache_read_mtok",
+      "unit": "tokens",
+      "per": 1000000,
+      "price": "0.20",
+      "tiers": []
+     },
+     {
+      "dimension": "cache_write_1h_tokens",
+      "price_key": "cache_write_1h_mtok",
+      "unit": "tokens",
+      "per": 1000000,
+      "price": "16",
+      "tiers": []
+     },
+     {
+      "dimension": "cache_write_tokens",
+      "price_key": "cache_write_mtok",
+      "unit": "tokens",
+      "per": 1000000,
+      "price": "10",
+      "tiers": []
+     },
+     {
+      "dimension": "input_tokens",
+      "price_key": "input_mtok",
+      "unit": "tokens",
+      "per": 1000000,
+      "price": "8",
+      "tiers": []
+     },
+     {
+      "dimension": "output_tokens",
+      "price_key": "output_mtok",
+      "unit": "tokens",
+      "per": 1000000,
+      "price": "40",
+      "tiers": []
+     }
+    ],
+    "variants": [
+     {
+      "when": {
+       "processing": "batch",
+       "region": "regional"
+      },
+      "prices": [
+       {
+        "dimension": "cache_read_tokens",
+        "price_key": "cache_read_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.11",
+        "tiers": []
+       },
+       {
+        "dimension": "cache_write_1h_tokens",
+        "price_key": "cache_write_1h_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "8.8",
+        "tiers": []
+       },
+       {
+        "dimension": "cache_write_tokens",
+        "price_key": "cache_write_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "5.5",
+        "tiers": []
+       },
+       {
+        "dimension": "input_tokens",
+        "price_key": "input_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "4.4",
+        "tiers": []
+       },
+       {
+        "dimension": "output_tokens",
+        "price_key": "output_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "22",
+        "tiers": []
+       }
+      ]
+     },
+     {
+      "when": {
+       "region": "regional",
+       "speed": "fast"
+      },
+      "prices": [
+       {
+        "dimension": "cache_read_tokens",
+        "price_key": "cache_read_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.44",
+        "tiers": []
+       },
+       {
+        "dimension": "cache_write_1h_tokens",
+        "price_key": "cache_write_1h_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "35.2",
+        "tiers": []
+       },
+       {
+        "dimension": "cache_write_tokens",
+        "price_key": "cache_write_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "22",
+        "tiers": []
+       },
+       {
+        "dimension": "input_tokens",
+        "price_key": "input_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "17.6",
+        "tiers": []
+       },
+       {
+        "dimension": "output_tokens",
+        "price_key": "output_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "88",
+        "tiers": []
+       }
+      ]
+     },
+     {
+      "when": {
+       "processing": "batch"
+      },
+      "prices": [
+       {
+        "dimension": "cache_read_tokens",
+        "price_key": "cache_read_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.1",
+        "tiers": []
+       },
+       {
+        "dimension": "cache_write_1h_tokens",
+        "price_key": "cache_write_1h_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "8",
+        "tiers": []
+       },
+       {
+        "dimension": "cache_write_tokens",
+        "price_key": "cache_write_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "5",
+        "tiers": []
+       },
+       {
+        "dimension": "input_tokens",
+        "price_key": "input_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "4",
+        "tiers": []
+       },
+       {
+        "dimension": "output_tokens",
+        "price_key": "output_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "20",
+        "tiers": []
+       }
+      ]
+     },
+     {
+      "when": {
+       "speed": "fast"
+      },
+      "prices": [
+       {
+        "dimension": "cache_read_tokens",
+        "price_key": "cache_read_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.4",
+        "tiers": []
+       },
+       {
+        "dimension": "cache_write_1h_tokens",
+        "price_key": "cache_write_1h_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "32",
+        "tiers": []
+       },
+       {
+        "dimension": "cache_write_tokens",
+        "price_key": "cache_write_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "20",
+        "tiers": []
+       },
+       {
+        "dimension": "input_tokens",
+        "price_key": "input_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "16",
+        "tiers": []
+       },
+       {
+        "dimension": "output_tokens",
+        "price_key": "output_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "80",
+        "tiers": []
+       }
+      ]
+     },
+     {
+      "when": {
+       "region": "regional"
+      },
+      "prices": [
+       {
+        "dimension": "cache_read_tokens",
+        "price_key": "cache_read_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.22",
+        "tiers": []
+       },
+       {
+        "dimension": "cache_write_1h_tokens",
+        "price_key": "cache_write_1h_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "17.6",
+        "tiers": []
+       },
+       {
+        "dimension": "cache_write_tokens",
+        "price_key": "cache_write_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "11",
+        "tiers": []
+       },
+       {
+        "dimension": "input_tokens",
+        "price_key": "input_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "8.8",
+        "tiers": []
+       },
+       {
+        "dimension": "output_tokens",
+        "price_key": "output_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "44",
+        "tiers": []
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "provider": "anthropic",
+   "model": "claude-opus-5-5",
+   "model_name": "Claude Opus 5.5",
+   "requested": null,
+   "as_of": "2026-12-23",
+   "deprecated": false,
+   "retires_on": null,
+   "context_window": null,
+   "source": "anthropic-docs",
+   "source_url": "https://platform.claude.com/docs/en/about-claude/pricing.md",
+   "notes": [
+    "Cache hits and refreshes on Claude Opus 5.6, Claude Opus 5.5, Claude Sonnet 5.6, and Claude Sonnet 5.5 are priced at 0.05x the base input price.",
+    "Retirement not sooner than September 22, 2027"
+   ],
+   "price_comments": null,
+   "version": {
+    "effective_from": "2026-10-14",
+    "effective_to": null,
+    "status": "current",
+    "basis": "secondary",
+    "source": "anthropic-docs",
+    "prices": [
+     {
+      "dimension": "cache_read_tokens",
+      "price_key": "cache_read_mtok",
+      "unit": "tokens",
+      "per": 1000000,
+      "price": "0.20",
+      "tiers": []
+     },
+     {
+      "dimension": "cache_write_1h_tokens",
+      "price_key": "cache_write_1h_mtok",
+      "unit": "tokens",
+      "per": 1000000,
+      "price": "8",
+      "tiers": []
+     },
+     {
+      "dimension": "cache_write_tokens",
+      "price_key": "cache_write_mtok",
+      "unit": "tokens",
+      "per": 1000000,
+      "price": "5",
+      "tiers": []
+     },
+     {
+      "dimension": "input_tokens",
+      "price_key": "input_mtok",
+      "unit": "tokens",
+      "per": 1000000,
+      "price": "4",
+      "tiers": []
+     },
+     {
+      "dimension": "output_tokens",
+      "price_key": "output_mtok",
+      "unit": "tokens",
+      "per": 1000000,
+      "price": "20",
+      "tiers": []
+     }
+    ],
+    "variants": [
+     {
+      "when": {
+       "processing": "batch",
+       "region": "regional"
+      },
+      "prices": [
+       {
+        "dimension": "cache_read_tokens",
+        "price_key": "cache_read_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.11",
+        "tiers": []
+       },
+       {
+        "dimension": "cache_write_1h_tokens",
+        "price_key": "cache_write_1h_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "4.4",
+        "tiers": []
+       },
+       {
+        "dimension": "cache_write_tokens",
+        "price_key": "cache_write_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "2.75",
+        "tiers": []
+       },
+       {
+        "dimension": "input_tokens",
+        "price_key": "input_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "2.2",
+        "tiers": []
+       },
+       {
+        "dimension": "output_tokens",
+        "price_key": "output_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "11",
+        "tiers": []
+       }
+      ]
+     },
+     {
+      "when": {
+       "region": "regional",
+       "speed": "fast"
+      },
+      "prices": [
+       {
+        "dimension": "cache_read_tokens",
+        "price_key": "cache_read_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.44",
+        "tiers": []
+       },
+       {
+        "dimension": "cache_write_1h_tokens",
+        "price_key": "cache_write_1h_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "17.6",
+        "tiers": []
+       },
+       {
+        "dimension": "cache_write_tokens",
+        "price_key": "cache_write_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "11",
+        "tiers": []
+       },
+       {
+        "dimension": "input_tokens",
+        "price_key": "input_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "8.8",
+        "tiers": []
+       },
+       {
+        "dimension": "output_tokens",
+        "price_key": "output_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "44",
+        "tiers": []
+       }
+      ]
+     },
+     {
+      "when": {
+       "processing": "batch"
+      },
+      "prices": [
+       {
+        "dimension": "cache_read_tokens",
+        "price_key": "cache_read_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.1",
+        "tiers": []
+       },
+       {
+        "dimension": "cache_write_1h_tokens",
+        "price_key": "cache_write_1h_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "4",
+        "tiers": []
+       },
+       {
+        "dimension": "cache_write_tokens",
+        "price_key": "cache_write_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "2.5",
+        "tiers": []
+       },
+       {
+        "dimension": "input_tokens",
+        "price_key": "input_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "2",
+        "tiers": []
+       },
+       {
+        "dimension": "output_tokens",
+        "price_key": "output_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "10",
+        "tiers": []
+       }
+      ]
+     },
+     {
+      "when": {
+       "speed": "fast"
+      },
+      "prices": [
+       {
+        "dimension": "cache_read_tokens",
+        "price_key": "cache_read_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.4",
+        "tiers": []
+       },
+       {
+        "dimension": "cache_write_1h_tokens",
+        "price_key": "cache_write_1h_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "16",
+        "tiers": []
+       },
+       {
+        "dimension": "cache_write_tokens",
+        "price_key": "cache_write_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "10",
+        "tiers": []
+       },
+       {
+        "dimension": "input_tokens",
+        "price_key": "input_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "8",
+        "tiers": []
+       },
+       {
+        "dimension": "output_tokens",
+        "price_key": "output_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "40",
+        "tiers": []
+       }
+      ]
+     },
+     {
+      "when": {
+       "region": "regional"
+      },
+      "prices": [
+       {
+        "dimension": "cache_read_tokens",
+        "price_key": "cache_read_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.22",
+        "tiers": []
+       },
+       {
+        "dimension": "cache_write_1h_tokens",
+        "price_key": "cache_write_1h_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "8.8",
+        "tiers": []
+       },
+       {
+        "dimension": "cache_write_tokens",
+        "price_key": "cache_write_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "5.5",
+        "tiers": []
+       },
+       {
+        "dimension": "input_tokens",
+        "price_key": "input_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "4.4",
+        "tiers": []
+       },
+       {
+        "dimension": "output_tokens",
+        "price_key": "output_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "22",
+        "tiers": []
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "provider": "anthropic",
+   "model": "claude-sonnet-4-6",
+   "model_name": "Claude Sonnet 4.6",
+   "requested": null,
+   "as_of": "2026-12-23",
+   "deprecated": false,
+   "retires_on": null,
+   "context_window": null,
+   "source": "anthropic-docs",
+   "source_url": "https://platform.claude.com/docs/en/about-claude/pricing.md",
+   "notes": [
+    "Retirement not sooner than February 17, 2027"
+   ],
+   "price_comments": null,
+   "version": {
+    "effective_from": "2026-10-14",
+    "effective_to": null,
+    "status": "current",
+    "basis": "secondary",
+    "source": "anthropic-docs",
+    "prices": [
+     {
+      "dimension": "cache_read_tokens",
+      "price_key": "cache_read_mtok",
+      "unit": "tokens",
+      "per": 1000000,
+      "price": "0.30",
+      "tiers": []
+     },
+     {
+      "dimension": "cache_write_1h_tokens",
+      "price_key": "cache_write_1h_mtok",
+      "unit": "tokens",
+      "per": 1000000,
+      "price": "6",
+      "tiers": []
+     },
+     {
+      "dimension": "cache_write_tokens",
+      "price_key": "cache_write_mtok",
+      "unit": "tokens",
+      "per": 1000000,
+      "price": "3.75",
+      "tiers": []
+     },
+     {
+      "dimension": "input_tokens",
+      "price_key": "input_mtok",
+      "unit": "tokens",
+      "per": 1000000,
+      "price": "3",
+      "tiers": []
+     },
+     {
+      "dimension": "output_tokens",
+      "price_key": "output_mtok",
+      "unit": "tokens",
+      "per": 1000000,
+      "price": "15",
+      "tiers": []
+     }
+    ],
+    "variants": [
+     {
+      "when": {
+       "processing": "batch",
+       "region": "regional"
+      },
+      "prices": [
+       {
+        "dimension": "cache_read_tokens",
+        "price_key": "cache_read_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.165",
+        "tiers": []
+       },
+       {
+        "dimension": "cache_write_1h_tokens",
+        "price_key": "cache_write_1h_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "3.3",
+        "tiers": []
+       },
+       {
+        "dimension": "cache_write_tokens",
+        "price_key": "cache_write_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "2.0625",
+        "tiers": []
+       },
+       {
+        "dimension": "input_tokens",
+        "price_key": "input_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "1.65",
+        "tiers": []
+       },
+       {
+        "dimension": "output_tokens",
+        "price_key": "output_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "8.25",
+        "tiers": []
+       }
+      ]
+     },
+     {
+      "when": {
+       "processing": "batch"
+      },
+      "prices": [
+       {
+        "dimension": "cache_read_tokens",
+        "price_key": "cache_read_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.15",
+        "tiers": []
+       },
+       {
+        "dimension": "cache_write_1h_tokens",
+        "price_key": "cache_write_1h_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "3",
+        "tiers": []
+       },
+       {
+        "dimension": "cache_write_tokens",
+        "price_key": "cache_write_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "1.875",
+        "tiers": []
+       },
+       {
+        "dimension": "input_tokens",
+        "price_key": "input_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "1.50",
+        "tiers": []
+       },
+       {
+        "dimension": "output_tokens",
+        "price_key": "output_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "7.50",
+        "tiers": []
+       }
+      ]
+     },
+     {
+      "when": {
+       "region": "regional"
+      },
+      "prices": [
+       {
+        "dimension": "cache_read_tokens",
+        "price_key": "cache_read_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.33",
+        "tiers": []
+       },
+       {
+        "dimension": "cache_write_1h_tokens",
+        "price_key": "cache_write_1h_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "6.6",
+        "tiers": []
+       },
+       {
+        "dimension": "cache_write_tokens",
+        "price_key": "cache_write_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "4.125",
+        "tiers": []
+       },
+       {
+        "dimension": "input_tokens",
+        "price_key": "input_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "3.3",
+        "tiers": []
+       },
+       {
+        "dimension": "output_tokens",
+        "price_key": "output_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "16.5",
+        "tiers": []
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "provider": "anthropic",
+   "model": "claude-haiku-5-5",
+   "model_name": "Claude Haiku 5.5",
+   "requested": null,
+   "as_of": "2026-12-23",
+   "deprecated": false,
+   "retires_on": null,
+   "context_window": null,
+   "source": "anthropic-docs",
+   "source_url": "https://platform.claude.com/docs/en/about-claude/pricing.md",
+   "notes": [
+    "Retirement not sooner than October 7, 2027"
+   ],
+   "price_comments": null,
+   "version": {
+    "effective_from": "2026-10-14",
+    "effective_to": null,
+    "status": "current",
+    "basis": "secondary",
+    "source": "anthropic-docs",
+    "prices": [
+     {
+      "dimension": "cache_read_tokens",
+      "price_key": "cache_read_mtok",
+      "unit": "tokens",
+      "per": 1000000,
+      "price": "0.01",
+      "tiers": [
+       {
+        "above_input_tokens": 100000,
+        "price": "0.05"
+       }
+      ]
+     },
+     {
+      "dimension": "cache_write_1h_tokens",
+      "price_key": "cache_write_1h_mtok",
+      "unit": "tokens",
+      "per": 1000000,
+      "price": "0.20",
+      "tiers": [
+       {
+        "above_input_tokens": 100000,
+        "price": "1"
+       }
+      ]
+     },
+     {
+      "dimension": "cache_write_tokens",
+      "price_key": "cache_write_mtok",
+      "unit": "tokens",
+      "per": 1000000,
+      "price": "0.125",
+      "tiers": [
+       {
+        "above_input_tokens": 100000,
+        "price": "0.625"
+       }
+      ]
+     },
+     {
+      "dimension": "input_tokens",
+      "price_key": "input_mtok",
+      "unit": "tokens",
+      "per": 1000000,
+      "price": "0.10",
+      "tiers": [
+       {
+        "above_input_tokens": 100000,
+        "price": "0.50"
+       }
+      ]
+     },
+     {
+      "dimension": "output_tokens",
+      "price_key": "output_mtok",
+      "unit": "tokens",
+      "per": 1000000,
+      "price": "0.50",
+      "tiers": [
+       {
+        "above_input_tokens": 100000,
+        "price": "2.50"
+       }
+      ]
+     }
+    ],
+    "variants": [
+     {
+      "when": {
+       "processing": "batch",
+       "region": "regional"
+      },
+      "prices": [
+       {
+        "dimension": "cache_read_tokens",
+        "price_key": "cache_read_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.0055",
+        "tiers": [
+         {
+          "above_input_tokens": 100000,
+          "price": "0.0275"
+         }
+        ]
+       },
+       {
+        "dimension": "cache_write_1h_tokens",
+        "price_key": "cache_write_1h_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.11",
+        "tiers": [
+         {
+          "above_input_tokens": 100000,
+          "price": "0.55"
+         }
+        ]
+       },
+       {
+        "dimension": "cache_write_tokens",
+        "price_key": "cache_write_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.06875",
+        "tiers": [
+         {
+          "above_input_tokens": 100000,
+          "price": "0.34375"
+         }
+        ]
+       },
+       {
+        "dimension": "input_tokens",
+        "price_key": "input_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.055",
+        "tiers": [
+         {
+          "above_input_tokens": 100000,
+          "price": "0.275"
+         }
+        ]
+       },
+       {
+        "dimension": "output_tokens",
+        "price_key": "output_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.275",
+        "tiers": [
+         {
+          "above_input_tokens": 100000,
+          "price": "1.375"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "when": {
+       "processing": "batch"
+      },
+      "prices": [
+       {
+        "dimension": "cache_read_tokens",
+        "price_key": "cache_read_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.005",
+        "tiers": [
+         {
+          "above_input_tokens": 100000,
+          "price": "0.025"
+         }
+        ]
+       },
+       {
+        "dimension": "cache_write_1h_tokens",
+        "price_key": "cache_write_1h_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.1",
+        "tiers": [
+         {
+          "above_input_tokens": 100000,
+          "price": "0.5"
+         }
+        ]
+       },
+       {
+        "dimension": "cache_write_tokens",
+        "price_key": "cache_write_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.0625",
+        "tiers": [
+         {
+          "above_input_tokens": 100000,
+          "price": "0.3125"
+         }
+        ]
+       },
+       {
+        "dimension": "input_tokens",
+        "price_key": "input_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.05",
+        "tiers": [
+         {
+          "above_input_tokens": 100000,
+          "price": "0.25"
+         }
+        ]
+       },
+       {
+        "dimension": "output_tokens",
+        "price_key": "output_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.25",
+        "tiers": [
+         {
+          "above_input_tokens": 100000,
+          "price": "1.25"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "when": {
+       "region": "regional"
+      },
+      "prices": [
+       {
+        "dimension": "cache_read_tokens",
+        "price_key": "cache_read_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.011",
+        "tiers": [
+         {
+          "above_input_tokens": 100000,
+          "price": "0.055"
+         }
+        ]
+       },
+       {
+        "dimension": "cache_write_1h_tokens",
+        "price_key": "cache_write_1h_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.22",
+        "tiers": [
+         {
+          "above_input_tokens": 100000,
+          "price": "1.1"
+         }
+        ]
+       },
+       {
+        "dimension": "cache_write_tokens",
+        "price_key": "cache_write_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.1375",
+        "tiers": [
+         {
+          "above_input_tokens": 100000,
+          "price": "0.6875"
+         }
+        ]
+       },
+       {
+        "dimension": "input_tokens",
+        "price_key": "input_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.11",
+        "tiers": [
+         {
+          "above_input_tokens": 100000,
+          "price": "0.55"
+         }
+        ]
+       },
+       {
+        "dimension": "output_tokens",
+        "price_key": "output_mtok",
+        "unit": "tokens",
+        "per": 1000000,
+        "price": "0.55",
+        "tiers": [
+         {
+          "above_input_tokens": 100000,
+          "price": "2.75"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "meta": {
+  "generated_at": "2026-12-23T06:07:26.815277Z",
+  "sources": [
+   {
+    "id": "anthropic-docs",
+    "url": "https://platform.claude.com/docs/en/about-claude/pricing.md https://platform.claude.com/docs/en/about-claude/model-deprecations.md",
+    "loaded_at": "2026-12-22T01:04:11.145716Z",
+    "sha256": "c90e9a9d14f1343c537030369cda7996d6d7acd3207dfb1dcabfb3b80b8ec6a2"
+   },
+   {
+    "id": "openai-docs",
+    "url": "https://developers.openai.com/api/docs/pricing.md https://developers.openai.com/api/docs/deprecations.md",
+    "loaded_at": "2026-12-21T21:03:54.378530Z",
+    "sha256": "db06f5f31b1983c83eafadbc77d670bdaa6e27a1ec255071b99a965328c111df"
+   }
+  ]
+ }
+}

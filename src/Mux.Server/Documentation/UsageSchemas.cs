@@ -180,8 +180,10 @@ namespace Mux.Server.Documentation
                 ["modelId"] = Pstr("The model id."),
                 ["inputPerMTok"] = Pnum("USD per million input tokens."),
                 ["cachedInputPerMTok"] = Pnum("USD per million cached input tokens."),
-                ["outputPerMTok"] = Pnum("USD per million output tokens.")
-            }, new Dictionary<string, object?> { ["modelId"] = "gpt-4o", ["inputPerMTok"] = 2.5, ["cachedInputPerMTok"] = 1.25, ["outputPerMTok"] = 10.0 }, description: "One model's pricing.");
+                ["outputPerMTok"] = Pnum("USD per million output tokens."),
+                ["origin"] = PstrNullable("Where the price came from: default, file, override, or provider. Ignored on writes."),
+                ["upstream"] = PstrNullable("For provider prices, the upstream provider whose rate applies, for example anthropic. Ignored on writes.")
+            }, new Dictionary<string, object?> { ["modelId"] = "gpt-4o", ["inputPerMTok"] = 2.5, ["cachedInputPerMTok"] = 1.25, ["outputPerMTok"] = 10.0, ["origin"] = "provider", ["upstream"] = "openai" }, description: "One model's effective price and where it came from.");
         }
     }
 }

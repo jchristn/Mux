@@ -62,10 +62,33 @@ namespace Mux.Core.Settings
                 Observability = NormalizeObservabilitySettings(settings.Observability),
                 Cloud = NormalizeCloudSettings(settings.Cloud),
                 Verify = (settings.Verify ?? new VerifySettings()).Clone(),
-                ApprovalRules = Mux.Core.Approvals.Rules.ApprovalRuleValidator.NormalizeList(settings.ApprovalRules, Enums.ApprovalRuleSourceEnum.User)
+                ApprovalRules = Mux.Core.Approvals.Rules.ApprovalRuleValidator.NormalizeList(settings.ApprovalRules, Enums.ApprovalRuleSourceEnum.User),
+                Pricing = NormalizePricingSettings(settings.Pricing)
             };
 
             return normalized;
+        }
+
+        private static PricingSettings NormalizePricingSettings(PricingSettings? pricing)
+        {
+            PricingSettings source = pricing ?? new PricingSettings();
+            WeathertopSettings weathertop = source.Weathertop ?? new WeathertopSettings();
+
+            // Re-assigning through the setters re-normalizes and clamps every value.
+            return new PricingSettings
+            {
+                Source = source.Source,
+                RefreshHours = source.RefreshHours,
+                OverridesWin = source.OverridesWin,
+                AutoRefresh = source.AutoRefresh,
+                Weathertop = new WeathertopSettings
+                {
+                    BaseUrl = weathertop.BaseUrl,
+                    Providers = weathertop.Providers,
+                    TimeoutSeconds = weathertop.TimeoutSeconds,
+                    MaxRetryAfterSeconds = weathertop.MaxRetryAfterSeconds
+                }
+            };
         }
 
         private static ContextSettings NormalizeContextSettings(ContextSettings? context)

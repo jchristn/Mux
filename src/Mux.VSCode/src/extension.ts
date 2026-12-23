@@ -18,6 +18,7 @@ import { readSettings } from './config/settings';
 import { ConnectionStatusBar } from './server/StatusBar';
 import { CloudStatusBar } from './cloud/CloudStatusBar';
 import { runCloudCommand } from './cloud/cloudCommands';
+import { runChoosePricingSource, runRefreshPricing } from './pricing/pricingCommands';
 import { SessionNode, SessionTreeProvider } from './sessions/SessionTree';
 import { initLogger, log } from './util/logger';
 
@@ -172,6 +173,8 @@ export function activate(context: vscode.ExtensionContext): void {
             }
         }),
         vscode.commands.registerCommand('mux.usage', () => UsagePanel.show(lifecycle)),
+        vscode.commands.registerCommand('mux.pricing.refresh', () => runRefreshPricing(lifecycle)),
+        vscode.commands.registerCommand('mux.pricing.source', () => runChoosePricingSource(lifecycle)),
         vscode.commands.registerCommand('mux.setup', () => setupWizard.runManually()),
         vscode.commands.registerCommand('mux.selectEndpoint', () => endpointPicker.pick()),
         vscode.commands.registerCommand('mux.setWorkingDirectory', () => showWorkingDirectory()),

@@ -331,11 +331,38 @@ namespace Mux.Core.Settings
         }
 
         /// <summary>
-        /// Loads the model pricing table from <c>~/.mux/pricing.json</c>. When the file is missing or
-        /// unreadable, returns the curated defaults so cost is always computable.
+        /// Loads the effective model pricing table: <c>~/.mux/pricing.json</c> when the pricing source is <c>file</c> (the
+        /// default), otherwise the source's cached prices with the user's <c>pricing.json</c> overrides applied (see
+        /// <see cref="Mux.Core.Pricing.EffectivePricingService"/>). Reads only local files and never waits on the network; a
+        /// stale provider snapshot is refreshed in the background. When <c>pricing.json</c> is missing or unreadable the
+        /// curated defaults apply, so cost is always computable.
         /// </summary>
-        /// <returns>The loaded (or default) <see cref="PricingTable"/>. Never null.</returns>
+        /// <returns>The effective <see cref="PricingTable"/>. Never null.</returns>
         public static PricingTable LoadPricing()
+        {
+            return LoadPricing(null);
+        }
+
+        /// <summary>
+        /// Loads the effective model pricing table for an endpoint's adapter, so a model several upstream providers price is
+        /// priced at the rates of the API the endpoint calls (see <see cref="LoadPricing()"/>).
+        /// </summary>
+        /// <param name="adapter">The endpoint's adapter, or null for the preference order.</param>
+        /// <returns>The effective <see cref="PricingTable"/>. Never null.</returns>
+        public static PricingTable LoadPricing(Mux.Core.Enums.AdapterTypeEnum? adapter)
+        {
+            string directory = GetConfigDirectory();
+            PricingSettings settings = Mux.Core.Pricing.EffectivePricingService.LoadSettings(directory);
+            Mux.Core.Pricing.PricingRefreshService.TriggerIfStale(directory, settings);
+            return Mux.Core.Pricing.EffectivePricingService.Build(directory, settings, Mux.Core.Pricing.PricingAdapterMap.UpstreamFor(adapter)).Table;
+        }
+
+        /// <summary>
+        /// Loads <c>~/.mux/pricing.json</c> itself, whatever the pricing source: the entries the user edits. When the file is
+        /// missing or unreadable, returns the curated defaults.
+        /// </summary>
+        /// <returns>The <c>pricing.json</c> table. Never null.</returns>
+        public static PricingTable LoadPricingFile()
         {
             return new PricingStore(GetConfigDirectory()).Load();
         }

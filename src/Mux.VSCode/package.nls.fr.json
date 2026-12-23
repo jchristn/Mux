@@ -71,5 +71,7 @@
   "config.colorPalette": "Couleurs des vues web de mux (chat, utilisation, formulaires). `editor` suit votre thème VS Code ; `mux` utilise la palette choisie sur n'importe quelle surface mux (terminal, application de bureau, tableau de bord web), partagée via settings.json.",
   "config.colorPalette.editor": "Suivre le thème de couleurs de VS Code.",
   "config.colorPalette.mux": "Utiliser la palette de couleurs partagée de mux.",
+  "cmd.pricingRefresh": "Actualiser les prix",
+  "cmd.pricingSource": "Choisir la source des prix",
   "cmd.openApprovalRules": "Modifier les règles d'approbation dans le tableau de bord"
 }

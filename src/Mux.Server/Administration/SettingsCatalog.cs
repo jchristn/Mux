@@ -137,6 +137,15 @@ namespace Mux.Server.Administration
                 Int("telemetry.retentionDays", Restart, 0, 3650, s => s.Telemetry.RetentionDays, (s, v) => s.Telemetry.RetentionDays = v, "Days usage is kept; 0 keeps it forever."),
                 Flag("telemetry.pricingEnabled", Restart, s => s.Telemetry.PricingEnabled, (s, v) => s.Telemetry.PricingEnabled = v, "Estimate cost from the pricing table.", null),
 
+                Choice("pricing.source", Live, Mux.Core.Pricing.PricingProviderRegistry.Default.Names.ToArray(), s => s.Pricing.Source, (s, v) => s.Pricing.Source = v, "Where usage cost comes from: file (pricing.json) or a pricing provider such as weathertop."),
+                Int("pricing.refreshHours", Live, PricingSettings.MinRefreshHours, PricingSettings.MaxRefreshHours, s => s.Pricing.RefreshHours, (s, v) => s.Pricing.RefreshHours = v, "Hours before a provider's cached prices are refreshed."),
+                Flag("pricing.overridesWin", Live, s => s.Pricing.OverridesWin, (s, v) => s.Pricing.OverridesWin = v, "Let prices you set in pricing.json win over the provider's.", null),
+                Flag("pricing.autoRefresh", Live, s => s.Pricing.AutoRefresh, (s, v) => s.Pricing.AutoRefresh = v, "Refresh stale provider prices in the background.", null),
+                Text("pricing.weathertop.baseUrl", Live, s => s.Pricing.Weathertop.BaseUrl, (s, v) => s.Pricing.Weathertop.BaseUrl = v, "Weathertop service URL (self-hosted instances work).", SettingsTextFormatEnum.Url, null),
+                new SettingsField("pricing.weathertop.providers", SettingsFieldTypeEnum.StringList, Live, s => new List<string>(s.Pricing.Weathertop.Providers), (s, v) => s.Pricing.Weathertop.Providers = new List<string>((List<string>)v!), "Weathertop providers to read, in preference order."),
+                Int("pricing.weathertop.timeoutSeconds", Live, 1, 300, s => s.Pricing.Weathertop.TimeoutSeconds, (s, v) => s.Pricing.Weathertop.TimeoutSeconds = v, "Seconds one Weathertop request may take."),
+                Int("pricing.weathertop.maxRetryAfterSeconds", Live, 0, 120, s => s.Pricing.Weathertop.MaxRetryAfterSeconds, (s, v) => s.Pricing.Weathertop.MaxRetryAfterSeconds = v, "Longest Retry-After wait honored on a 429, in seconds."),
+
                 Flag("observability.enabled", Restart, s => s.Observability.Enabled, (s, v) => s.Observability.Enabled = v, "Export OpenTelemetry signals.", "MUX_OBSERVABILITY_ENABLED"),
                 Text("observability.serviceName", Restart, s => s.Observability.ServiceName, (s, v) => s.Observability.ServiceName = v, "OpenTelemetry service name.", SettingsTextFormatEnum.NotBlank, "MUX_OTEL_SERVICE_NAME"),
                 Flag("observability.otlpEnabled", Restart, s => s.Observability.OtlpEnabled, (s, v) => s.Observability.OtlpEnabled = v, "Export over OTLP.", null),

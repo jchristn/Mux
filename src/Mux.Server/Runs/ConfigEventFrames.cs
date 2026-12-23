@@ -21,6 +21,9 @@ namespace Mux.Server.Runs
         /// <summary>The <c>eventType</c> of the other configuration files frame.</summary>
         public const string ConfigChangedEvent = "config_changed";
 
+        /// <summary>The <c>eventType</c> of the pricing refresh frame.</summary>
+        public const string PricingRefreshedEvent = "pricing_refreshed";
+
         #endregion
 
         #region Public-Methods
@@ -82,6 +85,28 @@ namespace Mux.Server.Runs
                 frame["recordIds"] = ids;
             }
 
+            return frame.ToJsonString();
+        }
+
+        /// <summary>
+        /// The <c>pricing_refreshed</c> frame: <c>{ eventType, source, success, modelCount, fetchedUtc, errorCode }</c>. It
+        /// carries the outcome only, never prices; clients re-read <c>/v3.0/api/pricing/source</c> and the price list.
+        /// </summary>
+        /// <param name="result">The refresh outcome.</param>
+        /// <returns>The frame as JSON text.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="result"/> is null.</exception>
+        public static string PricingRefreshed(Mux.Core.Pricing.PricingRefreshResult result)
+        {
+            if (result == null) throw new ArgumentNullException(nameof(result));
+            JsonObject frame = new JsonObject
+            {
+                ["eventType"] = PricingRefreshedEvent,
+                ["source"] = result.Source,
+                ["success"] = result.Success,
+                ["modelCount"] = result.ModelCount,
+                ["fetchedUtc"] = result.FetchedUtc?.ToString("o", System.Globalization.CultureInfo.InvariantCulture),
+                ["errorCode"] = result.ErrorCode
+            };
             return frame.ToJsonString();
         }
 

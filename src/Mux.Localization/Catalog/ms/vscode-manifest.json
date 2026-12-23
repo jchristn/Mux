@@ -71,5 +71,7 @@
   "vscode.manifest.config.colorPalette": "Warna untuk webview mux (sembang, penggunaan, borang). `editor` mengikut tema VS Code anda; `mux` menggunakan palet yang dipilih pada mana-mana permukaan mux (terminal, aplikasi desktop, papan pemuka web), dikongsi melalui settings.json.",
   "vscode.manifest.config.colorPalette.editor": "Ikut tema warna VS Code.",
   "vscode.manifest.config.colorPalette.mux": "Guna palet warna mux yang dikongsi.",
+  "vscode.manifest.cmd.pricingRefresh": "Segarkan harga",
+  "vscode.manifest.cmd.pricingSource": "Pilih sumber harga",
   "vscode.manifest.cmd.openApprovalRules": "Sunting peraturan kelulusan dalam papan pemuka"
 }

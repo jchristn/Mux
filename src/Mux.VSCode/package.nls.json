@@ -71,5 +71,7 @@
   "config.colorPalette": "Colors for the mux webviews (chat, usage, forms). `editor` follows your VS Code theme; `mux` uses the palette chosen on any mux surface (terminal, desktop app, web dashboard), shared through settings.json.",
   "config.colorPalette.editor": "Follow the VS Code color theme.",
   "config.colorPalette.mux": "Use the shared mux color palette.",
+  "cmd.pricingRefresh": "Refresh pricing",
+  "cmd.pricingSource": "Choose pricing source",
   "cmd.openApprovalRules": "Edit approval rules in the dashboard"
 }

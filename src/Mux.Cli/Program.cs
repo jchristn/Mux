@@ -89,7 +89,7 @@ namespace Mux.Cli
                 || a == "serve"
                 || a == "export"
                 || a == "plugin"
-                || a == "worktree"
+                || a == "worktree" || a == "pricing"
                 || a == "memory"
                 || a == "mcp"
                 || a == "mirror"
@@ -297,14 +297,8 @@ namespace Mux.Cli
                         .GetResult());
                 }
 
-                if (args.Length > 0 && string.Equals(args[0], "worktree", StringComparison.OrdinalIgnoreCase))
-                {
-                    string[] worktreeArgs = args.Skip(1).ToArray();
-                    return RunWrapped(() => new Mux.Cli.Commands.WorktreeCommand()
-                        .RunAsync(worktreeArgs, CancellationToken.None)
-                        .GetAwaiter()
-                        .GetResult());
-                }
+                if (args.Length > 0 && string.Equals(args[0], "worktree", StringComparison.OrdinalIgnoreCase)) return RunWrapped(() => new Mux.Cli.Commands.WorktreeCommand().RunAsync(args.Skip(1).ToArray(), CancellationToken.None).GetAwaiter().GetResult());
+                if (args.Length > 0 && string.Equals(args[0], "pricing", StringComparison.OrdinalIgnoreCase)) return RunWrapped(() => new Mux.Cli.Commands.PricingCommand().RunAsync(args.Skip(1).ToArray(), CancellationToken.None).GetAwaiter().GetResult());
 
                 // `mux mcp serve`: stdout carries the MCP protocol, so no banner and no spacing wrapper.
                 if (args.Length > 0 && string.Equals(args[0], "mcp", StringComparison.OrdinalIgnoreCase))

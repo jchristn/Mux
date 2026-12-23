@@ -129,6 +129,7 @@ namespace Mux.Server.Documentation
             SkillsSchemas.Register(settings.Schemas);
             SettingsSchemas.Register(settings.Schemas);
             UsageSchemas.Register(settings.Schemas);
+            PricingSchemas.Register(settings.Schemas);
             RunsSchemas.Register(settings.Schemas);
             PalettesSchemas.Register(settings.Schemas);
             AdministrationSchemas.Register(settings.Schemas);

@@ -1,7 +1,8 @@
 namespace Mux.Server.Models
 {
     /// <summary>
-    /// One model's pricing in <c>pricing.json</c>, in US dollars per million tokens.
+    /// One model's effective price, in US dollars per million tokens, and where it came from. On writes only the rates are
+    /// read; they are saved to <c>pricing.json</c>.
     /// </summary>
     public sealed class ModelPricingDto
     {
@@ -16,5 +17,11 @@ namespace Mux.Server.Models
 
         /// <summary>USD per million output tokens; 0 or more.</summary>
         public double OutputPerMTok { get; set; }
+
+        /// <summary>Where the price came from: <c>default</c>, <c>file</c>, <c>override</c>, or <c>provider</c>. Ignored on writes; null only on bodies sent by clients.</summary>
+        public string? Origin { get; set; }
+
+        /// <summary>For provider prices, the upstream provider whose rate applies (for example <c>anthropic</c>); otherwise null. Ignored on writes.</summary>
+        public string? Upstream { get; set; }
     }
 }

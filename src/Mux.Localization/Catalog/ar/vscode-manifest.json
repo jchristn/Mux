@@ -71,5 +71,7 @@
   "vscode.manifest.config.colorPalette": "ألوان واجهات الويب في mux (الدردشة والاستخدام والنماذج). `editor` يتبع سمة VS Code؛ و`mux` يستخدم اللوحة المختارة في أي واجهة mux (الطرفية وتطبيق سطح المكتب ولوحة الويب)، وتُشارك عبر settings.json.",
   "vscode.manifest.config.colorPalette.editor": "اتباع سمة ألوان VS Code.",
   "vscode.manifest.config.colorPalette.mux": "استخدام لوحة ألوان mux المشتركة.",
+  "vscode.manifest.cmd.pricingRefresh": "تحديث الأسعار",
+  "vscode.manifest.cmd.pricingSource": "اختيار مصدر الأسعار",
   "vscode.manifest.cmd.openApprovalRules": "تعديل قواعد الموافقة في لوحة التحكم"
 }

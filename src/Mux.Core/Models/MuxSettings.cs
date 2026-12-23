@@ -62,6 +62,7 @@ namespace Mux.Core.Models
         private VerifySettings _Verify = new VerifySettings();
         private CloudSettings _Cloud = new CloudSettings();
         private List<Mux.Core.Approvals.Rules.ApprovalRule> _ApprovalRules = new List<Mux.Core.Approvals.Rules.ApprovalRule>();
+        private PricingSettings _Pricing = new PricingSettings();
 
         #endregion
 
@@ -685,6 +686,9 @@ namespace Mux.Core.Models
             get => _ApprovalRules;
             set => _ApprovalRules = value ?? new List<Mux.Core.Approvals.Rules.ApprovalRule>();
         }
+        /// <summary>Where usage cost comes from: the pricing provider (<c>file</c> by default, or <c>weathertop</c>), its refresh interval, and whether <c>pricing.json</c> overrides win. Never null.</summary>
+        [JsonPropertyName("pricing")]
+        public PricingSettings Pricing { get => _Pricing; set => _Pricing = value ?? new PricingSettings(); }
 
         #endregion
 

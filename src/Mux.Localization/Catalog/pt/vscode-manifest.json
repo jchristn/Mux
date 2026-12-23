@@ -71,5 +71,7 @@
   "vscode.manifest.config.colorPalette": "Cores das webviews do mux (chat, uso, formulários). `editor` segue o tema do VS Code; `mux` usa a paleta escolhida em qualquer superfície do mux (terminal, app desktop, painel web), compartilhada pelo settings.json.",
   "vscode.manifest.config.colorPalette.editor": "Seguir o tema de cores do VS Code.",
   "vscode.manifest.config.colorPalette.mux": "Usar a paleta de cores compartilhada do mux.",
+  "vscode.manifest.cmd.pricingRefresh": "Atualizar preços",
+  "vscode.manifest.cmd.pricingSource": "Escolher fonte de preços",
   "vscode.manifest.cmd.openApprovalRules": "Editar as regras de aprovação no painel"
 }

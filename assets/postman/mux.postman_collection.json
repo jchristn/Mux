@@ -7327,7 +7327,7 @@
                 }
               ]
             },
-            "description": "List model pricing. Returns a page of per-model prices from `pricing.json` (USD per million tokens). Works whether or not usage telemetry is on.\n\nOperation id: `listModelPricing`. Status codes: 200, 401. Reference: docs/REST_API.md, `GET /v3.0/api/pricing/models`."
+            "description": "List model pricing. Returns a page of the effective per-model prices (USD per million tokens) usage is priced with, each with its `origin` (`default`, `file`, `override`, or `provider`). Works whether or not usage telemetry is on.\n\nOperation id: `listModelPricing`. Status codes: 200, 401. Reference: docs/REST_API.md, `GET /v3.0/api/pricing/models`."
           },
           "response": [
             {
@@ -7663,6 +7663,224 @@
                 }
               ],
               "body": "{\n  \"modelId\": \"qwen3:8b\",\n  \"inputPerMTok\": 0.1,\n  \"cachedInputPerMTok\": 0.02,\n  \"outputPerMTok\": 0.4\n}"
+            }
+          ]
+        },
+        {
+          "name": "Read the pricing source",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v3.0/api/pricing/source",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3.0",
+                "api",
+                "pricing",
+                "source"
+              ]
+            },
+            "description": "Read the pricing source. Returns where usage cost comes from: the configured source (`file` for `pricing.json`, or a provider such as `weathertop`), how fresh its cached prices are, the last refresh attempt and its error, and how many models each layer prices. Reads local files only.\n\nOperation id: `getPricingSource`. Status codes: 200, 401. Reference: docs/REST_API.md, `GET /v3.0/api/pricing/source`."
+          },
+          "response": [
+            {
+              "name": "Example 200",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v3.0/api/pricing/source",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v3.0",
+                    "api",
+                    "pricing",
+                    "source"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"source\": \"weathertop\",\n  \"displayName\": \"Weathertop\",\n  \"known\": true,\n  \"remote\": true,\n  \"usingFallback\": false,\n  \"modelCount\": 212,\n  \"providerModelCount\": 190,\n  \"overrideCount\": 1,\n  \"fetchedUtc\": \"2026-12-22T09:00:00Z\",\n  \"ageHours\": 2.5,\n  \"stale\": false,\n  \"refreshing\": false,\n  \"lastAttemptUtc\": \"2026-12-22T09:00:00Z\",\n  \"lastSuccessUtc\": \"2026-12-22T09:00:00Z\",\n  \"lastError\": null,\n  \"lastErrorCode\": null,\n  \"refreshHours\": 24,\n  \"overridesWin\": true,\n  \"autoRefresh\": true,\n  \"sourceUrl\": \"https://weathertop.info\",\n  \"providers\": [\n    \"openai\",\n    \"anthropic\",\n    \"google\",\n    \"xai\",\n    \"google-vertex\"\n  ],\n  \"fallbackProviders\": [],\n  \"warnings\": [],\n  \"notices\": []\n}"
+            }
+          ]
+        },
+        {
+          "name": "Choose the pricing source",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v3.0/api/pricing/source",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3.0",
+                "api",
+                "pricing",
+                "source"
+              ]
+            },
+            "description": "Choose the pricing source. Saves `pricing.source` in `settings.json` (other settings are untouched) and, when `refresh` is true (the default) and the source is remote, fetches its prices at once. A failed refresh does not undo the switch. 400 when `source` is blank or no provider has that name.\n\nOperation id: `setPricingSource`. Status codes: 200, 400, 401. Reference: docs/REST_API.md, `PUT /v3.0/api/pricing/source`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source\": \"weathertop\",\n  \"refresh\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Example 200",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v3.0/api/pricing/source",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v3.0",
+                    "api",
+                    "pricing",
+                    "source"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"source\": \"weathertop\",\n  \"displayName\": \"Weathertop\",\n  \"known\": true,\n  \"remote\": true,\n  \"usingFallback\": false,\n  \"modelCount\": 212,\n  \"providerModelCount\": 190,\n  \"overrideCount\": 1,\n  \"fetchedUtc\": \"2026-12-22T09:00:00Z\",\n  \"ageHours\": 2.5,\n  \"stale\": false,\n  \"refreshing\": false,\n  \"lastAttemptUtc\": \"2026-12-22T09:00:00Z\",\n  \"lastSuccessUtc\": \"2026-12-22T09:00:00Z\",\n  \"lastError\": null,\n  \"lastErrorCode\": null,\n  \"refreshHours\": 24,\n  \"overridesWin\": true,\n  \"autoRefresh\": true,\n  \"sourceUrl\": \"https://weathertop.info\",\n  \"providers\": [\n    \"openai\",\n    \"anthropic\",\n    \"google\",\n    \"xai\",\n    \"google-vertex\"\n  ],\n  \"fallbackProviders\": [],\n  \"warnings\": [],\n  \"notices\": []\n}"
+            }
+          ]
+        },
+        {
+          "name": "Refresh prices now",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v3.0/api/pricing/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3.0",
+                "api",
+                "pricing",
+                "refresh"
+              ]
+            },
+            "description": "Refresh prices now. Fetches the configured source's prices and caches them. Answers 200 with `success: false` and an `errorCode` when the provider fails; the last good prices stay in use. A `file` source answers `skipped: true`. Sends only provider names, never prompts or usage.\n\nOperation id: `refreshPricing`. Status codes: 200, 401. Reference: docs/REST_API.md, `POST /v3.0/api/pricing/refresh`."
+          },
+          "response": [
+            {
+              "name": "Example 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v3.0/api/pricing/refresh",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v3.0",
+                    "api",
+                    "pricing",
+                    "refresh"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"source\": \"weathertop\",\n  \"success\": true,\n  \"skipped\": false,\n  \"message\": \"Weathertop: 190 model prices cached.\",\n  \"errorCode\": null,\n  \"modelCount\": 190,\n  \"fetchedUtc\": \"2026-12-22T09:00:00Z\",\n  \"warnings\": [],\n  \"fallbackProviders\": []\n}"
+            }
+          ]
+        },
+        {
+          "name": "List pricing providers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v3.0/api/pricing/providers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v3.0",
+                "api",
+                "pricing",
+                "providers"
+              ]
+            },
+            "description": "List pricing providers. Returns a page of the registered pricing providers, the configured one marked `active`.\n\nOperation id: `listPricingProviders`. Status codes: 200, 401. Reference: docs/REST_API.md, `GET /v3.0/api/pricing/providers`."
+          },
+          "response": [
+            {
+              "name": "Example 200",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v3.0/api/pricing/providers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v3.0",
+                    "api",
+                    "pricing",
+                    "providers"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"items\": [\n    {\n      \"name\": \"file\",\n      \"displayName\": \"pricing.json\",\n      \"description\": \"Per-model prices you keep in pricing.json, seeded with curated defaults.\",\n      \"remote\": false,\n      \"supportsEstimates\": false,\n      \"active\": false\n    },\n    {\n      \"name\": \"weathertop\",\n      \"displayName\": \"Weathertop\",\n      \"description\": \"Live list prices read hourly from each AI provider's official pricing page (https://weathertop.info).\",\n      \"remote\": true,\n      \"supportsEstimates\": true,\n      \"active\": true\n    }\n  ],\n  \"pageNumber\": 1,\n  \"pageSize\": 25,\n  \"totalCount\": 2,\n  \"totalPages\": 1\n}"
             }
           ]
         },

@@ -150,6 +150,25 @@ matching resource.
 { "eventType": "config_changed", "change": "changed", "section": "mcpServers", "file": "mcp-servers.json", "recordIds": ["mcp_01J..."] }
 ```
 
+### `pricing_refreshed`
+
+A pricing refresh finished in the server process: an on-demand `POST /v3.0/api/pricing/refresh`, a switch through
+`PUT /v3.0/api/pricing/source`, or a background refresh of stale provider prices. Sent to sockets that subscribed with
+`all: true`, on success and on failure. The frame carries the outcome only, never prices: reload
+`GET /v3.0/api/pricing/source` and `GET /v3.0/api/pricing/models`.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `source` | string | The pricing source that was refreshed, for example `weathertop` |
+| `success` | boolean | Whether new prices were fetched and cached; on failure the last good prices stay in use |
+| `modelCount` | integer | How many models the new snapshot prices; 0 on failure |
+| `fetchedUtc` | string or null | When the new snapshot was fetched (ISO 8601 UTC); null on failure |
+| `errorCode` | string or null | On failure: `network`, `timeout`, `rate_limited`, `malformed`, `empty`, `http_error`, `io`, `unknown_source`, or a Weathertop code such as `not_ready` |
+
+```json
+{ "eventType": "pricing_refreshed", "source": "weathertop", "success": true, "modelCount": 190, "fetchedUtc": "2026-12-22T09:00:00.0000000Z", "errorCode": null }
+```
+
 ### `error`
 
 An `ErrorResponse` with `eventType: "error"`.
@@ -232,8 +251,8 @@ Only one run or session subscription is allowed per socket; a second one is igno
 { "action": "subscribe", "all": true }
 ```
 
-Receive `sessions_changed` for every conversation-list change, and `endpoints_changed` and `config_changed` for
-every configuration change. It combines with one run or session subscription on the same socket.
+Receive `sessions_changed` for every conversation-list change, `endpoints_changed` and `config_changed` for
+every configuration change, and `pricing_refreshed` for every pricing refresh. It combines with one run or session subscription on the same socket.
 
 ### `approve`
 

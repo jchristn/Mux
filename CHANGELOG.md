@@ -53,6 +53,18 @@ additive. The work is tracked in [MUX_IMPROVEMENTS_3.md](MUX_IMPROVEMENTS_3.md).
   `/mcp` menu, the desktop MCP servers window, the dashboard's MCP servers page, and the REST API
   (`GET /v3.0/api/mcp/import/candidates`, `POST /v3.0/api/mcp/import`, in the TypeScript SDK as
   `listMcpImportCandidates` and `importMcpServers`).
+- Pricing providers. A `pricing` settings group chooses where usage cost comes from: `file` (the default,
+  `pricing.json` only, unchanged behavior) or `weathertop`, which reads live list prices from
+  [Weathertop](https://weathertop.info). Provider prices are cached atomically under `pricing-cache/`, never replaced
+  by an empty or malformed response, and refreshed in the background (a run never waits); entries you add or edit in
+  `pricing.json` stay as overrides (`overridesWin`). New surfaces: `mux pricing status|source|refresh|show|providers|
+  estimate` (with `--output-format json`), `/pricing` in the terminal, a source picker, Refresh button, freshness line,
+  and per-price origin badges on the dashboard Pricing page and in the desktop Pricing window, **mux: Refresh pricing**
+  and **mux: Choose pricing source** in VS Code, and the REST routes `GET`/`PUT /v3.0/api/pricing/source`,
+  `POST /v3.0/api/pricing/refresh`, and `GET /v3.0/api/pricing/providers` with a `pricing_refreshed` WebSocket event.
+  `GET /v3.0/api/pricing/models` now lists the effective table and adds `origin` and `upstream` to each price. The
+  TypeScript SDK has the four new methods. A provider is one class implementing `IPricingProvider` plus one
+  registration in `PricingProviderRegistry`.
 
 ### Changed
 
@@ -61,6 +73,10 @@ additive. The work is tracked in [MUX_IMPROVEMENTS_3.md](MUX_IMPROVEMENTS_3.md).
   false) still denies every call that no rule allows.
 - `mux print` under `deny` now checks each call against the approval rules instead of refusing every tool at the
   proposal; a refusal still prints `Tool call denied` and exits with code 2.
+- A model id with a date suffix, an `@version` tag, or a `publishers/.../models/` prefix is priced by its base entry
+  when it has no entry of its own.
+- `DELETE /v3.0/api/pricing/models/{modelId}` deletes only entries in `pricing.json`; a price that comes from the
+  provider answers 404.
 
 ## [3.0.0] - 2026-12-04
 

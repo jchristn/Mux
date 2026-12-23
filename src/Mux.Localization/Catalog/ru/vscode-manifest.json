@@ -71,5 +71,7 @@
   "vscode.manifest.config.colorPalette": "Цвета веб-представлений mux (чат, использование, формы). `editor` следует теме VS Code; `mux` использует палитру, выбранную в любом интерфейсе mux (терминал, настольное приложение, веб-панель), общую через settings.json.",
   "vscode.manifest.config.colorPalette.editor": "Следовать цветовой теме VS Code.",
   "vscode.manifest.config.colorPalette.mux": "Использовать общую палитру mux.",
+  "vscode.manifest.cmd.pricingRefresh": "Обновить цены",
+  "vscode.manifest.cmd.pricingSource": "Выбрать источник цен",
   "vscode.manifest.cmd.openApprovalRules": "Изменить правила подтверждения в панели"
 }
