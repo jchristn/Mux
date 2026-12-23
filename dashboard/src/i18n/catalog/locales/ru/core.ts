@@ -60,6 +60,7 @@ export const core = {
     commands: 'Команды',
     keybindings: 'Сочетания клавиш',
     approvalRules: 'Правила подтверждения',
+    routing: 'Маршрутизация моделей',
     skills: 'Навыки',
     memory: 'Память',
     worktrees: 'Рабочие деревья',

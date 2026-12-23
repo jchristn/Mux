@@ -60,6 +60,7 @@ export const core = {
     commands: 'الأوامر',
     keybindings: 'اختصارات لوحة المفاتيح',
     approvalRules: 'قواعد الموافقة',
+    routing: 'توجيه النماذج',
     skills: 'المهارات',
     memory: 'الذاكرة',
     worktrees: 'أشجار العمل',

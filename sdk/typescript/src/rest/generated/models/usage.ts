@@ -200,6 +200,8 @@ export interface UsageEventRow {
   finishReason?: string | null;
   /** The reasoning-effort value sent to the provider, or null. */
   appliedReasoningEffort?: string | null;
+  /** The routing rule that chose the endpoint (its name, `rule N`, or `default`), or null when routing was off. */
+  routingRule?: string | null;
   /** Whether the call succeeded. */
   success: boolean;
   /** The error code when the call failed, or null. */

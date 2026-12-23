@@ -2,7 +2,7 @@
 
 import type { MuxHttp, RequestBody, RequestOptions } from "../../http.ts";
 import type { Page } from "../../page.ts";
-import type { ApprovalRulesDto, ApprovalRulesRequest, CloudLoginRequestDto, CloudStatus, RestartResponse, SearchProviderDto, SearchSettingsDto, SettingsDto, SettingsFieldsResponse, SettingsUpdateResponse } from "../models/settings.ts";
+import type { ApprovalRulesDto, ApprovalRulesRequest, CloudLoginRequestDto, CloudStatus, RestartResponse, RoutingSettingsDto, RoutingSettingsRequest, SearchProviderDto, SearchSettingsDto, SettingsDto, SettingsFieldsResponse, SettingsUpdateResponse } from "../models/settings.ts";
 
 /** Query parameters of `listSearchProviders` (`GET /v3.0/api/search/providers`). */
 export interface ListSearchProvidersQuery {
@@ -163,6 +163,28 @@ export class SettingsApi {
    */
   putApprovalRules(body: RequestBody<ApprovalRulesRequest>, options?: RequestOptions): Promise<ApprovalRulesDto> {
     return this.http.request<ApprovalRulesDto>({ method: "PUT", path: "/v3.0/api/settings/approval-rules", body }, options);
+  }
+
+  /**
+   * Read model routing
+   *
+   * The routing profiles from routing.json and the active one, the configured endpoint names a rule can route to, the spend caps (`limits` in settings.json), today's recorded spend, and warnings (rules after a catch-all, rules naming endpoints that are not configured, profiles without a catch-all). For each model call the first rule whose `when` conditions all hold picks the endpoint; with no match the run's own endpoint is used.
+   *
+   * `GET /v3.0/api/settings/routing` (operation `getRoutingSettings`).
+   */
+  getRoutingSettings(options?: RequestOptions): Promise<RoutingSettingsDto> {
+    return this.http.request<RoutingSettingsDto>({ method: "GET", path: "/v3.0/api/settings/routing" }, options);
+  }
+
+  /**
+   * Replace model routing
+   *
+   * Replaces routing.json with `profiles` and `activeProfile` (null turns routing off). Every profile is validated first (unique names; each rule needs an `endpoint`; `mode` is `plan` or `normal`; `callKind` is `main`, `compaction`, `summary`, or `title`; `subagent` is a valid glob; `activeProfile` names a profile) and nothing is written when any is invalid. A rule naming an endpoint that is not configured is allowed (a warning) and falls back to the run's own endpoint. Applies to the next run of every surface.
+   *
+   * `PUT /v3.0/api/settings/routing` (operation `putRoutingSettings`).
+   */
+  putRoutingSettings(body: RequestBody<RoutingSettingsRequest>, options?: RequestOptions): Promise<RoutingSettingsDto> {
+    return this.http.request<RoutingSettingsDto>({ method: "PUT", path: "/v3.0/api/settings/routing", body }, options);
   }
 
   /**

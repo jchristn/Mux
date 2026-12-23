@@ -60,6 +60,7 @@ export const core = {
     commands: 'Arahan',
     keybindings: 'Ikatan kekunci',
     approvalRules: 'Peraturan kelulusan',
+    routing: 'Penghalaan model',
     skills: 'Kemahiran',
     memory: 'Memori',
     worktrees: 'Worktree',
