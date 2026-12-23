@@ -785,6 +785,7 @@ namespace Mux.Cli.Commands
         {
             int exitCode = 0;
             int stepCount = 0;
+            string lastProposedTool = string.Empty;
             StringBuilder finalAssistantResponse = new StringBuilder();
             RunCompletedEvent? completedForSummary = null;
             List<ConversationMessage> finalConversation = new List<ConversationMessage>();
@@ -862,6 +863,11 @@ namespace Mux.Cli.Commands
                             break;
 
                         case ErrorEvent errorEvent:
+                            // Under Deny a refused call is reported as such; an approval rule may have allowed others.
+                            if (plan.Format == OutputFormatEnum.Text && errorEvent.Code == "tool_call_denied" && runtime.ApprovalPolicy == ApprovalPolicyEnum.Deny)
+                            {
+                                Console.Error.WriteLine(ConsoleMessageStyler.Failure(ToolCallRenderer.FormatToolLogLine(Loc.T("cli.print.toolCallDenied", lastProposedTool), isTerminal: true)));
+                            }
                             if (plan.Format == OutputFormatEnum.Text)
                             {
                                 Console.Error.WriteLine(ConsoleMessageStyler.Failure(Loc.T("cli.print.errorWithCode", errorEvent.Code, errorEvent.Message)));
@@ -890,21 +896,7 @@ namespace Mux.Cli.Commands
                                         ConsoleMessageStyler.Notification(ToolCallRenderer.FormatToolCallLine(summary)));
                                 }
                             }
-                            // ask_user and exit_plan talk to the user and never need approval, so Deny does not refuse them.
-                            if (runtime.ApprovalPolicy == ApprovalPolicyEnum.Deny
-                                && !string.Equals(proposedEvent.ToolCall.Name, Mux.Core.Interaction.InteractionToolProvider.AskUserToolName, StringComparison.OrdinalIgnoreCase)
-                                && !string.Equals(proposedEvent.ToolCall.Name, Mux.Core.Interaction.InteractionToolProvider.ExitPlanToolName, StringComparison.OrdinalIgnoreCase))
-                            {
-                                if (plan.Format == OutputFormatEnum.Text)
-                                {
-                                    Console.Error.WriteLine(
-                                        ConsoleMessageStyler.Failure(
-                                            ToolCallRenderer.FormatToolLogLine(
-                                                Loc.T("cli.print.toolCallDenied", proposedEvent.ToolCall.Name),
-                                                isTerminal: true)));
-                                }
-                                if (exitCode == 0) exitCode = 2;
-                            }
+                            lastProposedTool = proposedEvent.ToolCall.Name;
                             break;
 
                         case ToolCallCompletedEvent completedEvent:

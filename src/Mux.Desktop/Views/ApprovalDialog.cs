@@ -14,8 +14,9 @@ namespace Mux.Desktop.Views
 
     /// <summary>
     /// A modal dialog asking the user to approve a proposed mutating tool call. Returns "y" (approve once),
-    /// "always" (approve the rest of the session), or "n" (deny) via <c>ShowDialog&lt;string&gt;</c>. Closing
-    /// the dialog without choosing denies.
+    /// "always" (approve the rest of the session), "always-tool" or "always-pattern:&lt;glob&gt;" (approve and save an
+    /// allow rule), or "n" (deny) via <c>ShowDialog&lt;string&gt;</c>; see <see cref="ApprovalResponseParser"/>.
+    /// Closing the dialog without choosing denies.
     /// </summary>
     public sealed class ApprovalDialog : Window
     {
@@ -25,15 +26,16 @@ namespace Mux.Desktop.Views
         /// <param name="toolCall">The proposed tool call. Required.</param>
         /// <param name="seconds">Auto-approval seconds; zero disables.</param>
         /// <param name="cancellationToken">Cancels the pending approval.</param>
+        /// <param name="workingDirectory">The run's working directory, for the suggested path pattern; null uses the process's.</param>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="toolCall"/> is null.</exception>
-        public ApprovalDialog(ToolCall toolCall, int seconds = 0, CancellationToken cancellationToken = default)
+        public ApprovalDialog(ToolCall toolCall, int seconds = 0, CancellationToken cancellationToken = default, string? workingDirectory = null)
         {
             ArgumentNullException.ThrowIfNull(toolCall);
 
             Title = Localizer.T("approval.title");
             Icon = IconResources.LoadWindowIcon();
             Width = 520;
-            Height = 360;
+            Height = 410;
             CanResize = false;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
@@ -92,6 +94,19 @@ namespace Mux.Desktop.Views
             approve.Click += (sender, args) => Close("y");
             buttons.Children.Add(approve);
 
+            // Second row: answers that save an allow rule to settings.json for later runs.
+            StackPanel saveButtons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 8 };
+            Button alwaysTool = new Button { Content = Localizer.T("approval.alwaysTool") };
+            alwaysTool.Click += (sender, args) => Close(ApprovalResponseParser.AlwaysTool);
+            saveButtons.Children.Add(alwaysTool);
+            string? pattern = Mux.Core.Approvals.Rules.ApprovalPatternSuggester.Suggest(toolCall.Name, toolCall.Arguments, workingDirectory ?? System.IO.Directory.GetCurrentDirectory());
+            if (pattern != null)
+            {
+                Button alwaysPattern = new Button { Content = Loc.T("approval.alwaysPattern", pattern.Length > 40 ? pattern.Substring(0, 37) + "..." : pattern) };
+                alwaysPattern.Click += (sender, args) => Close(ApprovalResponseParser.ForPattern(pattern));
+                saveButtons.Children.Add(alwaysPattern);
+            }
+
             TextBlock countdownText = new TextBlock();
             panel.Children.Add(countdownText);
             ApprovalCountdown countdown = new ApprovalCountdown(seconds);
@@ -112,6 +127,7 @@ namespace Mux.Desktop.Views
             };
             Closed += (_, _) => { timer.Stop(); cancellation.Dispose(); };
             panel.Children.Add(buttons);
+            panel.Children.Add(saveButtons);
             Content = panel;
         }
     }

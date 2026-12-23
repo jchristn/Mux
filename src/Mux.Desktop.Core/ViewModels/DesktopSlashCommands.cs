@@ -16,7 +16,7 @@ namespace Mux.Desktop.ViewModels
             "shortcuts", "undo", "redo", "effort", "compact", "new",
             "label", "labels", "tag", "tags", "help", "?",
             "menu", "trust", "instructions", "memory", "memories", "plan",
-            "worktrees", "processes", "ps"
+            "worktrees", "processes", "ps", "permissions", "approval-rules"
         };
     }
 }

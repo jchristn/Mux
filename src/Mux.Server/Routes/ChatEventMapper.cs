@@ -173,6 +173,7 @@ namespace Mux.Server.Routes
             frame["toolName"] = toolName;
             frame["arguments"] = arguments;
             frame["toolAutoApproveSeconds"] = seconds < 0 ? 0 : seconds;
+            frame["suggestedPattern"] = Mux.Core.Approvals.Rules.ApprovalPatternSuggester.Suggest(toolName, arguments, null);
             return new ServerSentEvent { Event = "approval_requested", Data = JsonSerializer.Serialize(frame, _Json) };
         }
 

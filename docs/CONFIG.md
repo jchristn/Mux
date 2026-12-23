@@ -349,6 +349,7 @@ Fields:
 | `setupCompleted` | bool | set once the first-run setup wizard has been completed or dismissed on this machine; when `false` and no endpoint names a model, each surface offers the wizard on launch. Re-run it any time (`/setup` in the terminal, the Setup entry on the other surfaces); default `false` |
 | `defaultEnqueueBehavior` | string | how the interactive shell handles a submit while a job is active: `ask` (show the chooser), `run_now`, `queue_after` (both start a new job — the concurrency cap governs parallelism), or `add_to_focused` (append to the focused job); default `ask` |
 | `externalSearch` | object | optional Tavily/You.com provider configuration for the `web_search` tool |
+| `approvalRules` | array | rules that allow, ask, or deny tool calls by tool and pattern; see [Approval rules](#approval-rules); default empty |
 
 Notes:
 - `mux print` still defaults to deny semantics unless `--yolo`, `--approval-policy`, or the selected endpoint's `autoApproveTools` setting overrides it
@@ -358,6 +359,110 @@ Notes:
 - `mux print` and `mux probe` reject `--approval-policy ask`, except `mux print` with `--permission-prompt-tool` (see `USAGE.md`)
 - endpoint `maxAgentIterations` is nullable; leave it unset or set it to `null` to inherit the global `settings.json` default
 - `mux print` and `mux probe` do not load MCP servers, even if `mcp-servers.json` exists
+
+### Approval rules
+
+`approvalRules` lets you decide tool calls ahead of time, by tool and by what the call does, instead of answering
+the same prompt again and again. Every surface uses the same rules: the terminal, `mux print`, the MCP server, the
+desktop app, the dashboard, the VS Code extension, and runs started from Mux Cloud.
+
+```json
+{
+  "approvalRules": [
+    { "tool": "run_process", "pattern": "dotnet test *|dotnet build *", "action": "allow" },
+    { "tool": "write_file|edit_file|multi_edit", "pattern": "src/*", "action": "allow" },
+    { "tool": "read_file", "pattern": ".env*", "action": "ask", "description": "secrets" },
+    { "tool": "run_process", "pattern": "git push*", "action": "deny" },
+    { "tool": "run_process", "pattern": "rm -rf *", "action": "deny", "hard": true },
+    { "tool": "github.*", "action": "allow" }
+  ]
+}
+```
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `tool` | string | Tool name or glob. Matched without regard to case. MCP tools are `<server>.<tool>`, so `github.*` covers one server. Default `*` (every tool) |
+| `pattern` | string or null | Glob over the call's subject (table below). Omit it to match every call of the tool |
+| `action` | string | `allow` (approve with no prompt), `ask` (always prompt), or `deny` (refuse). An unknown value reads as `ask` |
+| `hard` | bool | Deny rules only: wins over every other rule and over auto-approve (`--yolo`, `autoApproveTools`). Default `false` |
+| `description` | string | Optional note, shown in the editors and in the denial message. At most 500 characters |
+
+Globs: `*` matches any run of characters (spaces and `/` included), `?` matches one character, and `|` separates
+alternatives (`git status|git log *`). The whole subject must match. Patterns are at most 2048 characters and cannot
+contain control characters; at most 500 rules.
+
+The subject each tool is matched on:
+
+| Tools | Subject |
+| --- | --- |
+| `run_process`, `process_start` | The command line: `command` followed by `args`, whitespace collapsed (`dotnet test src/App.csproj`) |
+| `read_file`, `write_file`, `edit_file`, `multi_edit`, `delete_file`, `list_directory`, `file_metadata`, `manage_directory` | The path relative to the working directory with `/` separators (`src/app/a.cs`, `.` for the directory itself); a path outside it, `..` included, is absolute. Case-insensitive on Windows and macOS |
+| `web_retrieve` | The host of the URL, lowercase (`docs.example.com`) |
+| `glob`, `grep` | The pattern |
+| `web_search` | The query |
+| `spawn_subagent` | The subagent name |
+| Anything else (MCP and plugin tools) | The arguments as compact JSON (`{"repo":"a/b"}`) |
+
+Precedence:
+
+- Rules are checked in order and the **last matching rule wins**, so put broad rules first and exceptions after them.
+  User rules come first, then the project's (below), so a project rule wins a tie.
+- A matching **hard deny** always wins, whatever comes after it and whatever the approval policy.
+- With policy `ask` or `autosafe`, a matching allow rule approves at once, a deny rule refuses, and an ask rule
+  prompts even for a read-only tool or after an "always" answer. Calls no rule matches follow the policy as before.
+- With policy `deny` (the `mux print` default), allow rules are the only way a call runs, which makes them a safe
+  list for headless runs. With `auto` (`--yolo`), only hard deny rules apply.
+- Governance runs first: a tool removed by `--disallowed-tools`, the sandbox posture, or a plugin is refused before
+  rules are checked.
+- Rules apply to every caller the same way, Mux Cloud included. A run whose caller cannot approve tools (the
+  dashboard chat on a server without interactive approvals, or a run relayed from Mux Cloud while
+  `cloud.allowRemoteToolApproval` is false) runs what an allow rule approves and denies everything a rule or the
+  policy would leave as a prompt.
+
+Command safeguards. An allow rule for `run_process` or `process_start` never approves more than it names:
+
+- A chained command (`;`, `&&`, `||`, `|`, `&`, newline) is approved only when every part matches the pattern, or
+  when the pattern spells out the operator (`make && make install`). A pipeline is approved when each command matches
+  one `|` alternative (`git log *|grep *`).
+- A command substitution (`$(...)`, backticks, `<(...)`) or a file redirection (`>`, `<`; `2>&1` is fine) is
+  approved only when the pattern spells it out.
+- Deny and ask rules match the whole line, any part of a chain, or the inside of a substitution, so
+  `{"pattern": "rm *", "action": "deny"}` also refuses `ls && rm -rf /`.
+
+Saving rules from a prompt. Approval prompts on every surface offer, besides approve once and approve for the run:
+
+- **Always allow this tool**: appends `{"tool": "<tool>", "action": "allow"}`.
+- **Always allow `<pattern>`**: appends an allow rule for a suggested pattern: the program and subcommand for a
+  command (`dotnet test *`, or `git status|git status *` for a call with nothing more), the directory for a path
+  (`src/app/*`), the host, or the value. No pattern is offered for MCP tools.
+
+The rule is written to `settings.json` and applies at once. Edit rules with `/permissions` in the terminal (`list`,
+`add <allow|ask|deny|hard-deny> <tool> [pattern]`, `remove <n>`, `move <from> <to>`, `test <tool> <text>`), the
+**Permissions** window in the desktop app, **Config > Approval rules** in the dashboard, or
+`GET` and `PUT /v3.0/api/settings/approval-rules`.
+
+## Project settings file (`.mux/settings.json`)
+
+A project can check in settings that apply to everyone working in it. Mux reads `.mux/settings.json` at the project
+root, found the same way as project skills and `/trust`: the nearest directory above the working directory that holds
+a repository marker (`.git`), or the working directory itself. A missing file is ignored; an unreadable, invalid, or
+oversized (over 1 MiB) file is reported as a warning in `/permissions` and the editors, and ignored. Unknown fields
+are ignored, so newer groups do not break older versions.
+
+```json
+{
+  "approvalRules": [
+    { "tool": "run_process", "pattern": "npm run *", "action": "allow" },
+    { "tool": "run_process", "pattern": "npm publish*", "action": "deny", "hard": true }
+  ]
+}
+```
+
+| Group | Description |
+| --- | --- |
+| `approvalRules` | Approval rules in the [same shape](#approval-rules) as `settings.json`, checked after the user's own. Ask and deny rules always apply, since they can only tighten approvals. Allow rules apply only when the project is trusted (`/trust all`); otherwise they are skipped with a warning, so cloning a repository can never approve a tool on its own |
+
+The project file is read-only in the editors; change it in the repository.
 
 ### `externalSearch`
 

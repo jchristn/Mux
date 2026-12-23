@@ -87,5 +87,25 @@ namespace Mux.Server.Documentation
             .WithResponse(200, Ok("SettingsDto"))
             .WithResponse(400, BadRequest())
             .WithResponse(401, Unauthorized());
+
+        /// <summary>Metadata for <c>GET /v3.0/api/settings/approval-rules</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> ApprovalRulesGet = m => Sec(Init(m, ApiDocTags.Settings,
+            "Read approval rules",
+            "The user's approval rules (`approvalRules` in settings.json) in order, plus the rules of the project containing `workingDirectory` (`.mux/settings.json`, read-only here). Rules match tool calls by tool name and an optional subject glob and allow, ask, or deny them; the last match wins and a hard deny always wins. Project allow rules apply only when the project is trusted (`applied` is false otherwise).",
+            operationId: "getApprovalRules"))
+            .WithParameter(Query("workingDirectory", "A directory inside the project whose rules to include. Defaults to the server's current directory.", false, M.String()))
+            .WithResponse(200, Ok("ApprovalRulesDto"))
+            .WithResponse(400, BadRequest())
+            .WithResponse(401, Unauthorized());
+
+        /// <summary>Metadata for <c>PUT /v3.0/api/settings/approval-rules</c>.</summary>
+        public static readonly Action<OpenApiRouteMetadata> ApprovalRulesPut = m => Sec(Init(m, ApiDocTags.Settings,
+            "Replace approval rules",
+            "Replaces the user's approval rules with `rules`, in order. Every rule is validated first (action `allow`, `ask`, or `deny`; `hard` only on deny; patterns without control characters, at most 2048 characters; at most 500 rules) and nothing is written when any is invalid. Applies to the next tool call of every surface.",
+            operationId: "putApprovalRules"))
+            .WithRequestBody(Body("ApprovalRulesRequest", "The new rules."))
+            .WithResponse(200, Ok("ApprovalRulesDto"))
+            .WithResponse(400, BadRequest())
+            .WithResponse(401, Unauthorized());
     }
 }

@@ -8,6 +8,32 @@ released goes under `## [Unreleased]`.
 mux 3.1.0, in step with Mux Cloud 3.1.0. The API stays at `/v3.0` and the tunnel protocol at 3; every change is
 additive. The work is tracked in [MUX_IMPROVEMENTS_3.md](MUX_IMPROVEMENTS_3.md).
 
+### Added
+
+- Approval rules: `approvalRules` in `settings.json` allows, asks, or denies tool calls by tool name and a glob over
+  what the call does (the command line, the relative path, the host, or the arguments). The last match wins and a
+  `hard` deny always wins, even under `--yolo`. Allow rules never approve a chained command, a command substitution,
+  or a file redirection the pattern does not spell out. Under `deny` (the `mux print` default) allow rules form a safe
+  list for headless runs. See `docs/CONFIG.md`.
+- The project settings file `.mux/settings.json`, read from the project root. Its `approvalRules` are checked after
+  the user's; ask and deny rules always apply, allow rules only once the project is trusted (`/trust all`).
+- Approval prompts in the terminal, desktop app, dashboard, and VS Code offer "Always allow this tool" and "Always
+  allow `<pattern>`", which save an allow rule. Remote answers accept `always-tool` and `always-pattern[:<glob>]`, and
+  `approval_requested` carries `suggestedPattern`; `tool_call_approved` carries `matchedRule`, `savedRule`, and
+  `saveError` when they apply.
+- Rule editors: `/permissions` in the terminal and the desktop app, the desktop **Permissions** window, the dashboard's
+  **Approval rules** page, a read-only list in VS Code, and `GET` and `PUT /v3.0/api/settings/approval-rules` (also in
+  the TypeScript and Python SDKs).
+- OpenTelemetry: approval spans carry `mux.approval.rule` when a rule decided the call.
+
+### Changed
+
+- Approval rules apply to every caller the same way, Mux Cloud included. A run whose caller cannot approve (the
+  dashboard chat on a server without interactive approvals, or a run relayed while `cloud.allowRemoteToolApproval` is
+  false) still denies every call that no rule allows.
+- `mux print` under `deny` now checks each call against the approval rules instead of refusing every tool at the
+  proposal; a refusal still prints `Tool call denied` and exits with code 2.
+
 ## [3.0.0] - 2026-12-04
 
 mux 3.0.0, in step with Mux Cloud 3.0.0. A breaking release of the local server's API: everything moved from `/v1.0`

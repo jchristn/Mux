@@ -858,8 +858,8 @@ namespace Mux.Cli.App
 
         /// <summary>
         /// Presents a tool-approval modal and resolves to a response string understood by the agent
-        /// loop's approval mapping: <c>"y"</c> (approve once), <c>"n"</c> (deny), or <c>"always"</c>
-        /// (approve for the session). Intended to be used as the engine's <c>PromptUserFunc</c>; it runs
+        /// loop's approval mapping (<see cref="Mux.Core.Approvals.ApprovalResponseParser"/>): approve once, deny,
+        /// always this session, or always for the tool or a pattern (saved as a rule). Intended to be used as the engine's <c>PromptUserFunc</c>; it runs
         /// on the engine's worker thread and blocks that tool call until the user answers on the UI
         /// thread. Escaping the modal, or app shutdown, denies.
         /// </summary>

@@ -53,8 +53,9 @@ namespace Mux.Cli.App
 
         /// <summary>
         /// Presents a tool-approval modal and resolves to a response string understood by the agent
-        /// loop's approval mapping: <c>"y"</c> (approve once), <c>"n"</c> (deny), or <c>"always"</c>
-        /// (approve for the session). Intended to be used as the engine's <c>PromptUserFunc</c>; it runs
+        /// loop's approval mapping: <c>"y"</c> (approve once), <c>"n"</c> (deny), <c>"always"</c>
+        /// (approve for the session), <c>"always-tool"</c>, or <c>"always-pattern:&lt;glob&gt;"</c> (approve and save an
+        /// allow rule; see <see cref="Mux.Core.Approvals.ApprovalResponseParser"/>). Intended to be used as the engine's <c>PromptUserFunc</c>; it runs
         /// on the engine's worker thread and blocks that tool call until the user answers on the UI
         /// thread. Escaping the modal, or app shutdown, denies.
         /// </summary>
@@ -65,7 +66,8 @@ namespace Mux.Cli.App
         internal async Task<string> RequestApprovalAsync(ToolCall toolCall, int seconds = 0, CancellationToken cancellationToken = default)
         {
             string name = toolCall != null && !string.IsNullOrWhiteSpace(toolCall.Name) ? toolCall.Name : "tool";
-            ToolApprovalModal modal = new ToolApprovalModal(name, seconds);
+            string? pattern = toolCall == null ? null : Mux.Core.Approvals.Rules.ApprovalPatternSuggester.Suggest(toolCall.Name, toolCall.Arguments, System.IO.Directory.GetCurrentDirectory());
+            ToolApprovalModal modal = new ToolApprovalModal(name, seconds, null, pattern);
 
             using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(_Shell.ShutdownToken, cancellationToken);
             stop.Token.ThrowIfCancellationRequested();
@@ -75,7 +77,7 @@ namespace Mux.Cli.App
             {
                 object? result = await modal.Completion.ConfigureAwait(false);
                 int index = result is int value ? value : -1;
-                return index == 0 ? "y" : index == 2 ? "always" : "n";
+                return modal.ResponseFor(index);
             }
         }
 

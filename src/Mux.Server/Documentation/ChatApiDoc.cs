@@ -56,7 +56,7 @@ namespace Mux.Server.Documentation
         /// <summary>Metadata for <c>POST /v3.0/api/runs/{runId}/approvals/{toolCallId}</c>.</summary>
         public static readonly Action<OpenApiRouteMetadata> Approve = m => Sec(Init(m, ApiDocTags.Chat,
             "Decide a tool-approval prompt",
-            "Resolves an `approval_requested` event raised during an interactive run. `decision` is `y` (approve once), `always` (approve and remember), or `n` (deny). A request relayed through Mux Cloud while `cloud.allowRemoteToolApproval` is false is refused with 403 and the denial fields `reason: remote_tool_approval_disabled` and `requiredPermission: cloud.allowRemoteToolApproval`.",
+            "Resolves an `approval_requested` event raised during an interactive run. `decision` is `y` (approve once), `always` (approve for the rest of the run), `always-tool` or `always-pattern[:<glob>]` (approve and save an allow rule to settings.json; the `approval_requested` frame's `suggestedPattern` is used when no glob is given), or `n` (deny); anything else denies. A request relayed through Mux Cloud while `cloud.allowRemoteToolApproval` is false is refused with 403 and the denial fields `reason: remote_tool_approval_disabled` and `requiredPermission: cloud.allowRemoteToolApproval`.",
             operationId: "decideRunApproval"))
             .WithParameter(PathParam("runId", "The run id."))
             .WithParameter(PathParam("toolCallId", "The tool call id from the `approval` event."))

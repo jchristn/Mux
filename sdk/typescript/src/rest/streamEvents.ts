@@ -29,9 +29,11 @@ export interface ApprovalRequestedEvent extends StreamEventBase {
   toolName: string;
   arguments: unknown;
   toolAutoApproveSeconds?: number;
+  /** The approval-rule pattern an `always-pattern` answer saves, or null when the tool has none (MCP tools). */
+  suggestedPattern?: string | null;
 }
 
-/** `approval_resolved`: the pending approval was decided (`y`, `always`, or `n`). */
+/** `approval_resolved`: the pending approval was decided (`y`, `always`, `always-tool`, `always-pattern[:<glob>]`, or `n`). */
 export interface ApprovalResolvedEvent extends StreamEventBase {
   eventType: "approval_resolved";
   runId: string;

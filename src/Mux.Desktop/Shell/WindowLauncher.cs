@@ -47,6 +47,7 @@ namespace Mux.Desktop.Shell
                 new PaletteCommand(_Shell.L("main.palette.localServer"), _Shell.L("main.palette.localServer.desc"), OpenLocalServerWindow),
                 new PaletteCommand(_Shell.L("main.palette.muxCloud"), _Shell.L("main.palette.muxCloud.desc"), OpenMuxCloudWindow),
                 new PaletteCommand(_Shell.L("main.palette.keybindings"), _Shell.L("main.palette.keybindings.desc"), OpenKeybindingsWindow),
+                new PaletteCommand(_Shell.L("main.palette.permissions"), _Shell.L("main.palette.permissions.desc"), OpenApprovalRulesWindow),
                 new PaletteCommand(_Shell.L("main.palette.undo"), _Shell.L("main.palette.undo.desc"), () => _ = _Shell.TurnController.UndoLastTurnAsync()),
                 new PaletteCommand(_Shell.L("main.palette.redo"), _Shell.L("main.palette.redo.desc"), () => _ = _Shell.TurnController.RedoLastUndoAsync()),
                 new PaletteCommand(_Shell.L("main.palette.reasoning"), _Shell.L("main.palette.reasoning.desc"), _Shell.ModelController.OpenEffortPicker),
@@ -242,6 +243,13 @@ namespace Mux.Desktop.Shell
 
             // Pick up any rebinds the editor persisted so new chords dispatch without a restart.
             _Shell.ReloadKeybindings();
+        }
+
+        internal void OpenApprovalRulesWindow()
+        {
+            ApprovalRulesWindow window = new ApprovalRulesWindow();
+            _Shell.ConfigWatch.Track(window, "settings", window.ReloadFromDisk);
+            _ = window.ShowDialog(_Shell);
         }
 
         internal void OpenAboutWindow()

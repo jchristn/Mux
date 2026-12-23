@@ -2,7 +2,7 @@
 
 import type { MuxHttp, RequestBody, RequestOptions } from "../../http.ts";
 import type { Page } from "../../page.ts";
-import type { CloudLoginRequestDto, CloudStatus, RestartResponse, SearchProviderDto, SearchSettingsDto, SettingsDto, SettingsFieldsResponse, SettingsUpdateResponse } from "../models/settings.ts";
+import type { ApprovalRulesDto, ApprovalRulesRequest, CloudLoginRequestDto, CloudStatus, RestartResponse, SearchProviderDto, SearchSettingsDto, SettingsDto, SettingsFieldsResponse, SettingsUpdateResponse } from "../models/settings.ts";
 
 /** Query parameters of `listSearchProviders` (`GET /v3.0/api/search/providers`). */
 export interface ListSearchProvidersQuery {
@@ -16,6 +16,12 @@ export interface ListSearchProvidersQuery {
   sortDir?: "asc" | "desc";
   /** Case-insensitive text search. */
   q?: string;
+}
+
+/** Query parameters of `getApprovalRules` (`GET /v3.0/api/settings/approval-rules`). */
+export interface GetApprovalRulesQuery {
+  /** A directory inside the project whose rules to include. Defaults to the server's current directory. */
+  workingDirectory?: string;
 }
 
 /** The `Settings` operations of the mux `/v3.0` REST API. */
@@ -135,6 +141,28 @@ export class SettingsApi {
    */
   patchSettings(body: Record<string, unknown>, options?: RequestOptions): Promise<SettingsUpdateResponse> {
     return this.http.request<SettingsUpdateResponse>({ method: "PATCH", path: "/v3.0/api/settings", body }, options);
+  }
+
+  /**
+   * Read approval rules
+   *
+   * The user's approval rules (`approvalRules` in settings.json) in order, plus the rules of the project containing `workingDirectory` (`.mux/settings.json`, read-only here). Rules match tool calls by tool name and an optional subject glob and allow, ask, or deny them; the last match wins and a hard deny always wins. Project allow rules apply only when the project is trusted (`applied` is false otherwise).
+   *
+   * `GET /v3.0/api/settings/approval-rules` (operation `getApprovalRules`).
+   */
+  getApprovalRules(query?: GetApprovalRulesQuery, options?: RequestOptions): Promise<ApprovalRulesDto> {
+    return this.http.request<ApprovalRulesDto>({ method: "GET", path: "/v3.0/api/settings/approval-rules", query }, options);
+  }
+
+  /**
+   * Replace approval rules
+   *
+   * Replaces the user's approval rules with `rules`, in order. Every rule is validated first (action `allow`, `ask`, or `deny`; `hard` only on deny; patterns without control characters, at most 2048 characters; at most 500 rules) and nothing is written when any is invalid. Applies to the next tool call of every surface.
+   *
+   * `PUT /v3.0/api/settings/approval-rules` (operation `putApprovalRules`).
+   */
+  putApprovalRules(body: RequestBody<ApprovalRulesRequest>, options?: RequestOptions): Promise<ApprovalRulesDto> {
+    return this.http.request<ApprovalRulesDto>({ method: "PUT", path: "/v3.0/api/settings/approval-rules", body }, options);
   }
 
   /**

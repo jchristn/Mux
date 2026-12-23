@@ -944,6 +944,22 @@
     "hasQuery": false
   },
   {
+    "operationId": "getApprovalRules",
+    "method": "GET",
+    "path": "/v3.0/api/settings/approval-rules",
+    "group": "settings",
+    "hasBody": false,
+    "hasQuery": true
+  },
+  {
+    "operationId": "putApprovalRules",
+    "method": "PUT",
+    "path": "/v3.0/api/settings/approval-rules",
+    "group": "settings",
+    "hasBody": true,
+    "hasQuery": false
+  },
+  {
     "operationId": "getSettingsFields",
     "method": "GET",
     "path": "/v3.0/api/settings/fields",

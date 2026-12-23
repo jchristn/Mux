@@ -677,6 +677,7 @@ namespace Mux.Core.Runs
                 payload["toolName"] = toolName ?? string.Empty;
                 payload["arguments"] = arguments ?? string.Empty;
                 payload["toolAutoApproveSeconds"] = seconds < 0 ? 0 : seconds;
+                payload["suggestedPattern"] = Mux.Core.Approvals.Rules.ApprovalPatternSuggester.Suggest(toolName, arguments, null);
             }
             else
             {

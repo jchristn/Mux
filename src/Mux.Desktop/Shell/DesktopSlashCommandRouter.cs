@@ -140,6 +140,10 @@ namespace Mux.Desktop.Shell
                 case "/hooks":
                     _Shell.WindowLauncher.OpenPluginsWindow();
                     break;
+                case "/permissions":
+                case "/approval-rules":
+                    _Shell.WindowLauncher.OpenApprovalRulesWindow();
+                    break;
                 case "/keys":
                 case "/keybindings":
                 case "/shortcuts":

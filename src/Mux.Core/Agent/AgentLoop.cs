@@ -57,7 +57,7 @@ namespace Mux.Core.Agent
             _LlmClient = new LlmClient(options.Endpoint, options.IgnoreCertErrors);
             _LlmClient.OnRetry = options.OnRetry;
             _ToolRegistry = new BuiltInToolRegistry(options.MuxSettings, options.TaskPlan, options.Subagents, options.SubagentExecutor, options.Endpoint?.ContextWindow ?? 0);
-            _ApprovalRouter = new ApprovalRouter(options.ApprovalPolicy, options.AutoSafeApprovalAllowlist);
+            _ApprovalRouter = ApprovalRouterFactory.Create(options);
             _UsageRecorder = options.UsageRecorder ?? NullUsageRecorder.Instance;
 
             // Plan mode: read-only exploration that ends with exit_plan. The options object is per run (jobs and
@@ -534,17 +534,9 @@ namespace Mux.Core.Agent
                     MuxTelemetry.SetTag(approvalActivity, MuxTelemetryNames.AttrToolName, toolCall.Name);
                     MuxTelemetry.SetTag(approvalActivity, MuxTelemetryNames.AttrToolCallId, toolCall.Id);
 
+                    ApprovalRequest approvalRequest = new ApprovalRequest { JobId = _Options.JobId, ToolCallId = toolCall.Id, ToolName = toolCall.Name, ArgumentsSummary = toolCall.Arguments, MutationKind = ClassifyTool(toolCall.Name) };
                     try
                     {
-                        ApprovalRequest approvalRequest = new ApprovalRequest
-                        {
-                            JobId = _Options.JobId,
-                            ToolCallId = toolCall.Id,
-                            ToolName = toolCall.Name,
-                            ArgumentsSummary = toolCall.Arguments,
-                            MutationKind = ClassifyTool(toolCall.Name)
-                        };
-
                         // ask_user and exit_plan are the user's own channel; asking permission to ask would be noise,
                         // and a Deny policy must not silence them.
                         approved = _Interaction.HasTool(toolCall.Name) || await _ApprovalRouter
@@ -564,12 +556,12 @@ namespace Mux.Core.Agent
                                         int seconds = _Options.Endpoint?.ToolAutoApproveSeconds ?? _Options.MuxSettings?.ToolAutoApproveSeconds ?? 0;
                                         string answer = await _Options.InteractiveApprovalPrompt(toolCall, seconds, escalationToken).ConfigureAwait(false);
                                         escalationToken.ThrowIfCancellationRequested();
-                                        return MapPromptResponseToDecision(answer);
+                                        return ApprovalResponseParser.Apply(answer, request);
                                     }
 
                                     Func<ToolCall, Task<string>> promptFunc = _Options.PromptUserFunc ?? DefaultPromptUserFunc;
                                     string response = await promptFunc(toolCall).ConfigureAwait(false);
-                                    return MapPromptResponseToDecision(response);
+                                    return ApprovalResponseParser.Apply(response, request);
                                 },
                                 cancellationToken)
                             .ConfigureAwait(false);
@@ -588,6 +580,7 @@ namespace Mux.Core.Agent
                     MuxTelemetry.RecordApproval(approvalDecision);
                     MuxTelemetry.RecordAgentStage(MuxTelemetryNames.StageApproval, approvalDecision, MuxTelemetry.SecondsSince(approvalStart));
                     MuxTelemetry.SetTag(approvalActivity, MuxTelemetryNames.LabelDecision, approvalDecision);
+                    MuxTelemetry.SetTag(approvalActivity, MuxTelemetryNames.AttrApprovalRule, approvalRequest.MatchedRule);
                     if (approvalError == null) MuxTelemetry.SetOk(approvalActivity);
                     MuxTelemetry.Stop(approvalActivity);
                     if (!approved && approvalError == null)
@@ -612,6 +605,7 @@ namespace Mux.Core.Agent
                     if (!approved)
                     {
                         errorCount++;
+                        permissionDenyMessage ??= approvalRequest.RuleDenyMessage;
                         yield return new ErrorEvent
                         {
                             Code = "tool_call_denied",
@@ -631,7 +625,7 @@ namespace Mux.Core.Agent
                     }
 
                     // Approved
-                    yield return new ToolCallApprovedEvent { ToolCallId = toolCall.Id };
+                    yield return new ToolCallApprovedEvent { ToolCallId = toolCall.Id, MatchedRule = approvalRequest.MatchedRule, SavedRule = approvalRequest.SavedRule, SaveError = approvalRequest.SaveError };
 
                     // pre-tool-use hooks run after approval and before execution. Exit 2 blocks the call and its
                     // stderr becomes the tool result; any other failure is a warning and the call goes ahead.
@@ -1779,25 +1773,6 @@ namespace Mux.Core.Agent
             if (!string.IsNullOrWhiteSpace(first)) return first!.Trim();
             if (!string.IsNullOrWhiteSpace(second)) return second!.Trim();
             return fallback;
-        }
-
-        private static ApprovalDecision MapPromptResponseToDecision(string response)
-        {
-            string trimmed = (response ?? string.Empty).Trim();
-
-            if (string.Equals(trimmed, "always", StringComparison.OrdinalIgnoreCase))
-            {
-                return ApprovalDecision.AlwaysThisSession;
-            }
-
-            if (string.Equals(trimmed, "n", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(trimmed, "no", StringComparison.OrdinalIgnoreCase))
-            {
-                return ApprovalDecision.Denied;
-            }
-
-            // "y", "yes", or empty all approve this call.
-            return ApprovalDecision.Approved;
         }
 
         private static Task<string> DefaultPromptUserFunc(ToolCall toolCall)

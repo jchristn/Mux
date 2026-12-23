@@ -20,7 +20,7 @@ export interface ChatApproveRequest {
   runId: string;
   /** The tool-call id from the approval prompt. */
   toolCallId: string;
-  /** `y` (approve once), `always` (approve and remember), or `n` (deny). */
+  /** `y` (approve once), `always` (approve for the rest of the run), `always-tool` or `always-pattern[:<glob>]` (approve and save an allow rule to settings.json; without a glob the suggested pattern is used), or `n` (deny). Anything else denies. */
   decision: string;
 }
 
@@ -126,7 +126,7 @@ export interface RunPromptReply {
   questionId?: string | null;
   /** The tool call id, for an approval. */
   toolCallId?: string | null;
-  /** The recorded decision for an approval: `y`, `n`, or `always`. */
+  /** The recorded decision for an approval: `y`, `n`, `always`, `always-tool`, or `always-pattern[:<glob>]`. */
   decision?: string | null;
   /** Always true; an unknown prompt answers 404. */
   accepted: boolean;

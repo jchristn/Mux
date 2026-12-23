@@ -225,7 +225,7 @@ The applicability of the authentication requirements to a single-user local serv
 | [MCP servers](#mcp-servers) | `GET /v3.0/api/mcp-servers`, `POST /v3.0/api/mcp-servers`, `POST /v3.0/api/mcp-servers/validate`, `GET /v3.0/api/mcp-servers/{id}`, `PUT /v3.0/api/mcp-servers/{id}`, `DELETE /v3.0/api/mcp-servers/{id}`, `POST /v3.0/api/mcp-servers/{id}/validate` |
 | [Skills](#skills) | `GET /v3.0/api/skill-packs`, `GET /v3.0/api/skills`, `POST /v3.0/api/skills`, `POST /v3.0/api/skills/expand`, `GET /v3.0/api/skill-categories`, `GET /v3.0/api/skill-packs/{id}`, `POST /v3.0/api/skill-packs/{id}/install`, `POST /v3.0/api/skill-packs/{id}/uninstall`, `GET /v3.0/api/skills/{id}`, `PUT /v3.0/api/skills/{id}`, `DELETE /v3.0/api/skills/{id}`, `PUT /v3.0/api/skills/{id}/enabled`, `PUT /v3.0/api/skills/{id}/category` |
 | [Project trust](#project-trust) | `GET /v3.0/api/trust`, `PUT /v3.0/api/trust` |
-| [Settings](#settings) | `GET /v3.0/api/settings`, `PUT /v3.0/api/settings`, `PATCH /v3.0/api/settings`, `GET /v3.0/api/settings/fields`, `POST /v3.0/api/restart` |
+| [Settings](#settings) | `GET /v3.0/api/settings`, `PUT /v3.0/api/settings`, `PATCH /v3.0/api/settings`, `GET /v3.0/api/settings/fields`, `GET /v3.0/api/settings/approval-rules`, `PUT /v3.0/api/settings/approval-rules`, `POST /v3.0/api/restart` |
 | [Web search](#web-search) | `GET /v3.0/api/search/settings`, `PUT /v3.0/api/search/settings`, `GET /v3.0/api/search/providers`, `POST /v3.0/api/search/providers`, `GET /v3.0/api/search/providers/{id}`, `PUT /v3.0/api/search/providers/{id}`, `DELETE /v3.0/api/search/providers/{id}`, `POST /v3.0/api/search/providers/{id}/default` |
 | [Mux Cloud](#mux-cloud) | `GET /v3.0/api/cloud/status`, `POST /v3.0/api/cloud/login`, `POST /v3.0/api/cloud/logout` |
 | [Palettes](#palettes) | `GET /v3.0/api/palettes`, `POST /v3.0/api/palettes`, `GET /v3.0/api/palettes/active`, `PUT /v3.0/api/palettes/active`, `GET /v3.0/api/palettes/{id}`, `PUT /v3.0/api/palettes/{id}`, `DELETE /v3.0/api/palettes/{id}` |
@@ -1423,7 +1423,7 @@ Error example (`502`):
 
 `POST /v3.0/api/chat` is a plain completion. `POST /v3.0/api/chat/stream` runs the agent (tools, skills, project instructions, hooks) and streams it as Server-Sent Events whose names and payloads match the `/v3.0/ws` run frames byte for byte; the full event list is in [WEBSOCKETS_API.md](../WEBSOCKETS_API.md#8a-chat-stream-server-sent-events). Address a run with the `runId` of its `run_accepted` event: cancel it with `POST /v3.0/api/runs/{runId}/cancel`, subscribe to it over the WebSocket, answer its approvals and questions with the two routes below.
 
-Tool approvals. A run uses the `AutoSafe` policy: read-only tools run at once. A tool that would write a file or run a process is denied when the server has no interactive approvals (`mux serve` without `--allow-tools`, and a tray agent not connected to Mux Cloud); otherwise the run raises `approval_requested` with `toolAutoApproveSeconds` (the countdown a client may show; `0` never auto-approves, and the server runs no timer) and waits. The first answer wins, from `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}` or a WebSocket `approve` frame. `autoApproveTools: true` on the request approves such tools without asking, honored only when the caller may approve (see `GET /v3.0/api/chat/capabilities`). For a request relayed through Mux Cloud while `cloud.allowRemoteToolApproval` is false, those tools are denied and approval answers are refused with `403`.
+Tool approvals. A run uses the `AutoSafe` policy: read-only tools run at once. A tool that would write a file or run a process is denied when the server has no interactive approvals (`mux serve` without `--allow-tools`, and a tray agent not connected to Mux Cloud); otherwise the run raises `approval_requested` with `toolAutoApproveSeconds` (the countdown a client may show; `0` never auto-approves, and the server runs no timer) and waits. The first answer wins, from `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}` or a WebSocket `approve` frame. `autoApproveTools: true` on the request approves such tools without asking, honored only when the caller may approve (see `GET /v3.0/api/chat/capabilities`). For a request relayed through Mux Cloud while `cloud.allowRemoteToolApproval` is false, those tools are denied and approval answers are refused with `403`. [Approval rules](#get-v30apisettingsapproval-rules) apply first: a matching deny rule refuses the call, an ask rule always prompts, and an allow rule approves it without a prompt, for every caller alike; a caller that cannot approve (a hub without interactive approvals, or that relayed request) is denied whatever would otherwise prompt.
 
 Questions. With `askUser: true` the model's `ask_user` calls reach the user as `ask_user` events (`kind` is `choice` or `confirm`; a `confirm` question offers `Yes` and `No`). Answer with `POST /v3.0/api/runs/{runId}/questions/{questionId}/answer` or a WebSocket `answer` frame. A question has no side effects, so it can be answered through Mux Cloud whatever `cloud.allowRemoteToolApproval` says. An unanswered question times out after 15 minutes and the model picks a default.
 
@@ -1629,7 +1629,7 @@ Error example (`404`):
 
 ### `POST /v3.0/api/runs/{runId}/approvals/{toolCallId}`
 
-**Decide a tool-approval prompt.** Resolves an `approval_requested` event raised during an interactive run. `decision` is `y` (approve once), `always` (approve and remember), or `n` (deny). A request relayed through Mux Cloud while `cloud.allowRemoteToolApproval` is false is refused with 403 and the denial fields `reason: remote_tool_approval_disabled` and `requiredPermission: cloud.allowRemoteToolApproval`.
+**Decide a tool-approval prompt.** Resolves an `approval_requested` event raised during an interactive run. `decision` is `y` (approve once), `always` (approve for the rest of the run), `always-tool` or `always-pattern[:<glob>]` (approve and save an allow rule to settings.json; the `approval_requested` frame's `suggestedPattern` is used when no glob is given), or `n` (deny); anything else denies. A request relayed through Mux Cloud while `cloud.allowRemoteToolApproval` is false is refused with 403 and the denial fields `reason: remote_tool_approval_disabled` and `requiredPermission: cloud.allowRemoteToolApproval`.
 
 Operation id: `decideRunApproval`. Authentication: required.
 
@@ -5698,6 +5698,84 @@ Example:
 ```bash
 curl "http://127.0.0.1:8710/v3.0/api/settings/fields" \
   -H "Authorization: Bearer $MUX_KEY"
+```
+
+### `GET /v3.0/api/settings/approval-rules`
+
+**Read approval rules.** The user's approval rules (`approvalRules` in settings.json) in order, plus the rules of the project containing `workingDirectory` (`.mux/settings.json`, read-only here). Rules match tool calls by tool name and an optional subject glob and allow, ask, or deny them; the last match wins and a hard deny always wins. Project allow rules apply only when the project is trusted (`applied` is false otherwise). The same rules the terminal `/permissions` view and the desktop editor show; see [CONFIG.md](CONFIG.md#approval-rules) for the subject each tool is matched on.
+
+Operation id: `getApprovalRules`. Authentication: required.
+
+| Parameter | In | Type | Description |
+| --- | --- | --- | --- |
+| `workingDirectory` | query | string | A directory inside the project whose rules to include. Defaults to the server's current directory. |
+
+Response `200` (ApprovalRulesDto, `application/json`): Success.
+
+```json
+{
+  "rules": [
+    { "tool": "run_process", "pattern": "dotnet test *", "action": "allow", "hard": false, "description": null, "source": "user", "applied": true },
+    { "tool": "run_process", "pattern": "rm -rf *", "action": "deny", "hard": true, "description": "never", "source": "user", "applied": true }
+  ],
+  "projectRules": [
+    { "tool": "run_process", "pattern": "make *", "action": "allow", "hard": false, "description": null, "source": "project", "applied": false }
+  ],
+  "projectRoot": "/home/ada/src/app",
+  "projectFile": "/home/ada/src/app/.mux/settings.json",
+  "projectTrusted": false,
+  "warnings": [
+    "1 project allow rule(s) in /home/ada/src/app/.mux/settings.json were skipped because the project is not trusted. Run /trust all to apply them."
+  ]
+}
+```
+
+| Status | Code | When |
+| --- | --- | --- |
+| 200 |  | Success. |
+| 400 | `BadRequest` | `workingDirectory` does not exist. |
+| 401 | `Unauthorized` | Authentication required: send the API key as a bearer token or the dashboard session cookie. |
+
+Example:
+
+```bash
+curl "http://127.0.0.1:8710/v3.0/api/settings/approval-rules?workingDirectory=/home/ada/src/app" \
+  -H "Authorization: Bearer $MUX_KEY"
+```
+
+### `PUT /v3.0/api/settings/approval-rules`
+
+**Replace approval rules.** Replaces the user's approval rules with `rules`, in order. Every rule is validated first (action `allow`, `ask`, or `deny`; `hard` only on deny; patterns without control characters, at most 2048 characters; at most 500 rules) and nothing is written when any is invalid. Applies to the next tool call of every surface. `source` and `applied` are ignored on write. Audited as `settings.update`. Allowed through Mux Cloud.
+
+Operation id: `putApprovalRules`. Authentication: required.
+
+Request (ApprovalRulesRequest, required): The new rules. An empty list removes every rule.
+
+```json
+{
+  "rules": [
+    { "tool": "run_process", "pattern": "dotnet test *", "action": "allow" },
+    { "tool": "run_process", "pattern": "git push*", "action": "deny", "description": "push from a terminal" }
+  ]
+}
+```
+
+Response `200` (ApprovalRulesDto, `application/json`): the saved rules, shaped like the `GET` answer for the server's current directory.
+
+| Status | Code | When |
+| --- | --- | --- |
+| 200 |  | Success. |
+| 400 | `BadRequest` | The body is not JSON, `rules` is missing, or a rule is invalid; the message lists each problem as `rule N: ...`. |
+| 401 | `Unauthorized` | Authentication required. |
+| 500 | `SaveFailed` | settings.json could not be written. |
+
+Example:
+
+```bash
+curl -X PUT "http://127.0.0.1:8710/v3.0/api/settings/approval-rules" \
+  -H "Authorization: Bearer $MUX_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"rules": [{"tool": "run_process", "pattern": "dotnet test *", "action": "allow"}]}'
 ```
 
 ### `POST /v3.0/api/restart`

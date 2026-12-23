@@ -98,6 +98,20 @@ test("sends JSON bodies and typed list queries", async () => {
   assert.equal(calls[2].url, "http://127.0.0.1:8710/v3.0/api/settings");
 });
 
+test("reads and replaces approval rules", async () => {
+  const body = { rules: [{ tool: "run_process", pattern: "dotnet test *", action: "allow", hard: false, description: null, source: "user", applied: true }], projectRules: [], projectRoot: "", projectFile: "", projectTrusted: false, warnings: [] };
+  const { fetch, calls } = mockFetch(() => json(200, body));
+  const client = new MuxClient({ apiKey: "k", fetch });
+  const read = await client.settings.getApprovalRules({ workingDirectory: "/src/app" });
+  assert.equal(read.rules[0].pattern, "dotnet test *");
+  assert.equal(calls[0].method, "GET");
+  assert.equal(calls[0].url, "http://127.0.0.1:8710/v3.0/api/settings/approval-rules?workingDirectory=%2Fsrc%2Fapp");
+  await client.settings.putApprovalRules({ rules: [{ tool: "run_process", pattern: "git push*", action: "deny" }] });
+  assert.equal(calls[1].method, "PUT");
+  assert.equal(calls[1].url, "http://127.0.0.1:8710/v3.0/api/settings/approval-rules");
+  assert.deepEqual(JSON.parse(calls[1].body ?? ""), { rules: [{ tool: "run_process", pattern: "git push*", action: "deny" }] });
+});
+
 test("reads text exports with the file's Accept header and 204s as void", async () => {
   const { fetch, calls } = mockFetch((req) => (req.method === "DELETE" ? new Response(null, { status: 204 }) : new Response("# Title\n", { status: 200, headers: { "Content-Type": "text/markdown" } })));
   const client = new MuxClient({ apiKey: "k", fetch });
