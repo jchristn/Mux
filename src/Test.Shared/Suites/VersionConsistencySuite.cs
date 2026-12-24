@@ -112,10 +112,10 @@ namespace Test.Shared.Suites
                         return Task.CompletedTask;
                     }),
 
-                    Case("ProtocolPackageMatchesRelease", "Mux builds against the MuxCloud.Protocol of the same release", (CancellationToken ct) =>
+                    Case("ProtocolPackageMatchesRelease", "Mux builds against a MuxCloud.Protocol of the same major and minor version; its patch level may differ, because Mux Cloud ships server fixes on its own", (CancellationToken ct) =>
                     {
                         string version = ProductVersion();
-                        MuxAssert.AreEqual(version, InformationalVersion(typeof(TunnelProtocol).Assembly), "MuxCloud.Protocol in use");
+                        MuxAssert.AreEqual(MajorMinor(version), MajorMinor(InformationalVersion(typeof(TunnelProtocol).Assembly)), "MuxCloud.Protocol in use, major and minor version");
                         Match fallback = Regex.Match(RepositoryRoot.ReadText("src/Mux.Core/Mux.Core.csproj"), "<PackageReference Include=\"MuxCloud.Protocol\" Version=\"([^\"]+)\"", RegexOptions.CultureInvariant);
                         MuxAssert.IsTrue(fallback.Success, "Mux.Core.csproj has a MuxCloud.Protocol package fallback");
                         MuxAssert.AreEqual(version, fallback.Groups[1].Value, "MuxCloud.Protocol package fallback version");
@@ -174,6 +174,12 @@ namespace Test.Shared.Suites
         private static int Major(string version)
         {
             return int.Parse(version.Split('.')[0], CultureInfo.InvariantCulture);
+        }
+
+        private static string MajorMinor(string version)
+        {
+            string[] parts = version.Split('.');
+            return parts.Length < 2 ? version : parts[0] + "." + parts[1];
         }
 
         private static string InformationalVersion(Assembly assembly)
