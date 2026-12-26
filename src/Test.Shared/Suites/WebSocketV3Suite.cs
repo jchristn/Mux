@@ -230,20 +230,33 @@ namespace Test.Shared.Suites
             await SendAsync(ws, "{\"action\":\"subscribe\",\"all\":true}", ct).ConfigureAwait(false);
             await Task.Delay(300, ct).ConfigureAwait(false);
             File.WriteAllText(file, "{\"servers\":[{\"id\":\"mcp_keep\",\"name\":\"keep\",\"command\":\"a\"},{\"id\":\"mcp_edit\",\"name\":\"edit\",\"command\":\"changed\"},{\"id\":\"mcp_new\",\"name\":\"new\",\"command\":\"c\"}]}");
-            JsonElement frame = await ReceiveConfigChangedAsync(ws, "mcp-servers.json", ct).ConfigureAwait(false);
+            JsonElement frame = await ReceiveNamedConfigChangedAsync(ws, "mcp-servers.json", ct).ConfigureAwait(false);
             MuxAssert.AreEqual("mcpServers", frame.GetProperty("section").GetString(), "section");
             List<string> ids = frame.GetProperty("recordIds").EnumerateArray().Select(e => e.GetString() ?? string.Empty).OrderBy(s => s, StringComparer.Ordinal).ToList();
             MuxAssert.AreEqual("mcp_edit,mcp_new", String.Join(",", ids), "changed and added, not the untouched one");
             MuxAssert.DoesNotContain("changed", frame.GetProperty("recordIds").GetRawText(), "values are never sent");
 
             File.WriteAllText(file, "{\"servers\":[{\"id\":\"mcp_keep\",\"name\":\"keep\",\"command\":\"a\"}]}");
-            JsonElement removed = await ReceiveConfigChangedAsync(ws, "mcp-servers.json", ct).ConfigureAwait(false);
+            JsonElement removed = await ReceiveNamedConfigChangedAsync(ws, "mcp-servers.json", ct).ConfigureAwait(false);
             List<string> gone = removed.GetProperty("recordIds").EnumerateArray().Select(e => e.GetString() ?? string.Empty).OrderBy(s => s, StringComparer.Ordinal).ToList();
             MuxAssert.AreEqual("mcp_edit,mcp_new", String.Join(",", gone), "removed records are named");
 
             File.WriteAllText(Path.Combine(f.ConfigDirectory, "keybindings.json"), "{}");
             JsonElement other = await ReceiveConfigChangedAsync(ws, "keybindings.json", ct).ConfigureAwait(false);
             MuxAssert.IsFalse(other.TryGetProperty("recordIds", out JsonElement _), "files without record ids omit the field");
+        }
+
+        // The operating system may deliver an event late, for a write already in the snapshot. Such a frame names no
+        // records (ConfigRecordTracker.Diff), so read on to the one for the change under test.
+        private static async Task<JsonElement> ReceiveNamedConfigChangedAsync(ClientWebSocket ws, string file, CancellationToken ct)
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                JsonElement frame = await ReceiveConfigChangedAsync(ws, file, ct).ConfigureAwait(false);
+                if (frame.GetProperty("recordIds").GetArrayLength() > 0) return frame;
+            }
+
+            throw new AssertionFailedException("no config_changed frame named a record for " + file);
         }
 
         private static async Task<JsonElement> ReceiveConfigChangedAsync(ClientWebSocket ws, string file, CancellationToken ct)
