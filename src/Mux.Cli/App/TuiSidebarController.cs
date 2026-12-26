@@ -52,12 +52,16 @@ namespace Mux.Cli.App
             string effortLabel;
             string thinkingLabel;
             ConversationStats stats;
+
+            // Read outside the shell lock: the manager takes its own lock, and it calls back into the shell (which takes
+            // the shell lock) while a job is submitted.
+            Job? focusedJob = _Context.JobManager.FocusedJob;
             lock (_Shell.Sync)
             {
                 model = _Context.Model;
                 effortLabel = _Context.EffortLabel;
                 thinkingLabel = _Context.ThinkingLabel;
-                stats = CloneStatsNoLock();
+                stats = CloneStatsNoLock(focusedJob);
             }
 
             _Sidebar.EffortLabel = effortLabel;
@@ -71,9 +75,9 @@ namespace Mux.Cli.App
 
         #region Private-Methods
 
-        private ConversationStats CloneStatsNoLock()
+        private ConversationStats CloneStatsNoLock(Job? focusedJob)
         {
-            Job? planJob = _Context.ActiveJob ?? _Context.JobManager.FocusedJob;
+            Job? planJob = _Context.ActiveJob ?? focusedJob;
             int taskTotal = 0;
             int taskCompleted = 0;
             if (planJob != null)

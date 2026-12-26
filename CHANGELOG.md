@@ -16,11 +16,19 @@ released goes under `## [Unreleased]`.
 ### Changed
 
 - Terminal: the mouse wheel over the footer scrolls the transcript.
+- Internal: the ten largest source files (`UsageDashboardWindow`, `AgentLoop`, `UsageChartsModal`, `LlmClient`,
+  `UsagePanel.ts`, `MuxTuiApp`, `JobManager`, `PrintCommand`, and two test suites) are split by responsibility, each now
+  under 800 lines. Behavior and public APIs are unchanged.
+
+### Fixed
+
+- Terminal: a rare freeze when a prompt was submitted just as a turn finished. The sidebar refresh and the task list
+  waited for the job manager while holding a lock the job manager needed.
 
 ## [3.1.0] - 2026-12-23
 
 mux 3.1.0, in step with Mux Cloud 3.1.0. The API stays at `/v3.0` and the tunnel protocol at 3; every change is
-additive. The work is tracked in [MUX_IMPROVEMENTS_3.md](MUX_IMPROVEMENTS_3.md).
+additive. The work is tracked in [MUX_IMPROVEMENTS_3.md](archive/MUX_IMPROVEMENTS_3.md).
 
 ### Added
 

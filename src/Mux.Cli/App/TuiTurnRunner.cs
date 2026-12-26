@@ -505,10 +505,11 @@ namespace Mux.Cli.App
         /// </summary>
         internal void OpenTasksModal()
         {
+            Job? focusedJob = _Context.JobManager.FocusedJob; // never under the shell lock (see TuiSidebarController.Refresh)
             Job? planJob;
             lock (_Shell.Sync)
             {
-                planJob = _Context.ActiveJob ?? _Context.JobManager.FocusedJob;
+                planJob = _Context.ActiveJob ?? focusedJob;
             }
 
             Mux.Core.Tasks.TaskPlan plan = planJob?.TaskPlan ?? new Mux.Core.Tasks.TaskPlan();

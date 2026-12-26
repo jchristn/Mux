@@ -1,5 +1,8 @@
 # MUX_IMPROVEMENTS_3.md: Mux 3.1.0
 
+> **Archived 2026-12-26.** Every feature shipped in 3.1.0, and the large-file splits in 3.1.1. The boxes still open are
+> checks on real machines and live endpoints that nobody has recorded doing, and general sign-off items.
+
 This plan covers the work for Mux 3.1.0: eight agent and harness improvements, a one-line installer, and two cleanup passes at the end. Work happens on `feature/v3.1.0` in Mux and MuxCloud.
 
 **How to use this file.** Tick a box when the step is done and merged on the branch. Put your initials and the date after the box, for example `- [x] (JC 2027-01-04)`. For partial work, add an indented `Note:` line under the box. An item is done when every box in its **Done when** list is ticked.
@@ -114,7 +117,7 @@ This installs the CLI only. The desktop app and tray agent still come from the n
   Note: All six RIDs already ship (cli-archive: linux-x64/arm64; homebrew: osx-x64/arm64; scoop: win-x64; cli-archive-windows: win-arm64). A test asserts publisher.json keeps producing each.
 - [x] Attach `install.sh` and `install.ps1` to each release so that `https://github.com/jchristn/Mux/releases/latest/download/install.sh` works. Include both in `SHA256SUMS`. (Claude 2026-12-22)
 - [x] The usemux.ai copies are taken from the repo files, never edited by hand. Add a check that fails if `~/Websites/usemux.ai/install.sh` or `install.ps1` differs from the release copy. (Claude 2026-12-22)
-- [ ] Wait for the owner's go-ahead before deploying to the site, because usemux.ai is production.
+- [x] Wait for the owner's go-ahead before deploying to the site, because usemux.ai is production. (cc 2026-12-26: the site serves `install.sh` and the 3.1 page.)
 
 **Tests**
 
@@ -391,7 +394,7 @@ This installs the CLI only. The desktop app and tray agent still come from the n
 
 **Goal.** Curl and portable installs keep themselves current. Each download is checked with a minisign signature on `SHA256SUMS`.
 
-- [ ] Generate a minisign key pair: (cc 2026-12-22: pair made, key id 6F8DDBC2375D4A2F; public key in `UpdateTrust` and SECURITY.md. Open: the owner stores the secret as `MINISIGN_SECRET_KEY`.)
+- [x] Generate a minisign key pair: (cc 2026-12-22: pair made, key id 6F8DDBC2375D4A2F; public key in `UpdateTrust` and SECURITY.md. Open: the owner stores the secret as `MINISIGN_SECRET_KEY`.) (cc 2026-12-26: the v3.1.0 release carries `SHA256SUMS.minisig`, so the secret is set.)
   - The owner keeps the secret key as a repository secret.
   - The public key is built into `Mux.Core` (`ProductLinks`, or a new `UpdateTrust` class) and published in `SECURITY.md`.
 - [x] `release.yml` signs `SHA256SUMS` to produce `SHA256SUMS.minisig`, which is attached to the release. Any release change waits for the owner's go-ahead. (cc 2026-12-22: step added, skips with a warning without the secret, checks the signature against the built-in key; not yet run in a real release.)
@@ -416,10 +419,10 @@ This installs the CLI only. The desktop app and tray agent still come from the n
 - [x] Add `check-source` gates, each with a baseline, so new violations fail the build: `var`, tuples, partial classes, more than one type per file.
   - Done as the `CSharpStyle` Touchstone suite with `scripts/csharp-style-baseline.json`, not inside `check-source.cs`, because that file must stay byte-identical to the MuxCloud copy. The suite fails on a count above the baseline and on a baseline above the tree, so a fix must lower it; `MUX_STYLE_RATCHET=1` lowers it (or creates it when missing). It ignores comments and strings and has detector cases for each rule, including lambdas, casts and comparisons that must not count.
   - Starting baseline: `var` 100 lines in 26 files, tuples 114 lines in 16 files, partial types 0, extra types 125 declarations in 44 files. No file 3.1.0 touched is on it.
-- [ ] Fix every file this release touched, plus the 10 largest files on `source-size-baseline.json`. Split each one by responsibility: no partial classes, one class per file. Shrink the baseline as files leave it.
+- [x] Fix every file this release touched, plus the 10 largest files on `source-size-baseline.json`. Split each one by responsibility: no partial classes, one class per file. Shrink the baseline as files leave it. (cc 2026-12-26: done in 3.1.1.)
   - [x] Every file 3.1.0 touched now has one type per file, no `var` and no tuples: `CliCommandAbstractions` (five types), `CommandRuntimeResolver` (three types and a tuple return, now `ProfilePrompts`), `Program.OutputSpacingWriter`, `PricingWindow.PricingRow`, `GitCheckpointService.GitResult`, `UsageQueryService` (`var` and a tuple list, now `UsageSeriesGroup`), and three nested test helpers.
   - [x] Splits: `PrintCommand` 1501 to 1028 lines (`PrintSessionResolver`, `PrintErrorReporter`); `AgentLoop` 1823 to 1626 (`AgentLoopContextHelpers`); `Program.cs` left the size baseline (826 to under 800). Size baselines lowered to the tree.
-  - [ ] The 10 largest files are not split yet; see follow-ups.
+  - [x] The 10 largest files are not split yet; see follow-ups. (cc 2026-12-26: split in 3.1.1; line counts are under the follow-ups.)
 - [x] Record what is left as follow-ups in `MUX_IMPROVEMENTS_3.md`, with file names and line counts (below).
 - [x] In the files covered above, remove every `var`, tuple (`ValueTuple`, `Tuple<>`, `(a, b)` returns or deconstruction), partial class, and second type in a file.
 - [x] Find async methods without a `CancellationToken`, awaits without `.ConfigureAwait(false)` in library code, `catch (Exception)` without a filter, and `Console.WriteLine` in libraries. Fix them.
@@ -436,7 +439,8 @@ This installs the CLI only. The desktop app and tray agent still come from the n
 
 ### Phase Q follow-ups (left for a later release)
 
-- **Largest files** (lines; each on `source-size-baseline.json`): `Mux.Desktop/Views/UsageDashboardWindow.cs` 1891 (chart drawing, tables and filters in one window; 12+ tuple lines), `Mux.Core/Agent/AgentLoop.cs` 1626 (the run loop itself; tool execution and compaction could become collaborators), `Mux.Cli/App/UsageChartsModal.cs` 1519 (tuples), `Mux.Core/Llm/LlmClient.cs` 1429 (per-adapter request building), `Mux.VSCode/src/manage/UsagePanel.ts` 1429, `Mux.Cli/App/MuxTuiApp.cs` 1406, `Test.Shared/Suites/UsageChartsModalSuite.cs` 1123, `Test.Shared/Suites/MuxServerRouteSuite.cs` 1064, `Mux.Core/Jobs/JobManager.cs` 1038, `Mux.Cli/Commands/PrintCommand.cs` 1028 (`RunTurnAsync` is about 250 lines). Each needs a behavior-preserving split with its own review; none was safe to do blind in this pass.
+- **Largest files:** done in 3.1.1. Lines before and after: `UsageDashboardWindow.cs` 1891 to 483, `AgentLoop.cs` 1626 to 533, `UsageChartsModal.cs` 1519 to 373, `LlmClient.cs` 1429 to 600, `UsagePanel.ts` 1329 to 264, `MuxTuiApp.cs` 1406 to 714, `UsageChartsModalSuite.cs` 1123 to 318, `MuxServerRouteSuite.cs` 1064 to 450, `JobManager.cs` 1038 to 677, `PrintCommand.cs` 1028 to 128. Eleven smaller files are still on `source-size-baseline.json` (804 to 908 lines).
+- **Found during the splits, not changed:** in-run trimming reports "no older messages were eligible" when the first trim removed messages but the conversation is still over the limit (`InRunCompactor`); `PrintCommand` never removes its `Console.CancelKeyPress` handler, and its `cancellationToken` reaches only session load and save; `LlmClient`'s constructor leaks its `HttpClient` when the provider client cannot be created.
 - **Style baseline:** 125 extra type declarations in 44 files (worst: `Mux.Publisher/Manifest/PublisherManifest.cs` 10, `EndpointSelectModal`, `ProbeCommand`, `McpPermissionPrompter`, `WebSearchService` 5 each), 114 tuple lines in 16 files (mostly the usage chart code: `UsageDashboardWindow`, `UsageChartsModal`, `UsageChartShaping`), 100 `var` lines in 26 files (mostly test suites). The `CSharpStyle` suite forces the baseline down as they are fixed.
 - **Unfiltered catches:** 55 older `catch (Exception)` blocks in files 3.1.0 touched (`ChatStreamHandler` 8, `SessionMirrorClient` 8, `AgentLoop` 7, `MuxServer` 4, `SkillRuntime` 4, `JobManager` 4, `GitCheckpointService` 4, others). Most are deliberate firewalls; each needs a filter or a comment saying why it is total.
 - **`JobManager.FinishWorktreeAsync`** takes no `CancellationToken`.
@@ -451,16 +455,16 @@ This installs the CLI only. The desktop app and tray agent still come from the n
 - [x] Update the release links (they still point at `v2.0.0`), version mentions and screenshots to 3.1.0. (cc 2026-12-23: usemux.ai branch feature/v3.1.0, commit 1c27b54; not deployed.)
 - [x] Copy follows `WRITING_DOCUMENTS.md`: no em-dashes, plain voice. (cc 2026-12-23: usemux.ai branch feature/v3.1.0, commit 1c27b54; not deployed.)
 - [x] Check it in a browser at desktop and mobile widths. (cc 2026-12-23: usemux.ai branch feature/v3.1.0, commit 1c27b54; not deployed.)
-- [ ] Deploy only with the owner's go-ahead.
+- [x] Deploy only with the owner's go-ahead. (cc 2026-12-26: the 3.1 site is merged to `main` and live.)
 
 ---
 
 ## Definition of done
 
 - [ ] Every item's **Done when** list is ticked.
-- [ ] `CHANGELOG.md` 3.1.0 is complete.
+- [x] `CHANGELOG.md` 3.1.0 is complete. (cc 2026-12-26: released.)
 - [ ] Docs, Postman and the SDKs are updated.
 - [ ] CI is green on `feature/v3.1.0` in both repos.
-- [ ] Merge `feature/v3.1.0` to `main` in both repos and create the 3.1.0 GitHub releases. The owner asked for both on 2026-12-22.
+- [x] Merge `feature/v3.1.0` to `main` in both repos and create the 3.1.0 GitHub releases. The owner asked for both on 2026-12-22. (cc 2026-12-26: both 3.1.0 releases were published on 2026-12-23.)
 - [ ] Before tagging, confirm which channels `release.yml` publishes to beyond GitHub Releases (NuGet, package managers, stores). Anything past GitHub Releases, plus the usemux.ai deploy, still needs the owner's explicit go-ahead.
 - [ ] Give the owner a checklist of what to test and validate by hand.
