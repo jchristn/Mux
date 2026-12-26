@@ -243,7 +243,7 @@ namespace Test.Shared.Suites.Steering
             });
             addSync("EveryInteractiveBuilderPassesInbox", "The terminal, server, and desktop run builders pass a steering inbox (parity guard)", () =>
             {
-                MuxAssert.Contains("Steering = job.Steering", RepositoryRoot.ReadText("src/Mux.Core/Jobs/JobManager.cs"), "terminal jobs");
+                MuxAssert.Contains("Steering = job.Steering", RepositoryRoot.ReadText("src/Mux.Core/Jobs/AgentLoopJobRunner.cs"), "terminal jobs");
                 string server = RepositoryRoot.ReadText("src/Mux.Server/Routes/ChatStreamHandler.cs");
                 MuxAssert.Contains("Steering = steering", server, "server chat runs");
                 MuxAssert.Contains("runHandle.Steering = steering", server, "server run handle");
