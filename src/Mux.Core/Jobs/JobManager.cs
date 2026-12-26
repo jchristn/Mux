@@ -4,15 +4,12 @@ namespace Mux.Core.Jobs
     using System.Collections.Generic;
     using System.Diagnostics;
     using System.Linq;
-    using System.Runtime.CompilerServices;
     using System.Threading;
-    using System.Threading.Channels;
     using System.Threading.Tasks;
     using Mux.Core.Agent;
     using Mux.Core.Enums;
     using Mux.Core.Models;
     using Mux.Core.Observability;
-    using Mux.Core.Tools;
 
     /// <summary>
     /// Owns the live set of jobs, schedules queued work under a concurrency cap, and pumps each
@@ -23,17 +20,15 @@ namespace Mux.Core.Jobs
         #region Private-Members
 
         private readonly object _SyncRoot = new object();
-        private readonly List<Job> _Jobs = new List<Job>();
+        private readonly JobList _Jobs = new JobList();
         private readonly Dictionary<string, Task> _Workers = new Dictionary<string, Task>();
         private readonly JobScheduler _Scheduler = new JobScheduler();
         private readonly WriteLease _WriteLease;
-        private readonly Channel<JobManagerEvent> _EventChannel = Channel.CreateUnbounded<JobManagerEvent>();
         private readonly CancellationTokenSource _ShutdownTokenSource = new CancellationTokenSource();
-        private readonly Func<Job, string, CancellationToken, IAsyncEnumerable<AgentEvent>> _AgentRunner;
+        private readonly JobEventPublisher _Events;
+        private readonly JobWorker _Worker;
         private int _MaxConcurrency = 3;
-        private int _NextJobNumber = 1;
         private string _SessionId;
-        private string? _FocusedJobId = null;
         private bool _Disposed = false;
 
         #endregion
@@ -54,7 +49,10 @@ namespace Mux.Core.Jobs
             string? sessionId = null,
             WriteLease? writeLease = null)
         {
-            _AgentRunner = agentRunner ?? throw new ArgumentNullException(nameof(agentRunner));
+            if (agentRunner is null) throw new ArgumentNullException(nameof(agentRunner));
+
+            _Events = new JobEventPublisher((JobManagerEvent managerEvent) => EventPublished?.Invoke(this, managerEvent));
+            _Worker = new JobWorker(this, agentRunner, _Events, ReleaseWorker);
             _MaxConcurrency = Math.Max(1, maxConcurrency);
             _SessionId = string.IsNullOrWhiteSpace(sessionId) ? Guid.NewGuid().ToString("N") : sessionId;
             _WriteLease = writeLease ?? new WriteLease();
@@ -80,24 +78,9 @@ namespace Mux.Core.Jobs
             if (templateOptions is null) throw new ArgumentNullException(nameof(templateOptions));
 
             WriteLease lease = new WriteLease();
+            AgentLoopJobRunner runner = new AgentLoopJobRunner(templateOptions, lease);
             return new JobManager(
-                (Job job, string prompt, CancellationToken cancellationToken) =>
-                {
-                    AgentLoopOptions options = CloneOptionsForJob(templateOptions, job);
-
-                    // An isolated job works in its own worktree and does not share the write lease: nothing else
-                    // writes there, so serializing with the shared tree's jobs would only slow both down.
-                    options.WriteLease = job.Worktree == null ? lease : null;
-                    if (job.Worktree != null)
-                    {
-                        options.WorkingDirectory = job.Worktree.WorkingDirectory;
-                    }
-
-                    options.JobId = job.Id;
-                    options.OnWriteLeaseWaitChanged = (bool waiting) => ApplyLeaseWaitState(job, waiting);
-                    options.TaskPlan = job.TaskPlan;
-                    return RunAgentLoopAsync(options, prompt, cancellationToken);
-                },
+                runner.Run,
                 maxConcurrency,
                 sessionId,
                 lease)
@@ -174,7 +157,7 @@ namespace Mux.Core.Jobs
             {
                 lock (_SyncRoot)
                 {
-                    return new List<Job>(_Jobs);
+                    return new List<Job>(_Jobs.Items);
                 }
             }
         }
@@ -188,7 +171,7 @@ namespace Mux.Core.Jobs
             {
                 lock (_SyncRoot)
                 {
-                    return FindJobNoLock(_FocusedJobId);
+                    return _Jobs.Focused;
                 }
             }
         }
@@ -204,7 +187,7 @@ namespace Mux.Core.Jobs
         /// <returns>An async sequence of manager events.</returns>
         public IAsyncEnumerable<JobManagerEvent> ReadEventsAsync(CancellationToken cancellationToken)
         {
-            return _EventChannel.Reader.ReadAllAsync(cancellationToken);
+            return _Events.ReadAllAsync(cancellationToken);
         }
 
         /// <summary>
@@ -321,7 +304,7 @@ namespace Mux.Core.Jobs
             lock (_SyncRoot)
             {
                 ThrowIfDisposedNoLock();
-                Job? job = FindJobNoLock(jobId);
+                Job? job = _Jobs.Find(jobId);
                 if (job == null)
                 {
                     return Task.FromResult(false);
@@ -356,7 +339,7 @@ namespace Mux.Core.Jobs
             lock (_SyncRoot)
             {
                 ThrowIfDisposedNoLock();
-                job = FindJobNoLock(jobId);
+                job = _Jobs.Find(jobId);
                 if (job == null || job.IsTerminal)
                 {
                     return Task.FromResult(false);
@@ -367,12 +350,12 @@ namespace Mux.Core.Jobs
                 completeImmediately = previousState == JobState.Queued || previousState == JobState.Paused;
             }
 
-            PublishStateChanged(job, previousState, JobState.Cancelled);
+            _Events.PublishStateChanged(job, previousState, JobState.Cancelled);
 
             if (completeImmediately)
             {
                 job.EventWriter.TryComplete();
-                PublishCompleted(job, JobState.Cancelled, string.Empty);
+                _Events.PublishCompleted(job, JobState.Cancelled, string.Empty);
                 StartEligibleJobs();
             }
 
@@ -392,7 +375,7 @@ namespace Mux.Core.Jobs
             lock (_SyncRoot)
             {
                 ThrowIfDisposedNoLock();
-                foreach (Job job in _Jobs)
+                foreach (Job job in _Jobs.Items)
                 {
                     if (!job.IsTerminal)
                     {
@@ -423,7 +406,7 @@ namespace Mux.Core.Jobs
             lock (_SyncRoot)
             {
                 ThrowIfDisposedNoLock();
-                job = FindJobNoLock(jobId);
+                job = _Jobs.Find(jobId);
                 if (job == null || job.State != JobState.Queued)
                 {
                     return Task.FromResult(false);
@@ -432,7 +415,7 @@ namespace Mux.Core.Jobs
                 previousState = job.SetState(JobState.Paused);
             }
 
-            PublishStateChanged(job, previousState, JobState.Paused);
+            _Events.PublishStateChanged(job, previousState, JobState.Paused);
             return Task.FromResult(true);
         }
 
@@ -452,7 +435,7 @@ namespace Mux.Core.Jobs
             lock (_SyncRoot)
             {
                 ThrowIfDisposedNoLock();
-                job = FindJobNoLock(jobId);
+                job = _Jobs.Find(jobId);
                 if (job == null || job.State != JobState.Paused)
                 {
                     return Task.FromResult(false);
@@ -461,7 +444,7 @@ namespace Mux.Core.Jobs
                 previousState = job.SetState(JobState.Queued);
             }
 
-            PublishStateChanged(job, previousState, JobState.Queued);
+            _Events.PublishStateChanged(job, previousState, JobState.Queued);
             StartEligibleJobs();
             return Task.FromResult(true);
         }
@@ -482,30 +465,19 @@ namespace Mux.Core.Jobs
             lock (_SyncRoot)
             {
                 ThrowIfDisposedNoLock();
-                int currentIndex = -1;
-                for (int i = 0; i < _Jobs.Count; i++)
-                {
-                    if (string.Equals(_Jobs[i].Id, jobId, StringComparison.Ordinal))
-                    {
-                        currentIndex = i;
-                        break;
-                    }
-                }
-
+                int currentIndex = _Jobs.IndexOf(jobId);
                 if (currentIndex < 0)
                 {
                     return Task.FromResult(false);
                 }
 
-                int boundedIndex = Math.Clamp(newIndex, 0, _Jobs.Count - 1);
+                int boundedIndex = Math.Clamp(newIndex, 0, _Jobs.Items.Count - 1);
                 if (currentIndex == boundedIndex)
                 {
                     return Task.FromResult(true);
                 }
 
-                Job job = _Jobs[currentIndex];
-                _Jobs.RemoveAt(currentIndex);
-                _Jobs.Insert(boundedIndex, job);
+                _Jobs.Move(currentIndex, boundedIndex);
                 moved = true;
             }
 
@@ -529,13 +501,13 @@ namespace Mux.Core.Jobs
             lock (_SyncRoot)
             {
                 ThrowIfDisposedNoLock();
-                Job? job = FindJobNoLock(jobId);
+                Job? job = _Jobs.Find(jobId);
                 if (job == null)
                 {
                     return false;
                 }
 
-                _FocusedJobId = job.Id;
+                _Jobs.Focus(job);
                 return true;
             }
         }
@@ -551,7 +523,7 @@ namespace Mux.Core.Jobs
 
             lock (_SyncRoot)
             {
-                return FindJobNoLock(jobId);
+                return _Jobs.Find(jobId);
             }
         }
 
@@ -576,15 +548,15 @@ namespace Mux.Core.Jobs
                 MuxTelemetry.UnregisterGaugeSources(this);
                 _ShutdownTokenSource.Cancel();
 
-                foreach (Job job in _Jobs)
+                foreach (Job job in _Jobs.Items)
                 {
                     if (!job.IsTerminal)
                     {
                         JobState previousState = job.SetState(JobState.Cancelled);
                         job.CancellationTokenSource.Cancel();
                         job.EventWriter.TryComplete();
-                        stateEvents.Add(CreateStateChanged(job, previousState, JobState.Cancelled));
-                        completedEvents.Add(CreateCompleted(job, JobState.Cancelled, string.Empty));
+                        stateEvents.Add(JobEventPublisher.CreateStateChanged(job, previousState, JobState.Cancelled));
+                        completedEvents.Add(JobEventPublisher.CreateCompleted(job, JobState.Cancelled, string.Empty));
                     }
                 }
 
@@ -596,12 +568,12 @@ namespace Mux.Core.Jobs
 
             foreach (JobStateChangedEvent stateEvent in stateEvents)
             {
-                Publish(stateEvent);
+                _Events.Publish(stateEvent);
             }
 
             foreach (JobCompletedEvent completedEvent in completedEvents)
             {
-                Publish(completedEvent);
+                _Events.Publish(completedEvent);
             }
 
             try
@@ -615,7 +587,7 @@ namespace Mux.Core.Jobs
             {
             }
 
-            _EventChannel.Writer.TryComplete();
+            _Events.Complete();
             _ShutdownTokenSource.Dispose();
         }
 
@@ -638,28 +610,10 @@ namespace Mux.Core.Jobs
             lock (_SyncRoot)
             {
                 ThrowIfDisposedNoLock();
-                string id = "j" + _NextJobNumber.ToString();
-                _NextJobNumber++;
-
-                IEnumerable<ConversationMessage>? effectiveHistory = conversationHistory ?? GetFocusedHistoryNoLock();
-                job = new Job(
-                    id,
-                    _SessionId,
-                    CreateTitle(prompt),
-                    prompt,
-                    approvalPolicy,
-                    effectiveHistory);
-                job.ParentContext = Activity.Current?.Context ?? default(ActivityContext);
-                configure?.Invoke(job);
-
-                _Jobs.Add(job);
-                if (_FocusedJobId == null)
-                {
-                    _FocusedJobId = job.Id;
-                }
+                job = _Jobs.AddNew(_SessionId, prompt, approvalPolicy, conversationHistory, configure);
             }
 
-            Publish(new JobAddedEvent(job));
+            _Events.Publish(new JobAddedEvent(job));
             StartEligibleJobs();
             return Task.FromResult(job);
         }
@@ -675,135 +629,29 @@ namespace Mux.Core.Jobs
                     return;
                 }
 
-                IReadOnlyList<Job> startableJobs = _Scheduler.SelectStartableJobs(_Jobs, _MaxConcurrency);
+                IReadOnlyList<Job> startableJobs = _Scheduler.SelectStartableJobs(_Jobs.Items, _MaxConcurrency);
                 foreach (Job job in startableJobs)
                 {
                     JobState previousState = job.SetState(JobState.Running);
-                    stateEvents.Add(CreateStateChanged(job, previousState, JobState.Running));
-                    _Workers[job.Id] = Task.Run(() => RunJobAsync(job, _ShutdownTokenSource.Token));
+                    stateEvents.Add(JobEventPublisher.CreateStateChanged(job, previousState, JobState.Running));
+                    _Workers[job.Id] = Task.Run(() => _Worker.RunAsync(job, _ShutdownTokenSource.Token));
                 }
             }
 
             foreach (JobStateChangedEvent stateEvent in stateEvents)
             {
-                Publish(stateEvent);
+                _Events.Publish(stateEvent);
             }
         }
 
-        private async Task RunJobAsync(Job job, CancellationToken managerCancellationToken)
+        private void ReleaseWorker(Job job)
         {
-            // The worker may have been started from another job's completion path, so the ambient trace context
-            // is unrelated: clear it and parent the job span to the context captured at submission instead.
-            Activity.Current = null;
-            Activity? jobActivity = MuxTelemetry.StartActivity("job", ActivityKind.Internal, job.ParentContext);
-            MuxTelemetry.SetTag(jobActivity, MuxTelemetryNames.AttrJobId, job.Id);
-            MuxTelemetry.SetTag(jobActivity, MuxTelemetryNames.AttrSessionId, job.EffectiveSessionId);
-            RecordQueuedStage(job, jobActivity);
-            string jobOutcome = "failed";
-
-            using (CancellationTokenSource linkedTokenSource = CancellationTokenSource.CreateLinkedTokenSource(
-                managerCancellationToken,
-                job.CancellationToken))
+            lock (_SyncRoot)
             {
-                try
-                {
-                    // An isolated job gets its own worktree before its first run; a failure to create one fails the
-                    // job rather than silently running it in the shared tree.
-                    if (job.Isolation == IsolationModeEnum.Worktree && job.Worktree == null)
-                    {
-                        string? baseDirectory = IsolationDirectoryProvider?.Invoke();
-                        if (string.IsNullOrWhiteSpace(baseDirectory))
-                        {
-                            throw new InvalidOperationException("Worktree isolation needs a working directory, and this job manager has none.");
-                        }
-
-                        job.Worktree = await Worktrees.CreateAsync(baseDirectory, "job", job.Id, linkedTokenSource.Token).ConfigureAwait(false);
-                    }
-
-                    while (true)
-                    {
-                        linkedTokenSource.Token.ThrowIfCancellationRequested();
-                        string? prompt = job.DequeuePromptForRun();
-                        if (prompt == null)
-                        {
-                            break;
-                        }
-
-                        Activity? runActivity = MuxTelemetry.StartActivity("stage:run");
-                        long runStart = Stopwatch.GetTimestamp();
-                        string runOutcome = MuxTelemetryNames.OutcomeError;
-                        try
-                        {
-                            await foreach (AgentEvent agentEvent in _AgentRunner(job, prompt, linkedTokenSource.Token).ConfigureAwait(false))
-                            {
-                                linkedTokenSource.Token.ThrowIfCancellationRequested();
-                                job.RecordEvent(agentEvent);
-                                await job.EventWriter.WriteAsync(agentEvent, linkedTokenSource.Token).ConfigureAwait(false);
-                            }
-
-                            runOutcome = MuxTelemetryNames.OutcomeSuccess;
-                            MuxTelemetry.SetOk(runActivity);
-                        }
-                        catch (OperationCanceledException)
-                        {
-                            runOutcome = MuxTelemetryNames.OutcomeCancelled;
-                            MuxTelemetry.SetError(runActivity, runOutcome, "job run cancelled");
-                            throw;
-                        }
-                        catch (Exception ex)
-                        {
-                            MuxTelemetry.RecordException(runActivity, ex);
-                            throw;
-                        }
-                        finally
-                        {
-                            MuxTelemetry.RecordJobStage(MuxTelemetryNames.StageRun, runOutcome, MuxTelemetry.SecondsSince(runStart));
-                            MuxTelemetry.Stop(runActivity);
-                        }
-                    }
-
-                    await FinishWorktreeAsync(job).ConfigureAwait(false);
-                    CompleteWorkerJob(job, JobState.Completed, string.Empty);
-                    jobOutcome = "completed";
-                    MuxTelemetry.SetOk(jobActivity);
-                }
-                catch (OperationCanceledException)
-                {
-                    await FinishWorktreeAsync(job).ConfigureAwait(false);
-                    CompleteWorkerJob(job, JobState.Cancelled, string.Empty);
-                    jobOutcome = "cancelled";
-                    MuxTelemetry.SetError(jobActivity, jobOutcome, "job cancelled");
-                }
-                catch (Exception exception)
-                {
-                    MuxTelemetry.RecordException(jobActivity, exception);
-                    job.RecordFailure(exception);
-                    ErrorEvent errorEvent = new ErrorEvent
-                    {
-                        Code = "job_failed",
-                        Message = exception.Message,
-                        FailureCategory = "runtime"
-                    };
-                    job.RecordEvent(errorEvent);
-                    job.EventWriter.TryWrite(errorEvent);
-                    await FinishWorktreeAsync(job).ConfigureAwait(false);
-                    CompleteWorkerJob(job, JobState.Failed, exception.Message);
-                }
-                finally
-                {
-                    MuxTelemetry.SetTag(jobActivity, MuxTelemetryNames.LabelOutcome, jobOutcome);
-                    MuxTelemetry.RecordJob(jobOutcome);
-                    MuxTelemetry.Stop(jobActivity);
-
-                    job.EventWriter.TryComplete();
-                    lock (_SyncRoot)
-                    {
-                        _Workers.Remove(job.Id);
-                    }
-
-                    StartEligibleJobs();
-                }
+                _Workers.Remove(job.Id);
             }
+
+            StartEligibleJobs();
         }
 
         private long CountJobs(bool active)
@@ -811,107 +659,9 @@ namespace Mux.Core.Jobs
             lock (_SyncRoot)
             {
                 return active
-                    ? _Jobs.Count((Job j) => JobScheduler.IsActiveState(j.State))
-                    : _Jobs.Count((Job j) => j.State == JobState.Queued);
+                    ? _Jobs.Items.Count((Job j) => JobScheduler.IsActiveState(j.State))
+                    : _Jobs.Items.Count((Job j) => j.State == JobState.Queued);
             }
-        }
-
-        private static void RecordQueuedStage(Job job, Activity? jobActivity)
-        {
-            // The queue wait is reconstructed after the fact: from submission to the moment a slot was granted.
-            DateTime createdUtc = job.CreatedUtc;
-            DateTime startedUtc = job.StartedUtc ?? DateTime.UtcNow;
-            double seconds = Math.Max(0, (startedUtc - createdUtc).TotalSeconds);
-            MuxTelemetry.RecordJobStage(MuxTelemetryNames.StageQueued, MuxTelemetryNames.OutcomeSuccess, seconds);
-
-            if (jobActivity == null) return;
-            Activity? queued = MuxTelemetry.StartActivity("stage:queued", ActivityKind.Internal, jobActivity.Context, new DateTimeOffset(createdUtc, TimeSpan.Zero));
-            if (queued != null)
-            {
-                MuxTelemetry.SetOk(queued);
-                queued.SetEndTime(startedUtc);
-                MuxTelemetry.Stop(queued);
-                Activity.Current = jobActivity;
-            }
-        }
-
-        // Ends an isolated job's worktree before the job is marked terminal, so anyone waiting on the job sees its
-        // outcome. Never throws: a cleanup problem is reported on the outcome instead.
-        private async Task FinishWorktreeAsync(Job job)
-        {
-            if (job.Worktree == null || job.WorktreeOutcome != null)
-            {
-                return;
-            }
-
-            try
-            {
-                job.WorktreeOutcome = await Worktrees.FinishAsync(job.Worktree, CancellationToken.None).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                job.WorktreeOutcome = new Mux.Core.Worktrees.WorktreeOutcome
-                {
-                    Name = job.Worktree.Name,
-                    Path = job.Worktree.Path,
-                    Branch = job.Worktree.Branch,
-                    BaseCommit = job.Worktree.BaseCommit,
-                    Changed = true,
-                    Warning = "Could not finish the worktree: " + ex.Message
-                };
-            }
-        }
-
-        private void CompleteWorkerJob(Job job, JobState finalState, string errorMessage)
-        {
-            JobState previousState = job.SetState(finalState);
-            PublishStateChanged(job, previousState, finalState);
-            PublishCompleted(job, finalState, errorMessage);
-        }
-
-        private void PublishStateChanged(Job job, JobState previousState, JobState currentState)
-        {
-            if (previousState == currentState)
-            {
-                return;
-            }
-
-            Publish(CreateStateChanged(job, previousState, currentState));
-        }
-
-        private void PublishCompleted(Job job, JobState finalState, string errorMessage)
-        {
-            Publish(CreateCompleted(job, finalState, errorMessage));
-        }
-
-        private void Publish(JobManagerEvent managerEvent)
-        {
-            _EventChannel.Writer.TryWrite(managerEvent);
-            EventPublished?.Invoke(this, managerEvent);
-        }
-
-        private Job? FindJobNoLock(string? jobId)
-        {
-            if (jobId == null)
-            {
-                return null;
-            }
-
-            foreach (Job job in _Jobs)
-            {
-                if (string.Equals(job.Id, jobId, StringComparison.Ordinal))
-                {
-                    return job;
-                }
-            }
-
-            return null;
-        }
-
-        private List<ConversationMessage>? GetFocusedHistoryNoLock()
-        {
-            Job? focusedJob = FindJobNoLock(_FocusedJobId);
-            return focusedJob?.ConversationHistory;
         }
 
         private void ThrowIfDisposedNoLock()
@@ -919,117 +669,6 @@ namespace Mux.Core.Jobs
             if (_Disposed)
             {
                 throw new ObjectDisposedException(nameof(JobManager));
-            }
-        }
-
-        private static JobStateChangedEvent CreateStateChanged(Job job, JobState previousState, JobState currentState)
-        {
-            return new JobStateChangedEvent
-            {
-                JobId = job.Id,
-                PreviousState = previousState,
-                CurrentState = currentState
-            };
-        }
-
-        private static JobCompletedEvent CreateCompleted(Job job, JobState finalState, string errorMessage)
-        {
-            return new JobCompletedEvent
-            {
-                JobId = job.Id,
-                FinalState = finalState,
-                ErrorMessage = errorMessage
-            };
-        }
-
-        private static void ApplyLeaseWaitState(Job job, bool waiting)
-        {
-            // Conditional transitions so a lease-wait flip never clobbers a concurrent cancellation or terminal
-            // state. Not a manager event; observable via Job.State and the lease's holder and waiter lists.
-            if (waiting)
-            {
-                job.TrySetAwaitingWriteLease();
-            }
-            else
-            {
-                job.TryResumeRunningFromLeaseWait();
-            }
-        }
-
-        private static string CreateTitle(string prompt)
-        {
-            string trimmed = prompt.Trim();
-            int newlineIndex = trimmed.IndexOfAny(new[] { '\r', '\n' });
-            if (newlineIndex >= 0)
-            {
-                trimmed = trimmed.Substring(0, newlineIndex);
-            }
-
-            if (trimmed.Length <= 60)
-            {
-                return trimmed;
-            }
-
-            return trimmed.Substring(0, 57) + "...";
-        }
-
-        private static AgentLoopOptions CloneOptionsForJob(AgentLoopOptions templateOptions, Job job)
-        {
-            return new AgentLoopOptions(templateOptions.Endpoint)
-            {
-                ConversationHistory = job.ConversationHistory,
-                SystemPrompt = templateOptions.SystemPrompt,
-                ApprovalPolicy = job.ApprovalPolicy, ApprovalRules = templateOptions.ApprovalRules, ApprovalRulePersister = templateOptions.ApprovalRulePersister,
-                WorkingDirectory = templateOptions.WorkingDirectory,
-                MaxIterations = templateOptions.MaxIterations,
-                Verbose = templateOptions.Verbose,
-                TokenEstimationRatio = templateOptions.TokenEstimationRatio,
-                ContextWindowSafetyMarginPercent = templateOptions.ContextWindowSafetyMarginPercent,
-                AutoCompactEnabled = templateOptions.AutoCompactEnabled,
-                ContextWarningThresholdPercent = templateOptions.ContextWarningThresholdPercent,
-                CompactionStrategy = templateOptions.CompactionStrategy,
-                CompactionPreserveTurns = templateOptions.CompactionPreserveTurns,
-                CommandName = templateOptions.CommandName,
-                ConfigDirectory = templateOptions.ConfigDirectory,
-                EndpointSelectionSource = templateOptions.EndpointSelectionSource,
-                CliOverridesApplied = new List<string>(templateOptions.CliOverridesApplied),
-                McpSupported = templateOptions.McpSupported,
-                McpConfigured = templateOptions.McpConfigured,
-                McpServerCount = templateOptions.McpServerCount,
-                BuiltInToolCount = templateOptions.BuiltInToolCount,
-                EffectiveToolCount = templateOptions.EffectiveToolCount,
-                AdditionalTools = templateOptions.AdditionalTools == null ? null : new List<ToolDefinition>(templateOptions.AdditionalTools),
-                ExternalToolProviders = templateOptions.ExternalToolProviders == null ? null : new List<IExternalToolProvider>(templateOptions.ExternalToolProviders),
-                PromptUserFunc = templateOptions.PromptUserFunc,
-                InteractiveApprovalPrompt = templateOptions.InteractiveApprovalPrompt,
-                PermissionPrompt = templateOptions.PermissionPrompt,
-                AskUserFunc = templateOptions.AskUserFunc,
-                ReviewPlanFunc = templateOptions.ReviewPlanFunc,
-                PlanMode = job.PlanMode,
-                Hooks = templateOptions.Hooks,
-                Verify = templateOptions.Verify, Routing = job.Routing ?? templateOptions.Routing,
-                Steering = job.Steering,
-                ExternalToolExecutor = templateOptions.ExternalToolExecutor,
-                OnRetry = templateOptions.OnRetry,
-                MuxSettings = templateOptions.MuxSettings,
-                IgnoreCertErrors = templateOptions.IgnoreCertErrors,
-                UsageRecorder = templateOptions.UsageRecorder,
-                UsageCallKind = templateOptions.UsageCallKind,
-                SessionId = job.EffectiveSessionId
-            };
-        }
-
-        private static async IAsyncEnumerable<AgentEvent> RunAgentLoopAsync(
-            AgentLoopOptions options,
-            string prompt,
-            [EnumeratorCancellation] CancellationToken cancellationToken)
-        {
-            using (AgentLoop loop = new AgentLoop(options))
-            {
-                await foreach (AgentEvent agentEvent in loop.RunAsync(prompt, cancellationToken).ConfigureAwait(false))
-                {
-                    yield return agentEvent;
-                }
             }
         }
 

@@ -231,7 +231,7 @@ namespace Test.Shared.Suites
                         Temperature = 0.9
                     };
 
-                    EndpointConfig sidecar = AgentLoop.CreateSidecarEndpoint(active);
+                    EndpointConfig sidecar = InRunCompactor.CreateSidecarEndpoint(active);
                     MuxAssert.AreEqual("sk-active", sidecar.ApiKey, "api key");
                     MuxAssert.AreEqual("r", sidecar.Region, "region");
                     MuxAssert.AreEqual("p", sidecar.Project, "project");
