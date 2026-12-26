@@ -95,6 +95,8 @@ namespace Test.Shared
                     EndpointsWatcherSuite.Create(),
                     ConfigStoresSuite.Create(),
                     UsageChartsModalSuite.Create(),
+                    UsageChartsModalPagesSuite.Create(),
+                    UsageChartsModalHeatmapSuite.Create(),
                     UsageChartQueriesSuite.Create(),
                     UsageCsvSuite.Create(),
                     SetupStateSuite.Create(),
