@@ -313,8 +313,8 @@ namespace Test.Shared.Suites
                             app.RenderOnce();
                             foreach (string field in new[] { "_ExpandedLayout", "_CollapsedLayout" })
                             {
-                                var layout = (TUIKit.Layout.Layout)typeof(MuxTuiApp).GetField(field,
-                                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(app)!;
+                                TUIKit.Layout.Layout layout = (TUIKit.Layout.Layout)typeof(TuiLayoutController).GetField(field, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                                    .GetValue(typeof(MuxTuiApp).GetField("_Layout", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(app))!;
                                 TUIKit.Rect pinned = default, transcript = default;
                                 foreach (var region in layout.Regions)
                                 {

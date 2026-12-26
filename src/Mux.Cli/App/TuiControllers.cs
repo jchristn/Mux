@@ -204,6 +204,37 @@ namespace Mux.Cli.App
             set => _ConfigWatch = value ?? throw new ArgumentNullException(nameof(value));
         }
 
+        /// <summary>
+        /// Creates every collaborator. The shell calls this once, before any collaborator is used.
+        /// </summary>
+        /// <param name="shell">The shell surface. Must not be null.</param>
+        /// <param name="context">The state shared by the shell and its collaborators. Must not be null.</param>
+        /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+        internal void CreateAll(ITuiShell shell, TuiContext context)
+        {
+            ModelSettings = new TuiModelSettingsController(shell, context, this);
+            Theme = new TuiThemeController(shell, context, this);
+            Turns = new TuiTurnRunner(shell, context, this);
+            Thinking = new TuiThinkingIndicator(context);
+            Session = new TuiSessionController(shell, context, this);
+            SessionMetadata = new TuiSessionMetadataCommands(shell, context, this);
+            SessionBrowser = new TuiSessionBrowser(shell, context, this);
+            Composer = new TuiComposerController(shell, context, this);
+            Completion = new TuiCompletionController(shell, context, this);
+            Memory = new TuiMemoryCommands(shell, context);
+            Hooks = new TuiPluginHooks(shell, context);
+            Endpoints = new TuiEndpointController(shell, context, this);
+            Wizard = new TuiFirstRunWizard(shell, context, this);
+            Mcp = new TuiMcpController(shell, context);
+            Skills = new TuiSkillsController(shell, context, this);
+            SkillPacks = new TuiSkillPacksController(shell, context);
+            Loops = new TuiLoopsController(shell, context, this);
+            Cloud = new TuiCloudCommands(shell);
+            Processes = new TuiProcessesController(shell, context);
+            Usage = new TuiUsageView(shell, context);
+            ConfigWatch = new TuiConfigWatch(shell, context, this);
+        }
+
         #endregion
     }
 }
