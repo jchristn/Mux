@@ -143,7 +143,7 @@ namespace Test.Shared.Suites.Spend
             }));
             addSync("PrintExitCodeIsDistinct", "mux print exits 3 on spend_cap_reached and USAGE.md documents it", () =>
             {
-                string print = RepositoryRoot.ReadText("src/Mux.Cli/Commands/PrintCommand.cs");
+                string print = RepositoryRoot.ReadText("src/Mux.Cli/Commands/PrintTurnEventWriter.cs");
                 MuxAssert.Contains("errorEvent.Code == \"spend_cap_reached\" ? 3", print, "exit 3");
                 string usage = RepositoryRoot.ReadText("docs/USAGE.md");
                 MuxAssert.Contains("spend_cap_reached", usage, "documented code");

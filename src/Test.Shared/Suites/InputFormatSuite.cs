@@ -32,18 +32,18 @@ namespace Test.Shared.Suites
                 {
                     new TestCaseDescriptor("InputFormat", "ExtractTurnPromptReadsFields", "turn records expose prompt/text/content and bare strings", (CancellationToken ct) =>
                     {
-                        MuxAssert.AreEqual("hello", PrintCommand.ExtractTurnPrompt("{\"prompt\":\"hello\"}"), "prompt field read");
-                        MuxAssert.AreEqual("hi", PrintCommand.ExtractTurnPrompt("{\"text\":\"hi\"}"), "text field read");
-                        MuxAssert.AreEqual("yo", PrintCommand.ExtractTurnPrompt("{\"content\":\"yo\"}"), "content field read");
-                        MuxAssert.AreEqual("bare", PrintCommand.ExtractTurnPrompt("\"bare\""), "bare JSON string read");
+                        MuxAssert.AreEqual("hello", PrintPromptSource.ExtractTurnPrompt("{\"prompt\":\"hello\"}"), "prompt field read");
+                        MuxAssert.AreEqual("hi", PrintPromptSource.ExtractTurnPrompt("{\"text\":\"hi\"}"), "text field read");
+                        MuxAssert.AreEqual("yo", PrintPromptSource.ExtractTurnPrompt("{\"content\":\"yo\"}"), "content field read");
+                        MuxAssert.AreEqual("bare", PrintPromptSource.ExtractTurnPrompt("\"bare\""), "bare JSON string read");
                         return Task.CompletedTask;
                     }),
 
                     new TestCaseDescriptor("InputFormat", "ExtractTurnPromptRejectsBadRecords", "invalid records are rejected", (CancellationToken ct) =>
                     {
-                        MuxAssert.Throws<InvalidOperationException>(() => PrintCommand.ExtractTurnPrompt("{\"role\":\"user\"}"), "object without a text field throws");
-                        MuxAssert.Throws<InvalidOperationException>(() => PrintCommand.ExtractTurnPrompt("42"), "non-object/non-string JSON throws");
-                        MuxAssert.Throws<System.Text.Json.JsonException>(() => PrintCommand.ExtractTurnPrompt("{not json"), "invalid JSON throws");
+                        MuxAssert.Throws<InvalidOperationException>(() => PrintPromptSource.ExtractTurnPrompt("{\"role\":\"user\"}"), "object without a text field throws");
+                        MuxAssert.Throws<InvalidOperationException>(() => PrintPromptSource.ExtractTurnPrompt("42"), "non-object/non-string JSON throws");
+                        MuxAssert.Throws<System.Text.Json.JsonException>(() => PrintPromptSource.ExtractTurnPrompt("{not json"), "invalid JSON throws");
                         return Task.CompletedTask;
                     }),
 
@@ -56,7 +56,7 @@ namespace Test.Shared.Suites
                             new ConversationMessage { Role = RoleEnum.Assistant, Content = "a" }
                         };
 
-                        List<ConversationMessage> stripped = PrintCommand.StripSystemMessages(conversation);
+                        List<ConversationMessage> stripped = PrintTurnSequence.StripSystemMessages(conversation);
                         MuxAssert.AreEqual(2, stripped.Count, "system message removed");
                         MuxAssert.IsFalse(stripped.Any((ConversationMessage m) => m.Role == RoleEnum.System), "no system messages remain");
                         return Task.CompletedTask;

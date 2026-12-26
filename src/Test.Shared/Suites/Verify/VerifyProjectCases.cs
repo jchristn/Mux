@@ -106,7 +106,7 @@ namespace Test.Shared.Suites.Verify
                 string loop = File.ReadAllText(Path.Combine(RepositoryRoot.Path, "src", "Mux.Core", "Agent", "AgentLoop.cs"));
                 MuxAssert.Contains("VerifySettingsResolver.CreateStep(_Options", loop, "AgentLoop builds its step through the resolver");
                 MuxAssert.IsFalse(loop.Contains("new Mux.Core.Verify.VerifyStep(", StringComparison.Ordinal), "no direct step construction");
-                string print = File.ReadAllText(Path.Combine(RepositoryRoot.Path, "src", "Mux.Cli", "Commands", "PrintCommand.cs"));
+                string print = File.ReadAllText(Path.Combine(RepositoryRoot.Path, "src", "Mux.Cli", "Commands", "PrintLoopOptionsBuilder.cs"));
                 MuxAssert.Contains("ProjectVerify = string.IsNullOrWhiteSpace(settings.Verify)", print, "print --verify keeps its command");
             });
         }
