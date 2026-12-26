@@ -24,6 +24,8 @@ released goes under `## [Unreleased]`.
 
 - Terminal: a rare freeze when a prompt was submitted just as a turn finished. The sidebar refresh and the task list
   waited for the job manager while holding a lock the job manager needed.
+- Mux Cloud: signing in or out from another surface always reaches the process that runs the tunnel. It relied on file
+  events alone, which the operating system can deliver late or drop; it now also checks `settings.json` every second.
 
 ## [3.1.0] - 2026-12-23
 

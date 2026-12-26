@@ -168,6 +168,25 @@ namespace Test.Shared.Suites
                         }).ConfigureAwait(false);
                     }).ConfigureAwait(false);
                 }),
+                new TestCaseDescriptor(Suite, "HostFollowsSettingsWithoutFileEvents", "With no native file events, the host still follows a sign-out and a sign-in", async (CancellationToken ct) =>
+                {
+                    using FakeCloudServer cloud = new FakeCloudServer();
+                    await WithConfigAsync(async (string config) =>
+                    {
+                        WriteEnrolled(cloud, true);
+                        await WithHubAsync(config, async (MuxServer server, CloudTunnelHost host, int port) =>
+                        {
+                            await WaitForAsync(() => host.Status.State == CloudStateEnum.Connected, "connected").ConfigureAwait(false);
+                            CloudAccountService.Logout();
+                            await WaitForAsync(() => host.Status.State == CloudStateEnum.Disabled, "disconnected after sign-out").ConfigureAwait(false);
+                            MuxAssert.IsFalse(server.CloudPolicy.CloudConnected, "policy cleared");
+                            await CloudAccountService.LoginAsync("dev@example.test", "pw", cloud.Url, "relogged", ct).ConfigureAwait(false);
+                            await WaitForAsync(() => host.Status.State == CloudStateEnum.Connected, "reconnected after sign-in").ConfigureAwait(false);
+                            MuxAssert.AreEqual("fake-name", SettingsLoader.LoadSettings().Cloud.MachineName, "name from the enrollment response");
+                            MuxAssert.DoesNotContain("\"pw\"", File.ReadAllText(Path.Combine(config, "settings.json")), "the password is never stored");
+                        }, false).ConfigureAwait(false);
+                    }).ConfigureAwait(false);
+                }),
                 new TestCaseDescriptor(Suite, "OneTunnelPerMachine", "A second hub sharing the config directory does not open a second tunnel", async (CancellationToken ct) =>
                 {
                     using FakeCloudServer cloud = new FakeCloudServer();
@@ -315,7 +334,7 @@ namespace Test.Shared.Suites
             }
         }
 
-        private static async Task WithHubAsync(string config, Func<MuxServer, CloudTunnelHost, int, Task> body)
+        private static async Task WithHubAsync(string config, Func<MuxServer, CloudTunnelHost, int, Task> body, bool nativeWatcher = true)
         {
             RestServerSettings rest = new RestServerSettings { Hostname = "127.0.0.1", ApiKey = Key };
             List<EndpointConfig> endpoints = new List<EndpointConfig>();
@@ -331,7 +350,7 @@ namespace Test.Shared.Suites
             }
 
             MuxAssert.IsNotNull(server, "hub bound");
-            CloudTunnelHost host = new CloudTunnelHost(server!, "2.0.0-test", config) { ReconnectBaseDelaySeconds = 1 };
+            CloudTunnelHost host = new CloudTunnelHost(server!, "2.0.0-test", config) { ReconnectBaseDelaySeconds = 1, UseNativeWatcher = nativeWatcher };
             try
             {
                 host.Start();

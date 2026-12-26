@@ -23,6 +23,7 @@ namespace Mux.Server.Cloud
     {
         #region Private-Members
 
+        private static readonly TimeSpan _PollInterval = TimeSpan.FromSeconds(1);
         private readonly MuxServer _Server;
         private readonly string _ConfigDirectory;
         private readonly string _MuxVersion;
@@ -36,6 +37,8 @@ namespace Mux.Server.Cloud
         private FileSystemWatcher? _Watcher;
         private Timer? _Debounce;
         private Timer? _StatusTimer;
+        private Timer? _Poll;
+        private string _SeenStamp = string.Empty;
         private CloudStatus _IdleStatus = new CloudStatus();
         private bool _Started;
         private bool _Disposed;
@@ -73,6 +76,12 @@ namespace Mux.Server.Cloud
         /// <summary>First reconnect delay in seconds passed to the tunnel client. Default 2.</summary>
         public int ReconnectBaseDelaySeconds { get; set; } = 2;
 
+        /// <summary>
+        /// Whether <see cref="Start"/> uses native file events beside the poll. Default true; tests turn it off to rely on
+        /// the poll alone.
+        /// </summary>
+        internal bool UseNativeWatcher { get; set; } = true;
+
         #endregion
 
         #region Constructors-and-Factories
@@ -108,25 +117,20 @@ namespace Mux.Server.Cloud
 
             _Server.Runs.RunRegistered += OnRunRegistered;
             Refresh();
-            try
+            if (UseNativeWatcher) StartNativeWatcher();
+
+            // Native events can arrive very late or not at all; the poll makes sure a sign-in or sign-out still applies.
+            Timer poll = new Timer(_ => OnPoll(), null, _PollInterval, _PollInterval);
+            Timer status = new Timer(_ => { _ = PushStatusAsync(MachineStatusKinds.Status, null); }, null, TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(60));
+            lock (_Sync)
             {
-                Directory.CreateDirectory(_ConfigDirectory);
-                FileSystemWatcher watcher = new FileSystemWatcher(_ConfigDirectory, "settings.json")
-                {
-                    NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.Size | NotifyFilters.CreationTime
-                };
-                watcher.Changed += (_, _) => ScheduleRefresh();
-                watcher.Created += (_, _) => ScheduleRefresh();
-                watcher.Renamed += (_, _) => ScheduleRefresh();
-                watcher.EnableRaisingEvents = true;
-                lock (_Sync) { _Watcher = watcher; }
-            }
-            catch (Exception)
-            {
-                // Without a watcher, settings changes apply on the next Refresh (login and logout routes call it).
+                _Poll = poll;
+                _StatusTimer = status;
+                if (!_Disposed) return;
             }
 
-            _StatusTimer = new Timer(_ => { _ = PushStatusAsync(MachineStatusKinds.Status, null); }, null, TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(60));
+            poll.Dispose();
+            status.Dispose();
         }
 
         /// <summary>
@@ -135,6 +139,10 @@ namespace Mux.Server.Cloud
         /// </summary>
         public void Refresh()
         {
+            // Stamped before the read, so a write that lands during or after it is seen by the next poll.
+            string stamp = SettingsStamp();
+            lock (_Sync) { _SeenStamp = stamp; }
+
             MuxSettings settings;
             try
             {
@@ -237,6 +245,7 @@ namespace Mux.Server.Cloud
                 _Watcher = null;
                 _Debounce?.Dispose();
                 _StatusTimer?.Dispose();
+                _Poll?.Dispose();
             }
 
             _Server.Runs.RunRegistered -= OnRunRegistered;
@@ -266,6 +275,51 @@ namespace Mux.Server.Cloud
                 ApiKey = _Server.Settings.ApiKey,
                 MachineId = current.MachineId ?? string.Empty
             };
+        }
+
+        private void StartNativeWatcher()
+        {
+            try
+            {
+                Directory.CreateDirectory(_ConfigDirectory);
+                FileSystemWatcher watcher = new FileSystemWatcher(_ConfigDirectory, "settings.json")
+                {
+                    NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.Size | NotifyFilters.CreationTime
+                };
+                watcher.Changed += (_, _) => ScheduleRefresh();
+                watcher.Created += (_, _) => ScheduleRefresh();
+                watcher.Renamed += (_, _) => ScheduleRefresh();
+                watcher.EnableRaisingEvents = true;
+                lock (_Sync) { _Watcher = watcher; }
+            }
+            catch (Exception)
+            {
+                // Without a native watcher the poll still applies settings changes.
+            }
+        }
+
+        private void OnPoll()
+        {
+            string stamp = SettingsStamp();
+            lock (_Sync)
+            {
+                if (_Disposed || string.Equals(stamp, _SeenStamp, StringComparison.Ordinal)) return;
+            }
+
+            ScheduleRefresh();
+        }
+
+        private string SettingsStamp()
+        {
+            try
+            {
+                FileInfo file = new FileInfo(Path.Combine(_ConfigDirectory, "settings.json"));
+                return file.Exists ? file.Length + "|" + file.LastWriteTimeUtc.Ticks : string.Empty;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return string.Empty;
+            }
         }
 
         private void ScheduleRefresh()
