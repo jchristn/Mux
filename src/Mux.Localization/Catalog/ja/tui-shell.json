@@ -100,6 +100,8 @@
   "tui.completion.footerMouse": "マウス",
   "tui.completion.footerCancel": "キャンセル",
   "tui.completion.footerQuit": "終了",
+  "tui.completion.jumpToBottom": "一番下へ移動",
+  "tui.completion.jumpNewLines_other": "新しい行 {0} 行",
   "tui.composer.unknownCommand": "不明なコマンド: {0}",
   "tui.composer.endpointNotFound": "エンドポイントが見つかりません: {0}",
   "tui.composer.toastSeverities": "トーストの重大度: debug (info のスタイル)、info、success、warn/warning、error。",

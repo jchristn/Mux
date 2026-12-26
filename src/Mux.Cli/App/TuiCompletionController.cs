@@ -379,7 +379,7 @@ namespace Mux.Cli.App
                 .Append(Text.From(" " + label).Dim());
         }
 
-        private static string ModifierLabel(KeyModifiers modifier)
+        internal static string ModifierLabel(KeyModifiers modifier)
         {
             bool isMac = RuntimeInformation.IsOSPlatform(OSPlatform.OSX);
             switch (modifier)

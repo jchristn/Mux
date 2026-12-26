@@ -40,6 +40,7 @@ namespace Mux.Cli.App
             Backend = backend ?? throw new ArgumentNullException(nameof(backend));
             JobManager = jobManager ?? throw new ArgumentNullException(nameof(jobManager));
             Conversation = new Pane(TuiLayoutMetrics.TranscriptRegion);
+            Conversation.TailFollow.ShowIndicator = false; // FooterView draws the "Jump to bottom" control instead
             SidebarPane = new Pane(TuiLayoutMetrics.SidebarRegion);
             PromptLabel = new Pane(TuiLayoutMetrics.PromptLabelRegion);
             Footer = new Pane(TuiLayoutMetrics.FooterRegion);

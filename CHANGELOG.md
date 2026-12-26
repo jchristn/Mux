@@ -5,6 +5,18 @@ released goes under `## [Unreleased]`.
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-12-26
+
+### Added
+
+- Terminal: a **Jump to bottom** control appears above the key hints while the transcript is scrolled up, with a count
+  of the lines that arrived since. Click it or press `Ctrl+End` to return to the newest output. It replaces the
+  "N new below" badge, which only appeared when new output arrived and was not translated.
+
+### Changed
+
+- Terminal: the mouse wheel over the footer scrolls the transcript.
+
 ## [3.1.0] - 2026-12-23
 
 mux 3.1.0, in step with Mux Cloud 3.1.0. The API stays at `/v3.0` and the tunnel protocol at 3; every change is

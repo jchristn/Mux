@@ -117,6 +117,7 @@ while a turn is in flight queues it to run when the current turn finishes.
 | `Alt+Enter` / `Shift+Enter` | Insert a newline in the composer |
 | `Up` / `Down` | Recall prompt history at the composer edges |
 | `Esc` | Cancel the running turn (or dismiss a modal) |
+| `Ctrl+End` | Jump to the bottom of the transcript after scrolling up (or click **Jump to bottom** above the key hints) |
 | `Ctrl+B` | Toggle the sidebar (auto-collapses below 100 columns) |
 | `Ctrl+E` | Open the endpoints / models picker |
 | `Ctrl+L` | Clear the transcript |

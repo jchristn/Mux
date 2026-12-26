@@ -100,6 +100,8 @@
   "tui.completion.footerMouse": "鼠标",
   "tui.completion.footerCancel": "取消",
   "tui.completion.footerQuit": "退出",
+  "tui.completion.jumpToBottom": "跳到底部",
+  "tui.completion.jumpNewLines_other": "{0} 行新内容",
   "tui.composer.unknownCommand": "未知命令：{0}",
   "tui.composer.endpointNotFound": "未找到端点：{0}",
   "tui.composer.toastSeverities": "通知级别：debug（info 样式）、info、success、warn/warning、error。",

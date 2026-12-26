@@ -186,6 +186,7 @@ namespace Test.Shared
 
                     // Mux.Cli TUIKit interactive shell suite (M6).
                     TuiShellSuite.Create(),
+                    TuiJumpToBottomSuite.Create(),
                     SeverityToastSuite.Create(),
                     SlashCommandCompletionSuite.Create(),
 

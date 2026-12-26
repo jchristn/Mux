@@ -100,6 +100,8 @@
   "tui.completion.footerMouse": "tetikus",
   "tui.completion.footerCancel": "batal",
   "tui.completion.footerQuit": "keluar",
+  "tui.completion.jumpToBottom": "Lompat ke bawah",
+  "tui.completion.jumpNewLines_other": "{0} baris baharu",
   "tui.composer.unknownCommand": "Perintah tidak diketahui: {0}",
   "tui.composer.endpointNotFound": "Titik akhir tidak ditemui: {0}",
   "tui.composer.toastSeverities": "Tahap keterukan toast: debug (gaya info), info, success, warn/warning, error.",

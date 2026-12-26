@@ -112,6 +112,13 @@ namespace Mux.Cli.App
                 return true;
             }
 
+            // Ctrl+End returns a scrolled-up transcript to the newest output; plain End stays with the composer.
+            if (key.Code == KeyCode.End && (key.Modifiers & KeyModifiers.Ctrl) != 0)
+            {
+                _Context.Conversation.ScrollToBottom();
+                return true;
+            }
+
             // Ctrl+Backspace / Alt+Backspace delete the previous word. In the enhanced keyboard protocol
             // Ctrl+Backspace arrives as a dedicated Backspace key carrying the modifier; the control-character
             // form (0x08/0x7F, and Alt+Backspace as ESC-prefixed DEL) is handled in the Character branch below

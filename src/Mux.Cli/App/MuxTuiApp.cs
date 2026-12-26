@@ -203,7 +203,7 @@ namespace Mux.Cli.App
             _Context.PinnedPrompt.Background = _Context.InputSurface;
             _App.BindPane(TuiLayoutMetrics.SidebarRegion, _Context.SidebarPane);
             _App.BindPane(TuiLayoutMetrics.PromptLabelRegion, _Context.PromptLabel);
-            _App.BindPane(TuiLayoutMetrics.FooterRegion, _Context.Footer);
+            _App.Bind(TuiLayoutMetrics.FooterRegion, new FooterView(_Context, _Controllers));
             _App.BindPane(TuiLayoutMetrics.QueueRegion, _QueuePane);
             _App.Bind(TuiLayoutMetrics.ComposerRegion, _Context.Composer);
 
@@ -798,7 +798,7 @@ namespace Mux.Cli.App
                 TuiLayoutMetrics.TranscriptRegion => _Context.Conversation,
                 "pinnedprompt" => _Context.PromptPinned ? new PinnedPromptView(_Context.PinnedPrompt) : null,
                 TuiLayoutMetrics.SidebarRegion => _Context.SidebarPane,
-                TuiLayoutMetrics.FooterRegion => _Context.Footer,
+                TuiLayoutMetrics.FooterRegion => new FooterView(_Context, _Controllers),
                 TuiLayoutMetrics.ComposerRegion => _Context.Composer,
                 _ => (IWidget?)null
             };
