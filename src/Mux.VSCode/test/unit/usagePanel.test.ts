@@ -287,7 +287,7 @@ test('every usage panel string has a translation in every runtime l10n bundle', 
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const path = require('node:path');
     const root = path.join(__dirname, '..', '..', '..');
-    const source: string = fs.readFileSync(path.join(root, 'src', 'manage', 'UsagePanel.ts'), 'utf8');
+    const source: string = ['UsagePanel.ts', 'usageHtml.ts', 'usagePayload.ts'].map((f) => fs.readFileSync(path.join(root, 'src', 'manage', f), 'utf8')).join('\n');
     const keys = [...new Set([...source.matchAll(/l10n\.t\('((?:[^'\\]|\\.)*)'/g)].map((m) => m[1]))];
     assert.ok(keys.length > 30);
     for (const file of fs.readdirSync(path.join(root, 'l10n'))) {
